@@ -10,6 +10,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
+import { Choice } from "@/components/admin/form-parts";
 import { PhoneField, type PhoneFieldValue } from "@/components/dallty/phone-field";
 import { Button } from "@/components/ui/button";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
@@ -50,34 +51,6 @@ export function AddBookingProvider({ children }: { children: ReactNode }) {
         <AddBookingForm onDone={() => setOpen(false)} />
       </ResponsiveSheet>
     </AddBookingContext.Provider>
-  );
-}
-
-/** A row of big choices where one or several can be on. */
-function Choice({
-  on,
-  onClick,
-  children,
-  className,
-}: {
-  on: boolean;
-  onClick: () => void;
-  children: ReactNode;
-  className?: string;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={on}
-      onClick={onClick}
-      className={cn(
-        "press flex min-h-13 items-center gap-2 rounded-2xl border px-4 text-start font-semibold",
-        on ? "border-primary bg-primary text-primary-foreground" : "bg-card",
-        className,
-      )}
-    >
-      {children}
-    </button>
   );
 }
 

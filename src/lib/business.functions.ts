@@ -116,6 +116,13 @@ export const registerBusiness = createServerFn({ method: "POST" })
       .single();
     if (error) throw new Error(sanitizeDbError(error));
 
+    // Signing up only ever gives the "client" role, so owning a salon is what
+    // opens the salon side.
+    const { error: roleError } = await supabaseAdmin
+      .from("user_roles")
+      .upsert({ user_id: ownerId, role: "business_owner" }, { onConflict: "user_id,role" });
+    if (roleError) throw new Error(sanitizeDbError(roleError));
+
     const { createSubscriptionForNewBusiness } = await import("@/lib/subscription.functions");
     await createSubscriptionForNewBusiness(supabaseAdmin, {
       businessId: business.id,

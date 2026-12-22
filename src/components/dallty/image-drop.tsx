@@ -1,96 +1,99 @@
 import { useEffect, useRef, useState } from "react";
-import { ImagePlus, Loader2, Trash2 } from "lucide-react";
+import { Camera, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 
-type Props = {
-  label: string;
-  hint?: string;
-  file: File | null;
-  onChange: (file: File | null) => void;
-  aspect?: "square" | "wide";
-  busy?: boolean;
-};
-
-const MAX_MB = 5;
+import { useTranslation } from "@/lib/i18n/hooks";
+import { shrinkPhoto } from "@/lib/shrink-photo";
+import { cn } from "@/lib/utils";
 
 /**
- * Lightweight photo picker: keeps the File in memory (shown as a local
- * preview) so it can be uploaded once the account exists.
+ * One photo: tap to choose, tap again to change. The file stays in memory so
+ * it can be uploaded when the form is saved.
  */
-export function ImageDrop({ label, hint, file, onChange, aspect = "square", busy }: Props) {
+export function ImageDrop({
+  label,
+  file,
+  onChange,
+  currentUrl,
+  aspect = "square",
+}: {
+  label: string;
+  file: File | null;
+  onChange: (file: File | null) => void;
+  /** Already saved photo, shown until a new one is chosen. */
+  currentUrl?: string | null;
+  aspect?: "square" | "wide";
+}) {
+  const { t } = useTranslation("desk");
   const inputRef = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!file) {
-      setPreview(null);
-      return;
-    }
+    if (!file) return setPreview(null);
     const url = URL.createObjectURL(file);
     setPreview(url);
     return () => URL.revokeObjectURL(url);
   }, [file]);
 
-  function pick(next: File | null) {
-    if (next && !next.type.startsWith("image/")) return;
-    if (next && next.size > MAX_MB * 1024 * 1024) return;
-    onChange(next);
+  async function pick(next: File | null | undefined) {
+    if (!next) return;
+    const small = await shrinkPhoto(next);
+    if (small) onChange(small);
+    else toast.error(t("photo_bad"));
   }
 
+  const shown = preview ?? currentUrl;
+
   return (
-    <div className="block">
-      <span className="mb-1.5 block text-sm font-semibold">{label}</span>
+    <div>
+      <span className="mb-2 block text-lg font-semibold">{label}</span>
       <div
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => {
           e.preventDefault();
-          pick(e.dataTransfer.files?.[0] ?? null);
+          void pick(e.dataTransfer.files?.[0]);
         }}
-        className={`relative overflow-hidden rounded-2xl border border-dashed border-border/70 bg-muted/30 ${
-          aspect === "wide" ? "aspect-[16/7]" : "aspect-square max-w-40"
-        }`}
+        className={cn(
+          "relative overflow-hidden rounded-3xl bg-secondary",
+          aspect === "wide" ? "aspect-[16/8]" : "size-36",
+        )}
       >
-        {preview ? (
-          <img src={preview} alt={label} className="size-full object-cover" />
-        ) : (
+        <button
+          type="button"
+          onClick={() => inputRef.current?.click()}
+          className="press grid size-full place-items-center"
+        >
+          {shown ? (
+            <img src={shown} alt={label} className="absolute inset-0 size-full object-cover" />
+          ) : (
+            <span className="flex flex-col items-center gap-2 font-semibold">
+              <Camera className="size-8" />
+              {t("photo_add")}
+            </span>
+          )}
+        </button>
+        {file && (
           <button
             type="button"
-            onClick={() => inputRef.current?.click()}
-            className="press flex size-full flex-col items-center justify-center gap-1.5 text-muted-foreground"
+            onClick={() => onChange(null)}
+            aria-label={t("remove")}
+            className="press absolute bottom-2 end-2 grid size-11 place-items-center rounded-full bg-background text-destructive"
           >
-            {busy ? <Loader2 className="size-5 animate-spin" /> : <ImagePlus className="size-5" />}
-            <span className="text-xs font-semibold">Tap to upload</span>
-            <span className="text-xs">PNG or JPG · max {MAX_MB}MB</span>
+            <Trash2 className="size-5" />
           </button>
-        )}
-
-        {preview && (
-          <div className="absolute inset-x-2 bottom-2 flex gap-2">
-            <button
-              type="button"
-              onClick={() => inputRef.current?.click()}
-              className="press flex-1 rounded-xl bg-background/90 px-3 py-2 text-xs font-bold"
-            >
-              Replace
-            </button>
-            <button
-              type="button"
-              onClick={() => onChange(null)}
-              aria-label="Remove photo"
-              className="press rounded-xl bg-background/90 px-3 py-2 text-xs font-bold text-destructive"
-            >
-              <Trash2 className="size-4" />
-            </button>
-          </div>
         )}
       </div>
       <input
         ref={inputRef}
         type="file"
         accept="image/*"
+        aria-label={label}
         className="hidden"
-        onChange={(e) => pick(e.target.files?.[0] ?? null)}
+        onChange={(e) => {
+          void pick(e.target.files?.[0]);
+          e.target.value = "";
+        }}
       />
-      {hint && <span className="mt-1 block text-xs text-muted-foreground">{hint}</span>}
     </div>
   );
 }

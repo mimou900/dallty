@@ -42,7 +42,6 @@ export function PlacesAutocomplete({
   const [suggestions, setSuggestions] = useState<{ id: string; text: string }[]>([]);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [unavailable, setUnavailable] = useState(false);
   const sessionRef = useRef<any>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -78,7 +77,7 @@ export function PlacesAutocomplete({
       );
       setOpen(true);
     } catch {
-      setUnavailable(true);
+      // No suggestions: the address can still be typed.
       setSuggestions([]);
     } finally {
       setBusy(false);
@@ -114,7 +113,7 @@ export function PlacesAutocomplete({
       });
       sessionRef.current = null;
     } catch {
-      setUnavailable(true);
+      // The typed text stays; only the map details are missing.
     } finally {
       setBusy(false);
     }
@@ -160,12 +159,6 @@ export function PlacesAutocomplete({
             </li>
           ))}
         </ul>
-      )}
-
-      {unavailable && (
-        <p className="mt-1 text-xs text-muted-foreground">
-          Address suggestions are unavailable right now — you can type the full address manually.
-        </p>
       )}
     </div>
   );

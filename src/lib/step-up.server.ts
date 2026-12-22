@@ -31,7 +31,29 @@ export async function isStepUpRequired(
   return (policies ?? []).some((p) => p.otp_enabled);
 }
 
+/** True when this session itself was opened with a one-time code (SMS or email). */
+function signedInWithCode(amr: unknown) {
+  return (
+    Array.isArray(amr) &&
+    amr.some((m) => m === "otp" || (m as { method?: string })?.method === "otp")
+  );
+}
+
+async function isAdminAccount(supabaseAdmin: AnySupabase, userId: string) {
+  const { data, error } = await supabaseAdmin
+    .from("user_roles")
+    .select("role")
+    .eq("user_id", userId)
+    .in("role", ["admin", "super_admin"]);
+  // Unknown counts as admin: the extra check is only ever skipped when it is safe.
+  return Boolean(error) || (data ?? []).length > 0;
+}
+
 /**
+ * Salon owners who sign in with a one-time code already did the check, and a
+ * phone-only account has no email to receive a second one: callers on the salon
+ * side pass the session's `amr` claim for that. Never applies to admins.
+ *
  * Throws unless the caller's current session has completed OTP step-up (or their role
  * doesn't require it). This is the server-side backstop for what was previously only a
  * client-side redirect — see the migration comment on auth_step_up_sessions for context.
@@ -42,8 +64,10 @@ export async function assertStepUpComplete(
   supabaseAdmin: AnySupabase,
   userId: string,
   sessionId: string | undefined,
+  amr?: unknown,
 ) {
   if (!(await isStepUpRequired(supabaseAdmin, userId))) return;
+  if (signedInWithCode(amr) && !(await isAdminAccount(supabaseAdmin, userId))) return;
 
   if (!sessionId) {
     throw new Error("Security verification required — complete the OTP check at /verify-otp");

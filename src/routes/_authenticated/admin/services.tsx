@@ -1,30 +1,28 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState, type FormEvent } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { toast } from "sonner";
-import {
-  ArrowLeft,
-  ArrowRight,
-  Check,
-  Copy,
-  EyeOff,
-  Loader2,
-  Pencil,
-  Plus,
-  Scissors,
-  Search,
-  Trash2,
-  Users,
-  X,
-} from "lucide-react";
+import { Check, ChevronRight, EyeOff, Loader2, Plus } from "lucide-react";
 
+import {
+  Choice,
+  Choices,
+  DeleteButton,
+  More,
+  Problem,
+  SalonSelect,
+  TextInput,
+} from "@/components/admin/form-parts";
 import { ListingReadiness } from "@/components/admin/listing-readiness";
 import { ImageDrop } from "@/components/dallty/image-drop";
+import { PropImage, propForService } from "@/components/dallty/prop-image";
+import { ListSkeleton } from "@/components/dallty/skeletons";
+import { Button } from "@/components/ui/button";
+import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { useAuth } from "@/hooks/use-auth";
-import { uploadAndSign } from "@/lib/storage";
 import {
   SERVICE_CATEGORIES,
-  SERVICE_TAGS,
   money,
+  useActiveCurrency,
   useDeleteService,
   useManagedBusinesses,
   useManagedServices,
@@ -34,688 +32,451 @@ import {
   useToggleStaffService,
   type ServiceInput,
 } from "@/lib/admin";
+import { useCatalogLabels } from "@/lib/catalog-labels";
+import { useTranslation } from "@/lib/i18n/hooks";
+import type { NamespaceKeyMap } from "@/lib/i18n/keys.gen";
+import { uploadAndSign } from "@/lib/storage";
 
 export const Route = createFileRoute("/_authenticated/admin/services")({
-  head: () => ({
-    meta: [
-      { title: "Service catalogue — Dallty Business" },
-      {
-        name: "description",
-        content:
-          "Create, price and publish the services your business offers, and choose which specialists perform each one.",
-      },
-      { property: "og:title", content: "Service catalogue — Dallty Business" },
-      { property: "og:description", content: "Build and price your full menu of services." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-    ],
-  }),
+  head: () => ({ meta: [{ title: "Services — Dallty Business" }] }),
   component: ServicesPage,
 });
 
-const EMPTY = (businessId: string): ServiceInput => ({
-  business_id: businessId,
-  name: "",
-  category: "hair",
-  description: "",
-  duration_minutes: 60,
-  price: 100,
-  discount_price: null,
-  is_active: true,
-  image_url: null,
-  deposit: null,
-  processing_minutes: 0,
-  cleanup_minutes: 0,
-  tag: "Standard",
-});
+type DeskKey = NamespaceKeyMap["desk"];
 
-const field = "field mt-1 font-medium";
+/** Usual services: one tap fills the name, the type and the time. */
+const QUICK: { name: DeskKey; category: string; minutes: number }[] = [
+  { name: "q_cut", category: "barber", minutes: 30 },
+  { name: "q_beard", category: "barber", minutes: 20 },
+  { name: "q_cut_beard", category: "barber", minutes: 45 },
+  { name: "q_kid", category: "barber", minutes: 20 },
+  { name: "q_blowdry", category: "hair", minutes: 45 },
+  { name: "q_colour", category: "hair", minutes: 120 },
+  { name: "q_keratin", category: "hair", minutes: 180 },
+  { name: "q_manicure", category: "nails", minutes: 45 },
+  { name: "q_gel", category: "nails", minutes: 60 },
+  { name: "q_makeup", category: "makeup", minutes: 60 },
+  { name: "q_facial", category: "facial", minutes: 60 },
+  { name: "q_waxing", category: "waxing", minutes: 30 },
+];
 
-type Filters = {
-  q: string;
+const MINUTES = ["15", "20", "30", "45", "60", "90", "120"];
+
+type Draft = {
+  /** Fields as saved, so anything not shown here is kept as it is. */
+  base: ServiceInput;
+  name: string;
+  price: string;
+  minutes: string;
   category: string;
-  maxPrice: string;
-  duration: string;
-  status: "all" | "active" | "hidden";
+  staffIds: string[];
+  promo: string;
+  deposit: string;
+  pause: string;
+  description: string;
+  visible: boolean;
 };
 
-const DEFAULT_FILTERS: Filters = {
-  q: "",
-  category: "all",
-  maxPrice: "",
-  duration: "all",
-  status: "all",
-};
+const toText = (n: number | null | undefined) => (n ? String(n) : "");
+const toNumber = (text: string) => (text ? Number(text) : null);
 
 function ServicesPage() {
-  const { user } = useAuth();
+  const { t } = useTranslation("desk");
+  const labels = useCatalogLabels();
+  const currency = useActiveCurrency();
   const businessesQuery = useManagedBusinesses();
   const businesses = businessesQuery.data ?? [];
-  const [businessId, setBusinessId] = useState<string | null>(null);
-  const activeBusinessId = businessId ?? businesses[0]?.id ?? null;
-  const business = businesses.find((s) => s.id === activeBusinessId) ?? null;
-  const ids = activeBusinessId ? [activeBusinessId] : [];
+  const [chosen, setChosen] = useState<string | null>(null);
+  const business = businesses.find((b) => b.id === chosen) ?? businesses[0] ?? null;
+  const businessId = business?.id ?? null;
+  const ids = useMemo(() => (businessId ? [businessId] : []), [businessId]);
 
   const services = useManagedServices(ids);
-  const staff = useManagedStaff(ids);
+  const team = useManagedStaff(ids);
   const links = useStaffServices(ids);
-  const save = useSaveService();
-  const remove = useDeleteService();
-  const toggleLink = useToggleStaffService();
+  const [draft, setDraft] = useState<Draft | null>(null);
 
-  const [draft, setDraft] = useState<ServiceInput | null>(null);
-  const [draftStaff, setDraftStaff] = useState<string[]>([]);
-  const [step, setStep] = useState(0);
-  const [imageFile, setImageFile] = useState<File | null>(null);
-  const [uploading, setUploading] = useState(false);
-  const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS);
-
-  const linkedPairs = useMemo(() => {
-    const activeStaffIds = new Set((staff.data ?? []).filter((s) => s.is_active).map((s) => s.id));
-    const activeServiceIds = new Set(
-      (services.data ?? []).filter((s) => s.is_active).map((s) => s.id),
+  const people = (team.data ?? []).filter((s) => s.is_active);
+  const rows = services.data ?? [];
+  const activeIds = new Set(rows.filter((s) => s.is_active).map((s) => s.id));
+  const doersOf = (serviceId: string) =>
+    (links.data ?? []).filter(
+      (l) => l.service_id === serviceId && people.some((p) => p.id === l.staff_id),
     );
-    return (links.data ?? []).filter(
-      (l) => activeStaffIds.has(l.staff_id) && activeServiceIds.has(l.service_id),
-    ).length;
-  }, [links.data, staff.data, services.data]);
 
-  const visible = useMemo(() => {
-    const q = filters.q.trim().toLowerCase();
-    return (services.data ?? []).filter((s) => {
-      if (q && !`${s.name} ${s.category} ${s.description ?? ""}`.toLowerCase().includes(q))
-        return false;
-      if (filters.category !== "all" && s.category !== filters.category) return false;
-      if (filters.status === "active" && !s.is_active) return false;
-      if (filters.status === "hidden" && s.is_active) return false;
-      const price = Number(s.discount_price ?? s.price);
-      if (filters.maxPrice && price > Number(filters.maxPrice)) return false;
-      const d = s.duration_minutes;
-      if (filters.duration === "short" && d > 30) return false;
-      if (filters.duration === "medium" && (d <= 30 || d > 60)) return false;
-      if (filters.duration === "long" && d <= 60) return false;
-      return true;
+  const openNew = () =>
+    setDraft({
+      base: {
+        business_id: businessId!,
+        name: "",
+        category: "",
+        description: null,
+        duration_minutes: 0,
+        price: 0,
+        discount_price: null,
+        is_active: true,
+        image_url: null,
+        deposit: null,
+        processing_minutes: 0,
+        cleanup_minutes: 0,
+        tag: "Standard",
+      },
+      name: "",
+      price: "",
+      minutes: "",
+      category: rows[0]?.category ?? "hair",
+      staffIds: people.map((p) => p.id),
+      promo: "",
+      deposit: "",
+      pause: "",
+      description: "",
+      visible: true,
     });
-  }, [services.data, filters]);
 
-  if (businessesQuery.isLoading) return <p className="text-sm text-muted-foreground">Loading…</p>;
-  if (!activeBusinessId)
-    return (
-      <div className="rounded-3xl glass p-8 text-center text-sm text-muted-foreground">
-        No business linked to your account yet.
-      </div>
-    );
+  const openEdit = (s: (typeof rows)[number]) =>
+    setDraft({
+      base: {
+        id: s.id,
+        business_id: s.business_id,
+        name: s.name,
+        category: s.category,
+        description: s.description,
+        duration_minutes: s.duration_minutes,
+        price: Number(s.price),
+        discount_price: s.discount_price === null ? null : Number(s.discount_price),
+        is_active: s.is_active,
+        image_url: s.image_url ?? null,
+        deposit: s.deposit === null ? null : Number(s.deposit),
+        processing_minutes: s.processing_minutes ?? 0,
+        cleanup_minutes: s.cleanup_minutes ?? 0,
+        tag: s.tag ?? "Standard",
+      },
+      name: s.name,
+      price: String(Number(s.price)),
+      minutes: String(s.duration_minutes),
+      category: s.category,
+      staffIds: (links.data ?? []).filter((l) => l.service_id === s.id).map((l) => l.staff_id),
+      promo: toText(Number(s.discount_price)),
+      deposit: toText(Number(s.deposit)),
+      pause: toText(s.cleanup_minutes),
+      description: s.description ?? "",
+      visible: s.is_active,
+    });
 
-  const openWizard = (input: ServiceInput, assigned: string[] = []) => {
-    setDraft(input);
-    setDraftStaff(assigned);
-    setImageFile(null);
-    setStep(0);
-  };
-
-  const closeWizard = () => {
-    setDraft(null);
-    setDraftStaff([]);
-    setImageFile(null);
-    setStep(0);
-  };
-
-  const stepValid = (index: number) => {
-    if (!draft) return false;
-    if (index === 0)
-      return Boolean(draft.name.trim()) && draft.duration_minutes >= 5 && draft.price >= 0;
-    if (index === 1) return draftStaff.length > 0;
-    return true;
-  };
-
-  const submit = async () => {
-    if (!draft) return;
-    if (!stepValid(0)) return toast.error("Add a name, duration and price first");
-    if (!stepValid(1)) return toast.error("Assign at least one specialist");
-    try {
-      setUploading(true);
-      let imageUrl = draft.image_url;
-      if (imageFile && user) imageUrl = await uploadAndSign("business-media", user.id, imageFile);
-
-      const serviceId = await save.mutateAsync({
-        ...draft,
-        business_id: activeBusinessId,
-        name: draft.name.trim(),
-        image_url: imageUrl,
-        tag: draft.tag || "Standard",
-      });
-
-      const before = (links.data ?? [])
-        .filter((l) => l.service_id === serviceId)
-        .map((l) => l.staff_id);
-      const add = draftStaff.filter((id) => !before.includes(id));
-      const drop = before.filter((id) => !draftStaff.includes(id));
-      for (const staffId of add)
-        await toggleLink.mutateAsync({ staffId, serviceId, enabled: true });
-      for (const staffId of drop)
-        await toggleLink.mutateAsync({ staffId, serviceId, enabled: false });
-
-      toast.success(draft.id ? "Service updated" : "Service added");
-      closeWizard();
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not save service");
-    } finally {
-      setUploading(false);
-    }
-  };
-
-  const busy = save.isPending || uploading;
-  const steps = ["Basics", "Specialists", "Options"];
+  if (businessesQuery.isLoading || services.isLoading || team.isLoading || links.isLoading)
+    return <ListSkeleton />;
+  if (services.isError || team.isError || links.isError)
+    return <p className="py-8 text-center text-lg">{t("load_error")}</p>;
+  if (!businessId) return null;
 
   return (
-    <div className="space-y-5">
-      {businesses.length > 1 && (
-        <div className="flex flex-wrap gap-2">
-          {businesses.map((s) => (
-            <button
-              key={s.id}
-              type="button"
-              onClick={() => setBusinessId(s.id)}
-              className={`press min-h-10 rounded-2xl px-4 text-sm font-bold ${
-                s.id === activeBusinessId ? "bg-primary text-primary-foreground" : "glass-soft"
-              }`}
-            >
-              {s.name}
-            </button>
-          ))}
-        </div>
-      )}
+    <div className="mx-auto max-w-2xl space-y-4">
+      <SalonSelect salons={businesses} value={businessId} onChange={setChosen} />
 
-      {business && (
+      {rows.length > 0 && (
         <ListingReadiness
-          activeServices={(services.data ?? []).filter((s) => s.is_active).length}
-          activeStaff={(staff.data ?? []).filter((s) => s.is_active).length}
-          linkedPairs={linkedPairs}
+          activeServices={activeIds.size}
+          activeStaff={people.length}
+          linkedPairs={
+            (links.data ?? []).filter(
+              (l) => activeIds.has(l.service_id) && people.some((p) => p.id === l.staff_id),
+            ).length
+          }
         />
       )}
 
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-lg font-extrabold">
-          Services ({visible.length}
-          {visible.length !== (services.data ?? []).length ? ` / ${services.data?.length}` : ""})
-        </h2>
-        <button
-          type="button"
-          onClick={() => openWizard(EMPTY(activeBusinessId))}
-          className="press flex min-h-10 items-center gap-2 rounded-2xl bg-primary px-4 text-sm font-bold text-primary-foreground"
-        >
-          <Plus className="size-4" /> Add service
-        </button>
-      </div>
+      <Button variant="lime" size="lg" className="w-full" onClick={openNew}>
+        <Plus />
+        {t("svc_add")}
+      </Button>
 
-      {/* filters */}
-      <div className="rounded-3xl glass p-4">
-        <div className="relative">
-          <Search className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <input
-            value={filters.q}
-            onChange={(e) => setFilters({ ...filters, q: e.target.value })}
-            placeholder="Search services"
-            className="field pl-10 pr-4 font-medium"
-          />
-        </div>
-        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <select
-            value={filters.category}
-            onChange={(e) => setFilters({ ...filters, category: e.target.value })}
-            className="field font-semibold capitalize"
-          >
-            <option value="all">All categories</option>
-            {SERVICE_CATEGORIES.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-          <select
-            value={filters.duration}
-            onChange={(e) => setFilters({ ...filters, duration: e.target.value })}
-            className="field font-semibold"
-          >
-            <option value="all">Any duration</option>
-            <option value="short">Up to 30 min</option>
-            <option value="medium">31–60 min</option>
-            <option value="long">Over 60 min</option>
-          </select>
-          <input
-            type="number"
-            min={0}
-            inputMode="numeric"
-            value={filters.maxPrice}
-            onChange={(e) => setFilters({ ...filters, maxPrice: e.target.value })}
-            placeholder="Max price"
-            className="field font-semibold"
-          />
-          <select
-            value={filters.status}
-            onChange={(e) =>
-              setFilters({ ...filters, status: e.target.value as Filters["status"] })
-            }
-            className="field font-semibold"
-          >
-            <option value="all">All statuses</option>
-            <option value="active">Active</option>
-            <option value="hidden">Hidden</option>
-          </select>
-        </div>
-      </div>
-
-      {/* wizard */}
-      {draft && (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (step < 2) {
-              if (!stepValid(step)) {
-                toast.error(step === 0 ? "Complete the basics" : "Pick at least one specialist");
-                return;
-              }
-              setStep(step + 1);
-              return;
-            }
-            void submit();
-          }}
-          className="rounded-3xl glass p-5"
-        >
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2">
-              {steps.map((label, i) => (
-                <button
-                  key={label}
-                  type="button"
-                  onClick={() => i < step && setStep(i)}
-                  className={`min-h-8 rounded-2xl px-3 text-xs font-bold ${
-                    i === step
-                      ? "bg-primary text-primary-foreground"
-                      : i < step
-                        ? "bg-primary/15 text-primary"
-                        : "glass-soft text-muted-foreground"
-                  }`}
-                >
-                  {i + 1}. {label}
-                </button>
-              ))}
-            </div>
-            <button
-              type="button"
-              onClick={closeWizard}
-              aria-label="Close"
-              className="press grid size-9 place-items-center rounded-2xl glass-soft"
-            >
-              <X className="size-4" />
-            </button>
-          </div>
-
-          {step === 0 && (
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              <label className="text-sm font-bold sm:col-span-2">
-                Service name
-                <input
-                  autoFocus
-                  value={draft.name}
-                  onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-                  className={field}
-                  placeholder="Signature blow-dry"
-                />
-              </label>
-              <label className="text-sm font-bold">
-                Category
-                <select
-                  value={draft.category}
-                  onChange={(e) => setDraft({ ...draft, category: e.target.value })}
-                  className={`${field} capitalize`}
-                >
-                  {SERVICE_CATEGORIES.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="text-sm font-bold">
-                Duration (minutes)
-                <input
-                  type="number"
-                  min={5}
-                  step={5}
-                  value={draft.duration_minutes}
-                  onChange={(e) => setDraft({ ...draft, duration_minutes: Number(e.target.value) })}
-                  className={field}
-                />
-              </label>
-              <label className="text-sm font-bold">
-                Price
-                <input
-                  type="number"
-                  min={0}
-                  value={draft.price}
-                  onChange={(e) => setDraft({ ...draft, price: Number(e.target.value) })}
-                  className={field}
-                />
-              </label>
-              <label className="text-sm font-bold">
-                Discount price (optional)
-                <input
-                  type="number"
-                  min={0}
-                  value={draft.discount_price ?? ""}
-                  onChange={(e) =>
-                    setDraft({
-                      ...draft,
-                      discount_price: e.target.value === "" ? null : Number(e.target.value),
-                    })
-                  }
-                  className={field}
-                />
-              </label>
-            </div>
-          )}
-
-          {step === 1 && (
-            <div className="mt-4">
-              <p className="text-sm font-bold">Who performs this service?</p>
-              <p className="text-xs text-muted-foreground">
-                At least one specialist is required so clients can book it.
-              </p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                {(staff.data ?? []).length === 0 ? (
-                  <span className="text-sm text-muted-foreground">Add a specialist first.</span>
-                ) : (
-                  (staff.data ?? []).map((m) => {
-                    const on = draftStaff.includes(m.id);
-                    return (
-                      <button
-                        key={m.id}
-                        type="button"
-                        aria-pressed={on}
-                        onClick={() =>
-                          setDraftStaff(
-                            on ? draftStaff.filter((id) => id !== m.id) : [...draftStaff, m.id],
-                          )
-                        }
-                        className={`press flex min-h-10 items-center gap-2 rounded-2xl px-3.5 text-sm font-bold ${
-                          on ? "bg-primary text-primary-foreground" : "glass-soft"
-                        }`}
-                      >
-                        {on && <Check className="size-4" />}
-                        {m.full_name}
-                      </button>
-                    );
-                  })
-                )}
-              </div>
-            </div>
-          )}
-
-          {step === 2 && (
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              <label className="text-sm font-bold sm:col-span-2">
-                Description
-                <textarea
-                  rows={2}
-                  value={draft.description ?? ""}
-                  onChange={(e) => setDraft({ ...draft, description: e.target.value })}
-                  className={field}
-                />
-              </label>
-              <div className="sm:col-span-2">
-                <ImageDrop
-                  label="Service image (optional)"
-                  hint="JPG or PNG up to 5 MB"
-                  file={imageFile}
-                  onChange={setImageFile}
-                  aspect="wide"
-                  busy={uploading}
-                />
-              </div>
-              <label className="text-sm font-bold">
-                Deposit (optional)
-                <input
-                  type="number"
-                  min={0}
-                  value={draft.deposit ?? ""}
-                  onChange={(e) =>
-                    setDraft({
-                      ...draft,
-                      deposit: e.target.value === "" ? null : Number(e.target.value),
-                    })
-                  }
-                  className={field}
-                />
-              </label>
-              <label className="text-sm font-bold">
-                Tag
-                <select
-                  value={draft.tag ?? "Standard"}
-                  onChange={(e) => setDraft({ ...draft, tag: e.target.value })}
-                  className={field}
-                >
-                  {SERVICE_TAGS.map((t) => (
-                    <option key={t} value={t}>
-                      {t}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="text-sm font-bold">
-                Processing time (minutes)
-                <input
-                  type="number"
-                  min={0}
-                  step={5}
-                  value={draft.processing_minutes}
-                  onChange={(e) =>
-                    setDraft({ ...draft, processing_minutes: Number(e.target.value) })
-                  }
-                  className={field}
-                />
-              </label>
-              <label className="text-sm font-bold">
-                Cleanup time (minutes)
-                <input
-                  type="number"
-                  min={0}
-                  step={5}
-                  value={draft.cleanup_minutes}
-                  onChange={(e) => setDraft({ ...draft, cleanup_minutes: Number(e.target.value) })}
-                  className={field}
-                />
-              </label>
-              <label className="flex items-center gap-2 text-sm font-bold sm:col-span-2">
-                <input
-                  type="checkbox"
-                  checked={!draft.is_active}
-                  onChange={(e) => setDraft({ ...draft, is_active: !e.target.checked })}
-                  className="size-4"
-                />
-                Hidden service (not bookable online)
-              </label>
-            </div>
-          )}
-
-          <div className="mt-5 flex gap-2">
-            {step > 0 && (
-              <button
-                type="button"
-                onClick={() => setStep(step - 1)}
-                className="press flex min-h-11 items-center gap-2 rounded-2xl glass-soft px-5 text-sm font-bold"
-              >
-                <ArrowLeft className="size-4" /> Back
-              </button>
-            )}
-            <button
-              type="submit"
-              disabled={busy}
-              className="press flex min-h-11 items-center gap-2 rounded-2xl bg-primary px-5 text-sm font-bold text-primary-foreground disabled:opacity-60"
-            >
-              {busy && <Loader2 className="size-4 animate-spin" />}
-              {step < 2 ? (
-                <>
-                  Continue <ArrowRight className="size-4" />
-                </>
-              ) : draft.id ? (
-                "Save changes"
-              ) : (
-                "Create service"
-              )}
-            </button>
-          </div>
-        </form>
-      )}
-
-      {services.isLoading ? (
-        <p className="text-sm text-muted-foreground">Loading services…</p>
-      ) : visible.length === 0 ? (
-        <div className="rounded-3xl glass p-8 text-center">
-          <Scissors className="mx-auto size-8 text-muted-foreground" />
-          <p className="mt-3 text-sm text-muted-foreground">
-            {(services.data ?? []).length === 0
-              ? "No services yet — add your first one to go live."
-              : "No services match these filters."}
-          </p>
+      {rows.length === 0 ? (
+        <div className="flex flex-col items-center py-6 text-center">
+          <PropImage name="chair" className="size-44" />
+          <p className="mt-2 text-h3">{t("svc_empty")}</p>
         </div>
       ) : (
-        <div className="grid gap-3">
-          {visible.map((s) => {
-            const assigned = (links.data ?? []).filter((l) => l.service_id === s.id);
-            const toInput = (id?: string): ServiceInput => ({
-              ...(id ? { id } : {}),
-              business_id: s.business_id,
-              name: id ? s.name : `${s.name} (copy)`,
-              category: s.category,
-              description: s.description,
-              duration_minutes: s.duration_minutes,
-              price: Number(s.price),
-              discount_price: s.discount_price === null ? null : Number(s.discount_price),
-              is_active: s.is_active,
-              image_url: s.image_url ?? null,
-              deposit: s.deposit === null ? null : Number(s.deposit),
-              processing_minutes: s.processing_minutes ?? 0,
-              cleanup_minutes: s.cleanup_minutes ?? 0,
-              tag: s.tag ?? "Standard",
-            });
-
-            return (
-              <article key={s.id} className="rounded-3xl glass p-5">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="truncate text-base font-extrabold">{s.name}</h3>
-                      {s.tag && s.tag !== "Standard" && (
-                        <span className="rounded-xl bg-gold/20 px-2.5 py-0.5 text-xs font-bold text-gold-foreground">
-                          {s.tag}
-                        </span>
-                      )}
-                    </div>
-                    <p className="mt-0.5 text-sm capitalize text-muted-foreground">
-                      {s.category} · {s.duration_minutes} min · {money(s.discount_price ?? s.price)}
-                      {s.discount_price ? ` (was ${money(s.price)})` : ""}
-                      {s.deposit ? ` · deposit ${money(s.deposit)}` : ""}
-                    </p>
-                    {s.description && (
-                      <p className="mt-1 text-sm text-muted-foreground">{s.description}</p>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={`flex items-center gap-1 rounded-xl px-3 py-1 text-xs font-bold ${
-                        s.is_active
-                          ? "bg-primary/15 text-primary"
-                          : "bg-secondary text-muted-foreground"
-                      }`}
-                    >
-                      {!s.is_active && <EyeOff className="size-3" />}
-                      {s.is_active ? "Active" : "Hidden"}
+        <ul className="space-y-3">
+          {rows.map((s) => (
+            <li key={s.id}>
+              <button
+                type="button"
+                onClick={() => openEdit(s)}
+                className="press flex w-full items-center gap-3 rounded-3xl border bg-card p-3 text-start"
+              >
+                {s.image_url ? (
+                  <img src={s.image_url} alt="" className="size-16 rounded-2xl object-cover" />
+                ) : (
+                  <span className="grid size-16 shrink-0 place-items-center rounded-2xl bg-secondary">
+                    <PropImage name={propForService(s.category)} className="size-13" />
+                  </span>
+                )}
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-lg font-semibold">{s.name}</span>
+                  <span className="block text-muted-foreground">
+                    {t("minutes", { v1: s.duration_minutes })} ·{" "}
+                    {money(s.discount_price ?? s.price, currency)}
+                  </span>
+                  {!s.is_active ? (
+                    <span className="flex items-center gap-1.5 font-semibold">
+                      <EyeOff className="size-4" />
+                      {t("svc_hidden")}
                     </span>
-                    <button
-                      type="button"
-                      aria-label="Edit service"
-                      onClick={() =>
-                        openWizard(
-                          toInput(s.id),
-                          assigned.map((l) => l.staff_id),
-                        )
-                      }
-                      className="press grid size-10 place-items-center rounded-2xl glass-soft"
-                    >
-                      <Pencil className="size-4" />
-                    </button>
-                    <button
-                      type="button"
-                      aria-label="Duplicate service"
-                      onClick={() =>
-                        openWizard(
-                          toInput(),
-                          assigned.map((l) => l.staff_id),
-                        )
-                      }
-                      className="press grid size-10 place-items-center rounded-2xl glass-soft"
-                    >
-                      <Copy className="size-4" />
-                    </button>
-                    <button
-                      type="button"
-                      aria-label="Delete service"
-                      onClick={() => {
-                        if (!window.confirm(`Delete “${s.name}”?`)) return;
-                        remove
-                          .mutateAsync(s.id)
-                          .then(() => toast.success("Service deleted"))
-                          .catch((e) =>
-                            toast.error(e instanceof Error ? e.message : "Delete failed"),
-                          );
-                      }}
-                      className="press grid size-10 place-items-center rounded-2xl glass-soft text-destructive"
-                    >
-                      <Trash2 className="size-4" />
-                    </button>
-                  </div>
-                </div>
+                  ) : (
+                    people.length > 0 &&
+                    doersOf(s.id).length === 0 && (
+                      <span className="block font-semibold text-destructive">
+                        {t("svc_nobody")}
+                      </span>
+                    )
+                  )}
+                </span>
+                <ChevronRight className="size-5 shrink-0 rtl:rotate-180" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
 
-                <div className="mt-4">
-                  <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
-                    <Users className="size-3.5" /> Who performs this ({assigned.length})
-                  </p>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {(staff.data ?? []).length === 0 ? (
-                      <span className="text-sm text-muted-foreground">Add a specialist first.</span>
-                    ) : (
-                      (staff.data ?? []).map((m) => {
-                        const on = assigned.some((l) => l.staff_id === m.id);
-                        return (
-                          <button
-                            key={m.id}
-                            type="button"
-                            aria-pressed={on}
-                            disabled={toggleLink.isPending}
-                            onClick={() =>
-                              toggleLink
-                                .mutateAsync({ staffId: m.id, serviceId: s.id, enabled: !on })
-                                .catch((e) =>
-                                  toast.error(e instanceof Error ? e.message : "Update failed"),
-                                )
-                            }
-                            className={`press min-h-9 rounded-2xl px-3 text-sm font-bold disabled:opacity-60 ${
-                              on ? "bg-primary text-primary-foreground" : "glass-soft"
-                            }`}
-                          >
-                            {m.full_name}
-                          </button>
-                        );
-                      })
-                    )}
-                  </div>
-                </div>
-              </article>
-            );
-          })}
+      <ResponsiveSheet
+        open={Boolean(draft)}
+        onOpenChange={(open) => !open && setDraft(null)}
+        title={t(draft?.base.id ? "svc_edit" : "svc_add")}
+        tall
+      >
+        {draft && (
+          <ServiceForm
+            start={draft}
+            people={people}
+            linked={(links.data ?? [])
+              .filter((l) => l.service_id === draft.base.id)
+              .map((l) => l.staff_id)}
+            currency={currency}
+            categoryLabel={labels.serviceCategory}
+            onDone={() => setDraft(null)}
+          />
+        )}
+      </ResponsiveSheet>
+    </div>
+  );
+}
+
+function ServiceForm({
+  start,
+  people,
+  linked,
+  currency,
+  categoryLabel,
+  onDone,
+}: {
+  start: Draft;
+  people: { id: string; full_name: string }[];
+  linked: string[];
+  currency: string;
+  categoryLabel: (category: string) => string;
+  onDone: () => void;
+}) {
+  const { t } = useTranslation("desk");
+  const { user } = useAuth();
+  const save = useSaveService();
+  const link = useToggleStaffService();
+  const remove = useDeleteService();
+  const [form, setForm] = useState(start);
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const [problem, setProblem] = useState<DeskKey | null>(null);
+  const isNew = !start.base.id;
+  // If a later part fails, a second tap on Save changes this service instead of adding another.
+  const savedId = useRef(start.base.id);
+  const set = (patch: Partial<Draft>) => setForm((f) => ({ ...f, ...patch }));
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    const minutes = Number(form.minutes);
+    const missing: DeskKey | null = !form.name.trim()
+      ? "svc_need_name"
+      : !form.price
+        ? "svc_need_price"
+        : minutes < 5
+          ? "svc_need_time"
+          : form.promo && Number(form.promo) >= Number(form.price)
+            ? "svc_bad_promo"
+            : null;
+    setProblem(missing);
+    if (missing) return;
+    setBusy(true);
+    try {
+      const image =
+        photo && user
+          ? await uploadAndSign("business-media", user.id, photo)
+          : start.base.image_url;
+      const serviceId = await save.mutateAsync({
+        ...start.base,
+        id: savedId.current,
+        name: form.name.trim(),
+        price: Number(form.price),
+        duration_minutes: minutes,
+        category: form.category,
+        discount_price: toNumber(form.promo),
+        deposit: toNumber(form.deposit),
+        cleanup_minutes: Number(form.pause),
+        description: form.description.trim() || null,
+        is_active: form.visible,
+        image_url: image,
+      });
+      savedId.current = serviceId;
+      for (const person of people) {
+        const on = form.staffIds.includes(person.id);
+        if (on !== linked.includes(person.id))
+          await link.mutateAsync({ staffId: person.id, serviceId, enabled: on });
+      }
+      toast.success(t("saved"));
+      onDone();
+    } catch {
+      setProblem("error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function erase() {
+    setBusy(true);
+    try {
+      await remove.mutateAsync(start.base.id!);
+      onDone();
+    } catch (err) {
+      // 23503: appointments point to this service.
+      setProblem((err as { code?: string })?.code === "23503" ? "delete_blocked" : "error");
+      setAsking(false);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form noValidate onSubmit={submit} className="space-y-6 pb-4">
+      {isNew && !form.name && (
+        <div>
+          <p className="mb-2 text-lg font-semibold">{t("svc_quick")}</p>
+          <div className="flex flex-wrap gap-2">
+            {QUICK.map((q) => (
+              <Choice
+                key={q.name}
+                on={false}
+                onClick={() =>
+                  set({ name: t(q.name), category: q.category, minutes: String(q.minutes) })
+                }
+              >
+                {t(q.name)}
+              </Choice>
+            ))}
+          </div>
         </div>
       )}
-    </div>
+
+      <TextInput
+        id="svc-name"
+        label={t("svc_name")}
+        value={form.name}
+        maxLength={120}
+        onChange={(name) => set({ name })}
+      />
+      <TextInput
+        id="svc-price"
+        label={t("svc_price")}
+        value={form.price}
+        inputMode="numeric"
+        suffix={currency}
+        onChange={(price) => set({ price })}
+      />
+      <Choices
+        legend={t("svc_time")}
+        options={[...new Set([...MINUTES, ...(Number(start.minutes) ? [start.minutes] : [])])]
+          .sort((a, b) => Number(a) - Number(b))
+          .map((m) => ({ value: m, label: t("minutes", { v1: m }) }))}
+        value={[form.minutes]}
+        onToggle={(minutes) => set({ minutes })}
+      />
+      {people.length > 1 && (
+        <Choices
+          legend={t("svc_who")}
+          options={people.map((p) => ({ value: p.id, label: p.full_name }))}
+          value={form.staffIds}
+          onToggle={(id) =>
+            set({
+              staffIds: form.staffIds.includes(id)
+                ? form.staffIds.filter((x) => x !== id)
+                : [...form.staffIds, id],
+            })
+          }
+        />
+      )}
+      <Choice
+        on={form.visible}
+        onClick={() => set({ visible: !form.visible })}
+        className="w-full justify-between"
+      >
+        {t(form.visible ? "svc_visible" : "svc_hidden")}
+        {form.visible && <Check className="size-5" />}
+      </Choice>
+
+      <More>
+        <Choices
+          legend={t("svc_type")}
+          options={SERVICE_CATEGORIES.map((c) => ({ value: c as string, label: categoryLabel(c) }))}
+          value={[form.category]}
+          onToggle={(category) => set({ category })}
+        />
+        <ImageDrop
+          label={t("svc_photo")}
+          file={photo}
+          onChange={setPhoto}
+          currentUrl={start.base.image_url}
+          aspect="wide"
+        />
+        <TextInput
+          label={t("svc_text")}
+          value={form.description}
+          multiline
+          onChange={(description) => set({ description })}
+        />
+        <TextInput
+          label={t("svc_promo")}
+          value={form.promo}
+          inputMode="numeric"
+          suffix={currency}
+          onChange={(promo) => set({ promo })}
+        />
+        <TextInput
+          label={t("svc_deposit")}
+          value={form.deposit}
+          inputMode="numeric"
+          suffix={currency}
+          onChange={(deposit) => set({ deposit })}
+        />
+        <TextInput
+          label={t("svc_other_time")}
+          value={form.minutes}
+          inputMode="numeric"
+          onChange={(minutes) => set({ minutes })}
+        />
+        <TextInput
+          label={t("svc_pause")}
+          value={form.pause}
+          inputMode="numeric"
+          onChange={(pause) => set({ pause })}
+        />
+      </More>
+
+      <Problem message={problem} />
+      <Button type="submit" variant="lime" size="lg" className="w-full" disabled={busy}>
+        {busy && <Loader2 className="animate-spin" />}
+        {t("save")}
+      </Button>
+      {!isNew && (
+        <DeleteButton asking={asking} busy={busy} onAsk={setAsking} onDelete={() => void erase()} />
+      )}
+    </form>
   );
 }

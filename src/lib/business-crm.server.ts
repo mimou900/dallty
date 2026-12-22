@@ -3,7 +3,11 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 
 type AnySupabase = SupabaseClient<Database>;
-type AuthedContext = { supabase: AnySupabase; userId: string; claims: { session_id?: string } };
+type AuthedContext = {
+  supabase: AnySupabase;
+  userId: string;
+  claims: { session_id?: string; amr?: unknown };
+};
 
 /**
  * Throws unless the caller owns the business (or is a platform admin) AND (if their role
@@ -38,5 +42,10 @@ export async function assertCanManageBusiness(context: AuthedContext, businessId
 
   const { assertStepUpComplete } = await import("@/lib/step-up.server");
   const { adminClient } = await import("@/lib/platform.server");
-  await assertStepUpComplete(await adminClient(), userId, context.claims.session_id);
+  await assertStepUpComplete(
+    await adminClient(),
+    userId,
+    context.claims.session_id,
+    context.claims.amr,
+  );
 }

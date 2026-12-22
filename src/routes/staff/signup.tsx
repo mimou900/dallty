@@ -1,196 +1,67 @@
-import { useMemo, useState } from "react";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useState } from "react";
+import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { toast } from "sonner";
-import { Loader2, Scissors } from "lucide-react";
+import { Loader2, Search } from "lucide-react";
+import { z } from "zod";
 
+import { Choice, Choices, Problem, useRoles } from "@/components/admin/form-parts";
+import { AccountGate, type AccountProfile } from "@/components/dallty/account-gate";
+import { PropImage } from "@/components/dallty/prop-image";
+import { SimplePage } from "@/components/dallty/simple-page";
+import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/hooks/use-auth";
-import { ensureSessionAfterSignUp } from "@/lib/auth-session";
-import { PasswordStrength, isPasswordStrong } from "@/components/dallty/password-strength";
-import { checkSignupPassword } from "@/lib/account.functions";
-import { checkEmailDomainAllowed } from "@/lib/email-trust.functions";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/dallty/select";
-
-/** Radix Select can't take an empty-string item value, so "no selection" needs a sentinel. */
-const UNSET = "__unset__";
+import { useTranslation } from "@/lib/i18n/hooks";
 
 export const Route = createFileRoute("/staff/signup")({
   ssr: false,
+  validateSearch: z.object({
+    /** Set by the invitation link a salon shares. */
+    salon: z.string().uuid().optional().catch(undefined),
+  }),
   head: () => ({
     meta: [
-      { title: "Join a business team — Dallty for specialists" },
-      {
-        name: "description",
-        content:
-          "Create your Dallty specialist account, pick the business you work at and request access to your own appointment dashboard.",
-      },
-      { property: "og:title", content: "Join a business team — Dallty for specialists" },
-      {
-        property: "og:description",
-        content: "Specialist sign-up: manage your appointments and working hours on Dallty.",
-      },
+      { title: "Join your salon — Dallty" },
+      { name: "description", content: "See your appointments and your hours on Dallty." },
+      { property: "og:title", content: "Join your salon — Dallty" },
+      { property: "og:description", content: "See your appointments and your hours on Dallty." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  component: StaffSignupPage,
+  component: JoinPage,
 });
 
-function StaffSignupPage() {
-  const { user, loading } = useAuth();
-  if (loading)
-    return (
-      <Shell>
-        <p className="text-sm text-muted-foreground">Loading…</p>
-      </Shell>
-    );
-  return <Shell>{user ? <JoinPanel /> : <AccountPanel />}</Shell>;
-}
-
-function Shell({ children }: { children: React.ReactNode }) {
+function JoinPage() {
+  const { salon } = Route.useSearch();
+  const { t } = useTranslation("desk");
   return (
-    <main className="mx-auto w-full max-w-xl px-4 py-10">
-      <Link to="/" className="text-sm font-bold text-muted-foreground">
-        ← Back to Dallty
-      </Link>
-      <div className="mt-4 rounded-3xl glass p-6">
-        <h1 className="text-h2">Join your business on Dallty</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Create an account, choose where you work and the owner approves you. Already invited by
-          your business? Use the link in your email instead.
-        </p>
-        <div className="mt-5">{children}</div>
-      </div>
-    </main>
-  );
-}
-
-function AccountPanel() {
-  const [fullName, setFullName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [sent, setSent] = useState(false);
-
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!fullName.trim()) return toast.error("Enter your full name");
-    setBusy(true);
-    const check = await checkSignupPassword({ data: { password, accountType: "privileged" } });
-    if (!check.valid) {
-      setBusy(false);
-      return toast.error(check.errors[0] ?? "Password does not meet requirements");
-    }
-    const emailCheck = await checkEmailDomainAllowed({ data: { email: email.trim() } });
-    if (!emailCheck.allowed) {
-      setBusy(false);
-      return toast.error("Please use a valid email address that you can keep access to.");
-    }
-    const { data, error } = await supabase.auth.signUp({
-      email: email.trim(),
-      password,
-      options: {
-        emailRedirectTo: `${window.location.origin}/staff/signup`,
-        data: { full_name: fullName.trim(), role: "client" },
-      },
-    });
-    if (error) {
-      setBusy(false);
-      return toast.error(error.message);
-    }
-    const session = await ensureSessionAfterSignUp(email.trim(), password, data.session);
-    setBusy(false);
-    if (!session) {
-      setSent(true);
-      return;
-    }
-    toast.success("Account created — now pick your business");
-  }
-
-  if (sent)
-    return (
-      <p className="rounded-2xl glass-soft p-4 text-sm font-medium">
-        Check your inbox and confirm your email, then come back to this page to pick your business.
-      </p>
-    );
-
-  return (
-    <form onSubmit={submit} className="grid gap-3" method="post" action="#">
-      <label className="text-sm font-bold" htmlFor="staff-full-name">
-        Full name
-        <input
-          id="staff-full-name"
-          name="name"
-          autoComplete="name"
-          value={fullName}
-          onChange={(e) => setFullName(e.target.value)}
-          className="field mt-1 font-medium"
-          placeholder="Layla Hassan"
-        />
-      </label>
-      <label className="text-sm font-bold" htmlFor="staff-email">
-        Work email
-        <input
-          id="staff-email"
-          name="username"
-          autoComplete="username"
-          type="email"
-          required
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          className="field mt-1 font-medium"
-          placeholder="you@salon.com"
-        />
-      </label>
-      <label className="text-sm font-bold" htmlFor="staff-password">
-        Password
-        <input
-          id="staff-password"
-          name="new-password"
-          autoComplete="new-password"
-          type="password"
-          required
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          className="field mt-1 font-medium"
-          placeholder="At least 8 characters"
-        />
-      </label>
-      <PasswordStrength value={password} policy="privileged" />
-      <button
-        type="submit"
-        disabled={busy || !isPasswordStrong(password, "privileged")}
-        className="press flex min-h-11 items-center justify-center gap-2 rounded-2xl bg-primary px-5 text-sm font-bold text-primary-foreground disabled:opacity-60"
+    <SimplePage prop="barber">
+      <AccountGate
+        title={t("join_phone")}
+        returnTo={salon ? `/staff/signup?salon=${salon}` : "/staff/signup"}
       >
-        {busy && <Loader2 className="size-4 animate-spin" />} Create specialist account
-      </button>
-
-      <p className="text-center text-sm text-muted-foreground">
-        Already have an account?{" "}
-        <Link to="/auth" className="font-bold text-primary">
-          Sign in
-        </Link>
-      </p>
-    </form>
+        {(user, profile) => <Join userId={user.id} profile={profile} invitedTo={salon} />}
+      </AccountGate>
+    </SimplePage>
   );
 }
 
-function JoinPanel() {
-  const { user } = useAuth();
-  const navigate = useNavigate();
-  const [businessId, setBusinessId] = useState("");
-  const [title, setTitle] = useState("Stylist");
-  const [phone, setPhone] = useState("");
-  const [message, setMessage] = useState("");
+function Join({
+  userId,
+  profile,
+  invitedTo,
+}: {
+  userId: string;
+  profile: AccountProfile;
+  invitedTo?: string;
+}) {
+  const { t } = useTranslation("desk");
+  const roles = useRoles();
+  const [picked, setPicked] = useState<string | null>(invitedTo ?? null);
+  const [term, setTerm] = useState("");
+  const [title, setTitle] = useState("Barber");
 
-  const businesses = useQuery({
+  const salons = useQuery({
     queryKey: ["joinable-businesses"],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -203,165 +74,168 @@ function JoinPanel() {
     },
   });
 
-  const myRequests = useQuery({
-    queryKey: ["my-staff-requests", user?.id],
-    enabled: Boolean(user),
+  const mine = useQuery({
+    queryKey: ["my-team-state", userId],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("staff_join_requests")
-        .select("id, status, created_at, business_id, businesses(name)")
-        .eq("user_id", user!.id)
-        .order("created_at", { ascending: false });
-      if (error) throw error;
-      return data;
+      const [requests, member] = await Promise.all([
+        supabase
+          .from("staff_join_requests")
+          .select("id, status, business_id, businesses(name)")
+          .eq("user_id", userId)
+          .order("created_at", { ascending: false })
+          .limit(1),
+        supabase.from("staff").select("id").eq("user_id", userId).limit(1),
+      ]);
+      if (requests.error) throw requests.error;
+      if (member.error) throw member.error;
+      return { request: requests.data[0] ?? null, isMember: member.data.length > 0 };
     },
   });
 
-  const myStaffRow = useQuery({
-    queryKey: ["my-staff-row", user?.id],
-    enabled: Boolean(user),
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("staff")
-        .select("id, business_id")
-        .eq("user_id", user!.id)
-        .maybeSingle();
-      if (error) throw error;
-      return data;
-    },
-  });
-
-  const pending = useMemo(
-    () => (myRequests.data ?? []).filter((r) => r.status === "pending"),
-    [myRequests.data],
-  );
-
-  const submit = useMutation({
+  const send = useMutation({
     mutationFn: async () => {
-      if (!businessId) throw new Error("Pick the business you work at");
       const { error } = await supabase.from("staff_join_requests").insert({
-        user_id: user!.id,
-        business_id: businessId,
-        full_name: user!.user_metadata?.full_name || user!.email || "Specialist",
-        title: title.trim() || "Specialist",
-        phone: phone.trim() || null,
-        message: message.trim() || null,
+        user_id: userId,
+        business_id: picked!,
+        full_name: profile.name,
+        title,
+        phone: profile.phone,
       });
       if (error) throw error;
     },
-    onSuccess: () => {
-      toast.success("Request sent — the business owner will review it");
-      void myRequests.refetch();
-    },
-    onError: (e) => toast.error(e instanceof Error ? e.message : "Could not send request"),
+    onSuccess: () => mine.refetch(),
   });
 
-  if (myStaffRow.data)
+  if (salons.isLoading || mine.isLoading)
+    return <div className="h-72 animate-pulse rounded-3xl bg-muted" />;
+  if (salons.isError || mine.isError)
     return (
-      <div className="grid gap-3">
-        <p className="rounded-2xl glass-soft p-4 text-sm font-medium">
-          You are already part of a team on Dallty.
-        </p>
-        <button
-          type="button"
-          onClick={() => navigate({ to: "/admin/my-appointments" })}
-          className="press min-h-11 rounded-2xl bg-primary px-5 text-sm font-bold text-primary-foreground"
+      <div className="space-y-4 text-center">
+        <p className="text-lg">{t("load_error")}</p>
+        <Button
+          variant="outline"
+          size="lg"
+          onClick={() => {
+            void salons.refetch();
+            void mine.refetch();
+          }}
         >
-          Open my dashboard
-        </button>
+          {t("retry")}
+        </Button>
+      </div>
+    );
+
+  const { request, isMember } = mine.data!;
+  const requestSalon = (request?.businesses as { name?: string } | null)?.name ?? t("salon");
+
+  if (isMember)
+    return (
+      <div className="flex flex-col items-center text-center">
+        <PropImage name="celebrate" className="size-52" />
+        <h1 className="mt-4 text-h1">{t("join_ready")}</h1>
+        <Button variant="lime" size="lg" className="mt-6 w-full" asChild>
+          {/* A full load, so the new access is known. */}
+          <a href="/admin/my-appointments">{t("join_open")}</a>
+        </Button>
+      </div>
+    );
+
+  if (request?.status === "pending")
+    return (
+      <div className="flex flex-col items-center text-center">
+        <PropImage name="chair" className="size-52" />
+        <h1 className="mt-4 text-balance text-h1">{t("join_wait", { v1: requestSalon })}</h1>
+        <p className="mt-2 text-lg">{t("join_wait_sub")}</p>
+        <Button
+          variant="outline"
+          size="lg"
+          className="mt-6 w-full"
+          disabled={mine.isFetching}
+          onClick={() => void mine.refetch()}
+        >
+          {mine.isFetching && <Loader2 className="animate-spin" />}
+          {t("join_check")}
+        </Button>
+      </div>
+    );
+
+  const salon = salons.data!.find((s) => s.id === picked);
+  const q = term.trim().toLowerCase();
+  const found = salons
+    .data!.filter((s) => !q || `${s.name} ${s.city} ${s.area}`.toLowerCase().includes(q))
+    .slice(0, 8);
+
+  if (!salon)
+    return (
+      <div className="space-y-5">
+        {request?.status === "rejected" && (
+          <p className="rounded-2xl bg-secondary p-4 font-semibold">
+            {t("join_refused", { v1: requestSalon })}
+          </p>
+        )}
+        <h1 className="text-h1">{t("join_where")}</h1>
+        <label className="field flex h-14 items-center gap-3">
+          <Search className="size-5 shrink-0" />
+          <input
+            type="search"
+            value={term}
+            onChange={(e) => setTerm(e.target.value)}
+            placeholder={t("join_search")}
+            aria-label={t("join_search")}
+            className="h-full min-w-0 flex-1 bg-transparent text-lg outline-none"
+          />
+        </label>
+        {found.length === 0 ? (
+          <p className="text-lg">{t("join_none")}</p>
+        ) : (
+          <div className="grid gap-2">
+            {found.map((s) => (
+              <Choice key={s.id} on={false} onClick={() => setPicked(s.id)}>
+                <span className="min-w-0 py-2">
+                  <span className="block truncate text-lg">{s.name}</span>
+                  <span className="block truncate font-normal text-muted-foreground">
+                    {[...new Set([s.area, s.city])].filter(Boolean).join(", ")}
+                  </span>
+                </span>
+              </Choice>
+            ))}
+          </div>
+        )}
       </div>
     );
 
   return (
-    <div className="grid gap-4">
-      {(myRequests.data ?? []).length > 0 && (
-        <div className="grid gap-2">
-          {(myRequests.data ?? []).map((r) => (
-            <div key={r.id} className="rounded-2xl glass-soft px-4 py-3 text-sm font-medium">
-              <span className="font-bold">
-                {(r.businesses as { name?: string } | null)?.name ?? "Business"}
-              </span>{" "}
-              — {r.status}
-            </div>
-          ))}
-        </div>
-      )}
-
-      {pending.length > 0 ? (
-        <p className="text-sm text-muted-foreground">
-          Your request is waiting for the owner. You will get a notification once it is reviewed.
-        </p>
-      ) : (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            submit.mutate();
-          }}
-          className="grid gap-3"
-        >
-          <label className="text-sm font-bold">
-            Business you work at
-            <Select
-              value={businessId || UNSET}
-              onValueChange={(v) => setBusinessId(v === UNSET ? "" : v)}
-            >
-              <SelectTrigger className="mt-1">
-                <SelectValue placeholder="Select a business…" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={UNSET} disabled>
-                  Select a business…
-                </SelectItem>
-                {(businesses.data ?? []).map((s) => (
-                  <SelectItem key={s.id} value={s.id}>
-                    {s.name} — {s.area}, {s.city}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </label>
-          <label className="text-sm font-bold">
-            Your role
-            <input
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              className="field mt-1 font-medium"
-              placeholder="Senior colourist"
-            />
-          </label>
-          <label className="text-sm font-bold">
-            Phone (optional)
-            <input
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              className="field mt-1 font-medium"
-              placeholder="+212…"
-            />
-          </label>
-          <label className="text-sm font-bold">
-            Message to the owner (optional)
-            <textarea
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-              rows={3}
-              className="field mt-1 font-medium"
-              placeholder="I work Tuesdays to Saturdays on colour and styling."
-            />
-          </label>
+    <div className="space-y-6">
+      <div className="flex items-center gap-3 rounded-3xl bg-pink-soft p-4">
+        <PropImage name="shop" className="size-16" />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-h3">{salon.name}</p>
           <button
-            type="submit"
-            disabled={submit.isPending}
-            className="press flex min-h-11 items-center justify-center gap-2 rounded-2xl bg-primary px-5 text-sm font-bold text-primary-foreground disabled:opacity-60"
+            type="button"
+            onClick={() => setPicked(null)}
+            className="min-h-11 font-semibold underline underline-offset-4"
           >
-            {submit.isPending ? (
-              <Loader2 className="size-4 animate-spin" />
-            ) : (
-              <Scissors className="size-4" />
-            )}
-            Request to join
+            {t("join_change")}
           </button>
-        </form>
-      )}
+        </div>
+      </div>
+      <Choices
+        legend={t("join_role")}
+        options={roles.options}
+        value={[title]}
+        onToggle={setTitle}
+      />
+      <Problem message={send.isError ? "error" : null} />
+      <Button
+        variant="lime"
+        size="lg"
+        className="w-full"
+        disabled={send.isPending}
+        onClick={() => send.mutate()}
+      >
+        {send.isPending && <Loader2 className="animate-spin" />}
+        {t("join_send")}
+      </Button>
     </div>
   );
 }

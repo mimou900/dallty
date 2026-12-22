@@ -1,15 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import type { User } from "@supabase/supabase-js";
 import { useServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { toast } from "sonner";
 import { ArrowLeft, Loader2 } from "lucide-react";
 
-import wordmarkUrl from "@/assets/dallty-wordmark.webp";
-import { LanguageSwitcher } from "@/components/dallty/language-switcher";
-import { PropImage } from "@/components/dallty/prop-image";
 import { FinishProfile, QuickSignIn } from "@/components/dallty/quick-sign-in";
+import { SimplePage } from "@/components/dallty/simple-page";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
@@ -95,58 +93,45 @@ function AuthPage() {
   }, [loading, user]);
 
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-2">
-      <div className="hidden place-items-center bg-pink-soft lg:grid">
-        <PropImage name="celebrate" eager className="size-[min(30rem,70%)]" />
-      </div>
-      <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-5 pb-10 pt-4">
-        <div className="flex items-center justify-between">
-          <Link to="/" className="flex min-h-11 items-center">
-            <img src={wordmarkUrl} alt="Dallty" className="h-8 w-auto object-contain" />
-          </Link>
-          <LanguageSwitcher variant="icon" />
-        </div>
-        <div className="pt-10 lg:my-auto lg:pt-0">
-          {user && missing ? (
-            <FinishProfile
-              userId={user.id}
-              name={missing.name}
-              needsPhone={missing.phone}
-              onDone={() => void goHome()}
-            />
-          ) : withPassword ? (
-            <PasswordSignIn
-              initialEmail={emailParam ?? ""}
-              destination={destination}
-              onBack={() => setWithPassword(false)}
-              onChecking={(checking) => {
-                checkingPassword.current = checking;
-              }}
-              onSignedIn={(who) => void proceed(who)}
-            />
-          ) : (
-            <>
-              <QuickSignIn
-                title={t("signin_title")}
-                oauthReturnTo="/auth"
-                beforeOAuth={() => destination && saveNextPath(destination)}
-              />
-              {!user && (
-                <p className="mt-4 text-center">
-                  <button
-                    type="button"
-                    onClick={() => setWithPassword(true)}
-                    className="min-h-11 text-muted-foreground underline underline-offset-4"
-                  >
-                    {t("password_link")}
-                  </button>
-                </p>
-              )}
-            </>
+    <SimplePage prop="celebrate">
+      {user && missing ? (
+        <FinishProfile
+          userId={user.id}
+          name={missing.name}
+          needsPhone={missing.phone}
+          onDone={() => void goHome()}
+        />
+      ) : withPassword ? (
+        <PasswordSignIn
+          initialEmail={emailParam ?? ""}
+          destination={destination}
+          onBack={() => setWithPassword(false)}
+          onChecking={(checking) => {
+            checkingPassword.current = checking;
+          }}
+          onSignedIn={(who) => void proceed(who)}
+        />
+      ) : (
+        <>
+          <QuickSignIn
+            title={t("signin_title")}
+            oauthReturnTo="/auth"
+            beforeOAuth={() => destination && saveNextPath(destination)}
+          />
+          {!user && (
+            <p className="mt-4 text-center">
+              <button
+                type="button"
+                onClick={() => setWithPassword(true)}
+                className="min-h-11 text-muted-foreground underline underline-offset-4"
+              >
+                {t("password_link")}
+              </button>
+            </p>
           )}
-        </div>
-      </main>
-    </div>
+        </>
+      )}
+    </SimplePage>
   );
 }
 

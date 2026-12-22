@@ -183,7 +183,11 @@ const hoursSchema = z
   .max(7);
 
 async function assertManages(
-  context: { supabase: AnySupabase; userId: string; claims: { session_id?: string } },
+  context: {
+    supabase: AnySupabase;
+    userId: string;
+    claims: { session_id?: string; amr?: unknown };
+  },
   businessId: string,
 ) {
   const { data: allowed, error } = await context.supabase.rpc("is_platform_admin", {
@@ -203,7 +207,12 @@ async function assertManages(
   }
 
   const { assertStepUpComplete } = await import("@/lib/step-up.server");
-  await assertStepUpComplete(supabaseAdmin, context.userId, context.claims.session_id);
+  await assertStepUpComplete(
+    supabaseAdmin,
+    context.userId,
+    context.claims.session_id,
+    context.claims.amr,
+  );
 
   return supabaseAdmin;
 }
