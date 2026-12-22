@@ -75,6 +75,7 @@ import {
   type ProfileService,
 } from "@/components/dallty/profile-kit";
 import { BookingDone } from "@/components/dallty/booking-done";
+import { propForConfirmed } from "@/components/dallty/prop-image";
 import { useBusinessGallery } from "@/hooks/use-business-gallery";
 import { profileHead } from "@/lib/public-profile";
 import type { BranchHoursRow } from "@/lib/business-hours";
@@ -1434,6 +1435,11 @@ function BookingFlow() {
             .filter(Boolean)
             .join(", ")}
           price={formatMoney(promo ? promo.final : basePrice, currency, lang)}
+          confirmedProp={propForConfirmed({
+            category: service?.category,
+            salonType: business?.business_type,
+            amenities: business?.amenities,
+          })}
         />
       )}
 

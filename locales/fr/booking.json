@@ -122,7 +122,6 @@
   "done": {
     "confirmed_title": "C'est réservé !",
     "request_title": "Demande envoyée",
-    "pay": "{{price}}, à payer au salon",
     "see_booking": "Voir mon rendez-vous"
   }
 }

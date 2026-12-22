@@ -65,3 +65,40 @@ const CATEGORY_PROPS: Record<string, PropName> = {
 export function propForCategory(defaultName: string): PropName {
   return CATEGORY_PROPS[defaultName] ?? "chair";
 }
+
+/** `services.category` values (see catalog-labels.ts) to objects. */
+const SERVICE_PROPS: Record<string, PropName> = {
+  hair: "hair",
+  barber: "barber",
+  nails: "nails",
+  spa: "spa",
+  facial: "skin",
+  makeup: "makeup",
+  waxing: "waxing",
+  laser: "waxing",
+  massage: "massage",
+};
+
+export function propForService(category: string | null | undefined): PropName {
+  return SERVICE_PROPS[category?.toLowerCase() ?? ""] ?? "chair";
+}
+
+/** The seat waiting for the customer: green for men's services, pink with
+ *  flowers for everyone else. Goes by the service and the salon, never by a guess
+ *  about the customer. */
+export function propForConfirmed({
+  category,
+  salonType,
+  amenities,
+}: {
+  category?: string | null;
+  salonType?: string | null;
+  amenities?: string[] | null;
+}): PropName {
+  if (amenities?.includes("women_only")) return "celebrate";
+  const forMen =
+    amenities?.includes("men_only") ||
+    category?.toLowerCase() === "barber" ||
+    salonType === "Barbershop";
+  return forMen ? "chair" : "celebrate";
+}

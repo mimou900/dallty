@@ -14,6 +14,7 @@ import {
   Star,
   X,
 } from "lucide-react";
+import { PropImage, propForService } from "@/components/dallty/prop-image";
 import { VerifiedBadge } from "@/components/dallty/verified-badge";
 import { toast } from "sonner";
 
@@ -115,7 +116,7 @@ type BookingRow = {
     image_url?: string | null;
     is_verified?: boolean;
   } | null;
-  services: { id: string; name: string; duration_minutes: number } | null;
+  services: { id: string; name: string; duration_minutes: number; category: string } | null;
   staff: { id: string; full_name: string } | null;
 };
 
@@ -302,7 +303,7 @@ function BookingsPage() {
       const query = supabase
         .from("bookings")
         .select(
-          "id, business_id, starts_at, ends_at, status, total_price, reference, discount_amount, original_price, payment_status, businesses(name, slug, area, currency, timezone, address, city, maps_url, phone, image_url, is_verified), services(id, name, duration_minutes), staff(id, full_name)",
+          "id, business_id, starts_at, ends_at, status, total_price, reference, discount_amount, original_price, payment_status, businesses(name, slug, area, currency, timezone, address, city, maps_url, phone, image_url, is_verified), services(id, name, duration_minutes, category), staff(id, full_name)",
         )
         // `held`/`expired` are checkout-hold mechanics, never a real booking
         // the customer should see — excluded here, not just hidden in the UI.
@@ -655,8 +656,13 @@ function NextAppointmentCard({
       <button
         type="button"
         onClick={() => onOpenDetail(booking.id)}
-        className="block w-full p-5 pb-0 text-start"
+        className="relative block w-full p-5 pb-0 text-start"
       >
+        <PropImage
+          name={propForService(booking.services?.category)}
+          eager
+          className="float-end -me-1 ms-2 size-28 sm:size-32"
+        />
         <span className="block font-semibold">{t("customer.next_appointment")}</span>
         <span className="mt-1 block text-h2 first-letter:uppercase">
           {formatDate(new Date(booking.starts_at), "EEEE d MMMM")}
@@ -753,6 +759,10 @@ function Section({
             }}
             className="cursor-pointer rounded-3xl border border-border/60 bg-card p-5 transition-colors hover:border-border"
           >
+            <PropImage
+              name={propForService(b.services?.category)}
+              className="float-end ms-3 size-18"
+            />
             <div className="min-w-0">
               <h3 className="truncate text-base font-extrabold">{b.services?.name}</h3>
               <div className="mt-1.5">

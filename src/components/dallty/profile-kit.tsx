@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight, Clock, Share2, Star } from "lucide-react";
 import { toast } from "sonner";
 
+import { PropImage, propForService } from "@/components/dallty/prop-image";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import type { ProfilePhoto } from "@/hooks/use-business-gallery";
@@ -161,11 +162,10 @@ export function ServiceList({
     <div className="space-y-6">
       {[...groups].map(([category, list]) => (
         <div key={category}>
-          {groups.size > 1 && (
-            <h3 className="mb-1 font-sans font-semibold text-muted-foreground">
-              {serviceCategory(category)}
-            </h3>
-          )}
+          <h3 className="flex items-center gap-3 rounded-3xl bg-secondary px-4 py-2 font-sans text-lg font-semibold">
+            <PropImage name={propForService(category)} className="size-14" />
+            {serviceCategory(category)}
+          </h3>
           <ul className="divide-y">
             {list.map((s) => {
               const name = (lang === "ar" && s.name_ar) || s.name;

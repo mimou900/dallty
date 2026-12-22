@@ -9,14 +9,13 @@ import { FavoriteButton } from "@/components/dallty/favorite-button";
 import {
   MadeWithDallty,
   PhotoGrid,
-  ProfileAvatar,
-  ProfileNav,
   ProfileSection,
   ServiceList,
   ShareButton,
   StickyBook,
   type ProfileService,
 } from "@/components/dallty/profile-kit";
+import { PropImage, propForConfirmed, propForService } from "@/components/dallty/prop-image";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { useDateFormat } from "@/hooks/use-date-format";
@@ -25,6 +24,7 @@ import { useLocale } from "@/lib/i18n";
 import { useTranslation } from "@/lib/i18n/hooks";
 import { proIdRange, proParam, profileHead, safeUrl } from "@/lib/public-profile";
 import { DEFAULT_SEARCH } from "@/lib/search-params";
+import { cn } from "@/lib/utils";
 
 /** Only columns the public may read; email and phone are not among them. */
 async function fetchPro(param: string) {
@@ -33,7 +33,7 @@ async function fetchPro(param: string) {
   const { data, error } = await supabase
     .from("staff")
     .select(
-      "id, full_name, full_name_ar, title, title_ar, avatar_url, bio, experience_years, languages, certificates, portfolio, social_links, businesses(id, slug, name, name_ar, area, area_ar, city, address, currency, image_url, cover_url, logo_url, is_active, booking_confirmation)",
+      "id, full_name, full_name_ar, title, title_ar, avatar_url, bio, experience_years, languages, certificates, portfolio, social_links, businesses(id, slug, name, name_ar, area, area_ar, city, address, currency, image_url, cover_url, logo_url, is_active, business_type, amenities)",
     )
     .gte("id", range.from)
     .lte("id", range.to)
@@ -181,12 +181,12 @@ function ProPage() {
     { label: tc("languages_spoken"), value: pro.languages?.join(", ") },
     { label: tc("certifications"), value: pro.certificates?.join(", ") },
   ].filter((d) => d.value);
-  const sections = [
-    { id: "work", label: tc("my_work"), hide: photos.length === 0 },
-    { id: "services", label: tc("services") },
-    { id: "reviews", label: tc("reviews"), hide: reviews.length === 0 },
-    { id: "where", label: tc("location") },
-  ].filter((s) => !s.hide);
+  const forMen =
+    propForConfirmed({
+      category: services[0]?.category,
+      salonType: salon.business_type,
+      amenities: salon.amenities,
+    }) === "chair";
 
   const bookLink = (service?: string) => ({
     to: "/business/$businessSlug" as const,
@@ -220,28 +220,66 @@ function ProPage() {
       </header>
 
       <main className="mx-auto max-w-5xl px-4 pb-24 sm:px-6 lg:pb-0">
-        <div className="mt-6 grid items-start gap-x-12 gap-y-8 lg:mt-10 lg:grid-cols-[19rem_minmax(0,1fr)]">
-          <div className="flex flex-col items-center text-center lg:sticky lg:top-24 lg:rounded-4xl lg:border lg:bg-card lg:p-6">
-            <ProfileAvatar person name={name} src={pro.avatar_url} className="size-32" />
-            <h1 className="mt-4 text-balance text-h1 lg:text-h2">{name}</h1>
-            <p className="mt-1 text-lg text-muted-foreground">
+        {/* The poster: phones put the name on the photo, computers beside it. */}
+        <div className="grid lg:mt-8 lg:grid-cols-[26rem_minmax(0,1fr)] lg:grid-rows-[1fr_auto_auto_1fr] lg:gap-x-14">
+          <div
+            className={cn(
+              "relative -mx-4 -mt-19 overflow-hidden [grid-area:1/1] sm:-mx-6 lg:m-0 lg:h-[36rem] lg:rounded-4xl lg:[grid-area:1/1/5/2]",
+              pro.avatar_url ? "h-[min(36rem,78svh)]" : "h-[31rem]",
+              forMen ? "bg-primary-surface" : "bg-pink-soft",
+            )}
+          >
+            {pro.avatar_url ? (
+              <>
+                <img
+                  src={pro.avatar_url}
+                  alt={name}
+                  fetchPriority="high"
+                  className="size-full object-cover object-[50%_25%]"
+                />
+                <div
+                  aria-hidden
+                  className="absolute inset-x-0 bottom-0 h-3/5 bg-linear-to-t from-black/85 via-black/45 to-transparent lg:hidden"
+                />
+              </>
+            ) : (
+              <PropImage
+                name={propForService(services[0]?.category)}
+                eager
+                className="absolute inset-x-0 top-20 mx-auto size-56 lg:top-1/2 lg:size-80 lg:-translate-y-1/2"
+              />
+            )}
+          </div>
+
+          <div
+            className={cn(
+              "relative self-end pb-6 [grid-area:1/1] lg:pb-0 lg:[grid-area:2/2]",
+              pro.avatar_url && "text-white lg:text-foreground",
+            )}
+          >
+            <h1 className="text-balance font-heading text-5xl font-semibold leading-none lg:text-7xl">
+              {name}
+            </h1>
+            <p className="mt-3 text-lg lg:text-xl">
               {title && <>{title} · </>}
               <Link
                 to="/business/$businessSlug"
                 params={{ businessSlug: salon.slug }}
-                className="font-semibold text-foreground underline underline-offset-4"
+                className="font-semibold underline underline-offset-4"
               >
                 {salonName}
               </Link>
             </p>
+          </div>
 
+          <div className="mt-6 lg:[grid-area:3/2]">
             {facts.length > 0 && (
-              <dl className="mt-5 flex w-full max-w-sm justify-center divide-x">
+              <dl className="flex flex-wrap gap-x-8 gap-y-4">
                 {facts.map((f) => (
-                  <div key={f.label} className="flex flex-1 flex-col-reverse justify-end px-2">
-                    <dt className="text-sm leading-tight text-muted-foreground">{f.label}</dt>
-                    <dd className="flex items-center justify-center gap-1 text-h3">
-                      {"star" in f && <Star aria-hidden className="size-5 fill-gold text-gold" />}
+                  <div key={f.label} className="flex flex-col-reverse justify-end">
+                    <dt className="text-muted-foreground">{f.label}</dt>
+                    <dd className="flex items-center gap-1.5 text-h2">
+                      {"star" in f && <Star aria-hidden className="size-6 fill-gold text-gold" />}
                       {f.value}
                     </dd>
                   </div>
@@ -249,121 +287,120 @@ function ProPage() {
               </dl>
             )}
 
-            {pro.bio && <p className="mt-5 max-w-md whitespace-pre-line text-pretty">{pro.bio}</p>}
-
-            {services.length > 0 && (
-              <Button
-                asChild
-                variant="lime"
-                size="lg"
-                className="mt-6 hidden w-full lg:inline-flex"
-              >
-                <Link {...bookLink()}>{tc("book_with", { v1: firstName })}</Link>
-              </Button>
+            {pro.bio && (
+              <p className="mt-5 max-w-xl whitespace-pre-line text-pretty text-lg">{pro.bio}</p>
             )}
-            <div className="mt-5 flex w-full flex-wrap justify-center gap-2 lg:mt-3 lg:[&>*]:flex-1">
-              <ShareButton title={name} path={path} />
+
+            <div className="mt-6 flex flex-wrap items-center gap-2">
+              {services.length > 0 && (
+                <Button asChild variant="lime" size="lg" className="me-2 hidden lg:inline-flex">
+                  <Link {...bookLink()}>{tc("book_with", { v1: firstName })}</Link>
+                </Button>
+              )}
               {socials.map(({ key, url }) => {
                 const { icon: Icon, label } = SOCIAL[key.toLowerCase()] ?? {
                   icon: Globe,
                   label: key,
                 };
                 return (
-                  <Button key={key} asChild variant="outline">
-                    <a href={url!} target="_blank" rel="noreferrer noopener">
-                      <Icon />
-                      {label}
-                    </a>
-                  </Button>
+                  <a
+                    key={key}
+                    href={url!}
+                    target="_blank"
+                    rel="noreferrer noopener"
+                    aria-label={label}
+                    className="grid size-12 place-items-center rounded-full border bg-card transition-colors hover:bg-secondary [&_svg]:size-6"
+                  >
+                    <Icon />
+                  </a>
                 );
               })}
+              <ShareButton title={name} path={path} />
             </div>
           </div>
+        </div>
 
-          <div className="min-w-0 space-y-12 pb-12">
-            <ProfileNav sections={sections} />
-
-            {photos.length > 0 && (
-              <ProfileSection id="work" title={tc("my_work")}>
-                <PhotoGrid photos={photos} />
-              </ProfileSection>
-            )}
-
-            <ProfileSection id="services" title={tc("services_prices")}>
-              {services.length > 0 ? (
-                <ServiceList
-                  services={services}
-                  currency={salon.currency}
-                  renderBook={(s, label) => (
-                    <Button asChild>
-                      <Link {...bookLink(s.id)} aria-label={label}>
-                        {tc("book")}
-                      </Link>
-                    </Button>
-                  )}
-                />
-              ) : (
-                <p className="text-muted-foreground">
-                  {tc("doesnt_have_any_services_assigned_yet", { v1: name })}
-                </p>
-              )}
+        <div className="mt-10 space-y-14 pb-12 lg:mt-14">
+          {photos.length > 0 && (
+            <ProfileSection id="work" title={tc("my_work")}>
+              <PhotoGrid photos={photos} />
             </ProfileSection>
+          )}
 
-            {reviews.length > 0 && (
-              <ProfileSection id="reviews" title={tc("reviews")}>
-                <ul className="grid gap-3 sm:grid-cols-2">
-                  {reviews.slice(0, 6).map((r) => (
-                    <li key={r.id} className="rounded-3xl border bg-card p-5">
-                      <p className="flex items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-1.5 font-semibold">
-                          <Star aria-hidden className="size-4.5 fill-gold text-gold" />
-                          {r.rating} / 5
-                        </span>
-                        <span className="text-sm text-muted-foreground">
-                          {formatDate(new Date(r.created_at), "d MMM yyyy")}
-                        </span>
-                      </p>
-                      {r.body && <p className="mt-2 text-pretty">{r.body}</p>}
-                    </li>
-                  ))}
-                </ul>
-              </ProfileSection>
+          <ProfileSection id="services" title={tc("services_prices")}>
+            {services.length > 0 ? (
+              <ServiceList
+                services={services}
+                currency={salon.currency}
+                renderBook={(s, label) => (
+                  <Button asChild>
+                    <Link {...bookLink(s.id)} aria-label={label}>
+                      {tc("book")}
+                    </Link>
+                  </Button>
+                )}
+              />
+            ) : (
+              <p className="text-muted-foreground">
+                {tc("doesnt_have_any_services_assigned_yet", { v1: name })}
+              </p>
             )}
+          </ProfileSection>
 
-            <ProfileSection id="where" title={tc("location")}>
-              <Link
-                to="/business/$businessSlug"
-                params={{ businessSlug: salon.slug }}
-                className="flex items-center gap-4 rounded-3xl border bg-card p-4 transition-colors hover:border-primary/50"
-              >
-                <img
-                  src={salon.cover_url ?? salon.image_url ?? "/salons/hair.jpg"}
-                  alt=""
-                  loading="lazy"
-                  className="size-20 shrink-0 rounded-2xl object-cover"
-                />
-                <span className="min-w-0">
-                  <span className="block text-lg font-semibold">{salonName}</span>
-                  <span className="mt-0.5 flex gap-1.5 text-muted-foreground">
-                    <MapPin aria-hidden className="mt-0.5 size-4.5 shrink-0" />
-                    {[salon.address, area, salon.city === salon.area ? null : salon.city]
-                      .filter(Boolean)
-                      .join(", ")}
-                  </span>
+          {reviews.length > 0 && (
+            <ProfileSection id="reviews" title={tc("reviews")}>
+              <ul className="grid gap-3 sm:grid-cols-2">
+                {reviews.slice(0, 6).map((r) => (
+                  <li key={r.id} className="rounded-3xl bg-secondary p-6">
+                    <p className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 font-semibold">
+                        <Star aria-hidden className="size-4.5 fill-gold text-gold" />
+                        {r.rating} / 5
+                      </span>
+                      <span className="text-sm text-muted-foreground">
+                        {formatDate(new Date(r.created_at), "d MMM yyyy")}
+                      </span>
+                    </p>
+                    {r.body && <p className="mt-3 text-pretty text-lg">{r.body}</p>}
+                  </li>
+                ))}
+              </ul>
+            </ProfileSection>
+          )}
+
+          <ProfileSection id="where" title={tc("location")}>
+            <Link
+              to="/business/$businessSlug"
+              params={{ businessSlug: salon.slug }}
+              className="flex items-center gap-4 rounded-3xl border bg-card p-4 transition-colors hover:border-primary/50"
+            >
+              <img
+                src={salon.cover_url ?? salon.image_url ?? "/salons/hair.jpg"}
+                alt=""
+                loading="lazy"
+                className="size-20 shrink-0 rounded-2xl object-cover"
+              />
+              <span className="min-w-0">
+                <span className="block text-lg font-semibold">{salonName}</span>
+                <span className="mt-0.5 flex gap-1.5 text-muted-foreground">
+                  <MapPin aria-hidden className="mt-0.5 size-4.5 shrink-0" />
+                  {[salon.address, area, salon.city === salon.area ? null : salon.city]
+                    .filter(Boolean)
+                    .join(", ")}
                 </span>
-              </Link>
-              {details.length > 0 && (
-                <dl className="mt-6 space-y-3">
-                  {details.map((d) => (
-                    <div key={d.label}>
-                      <dt className="font-semibold">{d.label}</dt>
-                      <dd className="text-muted-foreground">{d.value}</dd>
-                    </div>
-                  ))}
-                </dl>
-              )}
-            </ProfileSection>
-          </div>
+              </span>
+            </Link>
+            {details.length > 0 && (
+              <dl className="mt-6 space-y-3">
+                {details.map((d) => (
+                  <div key={d.label}>
+                    <dt className="font-semibold">{d.label}</dt>
+                    <dd className="text-muted-foreground">{d.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+          </ProfileSection>
         </div>
         <MadeWithDallty />
       </main>

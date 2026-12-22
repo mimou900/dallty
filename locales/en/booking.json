@@ -122,7 +122,6 @@
   "done": {
     "confirmed_title": "You're booked!",
     "request_title": "Request sent",
-    "pay": "{{price}}, paid at the salon",
     "see_booking": "See my booking"
   }
 }

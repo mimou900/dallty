@@ -166,7 +166,6 @@ export type NamespaceKeyMap = {
     | "customer_status_help.no_show"
     | "done.confirmed_title"
     | "done.request_title"
-    | "done.pay"
     | "done.see_booking";
   business: never;
   client:

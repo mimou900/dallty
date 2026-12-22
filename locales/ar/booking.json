@@ -122,7 +122,6 @@
   "done": {
     "confirmed_title": "تم حجز موعدك!",
     "request_title": "تم إرسال الطلب",
-    "pay": "{{price}}، الدفع في الصالون",
     "see_booking": "عرض موعدي"
   }
 }

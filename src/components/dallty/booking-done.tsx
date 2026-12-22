@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { CalendarDays, MapPin, Scissors, Wallet } from "lucide-react";
 
 import { StatusBanner } from "@/components/dallty/booking-status";
-import { PropImage } from "@/components/dallty/prop-image";
+import { PropImage, type PropName } from "@/components/dallty/prop-image";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "@/lib/i18n/hooks";
 
@@ -17,6 +17,7 @@ export function BookingDone({
   when,
   place,
   price,
+  confirmedProp,
 }: {
   bookingId: string;
   status: string;
@@ -25,6 +26,7 @@ export function BookingDone({
   when: string;
   place: string;
   price: string;
+  confirmedProp: PropName;
 }) {
   const { t } = useTranslation("booking");
   const { t: tc } = useTranslation("client");
@@ -36,9 +38,9 @@ export function BookingDone({
     <div className="fixed inset-0 z-[100] overflow-y-auto bg-background">
       <div className="mx-auto flex min-h-full max-w-md flex-col justify-center px-4 py-8">
         <PropImage
-          name={confirmed ? "celebrate" : "no-alerts"}
+          name={confirmed ? confirmedProp : "no-alerts"}
           eager
-          className="mx-auto size-40 sm:size-48"
+          className="mx-auto size-52 [mask-image:linear-gradient(to_right,transparent,#000_10%)] sm:size-60"
         />
         <h1 ref={title} tabIndex={-1} className="mt-4 text-center text-h1 outline-none">
           {t(confirmed ? "done.confirmed_title" : "done.request_title")}
@@ -61,7 +63,7 @@ export function BookingDone({
             </li>
             <li className="flex gap-3">
               <Wallet aria-hidden className="mt-0.5 size-5 shrink-0" />
-              {t("done.pay", { price })}
+              {price}
             </li>
           </ul>
           <p className="border-t px-5 py-3 text-sm text-muted-foreground">
