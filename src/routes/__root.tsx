@@ -14,7 +14,7 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportClientError } from "../lib/client-error-reporting";
-import { AuthProvider } from "@/hooks/use-auth";
+import { AuthProvider, useAuth } from "@/hooks/use-auth";
 import { ReferenceDataProvider } from "@/lib/reference-data";
 import { supabase } from "@/integrations/supabase/client";
 import { takeNextPath } from "@/lib/next-path";
@@ -27,6 +27,7 @@ import {
   localizedPath,
   resolveInitialLang,
   type Lang,
+  useLocale,
 } from "@/lib/i18n";
 import {
   preloadNamespaces,
@@ -269,6 +270,31 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
+/** Keeps the account's language up to date, so emails arrive in it. */
+function RememberLanguage() {
+  const { lang } = useLocale();
+  const { user } = useAuth();
+  const userId = user?.id;
+  useEffect(() => {
+    if (!userId) return;
+    const key = "dallty.lang-saved";
+    const value = `${userId}:${lang}`;
+    try {
+      if (window.localStorage.getItem(key) === value) return;
+    } catch {
+      return; // storage blocked: skip rather than write on every page
+    }
+    void supabase
+      .from("profiles")
+      .update({ locale: lang })
+      .eq("id", userId)
+      .then(({ error }) => {
+        if (!error) window.localStorage.setItem(key, value);
+      });
+  }, [userId, lang]);
+  return null;
+}
+
 function RootComponent() {
   const { queryClient, lang, i18nSeed } = Route.useRouteContext();
   // Synchronous, not an effect — must land before <Outlet/>'s subtree does its
@@ -310,6 +336,7 @@ function RootComponent() {
               offset={{ top: 88 }}
             />
             <ConnectionBanner />
+            <RememberLanguage />
           </LocaleProvider>
         </AuthProvider>
       </ReferenceDataProvider>

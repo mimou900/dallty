@@ -3,6 +3,10 @@ import { useMemo, useState } from "react";
 import { useLocale } from "@/lib/i18n";
 import { useTranslation } from "@/lib/i18n/hooks";
 
+/** Three in a row on a small phone: less room around the words. */
+const SELECT =
+  "field ps-3! pe-7! bg-size-[1rem]! bg-position-[right_0.5rem_center]! rtl:bg-position-[left_0.5rem_center]!";
+
 const pad = (n: number | string) => String(n).padStart(2, "0");
 
 /** A birthday as three short lists. A calendar would mean scrolling back through decades of
@@ -41,13 +45,13 @@ export function BirthdayField({
   return (
     <fieldset>
       <legend className="mb-2 font-semibold">{t("birthday")}</legend>
-      <div className="grid grid-cols-[1fr_1.5fr_1.15fr] gap-2 *:min-w-0">
+      <div className="grid grid-cols-[1fr_1.4fr_1.1fr] gap-2 *:min-w-0">
         <select
           aria-label={t("day")}
           autoComplete="bday-day"
           value={d}
           onChange={(e) => change({ d: e.target.value })}
-          className="field"
+          className={SELECT}
         >
           <option value="">{t("day")}</option>
           {Array.from({ length: daysIn }, (_, i) => (
@@ -61,7 +65,7 @@ export function BirthdayField({
           autoComplete="bday-month"
           value={m}
           onChange={(e) => change({ m: e.target.value })}
-          className="field"
+          className={SELECT}
         >
           <option value="">{t("month")}</option>
           {months.map((name, i) => (
@@ -75,7 +79,7 @@ export function BirthdayField({
           autoComplete="bday-year"
           value={y}
           onChange={(e) => change({ y: e.target.value })}
-          className="field"
+          className={SELECT}
         >
           <option value="">{t("birth_year")}</option>
           {Array.from({ length: 100 }, (_, i) => String(thisYear - i)).map((year) => (

@@ -1,6 +1,5 @@
-import { sendTemplateEmail } from "@/lib/email-templates/send-email";
-
-type Status = "pending" | "approved" | "rejected" | "suspended";
+import { sendEmail } from "@/lib/email-templates/send-email";
+import type { Lang } from "@/lib/i18n";
 
 /**
  * Emails the business owner about a status change. Never throws — a failed
@@ -8,23 +7,25 @@ type Status = "pending" | "approved" | "rejected" | "suspended";
  */
 export async function notifyBusinessStatus(params: {
   to: string | null | undefined;
+  lang: Lang;
   businessName: string;
-  ownerName?: string;
-  status: Status;
+  status: "pending" | "approved" | "rejected" | "suspended";
   note?: string;
   businessId: string;
 }) {
   if (!params.to) return;
   try {
-    await sendTemplateEmail("business-status", params.to, {
-      templateData: {
-        businessName: params.businessName,
-        ownerName: params.ownerName,
-        status: params.status,
-        note: params.note,
+    await sendEmail(
+      params.to,
+      {
+        key: `business_${params.status}`,
+        lang: params.lang,
+        vars: { business: params.businessName },
+        quote: params.note,
+        ctaUrl: "/admin",
       },
-      idempotencyKey: `business-status-${params.businessId}-${params.status}-${Date.now()}`,
-    });
+      `business-status-${params.businessId}-${params.status}-${Date.now()}`,
+    );
   } catch (error) {
     console.error("[business-status-email] send failed", error);
   }

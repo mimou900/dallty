@@ -1,18 +1,20 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import {
   BadgeCheck,
+  ChevronDown,
   KeyRound,
   Loader2,
   LogOut,
   Mail,
   MonitorSmartphone,
-  ShieldAlert,
+  Phone,
   ShieldCheck,
   Trash2,
+  type LucideIcon,
 } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
@@ -31,10 +33,40 @@ import { requestOtp, verifyOtp } from "@/lib/otp.functions";
 import { PasswordStrength, isPasswordStrong } from "@/components/dallty/password-strength";
 import { OtpCodeInput } from "@/components/dallty/otp-code-input";
 import { policyForRoles } from "@/lib/password-policy";
-import { isValidE164 } from "@/lib/phone";
+import { IconTile, type Tone } from "@/components/dallty/tone";
+import { PhoneField } from "@/components/dallty/phone-field";
+import { formatPhoneDisplay, isValidNational, splitE164, toE164 } from "@/lib/phone";
+import { getCountryByCode, getDefaultCountry } from "@/lib/reference-data";
 import { useTranslation } from "@/lib/i18n/hooks";
 
 const inputClass = "field";
+
+/** One thing you can change, closed until you want it. */
+function Fold({
+  icon,
+  tone,
+  title,
+  children,
+}: {
+  icon: LucideIcon;
+  tone: Tone;
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <details className="group rounded-4xl border border-border/60 bg-card shadow-elevation-low">
+      <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3 rounded-4xl p-4 font-semibold sm:px-6 [&::-webkit-details-marker]:hidden">
+        <IconTile icon={icon} tone={tone} />
+        <span className="flex-1">{title}</span>
+        <ChevronDown
+          aria-hidden
+          className="size-5 text-muted-foreground transition-transform group-open:rotate-180"
+        />
+      </summary>
+      <div className="px-4 pb-5 sm:px-6">{children}</div>
+    </details>
+  );
+}
 
 /**
  * Security & account controls rendered inline on the profile page so the
@@ -84,7 +116,9 @@ export function AccountSecurity() {
     "idle",
   );
   const [phoneEmailCode, setPhoneEmailCode] = useState("");
-  const [phone, setPhone] = useState("");
+  const [phoneField, setPhoneField] = useState(() => splitE164(""));
+  const dial = (getCountryByCode(phoneField.countryCode) ?? getDefaultCountry()).calling_code;
+  const phone = toE164(dial, phoneField.national);
   const [otp, setOtp] = useState("");
 
   const [busy, setBusy] = useState<string | null>(null);
@@ -279,7 +313,7 @@ export function AccountSecurity() {
     if (phoneVerified) {
       void requestPhoneEmailOtp();
     } else {
-      setPhone(savedPhone);
+      setPhoneField(splitE164(savedPhone));
       setPhoneStep("phone-input");
     }
   }
@@ -303,7 +337,7 @@ export function AccountSecurity() {
     try {
       await verifyOtp({ data: { purpose: "change_phone", code: phoneEmailCode } });
       setPhoneEmailCode("");
-      setPhone("");
+      setPhoneField(splitE164(""));
       setPhoneStep("phone-input");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : tc("could_not_verify_code"));
@@ -314,17 +348,17 @@ export function AccountSecurity() {
   }
 
   async function sendPhoneCode() {
-    if (!isValidE164(phone.trim())) {
-      return toast.error(tc("use_international_format_eg_9715xxxxxxx"));
+    if (!isValidNational(dial, phoneField.national)) {
+      return toast.error(tc("phone_invalid"));
     }
     setBusy("phone");
     try {
-      if (phone.trim() !== user?.phone) {
-        const { exists } = await checkPhone({ data: { phone: phone.trim() } });
-        if (exists) throw new Error("This phone number is already registered to another account");
+      if (phone !== user?.phone) {
+        const { exists } = await checkPhone({ data: { phone: phone } });
+        if (exists) throw new Error(tc("phone_taken"));
       }
 
-      const { error } = await supabase.auth.updateUser({ phone: phone.trim() });
+      const { error } = await supabase.auth.updateUser({ phone: phone });
       if (error) throw error;
       setPhoneStep("phone-otp");
       toast.success(tc("verification_code_sent_by_sms"));
@@ -339,14 +373,14 @@ export function AccountSecurity() {
     setBusy("phone");
     try {
       const { error } = await supabase.auth.verifyOtp({
-        phone: phone.trim(),
+        phone: phone,
         token: otp.trim(),
         type: "phone_change",
       });
       if (error) throw error;
-      await supabase.from("profiles").update({ phone: phone.trim() }).eq("id", user!.id);
+      await supabase.from("profiles").update({ phone: phone }).eq("id", user!.id);
       queryClient.invalidateQueries({ queryKey: ["profile"] });
-      announcePhoneChanged({ data: { newPhone: phone.trim() } }).catch(() => {});
+      announcePhoneChanged({ data: { newPhone: phone } }).catch(() => {});
       setPhoneStep("idle");
       setOtp("");
       toast.success(tc("phone_verified"));
@@ -400,27 +434,22 @@ export function AccountSecurity() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       {/* Verification status */}
       <section className="rounded-4xl border border-border/60 bg-card p-5 shadow-elevation-low sm:p-6">
-        <h2 className="text-sm font-semibold text-muted-foreground">{tc("verification")}</h2>
+        <h2 className="text-h3">{tc("verification")}</h2>
         <div className="mt-4 space-y-3">
           <div className="rounded-2xl bg-muted/60 p-4">
             <div className="flex items-center gap-3">
-              {emailVerified ? (
-                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary-surface text-foreground">
-                  <BadgeCheck className="size-5" />
-                </span>
-              ) : (
-                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-warning/15 text-warning">
-                  <ShieldAlert className="size-5" />
-                </span>
-              )}
+              <IconTile
+                icon={emailVerified ? BadgeCheck : Mail}
+                tone={emailVerified ? "tone-green" : "tone-sand"}
+              />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-bold">
+                <p className="truncate font-semibold">
                   {user?.email || (addEmailStep === "sent" ? addEmailValue : tc("no_email"))}
                 </p>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-sm text-muted-foreground">
                   {user?.email
                     ? emailVerified
                       ? tc("email_verified")
@@ -434,7 +463,7 @@ export function AccountSecurity() {
                 <button
                   type="button"
                   onClick={() => setAddEmailStep("input")}
-                  className="press shrink-0 rounded-xl bg-primary px-3 py-2 text-xs font-bold text-primary-foreground"
+                  className="press min-h-11 shrink-0 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground"
                 >
                   {tc("add_email")}
                 </button>
@@ -444,7 +473,7 @@ export function AccountSecurity() {
                   type="button"
                   onClick={resendEmailVerification}
                   disabled={busy === "verify-email"}
-                  className="press shrink-0 rounded-xl bg-primary px-3 py-2 text-xs font-bold text-primary-foreground disabled:opacity-60"
+                  className="press min-h-11 shrink-0 rounded-xl bg-primary px-4 text-sm font-bold text-primary-foreground disabled:opacity-60"
                 >
                   {tc("resend")}
                 </button>
@@ -475,19 +504,18 @@ export function AccountSecurity() {
 
           <div className="rounded-2xl bg-muted/60 p-4">
             <div className="flex items-center gap-3">
-              {phoneVerified ? (
-                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary-surface text-foreground">
-                  <BadgeCheck className="size-5" />
-                </span>
-              ) : (
-                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-warning/15 text-warning">
-                  <ShieldAlert className="size-5" />
-                </span>
-              )}
+              <IconTile
+                icon={phoneVerified ? BadgeCheck : Phone}
+                tone={phoneVerified ? "tone-green" : "tone-sand"}
+              />
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-bold">{tc("phone")}</p>
-                <p className="text-xs text-muted-foreground" dir="ltr">
-                  {savedPhone ? savedPhone : tc("add_a_number_for_sms_alerts")}
+                <p className="font-semibold">{tc("phone")}</p>
+                <p className="text-sm text-muted-foreground">
+                  {savedPhone ? (
+                    <bdi dir="ltr">{formatPhoneDisplay(savedPhone)}</bdi>
+                  ) : (
+                    tc("add_a_number_for_sms_alerts")
+                  )}{" "}
                   {savedPhone && !phoneVerified && tc("not_verified_yet")}
                 </p>
               </div>
@@ -511,7 +539,7 @@ export function AccountSecurity() {
 
             {phoneStep === "email-otp" && (
               <div className="mt-3 space-y-2">
-                <p className="text-xs text-muted-foreground">
+                <p className="text-sm text-muted-foreground">
                   {tc("for_your_security_changing_a_verified", { v1: user?.email ?? "" })}
                 </p>
                 <OtpCodeInput
@@ -534,7 +562,7 @@ export function AccountSecurity() {
                     setPhoneStep("idle");
                     setPhoneEmailCode("");
                   }}
-                  className="press w-full text-center text-xs font-semibold text-muted-foreground"
+                  className="press min-h-11 w-full text-center text-sm font-semibold text-muted-foreground"
                 >
                   {tc("cancel")}
                 </button>
@@ -543,14 +571,12 @@ export function AccountSecurity() {
 
             {phoneStep === "phone-input" && (
               <div className="mt-3 space-y-2">
-                <input
-                  type="tel"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="+9715xxxxxxx"
-                  aria-label={tc("phone_number")}
+                <PhoneField
+                  id="account-phone"
+                  label={tc("phone_number")}
+                  value={phoneField}
+                  onChange={setPhoneField}
                   disabled={busy === "phone"}
-                  className={`${inputClass} disabled:opacity-60`}
                 />
                 <button
                   type="button"
@@ -564,7 +590,7 @@ export function AccountSecurity() {
                 <button
                   type="button"
                   onClick={() => setPhoneStep("idle")}
-                  className="press w-full text-center text-xs font-semibold text-muted-foreground"
+                  className="press min-h-11 w-full text-center text-sm font-semibold text-muted-foreground"
                 >
                   {tc("cancel")}
                 </button>
@@ -573,7 +599,7 @@ export function AccountSecurity() {
 
             {phoneStep === "phone-otp" && (
               <div className="mt-3 space-y-2">
-                <p className="text-xs text-muted-foreground" dir="ltr">
+                <p className="text-sm text-muted-foreground" dir="ltr">
                   {tc("code_sent_by_sms_to", { v1: phone })}
                 </p>
                 <OtpCodeInput value={otp} onChange={setOtp} disabled={busy === "phone"} />
@@ -592,7 +618,7 @@ export function AccountSecurity() {
                     setPhoneStep("phone-input");
                     setOtp("");
                   }}
-                  className="press w-full text-center text-xs font-semibold text-muted-foreground"
+                  className="press min-h-11 w-full text-center text-sm font-semibold text-muted-foreground"
                 >
                   {tc("back")}
                 </button>
@@ -603,10 +629,7 @@ export function AccountSecurity() {
       </section>
 
       {/* Change email */}
-      <section className="rounded-4xl border border-border/60 bg-card p-5 shadow-elevation-low sm:p-6">
-        <h2 className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
-          <Mail className="size-4" /> {tc("change_email")}
-        </h2>
+      <Fold icon={Mail} tone="tone-pink" title={tc("change_email")}>
         {emailStep === "idle" && (
           <form onSubmit={requestEmail} className="mt-4 space-y-3">
             <input
@@ -655,7 +678,7 @@ export function AccountSecurity() {
                 setEmailStep("idle");
                 setEmailCode("");
               }}
-              className="w-full text-center text-sm font-semibold text-muted-foreground underline underline-offset-4"
+              className="min-h-11 w-full text-center text-sm font-semibold text-muted-foreground underline underline-offset-4"
             >
               {tc("cancel")}
             </button>
@@ -688,20 +711,20 @@ export function AccountSecurity() {
                 setEmailCode("");
                 setNewEmail("");
               }}
-              className="w-full text-center text-sm font-semibold text-muted-foreground underline underline-offset-4"
+              className="min-h-11 w-full text-center text-sm font-semibold text-muted-foreground underline underline-offset-4"
             >
               {tc("start_over")}
             </button>
           </div>
         )}
-      </section>
+      </Fold>
 
       {/* Password */}
-      <section className="rounded-4xl border border-border/60 bg-card p-5 shadow-elevation-low sm:p-6">
-        <h2 className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
-          <KeyRound className="size-4" />
-          {hasPassword ? tc("change_password") : tc("set_a_password")}
-        </h2>
+      <Fold
+        icon={KeyRound}
+        tone="tone-lilac"
+        title={hasPassword ? tc("change_password") : tc("set_a_password")}
+      >
         {!user?.email ? (
           <p className="mt-4 text-sm text-muted-foreground">
             {tc("add_and_verify_an_email_address")}
@@ -749,7 +772,7 @@ export function AccountSecurity() {
                 setPasswordOtpPending(false);
                 setPasswordCode("");
               }}
-              className="w-full text-center text-sm font-semibold text-muted-foreground underline underline-offset-4"
+              className="min-h-11 w-full text-center text-sm font-semibold text-muted-foreground underline underline-offset-4"
             >
               {tc("cancel")}
             </button>
@@ -821,7 +844,7 @@ export function AccountSecurity() {
               type="button"
               onClick={sendPasswordRecoveryEmail}
               disabled={busy === "password-recovery"}
-              className="w-full text-center text-xs font-semibold text-muted-foreground underline underline-offset-4 disabled:opacity-60"
+              className="min-h-11 w-full text-center text-sm font-semibold text-muted-foreground underline underline-offset-4 disabled:opacity-60"
             >
               {recoveryEmailSent
                 ? tc("link_sent_to", { v1: user.email })
@@ -829,18 +852,14 @@ export function AccountSecurity() {
             </button>
           </form>
         )}
-      </section>
+      </Fold>
 
       {/* Sessions and devices */}
-      <section className="rounded-4xl border border-border/60 bg-card p-5 shadow-elevation-low sm:p-6">
-        <h2 className="text-sm font-semibold text-muted-foreground">{tc("sessions_devices")}</h2>
+      <Fold icon={MonitorSmartphone} tone="tone-sky" title={tc("sessions_devices")}>
         <div className="mt-4 flex items-start gap-3 rounded-2xl bg-muted/60 p-4">
-          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary-surface text-foreground">
-            <MonitorSmartphone className="size-5" />
-          </span>
           <div className="min-w-0">
-            <p className="text-sm font-bold">{tc("this_device")}</p>
-            <p className="text-xs text-muted-foreground">
+            <p className="font-semibold">{tc("this_device")}</p>
+            <p className="text-sm text-muted-foreground">
               {tc("signed_in_sessions_refresh_automatically_and", {
                 v1: providers.length ? ` via ${providers.join(", ")}` : "",
               })}
@@ -866,16 +885,10 @@ export function AccountSecurity() {
             {tc("sign_out_all_devices")}
           </button>
         </div>
-      </section>
+      </Fold>
 
       {/* Danger zone */}
-      <section className="rounded-4xl border border-destructive/30 bg-destructive/5 p-5 sm:p-6">
-        <h2 className="flex items-center gap-2 text-sm font-semibold text-destructive">
-          <span className="grid size-8 shrink-0 place-items-center rounded-full bg-destructive/10">
-            <Trash2 className="size-4" />
-          </span>
-          {tc("delete_account")}
-        </h2>
+      <Fold icon={Trash2} tone="tone-coral" title={tc("delete_account")}>
         <p className="mt-3 text-sm text-muted-foreground">
           {tc("this_permanently_removes_your_profile_bookings")}
         </p>
@@ -895,7 +908,7 @@ export function AccountSecurity() {
           {busy === "delete" && <Loader2 className="size-4 animate-spin" />}
           {tc("delete_my_account")}
         </button>
-      </section>
+      </Fold>
     </div>
   );
 }

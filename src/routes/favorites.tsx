@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { formatMoney } from "@/lib/countries";
 import { supabase } from "@/integrations/supabase/client";
+import { Avatar, ServiceTile, toneOf } from "@/components/dallty/tone";
 import { useAuth } from "@/hooks/use-auth";
 import { FavoriteButton, useFavorites } from "@/components/dallty/favorite-button";
 import { ClientShell } from "@/components/dallty/client-shell";
@@ -71,7 +72,7 @@ function FavoritesPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("staff")
-        .select("id, full_name, title, business_id, businesses(slug)")
+        .select("id, full_name, title, avatar_url, business_id, businesses(slug)")
         .in("id", staffIds);
       if (error) throw error;
       return data;
@@ -85,7 +86,7 @@ function FavoritesPage() {
       const { data, error } = await supabase
         .from("services")
         .select(
-          "id, name, price, discount_price, duration_minutes, business_id, businesses(currency, slug)",
+          "id, name, category, price, discount_price, duration_minutes, business_id, businesses(currency, slug)",
         )
         .in("id", serviceIds);
       if (error) throw error;
@@ -240,16 +241,19 @@ function FavoritesPage() {
             {staffQuery.data.map((member) => (
               <div
                 key={member.id}
-                className="flex min-w-0 items-center gap-3 rounded-3xl glass p-4"
+                className="flex min-w-0 items-center gap-3 rounded-3xl glass p-3"
               >
                 <Link
                   to="/pro/$proId"
                   params={{ proId: proParam(member.full_name, member.id) }}
-                  className="min-w-0 flex-1"
+                  className="flex min-w-0 flex-1 items-center gap-3"
                 >
-                  <span className="block truncate font-semibold">{member.full_name}</span>
-                  <span className="block truncate text-sm text-muted-foreground">
-                    {member.title}
+                  <Avatar name={member.full_name} photo={member.avatar_url} />
+                  <span className="min-w-0">
+                    <span className="block truncate font-semibold">{member.full_name}</span>
+                    <span className="block truncate text-sm text-muted-foreground">
+                      {member.title}
+                    </span>
                   </span>
                 </Link>
                 <FavoriteButton kind="staff" targetId={member.id} label={member.full_name} />
@@ -266,7 +270,7 @@ function FavoritesPage() {
             {servicesQuery.data.map((service) => (
               <div
                 key={service.id}
-                className="flex min-w-0 items-center gap-3 rounded-3xl glass p-4"
+                className="flex min-w-0 items-center gap-3 rounded-3xl glass p-3"
               >
                 <Link
                   to="/business/$businessSlug"
@@ -274,18 +278,21 @@ function FavoritesPage() {
                     businessSlug:
                       (service as { businesses?: { slug?: string } }).businesses?.slug ?? "",
                   }}
-                  className="min-w-0 flex-1"
+                  className="flex min-w-0 flex-1 items-center gap-3"
                 >
-                  <span className="block truncate font-semibold">{service.name}</span>
-                  <span className="block truncate text-sm text-muted-foreground">
-                    {tc("min_3", {
-                      v1: service.duration_minutes,
-                      v2: formatMoney(
-                        service.discount_price ?? service.price,
-                        (service as { businesses?: { currency?: string } }).businesses?.currency,
-                        lang,
-                      ),
-                    })}
+                  <ServiceTile category={service.category} tone={toneOf(service.name)} />
+                  <span className="min-w-0">
+                    <span className="block truncate font-semibold">{service.name}</span>
+                    <span className="block truncate text-sm text-muted-foreground">
+                      {tc("min_3", {
+                        v1: service.duration_minutes,
+                        v2: formatMoney(
+                          service.discount_price ?? service.price,
+                          (service as { businesses?: { currency?: string } }).businesses?.currency,
+                          lang,
+                        ),
+                      })}
+                    </span>
                   </span>
                 </Link>
                 <FavoriteButton kind="service" targetId={service.id} label={service.name} />

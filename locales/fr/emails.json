@@ -82,5 +82,103 @@
     "heading": "Réservation mise à jour",
     "body": "{{service}} a été ajouté à votre réservation chez {{business}}. Nouveau total : {{amount}} {{currency}}.",
     "cta": "Voir la réservation"
-  }
+  },
+  "auth_code": {
+    "subject": "{{code}} est votre code Dallty",
+    "heading": "Votre code de connexion",
+    "body": "Saisissez ce code dans Dallty pour vous connecter.",
+    "note": "Le code marche une seule fois et expire vite. Ne le donnez à personne. Si vous n'avez rien demandé, ignorez cet e-mail."
+  },
+  "auth_welcome": {
+    "subject": "{{code}} est votre code Dallty",
+    "heading": "Bienvenue sur Dallty",
+    "body": "Saisissez ce code dans Dallty pour ouvrir votre compte.",
+    "cta": "Ou confirmer mon e-mail ici",
+    "note": "Le code marche une seule fois et expire vite. Ne le donnez à personne. Si vous n'avez rien demandé, ignorez cet e-mail."
+  },
+  "auth_verify": {
+    "subject": "{{code}} est votre code Dallty",
+    "heading": "Confirmez que c'est vous",
+    "body": "Saisissez ce code dans Dallty pour continuer.",
+    "note": "Le code marche une seule fois et expire vite. Ne le donnez à personne. Si vous n'avez rien demandé, quelqu'un connaît peut-être votre mot de passe : changez-le."
+  },
+  "auth_reset": {
+    "subject": "Choisissez un nouveau mot de passe Dallty",
+    "heading": "Nouveau mot de passe",
+    "body": "Touchez le bouton pour choisir un nouveau mot de passe.",
+    "cta": "Choisir un mot de passe",
+    "note": "Si vous n'avez rien demandé, ignorez cet e-mail. Votre mot de passe ne change pas."
+  },
+  "auth_email_change": {
+    "subject": "Confirmez votre e-mail sur Dallty",
+    "heading": "Confirmez votre e-mail",
+    "body": "Touchez le bouton pour utiliser {{email}} sur votre compte Dallty.",
+    "cta": "Confirmer cet e-mail",
+    "note": "Si vous n'avez pas demandé ce changement, ne touchez pas le bouton."
+  },
+  "auth_invite": {
+    "subject": "Créez votre compte Dallty",
+    "heading": "Créez votre compte",
+    "body": "Voyez vos rendez-vous, recevez des rappels et réservez à nouveau en quelques gestes.",
+    "cta": "Créer mon compte",
+    "note": "Si vous n'avez pas réservé avec Dallty, ignorez cet e-mail."
+  },
+  "changed_email": {
+    "subject": "Votre e-mail Dallty a changé",
+    "heading": "Votre e-mail a changé",
+    "body": "Votre compte utilise maintenant {{detail}}.",
+    "cta": "Ouvrir mon compte",
+    "note": "Ce n'était pas vous ? Ouvrez votre compte et changez votre mot de passe maintenant."
+  },
+  "changed_password": {
+    "subject": "Votre mot de passe Dallty a changé",
+    "heading": "Votre mot de passe a changé",
+    "body": "Vos autres appareils ont été déconnectés.",
+    "cta": "Ouvrir mon compte",
+    "note": "Ce n'était pas vous ? Ouvrez votre compte et changez votre mot de passe maintenant."
+  },
+  "changed_phone": {
+    "subject": "Votre numéro Dallty a changé",
+    "heading": "Votre numéro a changé",
+    "body": "Votre compte utilise maintenant {{detail}}.",
+    "cta": "Ouvrir mon compte",
+    "note": "Ce n'était pas vous ? Ouvrez votre compte et changez votre mot de passe maintenant."
+  },
+  "business_pending": {
+    "subject": "Nous vérifions {{business}}",
+    "heading": "Salon bien reçu",
+    "body": "Notre équipe vérifie {{business}}. Cela prend en général moins de 24 heures. Nous vous écrirons.",
+    "cta": "Ouvrir mon salon"
+  },
+  "business_approved": {
+    "subject": "{{business}} est sur Dallty",
+    "heading": "Votre salon est accepté",
+    "body": "Les clients peuvent maintenant trouver {{business}} et réserver.",
+    "cta": "Ouvrir mon salon"
+  },
+  "business_rejected": {
+    "subject": "{{business}} : une correction est nécessaire",
+    "heading": "Pas encore accepté",
+    "body": "Nous n'avons pas encore pu accepter {{business}}. Corrigez vos informations, puis renvoyez.",
+    "cta": "Corriger mes informations"
+  },
+  "business_suspended": {
+    "subject": "{{business}} est masqué pour le moment",
+    "heading": "Votre salon est masqué",
+    "body": "Les clients ne voient plus {{business}} pour le moment. Une erreur ? Contactez-nous.",
+    "cta": "Ouvrir mon salon"
+  },
+  "staff_invite": {
+    "subject": "Rejoignez {{business}} sur Dallty",
+    "heading": "{{business}} vous a ajouté à l'équipe",
+    "body": "Choisissez un mot de passe pour voir vos rendez-vous et vos horaires.",
+    "cta": "Choisir mon mot de passe"
+  },
+  "staff_reset": {
+    "subject": "Choisissez un nouveau mot de passe Dallty",
+    "heading": "Nouveau mot de passe",
+    "body": "{{business}} vous a envoyé ce lien. Il expire bientôt.",
+    "cta": "Choisir mon mot de passe"
+  },
+  "footer": "Vous recevez cet e-mail car vous utilisez Dallty."
 }

@@ -70,7 +70,8 @@ export const inviteStaffMember = createServerFn({ method: "POST" })
     const { assertManagesSalon, ensureStaffAuthUser, passwordLink, safeOrigin } =
       await import("@/lib/staff-access.server");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
+    const { sendEmail } = await import("@/lib/email-templates/send-email");
+    const { requestLang } = await import("@/lib/email-templates/lang.server");
 
     const { data: member, error } = await supabaseAdmin
       .from("staff")
@@ -100,15 +101,16 @@ export const inviteStaffMember = createServerFn({ method: "POST" })
     if (linkError) throw new Error(sanitizeDbError(linkError));
 
     const url = await passwordLink(supabaseAdmin, email, safeOrigin(data.origin));
-    const result = await sendTemplateEmail("staff-invite", email, {
-      templateData: {
-        staffName: member.full_name,
-        salonName: business?.name ?? "Your salon",
-        actionUrl: url,
-        mode: "invite",
+    const result = await sendEmail(
+      email,
+      {
+        key: "staff_invite",
+        lang: requestLang(),
+        vars: { business: business?.name ?? "Dallty" },
+        ctaUrl: url,
       },
-      idempotencyKey: `staff-invite-${member.id}-${Date.now()}`,
-    });
+      `staff-invite-${member.id}-${Date.now()}`,
+    );
 
     return { sent: result.sent, email };
   });
@@ -123,7 +125,8 @@ export const sendStaffPasswordLink = createServerFn({ method: "POST" })
     const { assertManagesSalon, passwordLink, safeOrigin } =
       await import("@/lib/staff-access.server");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
+    const { sendEmail } = await import("@/lib/email-templates/send-email");
+    const { requestLang } = await import("@/lib/email-templates/lang.server");
 
     const { data: member, error } = await supabaseAdmin
       .from("staff")
@@ -141,15 +144,16 @@ export const sendStaffPasswordLink = createServerFn({ method: "POST" })
       .single();
 
     const url = await passwordLink(supabaseAdmin, member.email, safeOrigin(data.origin));
-    const result = await sendTemplateEmail("staff-invite", member.email, {
-      templateData: {
-        staffName: member.full_name,
-        salonName: business?.name ?? "Your salon",
-        actionUrl: url,
-        mode: "reset",
+    const result = await sendEmail(
+      member.email,
+      {
+        key: "staff_reset",
+        lang: requestLang(),
+        vars: { business: business?.name ?? "Dallty" },
+        ctaUrl: url,
       },
-      idempotencyKey: `staff-recovery-${member.id}-${Date.now()}`,
-    });
+      `staff-recovery-${member.id}-${Date.now()}`,
+    );
     return { sent: result.sent, email: member.email };
   });
 

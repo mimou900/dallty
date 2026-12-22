@@ -17,7 +17,6 @@
   "check_your_inbox_to_confirm_this": "تحقق من بريدك لتأكيد هذا العنوان",
   "could_not_add_email": "تعذّرت إضافة البريد الإلكتروني",
   "could_not_send_code": "تعذّر إرسال الرمز",
-  "use_international_format_eg_9715xxxxxxx": "استخدم الصيغة الدولية، مثل ‎+213 551 23 45 67",
   "verification_code_sent_by_sms": "تم إرسال رمز التحقق عبر رسالة نصية",
   "phone_verified": "تم التحقق من الهاتف",
   "signed_out_on_every_device": "تم تسجيل الخروج من كل الأجهزة",
@@ -36,7 +35,7 @@
   "email_address": "البريد الإلكتروني",
   "send": "إرسال",
   "phone": "الهاتف",
-  "add_a_number_for_sms_alerts": "أضف رقمًا لتلقي الرسائل النصية وتسجيل الدخول بالرمز",
+  "add_a_number_for_sms_alerts": "أضف رقمك لتسجيل الدخول برسالة SMS",
   "not_verified_yet": "· لم يتم التحقق بعد",
   "add_phone_number": "إضافة رقم هاتف",
   "change_number": "تغيير الرقم",
@@ -73,7 +72,7 @@
   "forgot_your_password": "نسيت كلمة المرور؟",
   "sessions_devices": "الجلسات والأجهزة",
   "this_device": "هذا الجهاز",
-  "signed_in_sessions_refresh_automatically_and": "تم تسجيل الدخول{{v1}}. تتجدد الجلسات تلقائيًا وتنتهي عند إلغائها.",
+  "signed_in_sessions_refresh_automatically_and": "أنت مسجّل الدخول هنا.",
   "sign_out_here": "تسجيل الخروج من هنا",
   "sign_out_all_devices": "تسجيل الخروج من كل الأجهزة",
   "delete_account": "حذف الحساب",
@@ -472,5 +471,7 @@
   "gender_female": "أنثى",
   "gender_male": "ذكر",
   "gender_private": "أفضل عدم القول",
-  "birth_year": "السنة"
+  "birth_year": "السنة",
+  "phone_invalid": "تحقق من الرقم، مثال: 0555 12 34 56",
+  "phone_taken": "هذا الرقم مرتبط بحساب آخر"
 }

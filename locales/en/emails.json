@@ -82,5 +82,103 @@
     "heading": "Booking updated",
     "body": "{{service}} was added to your booking at {{business}}. New total: {{amount}} {{currency}}.",
     "cta": "View booking"
-  }
+  },
+  "auth_code": {
+    "subject": "{{code}} is your Dallty code",
+    "heading": "Your sign-in code",
+    "body": "Type this code in Dallty to sign in.",
+    "note": "The code works once and expires soon. Never give it to anyone. If you did not ask for it, ignore this email."
+  },
+  "auth_welcome": {
+    "subject": "{{code}} is your Dallty code",
+    "heading": "Welcome to Dallty",
+    "body": "Type this code in Dallty to open your account.",
+    "cta": "Or confirm my email here",
+    "note": "The code works once and expires soon. Never give it to anyone. If you did not ask for it, ignore this email."
+  },
+  "auth_verify": {
+    "subject": "{{code}} is your Dallty code",
+    "heading": "Confirm it is you",
+    "body": "Type this code in Dallty to continue.",
+    "note": "The code works once and expires soon. Never give it to anyone. If you did not ask for it, someone may know your password: change it."
+  },
+  "auth_reset": {
+    "subject": "Choose a new Dallty password",
+    "heading": "Choose a new password",
+    "body": "Tap the button to choose a new password for your account.",
+    "cta": "Choose a password",
+    "note": "If you did not ask for this, ignore this email. Your password stays the same."
+  },
+  "auth_email_change": {
+    "subject": "Confirm your email on Dallty",
+    "heading": "Confirm your email",
+    "body": "Tap the button to use {{email}} on your Dallty account.",
+    "cta": "Confirm this email",
+    "note": "If you did not ask for this change, do not tap the button."
+  },
+  "auth_invite": {
+    "subject": "Create your Dallty account",
+    "heading": "Create your account",
+    "body": "See your appointments, get reminders and book again in a few taps.",
+    "cta": "Create my account",
+    "note": "If you did not book with Dallty, ignore this email."
+  },
+  "changed_email": {
+    "subject": "Your Dallty email was changed",
+    "heading": "Your email was changed",
+    "body": "Your account now uses {{detail}}.",
+    "cta": "Open my account",
+    "note": "Was it not you? Open your account and change your password now."
+  },
+  "changed_password": {
+    "subject": "Your Dallty password was changed",
+    "heading": "Your password was changed",
+    "body": "Your other devices were signed out.",
+    "cta": "Open my account",
+    "note": "Was it not you? Open your account and change your password now."
+  },
+  "changed_phone": {
+    "subject": "Your Dallty phone number was changed",
+    "heading": "Your phone number was changed",
+    "body": "Your account now uses {{detail}}.",
+    "cta": "Open my account",
+    "note": "Was it not you? Open your account and change your password now."
+  },
+  "business_pending": {
+    "subject": "We are checking {{business}}",
+    "heading": "We received your salon",
+    "body": "Our team is checking {{business}}. It usually takes less than 24 hours. We will email you.",
+    "cta": "Open my salon"
+  },
+  "business_approved": {
+    "subject": "{{business}} is on Dallty",
+    "heading": "Your salon is approved",
+    "body": "Clients can now find {{business}} and book.",
+    "cta": "Open my salon"
+  },
+  "business_rejected": {
+    "subject": "{{business}} needs a change",
+    "heading": "Not approved yet",
+    "body": "We could not approve {{business}} yet. Correct your details, then send it again.",
+    "cta": "Correct my details"
+  },
+  "business_suspended": {
+    "subject": "{{business}} is hidden for now",
+    "heading": "Your salon is hidden",
+    "body": "Clients cannot see {{business}} for now. Think it is a mistake? Contact us.",
+    "cta": "Open my salon"
+  },
+  "staff_invite": {
+    "subject": "Join {{business}} on Dallty",
+    "heading": "{{business}} added you to the team",
+    "body": "Choose a password to see your appointments and your hours.",
+    "cta": "Choose my password"
+  },
+  "staff_reset": {
+    "subject": "Choose a new Dallty password",
+    "heading": "Choose a new password",
+    "body": "{{business}} sent you this link. It expires soon.",
+    "cta": "Choose my password"
+  },
+  "footer": "You get this email because you use Dallty."
 }

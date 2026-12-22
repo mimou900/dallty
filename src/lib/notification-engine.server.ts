@@ -3,9 +3,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { formatInTimezone, formatMoney } from "@/lib/countries";
 import type { Lang } from "@/lib/i18n";
-import { sendTemplateEmail } from "@/lib/email-templates/send-email";
+import { userLang } from "@/lib/email-templates/lang.server";
+import { sendEmail, type EmailKey } from "@/lib/email-templates/send-email";
 import { getEmailProvider } from "@/lib/email/email-provider";
-import { renderNotificationEmailData } from "@/lib/email-templates/notification";
 import {
   NOTIFICATION_POLICY,
   OWNER_EMAIL_PREFERENCE_COLUMN,
@@ -104,7 +104,7 @@ async function buildEventVars(
   }
   if (payload.currency) vars.currency = payload.currency as string;
 
-  const ctaUrl = outbox.booking_id ? `/bookings/${outbox.booking_id}` : "/bookings";
+  const ctaUrl = outbox.booking_id ? `/bookings?open=${outbox.booking_id}` : "/bookings";
 
   return { business, vars, ctaUrl };
 }
@@ -112,16 +112,6 @@ async function buildEventVars(
 async function getUserEmail(supabaseAdmin: AnySupabase, userId: string): Promise<string | null> {
   const { data } = await supabaseAdmin.auth.admin.getUserById(userId);
   return data?.user?.email ?? null;
-}
-
-async function getUserLang(supabaseAdmin: AnySupabase, userId: string): Promise<Lang> {
-  const { data } = await supabaseAdmin
-    .from("profiles")
-    .select("locale")
-    .eq("id", userId)
-    .maybeSingle();
-  const locale = data?.locale;
-  return locale === "fr" || locale === "ar" ? locale : "en";
 }
 
 /** Resolves who should be notified for this event, per the policy's recipient roles. */
@@ -155,7 +145,7 @@ async function resolveRecipients(
         role: "customer",
         userId: customerId,
         email,
-        lang: customerId ? await getUserLang(supabaseAdmin, customerId) : "en",
+        lang: customerId ? await userLang(supabaseAdmin, customerId) : "en",
       });
     }
   }
@@ -178,7 +168,7 @@ async function resolveRecipients(
           role: "owner",
           userId: business.ownerId,
           email,
-          lang: await getUserLang(supabaseAdmin, business.ownerId),
+          lang: await userLang(supabaseAdmin, business.ownerId),
         });
       }
     }
@@ -278,16 +268,11 @@ async function dispatchEmail(
     return;
   }
   try {
-    const templateData = await renderNotificationEmailData(
-      recipient.lang,
-      templateKey,
-      vars,
-      ctaUrl,
+    const result = await sendEmail(
+      recipient.email,
+      { key: templateKey as EmailKey, lang: recipient.lang, vars, ctaUrl },
+      `outbox:${outbox.id}:email:${recipient.userId ?? recipient.email}`,
     );
-    const result = await sendTemplateEmail("notification", recipient.email, {
-      templateData,
-      idempotencyKey: `outbox:${outbox.id}:email:${recipient.userId ?? recipient.email}`,
-    });
     await recordDelivery(supabaseAdmin, {
       outboxId: outbox.id,
       recipientUserId: recipient.userId,

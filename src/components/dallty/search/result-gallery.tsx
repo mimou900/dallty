@@ -1,20 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
+import { CARD_SIZES, stockSources } from "@/lib/stock-photo";
 import { useTranslation } from "@/lib/i18n/hooks";
 
 export type GalleryImage = { id: string; url: string };
-
-/** The stock category photos ship in three sizes; salons' own photos do not. */
-function sources(url: string) {
-  const stock = url.match(/^\/salons\/(hair|barber|nails|spa)\.jpg$/)?.[1];
-  if (!stock) return { src: url };
-  return {
-    src: `/salons/${stock}-640.webp`,
-    srcSet: [480, 640, 960].map((w) => `/salons/${stock}-${w}.webp ${w}w`).join(", "),
-    sizes: "(min-width: 1024px) 300px, (min-width: 640px) 46vw, 90vw",
-  };
-}
 
 /**
  * The search result card's swipeable image strip (Search redesign §11-12) —
@@ -103,7 +93,7 @@ export function ResultGallery({
         {images.map((img, i) => (
           <img
             key={img.id}
-            {...sources(img.url)}
+            {...stockSources(img.url, CARD_SIZES)}
             alt={i === 0 ? alt : ""}
             loading={priority && i === 0 ? "eager" : "lazy"}
             fetchPriority={priority && i === 0 ? "high" : undefined}

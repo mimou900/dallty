@@ -40,7 +40,7 @@ export function ClientShell({
       <main className={`mx-auto ${width} px-4 pt-6 sm:px-5 sm:pt-8`}>
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
           <div className="min-w-0">
-            <h1 className="text-h1 truncate">{title}</h1>
+            <h1 className="text-h1 break-words">{title}</h1>
             {subtitle && (
               <p className="text-body-sm mt-1.5 line-clamp-2 text-muted-foreground">{subtitle}</p>
             )}

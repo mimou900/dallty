@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { z } from "zod";
 import { toast } from "sonner";
 import { KeyRound, Loader2 } from "lucide-react";
 
@@ -13,15 +12,15 @@ import wordmarkUrl from "@/assets/dallty-wordmark.webp";
 import { OtpCodeInput } from "@/components/dallty/otp-code-input";
 import { useTranslation } from "@/lib/i18n/hooks";
 
-const searchSchema = z.object({
-  next: z.string().optional(),
-  expiryMinutes: z.number().optional(),
-  cooldownSeconds: z.number().optional(),
-});
+type VerifySearch = { next?: string; expiryMinutes?: number; cooldownSeconds?: number };
 
 export const Route = createFileRoute("/verify-otp")({
   ssr: false,
-  validateSearch: searchSchema,
+  validateSearch: (s: Record<string, unknown>): VerifySearch => ({
+    next: typeof s.next === "string" ? s.next : undefined,
+    expiryMinutes: typeof s.expiryMinutes === "number" ? s.expiryMinutes : undefined,
+    cooldownSeconds: typeof s.cooldownSeconds === "number" ? s.cooldownSeconds : undefined,
+  }),
   head: () => ({
     meta: [{ title: "Verify it's you — Dallty" }],
   }),

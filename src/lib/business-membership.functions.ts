@@ -237,7 +237,8 @@ export const inviteBusinessMember = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { ensureStaffAuthUser, passwordLink, safeOrigin } =
       await import("@/lib/staff-access.server");
-    const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
+    const { sendEmail } = await import("@/lib/email-templates/send-email");
+    const { requestLang } = await import("@/lib/email-templates/lang.server");
 
     const { data: role, error: roleError } = await supabaseAdmin
       .from("platform_roles")
@@ -288,15 +289,16 @@ export const inviteBusinessMember = createServerFn({ method: "POST" })
     if (membershipError) throw new Error(sanitizeDbError(membershipError));
 
     const url = await passwordLink(supabaseAdmin, email, safeOrigin(data.origin));
-    const result = await sendTemplateEmail("staff-invite", email, {
-      templateData: {
-        staffName: data.fullName,
-        salonName: business?.name ?? "Your business",
-        actionUrl: url,
-        mode: "invite",
+    const result = await sendEmail(
+      email,
+      {
+        key: "staff_invite",
+        lang: requestLang(),
+        vars: { business: business?.name ?? "Dallty" },
+        ctaUrl: url,
       },
-      idempotencyKey: `member-invite-${data.businessId}-${userId}-${Date.now()}`,
-    });
+      `member-invite-${data.businessId}-${userId}-${Date.now()}`,
+    );
 
     return { sent: result.sent, email };
   });

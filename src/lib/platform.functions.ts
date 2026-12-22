@@ -1,3 +1,4 @@
+import type { Lang } from "@/lib/i18n";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
@@ -164,15 +165,11 @@ export const setBusinessStatus = createServerFn({ method: "POST" })
       .single();
     if (error) throw new Error(sanitizeDbError(error));
 
-    let ownerName: string | undefined;
+    const { userLang } = await import("@/lib/email-templates/lang.server");
+    let lang: Lang = "en";
     let ownerEmail = business?.business_email ?? null;
     if (business?.owner_id) {
-      const { data: profile } = await supabaseAdmin
-        .from("profiles")
-        .select("full_name")
-        .eq("id", business.owner_id)
-        .maybeSingle();
-      ownerName = profile?.full_name || undefined;
+      lang = await userLang(supabaseAdmin, business.owner_id);
       if (!ownerEmail) {
         const { data: authUser } = await supabaseAdmin.auth.admin.getUserById(business.owner_id);
         ownerEmail = authUser?.user?.email ?? null;
@@ -183,7 +180,7 @@ export const setBusinessStatus = createServerFn({ method: "POST" })
     await notifyBusinessStatus({
       to: ownerEmail,
       businessName: business?.name ?? "Your business",
-      ownerName,
+      lang,
       status: data.status,
       note: data.note,
       businessId: data.businessId,
@@ -210,23 +207,24 @@ export const platformOverview = createServerFn({ method: "POST" })
     await assertSuperAdmin(context);
     const supabaseAdmin = await adminClient();
 
-    const [salonsRaw, services, staff, bookingsRaw, reviewsRaw, users, profiles] = await Promise.all([
-      supabaseAdmin
-        .from("businesses")
-        .select(
-          "id, name, city, country, status, plan, is_listed, is_active, rating, review_count, created_at, is_test",
-        ),
-      supabaseAdmin.from("services").select("id, business_id, is_active, price, discount_price"),
-      supabaseAdmin.from("staff").select("id, business_id, is_active"),
-      supabaseAdmin
-        .from("bookings")
-        .select("id, business_id, status, total_price, starts_at, customer_id")
-        .order("starts_at", { ascending: false })
-        .limit(5000),
-      supabaseAdmin.from("reviews").select("id, business_id, rating, is_hidden"),
-      supabaseAdmin.from("user_roles").select("user_id, role"),
-      supabaseAdmin.from("profiles").select("id, is_test"),
-    ]);
+    const [salonsRaw, services, staff, bookingsRaw, reviewsRaw, users, profiles] =
+      await Promise.all([
+        supabaseAdmin
+          .from("businesses")
+          .select(
+            "id, name, city, country, status, plan, is_listed, is_active, rating, review_count, created_at, is_test",
+          ),
+        supabaseAdmin.from("services").select("id, business_id, is_active, price, discount_price"),
+        supabaseAdmin.from("staff").select("id, business_id, is_active"),
+        supabaseAdmin
+          .from("bookings")
+          .select("id, business_id, status, total_price, starts_at, customer_id")
+          .order("starts_at", { ascending: false })
+          .limit(5000),
+        supabaseAdmin.from("reviews").select("id, business_id, rating, is_hidden"),
+        supabaseAdmin.from("user_roles").select("user_id, role"),
+        supabaseAdmin.from("profiles").select("id, is_test"),
+      ]);
 
     // Test businesses/accounts (created for manual RBAC/role testing) must never inflate
     // real platform KPIs -- filtered out here rather than at the query layer so Super Admin
@@ -234,9 +232,7 @@ export const platformOverview = createServerFn({ method: "POST" })
     const testBusinessIds = new Set(
       (salonsRaw.data ?? []).filter((s) => s.is_test).map((s) => s.id),
     );
-    const testUserIds = new Set(
-      (profiles.data ?? []).filter((p) => p.is_test).map((p) => p.id),
-    );
+    const testUserIds = new Set((profiles.data ?? []).filter((p) => p.is_test).map((p) => p.id));
     const salons = { data: (salonsRaw.data ?? []).filter((s) => !s.is_test) };
     const bookings = {
       data: (bookingsRaw.data ?? []).filter((b) => !testBusinessIds.has(b.business_id)),

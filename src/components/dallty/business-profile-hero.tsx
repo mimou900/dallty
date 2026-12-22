@@ -18,6 +18,7 @@ import {
   todayWeekdayInTimezone,
   type BranchHoursRow,
 } from "@/lib/business-hours";
+import { stockSources } from "@/lib/stock-photo";
 import { useLocale } from "@/lib/i18n";
 import { useTranslation } from "@/lib/i18n/hooks";
 import { safeUrl } from "@/lib/public-profile";
@@ -119,7 +120,7 @@ function Gallery({ name, photos }: { name: string; photos: ProfilePhoto[] }) {
             className="h-full w-full shrink-0 snap-center"
           >
             <img
-              src={p.src}
+              {...stockSources(p.src, "100vw")}
               alt={i === 0 ? tc("main_photo", { v1: name }) : ""}
               loading={i === 0 ? "eager" : "lazy"}
               fetchPriority={i === 0 ? "high" : undefined}
@@ -148,8 +149,9 @@ function Gallery({ name, photos }: { name: string; photos: ProfilePhoto[] }) {
               className={`overflow-hidden bg-muted ${i === 0 ? "col-span-2 row-span-2" : ""}`}
             >
               <img
-                src={p.src}
+                {...stockSources(p.src, i === 0 ? "50vw" : "25vw")}
                 alt=""
+                loading="lazy"
                 className="size-full object-cover transition-transform duration-300 hover:scale-[1.03]"
               />
             </button>

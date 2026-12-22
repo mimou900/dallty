@@ -79,7 +79,28 @@ export default defineConfig(({ command }) => ({
     // 'nitro' is unavailable", confirmed by testing) — matching how the
     // wrapper this replaced also gated its own Nitro plugin to `command ===
     // "build"`.
-    ...(command === "build" ? [nitro({ preset: "vercel" })] : []),
+    ...(command === "build"
+      ? [
+          nitro({
+            preset: "vercel",
+            // Files in public/ keep their names, so not "immutable" except fonts; a month
+            // in the phone's cache makes every visit after the first one start faster.
+            routeRules: {
+              "/fonts/**": { headers: { "cache-control": "public, max-age=31536000, immutable" } },
+              ...Object.fromEntries(
+                ["/props/**", "/salons/**", "/hero/**"].map((path) => [
+                  path,
+                  {
+                    headers: {
+                      "cache-control": "public, max-age=2592000, stale-while-revalidate=31536000",
+                    },
+                  },
+                ]),
+              ),
+            },
+          }),
+        ]
+      : []),
     viteReact(),
   ],
 }));

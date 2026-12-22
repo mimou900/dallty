@@ -1,18 +1,11 @@
-import * as React from "react";
-import { render } from "@react-email/render";
 import { createFileRoute } from "@tanstack/react-router";
 import {
   readStandardWebhookHeaders,
   verifyStandardWebhook,
   WebhookVerificationError,
 } from "@/lib/webhooks/standard-webhook";
-import { getEmailProvider } from "@/lib/email/email-provider";
-import { SignupEmail } from "@/lib/email-templates/signup";
-import { InviteEmail } from "@/lib/email-templates/invite";
-import { MagicLinkEmail } from "@/lib/email-templates/magic-link";
-import { RecoveryEmail } from "@/lib/email-templates/recovery";
-import { EmailChangeEmail } from "@/lib/email-templates/email-change";
-import { ReauthenticationEmail } from "@/lib/email-templates/reauthentication";
+import { sendEmail, type Email, type EmailKey } from "@/lib/email-templates/send-email";
+import { isLang, type Lang } from "@/lib/i18n";
 
 /**
  * Dallty's own Supabase Auth "Send Email" hook — replaces the Lovable-hosted
@@ -40,7 +33,12 @@ import { ReauthenticationEmail } from "@/lib/email-templates/reauthentication";
  */
 
 interface SupabaseAuthHookPayload {
-  user: { email: string; new_email?: string };
+  user: {
+    id?: string;
+    email?: string;
+    new_email?: string;
+    user_metadata?: Record<string, unknown>;
+  };
   email_data: {
     token: string;
     token_hash: string;
@@ -52,66 +50,68 @@ interface SupabaseAuthHookPayload {
   };
 }
 
-const SITE_NAME = "dallty";
-const ROOT_DOMAIN = "dallty.com";
-const SITE_URL = `https://${ROOT_DOMAIN}`;
-
-const SUBJECTS: Record<SupabaseAuthHookPayload["email_data"]["email_action_type"], string> = {
-  signup: "Your verification code",
-  invite: "Your booking is confirmed — create your account",
-  magiclink: "Your sign-in code",
-  recovery: "Reset your password",
-  email_change: "Confirm your new email",
-  reauthentication: "Your verification code",
+const KEYS: Record<SupabaseAuthHookPayload["email_data"]["email_action_type"], EmailKey> = {
+  signup: "auth_welcome",
+  invite: "auth_invite",
+  magiclink: "auth_code",
+  recovery: "auth_reset",
+  email_change: "auth_email_change",
+  reauthentication: "auth_verify",
 };
 
-function buildConfirmationUrl(
-  supabaseUrl: string,
-  emailData: SupabaseAuthHookPayload["email_data"],
-): string {
-  const params = new URLSearchParams({
-    token: emailData.token_hash,
-    type: emailData.email_action_type,
-    redirect_to: emailData.redirect_to || SITE_URL,
-  });
-  return `${supabaseUrl}/auth/v1/verify?${params.toString()}`;
+/** The page they are on now says it best; then what they last used; then what they signed up in. */
+async function langOf({ user, email_data }: SupabaseAuthHookPayload): Promise<Lang> {
+  const onPage = email_data.redirect_to?.match(/[?&]lang=(\w+)/)?.[1];
+  if (isLang(onPage)) return onPage;
+  if (isLang(user.user_metadata?.locale)) return user.user_metadata.locale;
+  if (!user.id) return "en";
+  try {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { userLang } = await import("@/lib/email-templates/lang.server");
+    return await userLang(supabaseAdmin, user.id);
+  } catch {
+    return "en"; // a code in the wrong language beats no code
+  }
 }
 
-function renderEmail(
-  payload: SupabaseAuthHookPayload,
-  confirmationUrl: string,
-): React.ReactElement {
-  const { user, email_data } = payload;
-  switch (email_data.email_action_type) {
-    case "signup":
-      return React.createElement(SignupEmail, {
-        siteName: SITE_NAME,
-        siteUrl: SITE_URL,
-        recipient: user.email,
-        confirmationUrl,
-        token: email_data.token,
-      });
-    case "invite":
-      return React.createElement(InviteEmail, {
-        siteName: SITE_NAME,
-        siteUrl: SITE_URL,
-        confirmationUrl,
-      });
-    case "magiclink":
-      return React.createElement(MagicLinkEmail, { siteName: SITE_NAME, token: email_data.token });
-    case "recovery":
-      return React.createElement(RecoveryEmail, { siteName: SITE_NAME, confirmationUrl });
-    case "email_change":
-      return React.createElement(EmailChangeEmail, {
-        siteName: SITE_NAME,
-        oldEmail: user.email,
-        email: user.email,
-        newEmail: user.new_email ?? "",
-        confirmationUrl,
-      });
-    case "reauthentication":
-      return React.createElement(ReauthenticationEmail, { token: email_data.token });
+function emailsFor(
+  { user, email_data }: SupabaseAuthHookPayload,
+  lang: Lang,
+  supabaseUrl: string,
+): { to: string; email: Email }[] {
+  const type = email_data.email_action_type;
+  const link = (hash: string) =>
+    `${supabaseUrl}/auth/v1/verify?${new URLSearchParams({
+      token: hash,
+      type,
+      redirect_to: email_data.redirect_to || "https://www.dallty.com",
+    })}`;
+
+  if (type === "email_change") {
+    // The new address confirms with token_hash. When Supabase also wants the old address to
+    // agree, it sends token_hash_new for that one (the names are swapped on their side).
+    // Accounts made with a phone number have no old address.
+    const vars = { email: user.new_email ?? "" };
+    return [
+      { to: user.new_email, hash: email_data.token_hash },
+      { to: user.email, hash: email_data.token_hash_new },
+    ].flatMap(({ to, hash }) =>
+      to && hash ? [{ to, email: { key: KEYS[type], lang, vars, ctaUrl: link(hash) } }] : [],
+    );
   }
+  if (!user.email) return [];
+  const byCode = type === "signup" || type === "magiclink" || type === "reauthentication";
+  return [
+    {
+      to: user.email,
+      email: {
+        key: KEYS[type],
+        lang,
+        code: byCode ? email_data.token : undefined,
+        ctaUrl: byCode && type !== "signup" ? undefined : link(email_data.token_hash),
+      },
+    },
+  ];
 }
 
 export const Route = createFileRoute("/auth/email-hook")({
@@ -148,25 +148,16 @@ export const Route = createFileRoute("/auth/email-hook")({
           return Response.json({ error: "invalid JSON body" }, { status: 400 });
         }
 
-        const confirmationUrl = buildConfirmationUrl(supabaseUrl, payload.email_data);
-        const element = renderEmail(payload, confirmationUrl);
-        const html = await render(element);
-        const text = await render(element, { plainText: true });
+        const emails = emailsFor(payload, await langOf(payload), supabaseUrl);
+        const results = await Promise.all(emails.map(({ to, email }) => sendEmail(to, email)));
+        const failed = results.find((r) => !r.sent);
 
-        const result = await getEmailProvider().send({
-          to: payload.user.email,
-          from: `${SITE_NAME} <noreply@${ROOT_DOMAIN}>`,
-          subject: SUBJECTS[payload.email_data.email_action_type],
-          html,
-          text,
-          tag: `auth_${payload.email_data.email_action_type}`,
-        });
-
-        if (!result.sent) {
+        if (!emails.length || failed) {
           // Supabase treats a non-2xx as "email failed to send" and surfaces that to the
           // triggering auth request — an honest failure, not a silent swallow.
-          console.error("[auth-email-hook] send failed:", result.reason, result.error);
-          return Response.json({ error: `email send failed: ${result.reason}` }, { status: 500 });
+          const reason = failed && !failed.sent ? failed.reason : "no recipient";
+          console.error("[auth-email-hook] send failed:", reason);
+          return Response.json({ error: `email send failed: ${reason}` }, { status: 500 });
         }
 
         return Response.json({});

@@ -2,7 +2,11 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 
 import { searchBusinesses } from "@/lib/marketplace-search.functions";
-import { mapSearchRowToLiveBusiness, type LiveBusiness } from "@/hooks/use-live-businesses";
+import {
+  mapSearchRowToLiveBusiness,
+  type LiveBusiness,
+  type SearchRow,
+} from "@/hooks/use-live-businesses";
 
 export type ServerSort = "relevance" | "distance" | "rating";
 
@@ -24,7 +28,11 @@ export type SearchResultsParams = {
    *  `results-map.tsx`'s `onBoundsChange`). Rounded into the query key below
    *  so a sub-pixel pan doesn't invalidate the cache/refetch. */
   bounds?: ViewportBounds;
+  /** The first page, when the server already fetched it for exactly these params. */
+  firstPage?: { results: SearchRow[]; nextCursor: Cursor } | null;
 };
+
+type Cursor = { score: number; id: string } | null;
 
 function roundBounds(b: ViewportBounds | undefined) {
   if (!b) return "";
@@ -32,8 +40,6 @@ function roundBounds(b: ViewportBounds | undefined) {
   // "Search this area" taps without merging genuinely different viewports.
   return [b.minLat, b.maxLat, b.minLng, b.maxLng].map((n) => n.toFixed(3)).join(",");
 }
-
-type Cursor = { score: number; id: string } | null;
 
 /**
  * Search redesign §19/§20 — real cursor-paginated infinite loading, built on
@@ -94,6 +100,19 @@ export function useSearchResults(params: SearchResultsParams) {
     },
     getNextPageParam: (lastPage) => lastPage.nextCursor,
     staleTime: 2 * 60 * 1000,
+    ...(params.firstPage && !params.bounds && params.lat === undefined
+      ? {
+          initialData: {
+            pages: [
+              {
+                results: params.firstPage.results.map(mapSearchRowToLiveBusiness),
+                nextCursor: params.firstPage.nextCursor,
+              },
+            ],
+            pageParams: [null],
+          },
+        }
+      : {}),
   });
 
   const businesses: LiveBusiness[] = infinite.data?.pages.flatMap((p) => p.results) ?? [];

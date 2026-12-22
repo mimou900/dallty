@@ -7,6 +7,7 @@ import { PhoneField, type PhoneFieldValue } from "@/components/dallty/phone-fiel
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { checkPhoneHasAccount } from "@/lib/account.functions";
+import { useLocale } from "@/lib/i18n";
 import { useTranslation } from "@/lib/i18n/hooks";
 import type { NamespaceKeyMap } from "@/lib/i18n/keys.gen";
 import { formatPhoneDisplay, guessCountryCode, isValidNational, toE164 } from "@/lib/phone";
@@ -49,6 +50,7 @@ export function QuickSignIn({
   beforeOAuth?: () => void;
 }) {
   const { t } = useTranslation("auth");
+  const { lang } = useLocale();
   const [method, setMethod] = useState<"phone" | "email">("phone");
   const [phone, setPhone] = useState<PhoneFieldValue>(() => ({
     countryCode: guessCountryCode(),
@@ -83,7 +85,16 @@ export function QuickSignIn({
     setBusy(true);
     try {
       const { error } = await supabase.auth.signInWithOtp(
-        method === "phone" ? { phone: e164 } : { email: email.trim() },
+        method === "phone"
+          ? { phone: e164, options: { data: { locale: lang } } }
+          : {
+              email: email.trim(),
+              // Tells the email which language to be in.
+              options: {
+                data: { locale: lang },
+                emailRedirectTo: `${window.location.origin}/?lang=${lang}`,
+              },
+            },
       );
       if (error) throw error;
       setCode("");

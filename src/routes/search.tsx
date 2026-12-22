@@ -35,6 +35,7 @@ import { provincesFor } from "@/lib/arab-cities";
 import { getTravelTimes } from "@/lib/geo.functions";
 import { dirFor, useLocale } from "@/lib/i18n";
 import { useTranslation } from "@/lib/i18n/hooks";
+import { searchBusinesses } from "@/lib/marketplace-search.functions";
 import { searchProfessionals } from "@/lib/professional-search.functions";
 import { getDefaultCountry, translate, useCategories } from "@/lib/reference-data";
 import { DEFAULT_SEARCH, locationPatch, servicePatch } from "@/lib/search-params";
@@ -97,6 +98,26 @@ export const Route = createFileRoute("/search")({
     offers: search.offers === true || search.offers === "true",
     map: search.map === true || search.map === "true",
   }),
+  loaderDeps: ({ search }) => search,
+  // The first visit gets its salons with the page itself. After that the list fetches on
+  // its own, so changing a filter never waits for a page load.
+  loader: async ({ deps }) => {
+    if (typeof window !== "undefined" || deps.mode !== "establishments") return null;
+    try {
+      return await searchBusinesses({
+        data: {
+          countryCode: getDefaultCountry().iso_code,
+          query: deps.service || undefined,
+          category: deps.category || undefined,
+          city: deps.city || undefined,
+          sort: SORT_TO_RPC[deps.sort],
+          limit: 16,
+        },
+      });
+    } catch {
+      return null; // the page fetches again and shows its own error
+    }
+  },
   head: () => ({
     meta: [
       { title: "Find a salon near you | Dallty" },
@@ -239,6 +260,7 @@ function SearchPage() {
     lng: geo.coords?.lng,
     sort: SORT_TO_RPC[params.sort],
     pageSize: 16,
+    firstPage: Route.useLoaderData(),
     bounds: mapBounds,
   });
 
@@ -538,9 +560,21 @@ function SearchPage() {
 
       <main className={`mx-auto max-w-7xl px-4 sm:px-6 ${phoneMap ? "" : "pb-nav-safe lg:pb-12"}`}>
         <h1 className="sr-only">{t("search_prompt")}</h1>
-        {places && !phoneMap && (categories.data?.length ?? 0) > 0 && (
+        {places && !phoneMap && (categories.isPending || Boolean(categories.data?.length)) && (
           <ul className="scrollbar-hide -mx-4 flex gap-1 overflow-x-auto px-4 pt-3 sm:-mx-6 sm:px-6 lg:mx-0 lg:justify-between lg:px-0">
-            {categories.data!.map((c) => {
+            {/* Holds the row's place, so the salons below do not jump when it arrives. */}
+            {categories.isPending &&
+              Array.from({ length: 10 }, (_, i) => (
+                <li
+                  key={i}
+                  aria-hidden
+                  className="flex h-27 w-21 shrink-0 flex-col items-center gap-3 px-1 pt-2.5"
+                >
+                  <span className="size-13 rounded-2xl bg-muted" />
+                  <span className="h-3 w-14 rounded-full bg-muted" />
+                </li>
+              ))}
+            {categories.data?.map((c) => {
               const on = params.category === c.default_name;
               return (
                 <li key={c.id} className="shrink-0">
@@ -625,7 +659,7 @@ function SearchPage() {
                 className="ms-auto hidden rounded-full lg:inline-flex"
               >
                 {params.map ? <List /> : <MapIcon />}
-                {params.map ? t("show_list") : t("show_map")}
+                {params.map ? t("list_short") : t("map_short")}
               </Button>
             </>
           )}

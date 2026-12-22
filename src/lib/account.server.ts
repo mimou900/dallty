@@ -7,11 +7,11 @@ import { sanitizeDbError } from "@/lib/db-error.server";
 type AnySupabase = SupabaseClient<Database>;
 
 /** Builds the device/timestamp/link fields for the account-change-notice email. */
-export function securityAlertFields(userAgent: string | null | undefined) {
+/** What a "your account changed" email says about where the change came from. */
+export function securityAlert(userAgent: string | null | undefined) {
   return {
-    device: parseUserAgent(userAgent).summary,
-    timestamp: `${new Date().toISOString().replace("T", " ").slice(0, 16)} UTC`,
-    secureAccountUrl: "https://dallty.com/auth",
+    quote: `${parseUserAgent(userAgent).summary}, ${new Date().toISOString().replace("T", " ").slice(0, 16)} UTC`,
+    ctaUrl: "/auth",
   };
 }
 

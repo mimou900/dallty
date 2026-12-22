@@ -356,7 +356,7 @@ function ProfilePage() {
       width="max-w-5xl"
       surface="cream"
     >
-      <div className="grid gap-6 lg:grid-cols-[22rem_1fr] lg:items-start lg:gap-8">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[22rem_minmax(0,1fr)] lg:items-start lg:gap-8">
         {/* Left column (desktop): identity, rewards. Stacks above everything on mobile. */}
         <div className="space-y-6 lg:sticky lg:top-24">
           <section className="rounded-4xl border border-border/60 bg-card p-5 shadow-elevation-low sm:p-6">

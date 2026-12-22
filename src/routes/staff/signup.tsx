@@ -2,7 +2,6 @@ import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Loader2, Search } from "lucide-react";
-import { z } from "zod";
 
 import { Choice, Choices, Problem, useRoles } from "@/components/admin/form-parts";
 import { AccountGate, type AccountProfile } from "@/components/dallty/account-gate";
@@ -14,9 +13,9 @@ import { useTranslation } from "@/lib/i18n/hooks";
 
 export const Route = createFileRoute("/staff/signup")({
   ssr: false,
-  validateSearch: z.object({
-    /** Set by the invitation link a salon shares. */
-    salon: z.string().uuid().optional().catch(undefined),
+  /** `salon` is set by the invitation link a salon shares. */
+  validateSearch: (s: Record<string, unknown>): { salon?: string } => ({
+    salon: typeof s.salon === "string" && /^[0-9a-f-]{36}$/i.test(s.salon) ? s.salon : undefined,
   }),
   head: () => ({
     meta: [

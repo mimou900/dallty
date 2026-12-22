@@ -205,8 +205,9 @@ export const confirmEmailChange = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { verifyOtpCode } = await import("@/lib/otp.server");
-    const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
-    const { securityAlertFields } = await import("@/lib/account.server");
+    const { sendEmail } = await import("@/lib/email-templates/send-email");
+    const { requestLang } = await import("@/lib/email-templates/lang.server");
+    const { securityAlert } = await import("@/lib/account.server");
     const { logAdminAction } = await import("@/lib/platform.server");
     const { getRequest } = await import("@tanstack/react-start/server");
 
@@ -228,14 +229,16 @@ export const confirmEmailChange = createServerFn({ method: "POST" })
 
     const userAgent = getRequest()?.headers.get("user-agent") ?? null;
     if (oldEmail) {
-      await sendTemplateEmail("account-change-notice", oldEmail, {
-        templateData: {
-          change: "email",
-          detail: `New email: ${result.target}`,
-          ...securityAlertFields(userAgent),
+      await sendEmail(
+        oldEmail,
+        {
+          key: "changed_email",
+          lang: requestLang(),
+          vars: { detail: result.target },
+          ...securityAlert(userAgent),
         },
-        idempotencyKey: `email-changed-${context.userId}-${Date.now()}`,
-      }).catch(() => {});
+        `email-changed-${context.userId}-${Date.now()}`,
+      ).catch(() => {});
     }
     await logAdminAction(
       supabaseAdmin,
@@ -325,8 +328,9 @@ export const confirmPasswordChange = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { verifyOtpCode } = await import("@/lib/otp.server");
-    const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
-    const { securityAlertFields } = await import("@/lib/account.server");
+    const { sendEmail } = await import("@/lib/email-templates/send-email");
+    const { requestLang } = await import("@/lib/email-templates/lang.server");
+    const { securityAlert } = await import("@/lib/account.server");
     const { logAdminAction } = await import("@/lib/platform.server");
     const { getRequest } = await import("@tanstack/react-start/server");
 
@@ -356,10 +360,11 @@ export const confirmPasswordChange = createServerFn({ method: "POST" })
     const userAgent = getRequest()?.headers.get("user-agent") ?? null;
     const { data: authUser } = await supabaseAdmin.auth.admin.getUserById(context.userId);
     if (authUser?.user?.email) {
-      await sendTemplateEmail("account-change-notice", authUser.user.email, {
-        templateData: { change: "password", ...securityAlertFields(userAgent) },
-        idempotencyKey: `password-changed-${context.userId}-${Date.now()}`,
-      }).catch(() => {});
+      await sendEmail(
+        authUser.user.email,
+        { key: "changed_password", lang: requestLang(), ...securityAlert(userAgent) },
+        `password-changed-${context.userId}-${Date.now()}`,
+      ).catch(() => {});
     }
     await logAdminAction(
       supabaseAdmin,
@@ -385,22 +390,25 @@ export const notifyPhoneChanged = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
-    const { securityAlertFields } = await import("@/lib/account.server");
+    const { sendEmail } = await import("@/lib/email-templates/send-email");
+    const { requestLang } = await import("@/lib/email-templates/lang.server");
+    const { securityAlert } = await import("@/lib/account.server");
     const { logAdminAction } = await import("@/lib/platform.server");
     const { getRequest } = await import("@tanstack/react-start/server");
 
     const userAgent = getRequest()?.headers.get("user-agent") ?? null;
     const { data: authUser } = await supabaseAdmin.auth.admin.getUserById(context.userId);
     if (authUser?.user?.email) {
-      await sendTemplateEmail("account-change-notice", authUser.user.email, {
-        templateData: {
-          change: "phone",
-          detail: `New phone: ${data.newPhone}`,
-          ...securityAlertFields(userAgent),
+      await sendEmail(
+        authUser.user.email,
+        {
+          key: "changed_phone",
+          lang: requestLang(),
+          vars: { detail: data.newPhone },
+          ...securityAlert(userAgent),
         },
-        idempotencyKey: `phone-changed-${context.userId}-${Date.now()}`,
-      }).catch(() => {});
+        `phone-changed-${context.userId}-${Date.now()}`,
+      ).catch(() => {});
     }
     await logAdminAction(
       supabaseAdmin,

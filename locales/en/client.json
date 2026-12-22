@@ -17,7 +17,6 @@
   "check_your_inbox_to_confirm_this": "Check your inbox to confirm this address",
   "could_not_add_email": "Could not add email",
   "could_not_send_code": "Could not send code",
-  "use_international_format_eg_9715xxxxxxx": "Use international format, e.g. +213 551 23 45 67",
   "verification_code_sent_by_sms": "Verification code sent by SMS",
   "phone_verified": "Phone verified",
   "signed_out_on_every_device": "Signed out on every device",
@@ -36,7 +35,7 @@
   "email_address": "Email address",
   "send": "Send",
   "phone": "Phone",
-  "add_a_number_for_sms_alerts": "Add a number for SMS alerts and OTP login",
+  "add_a_number_for_sms_alerts": "Add your number to sign in by SMS",
   "not_verified_yet": "· not verified yet",
   "add_phone_number": "Add phone number",
   "change_number": "Change number",
@@ -73,7 +72,7 @@
   "forgot_your_password": "Forgot your password?",
   "sessions_devices": "Sessions & devices",
   "this_device": "This device",
-  "signed_in_sessions_refresh_automatically_and": "Signed in{{v1}}. Sessions refresh automatically and expire when revoked.",
+  "signed_in_sessions_refresh_automatically_and": "You are signed in here.",
   "sign_out_here": "Sign out here",
   "sign_out_all_devices": "Sign out all devices",
   "delete_account": "Delete account",
@@ -472,5 +471,7 @@
   "gender_female": "Woman",
   "gender_male": "Man",
   "gender_private": "Prefer not to say",
-  "birth_year": "Year"
+  "birth_year": "Year",
+  "phone_invalid": "Check the number, for example 0555 12 34 56",
+  "phone_taken": "This number already has an account"
 }

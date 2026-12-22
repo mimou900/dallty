@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import {
   mapSearchRowToLiveBusiness,
   useLiveBusinesses,
-  type LiveBusiness,
+  type SearchRow,
 } from "@/hooks/use-live-businesses";
 import { useUserLocation } from "@/hooks/use-user-location";
 import { dirFor, useLocale } from "@/lib/i18n";
@@ -26,12 +26,13 @@ export const Route = createFileRoute("/")({
   staleTime: 2 * 60 * 1000,
   // Fetched during SSR so the first response already carries real cards. A
   // failure falls back to the client fetch and its own error state.
-  loader: async (): Promise<{ recommended: LiveBusiness[] | null }> => {
+  loader: async (): Promise<{ recommended: SearchRow[] | null }> => {
     try {
       const { results } = await searchBusinesses({
         data: { countryCode: getDefaultCountry().iso_code, limit: 12 },
       });
-      return { recommended: results.map(mapSearchRowToLiveBusiness) };
+      // Mapped in the page, not here: loaders ship in the first script everyone downloads.
+      return { recommended: results };
     } catch {
       return { recommended: null };
     }
@@ -78,7 +79,7 @@ function Index() {
     isLoading,
     isError,
     refetch,
-  } = useLiveBusinesses(getDefaultCountry().iso_code, 12, seed ?? undefined);
+  } = useLiveBusinesses(getDefaultCountry().iso_code, 12, seed?.map(mapSearchRowToLiveBusiness));
   const recommended = (businesses ?? []).slice(0, 8);
 
   return (

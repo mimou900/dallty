@@ -155,10 +155,11 @@ export const registerBusiness = createServerFn({ method: "POST" })
     }
 
     const { notifyBusinessStatus } = await import("@/lib/business-status-email.server");
+    const { requestLang } = await import("@/lib/email-templates/lang.server");
     await notifyBusinessStatus({
       to: b.businessEmail || found.user.email,
       businessName: b.name,
-      ownerName: found.user.user_metadata?.full_name as string | undefined,
+      lang: requestLang(),
       status: "pending",
       businessId: business.id,
     });

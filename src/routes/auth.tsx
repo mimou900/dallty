@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import type { User } from "@supabase/supabase-js";
 import { useServerFn } from "@tanstack/react-start";
-import { z } from "zod";
 import { toast } from "sonner";
 import { ArrowLeft, Loader2 } from "lucide-react";
 
@@ -18,16 +17,20 @@ import { checkLoginOtpRequired, requestOtp } from "@/lib/otp.functions";
 import { resolveLandingForSession } from "@/lib/post-login";
 import { isOtpPending, setOtpPending } from "@/lib/session";
 
-const searchSchema = z.object({
-  next: z.string().optional(),
+type AuthSearch = {
+  next?: string;
   // Deep-link support for the post-booking "Log In" / "Create Account" prompts. "signup" now
   // only affects copy (the flow itself is identical either way — see "continue" below).
-  mode: z.enum(["signin", "signup"]).optional(),
-  email: z.string().trim().max(255).optional(),
-});
+  mode?: "signin" | "signup";
+  email?: string;
+};
 
 export const Route = createFileRoute("/auth")({
-  validateSearch: searchSchema,
+  validateSearch: (s: Record<string, unknown>): AuthSearch => ({
+    next: typeof s.next === "string" ? s.next : undefined,
+    mode: s.mode === "signin" || s.mode === "signup" ? s.mode : undefined,
+    email: typeof s.email === "string" ? s.email.trim().slice(0, 255) : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "Sign in to Dallty" },

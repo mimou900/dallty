@@ -31,7 +31,7 @@ export type LiveBusiness = Business & {
   lng: number | null;
 };
 
-type SearchRow = Awaited<ReturnType<typeof searchBusinesses>>["results"][number];
+export type SearchRow = Awaited<ReturnType<typeof searchBusinesses>>["results"][number];
 
 /** Shared row→card shape, used by both the client hook below and the
  *  homepage route's SSR `loader` (`src/routes/index.tsx`) — the loader calls

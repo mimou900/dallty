@@ -6,11 +6,7 @@ import { sanitizeDbError } from "@/lib/db-error.server";
 
 type AnySupabase = SupabaseClient<Database>;
 export type OtpPurpose =
-  | "login_step_up"
-  | "change_email"
-  | "change_email_new"
-  | "change_password"
-  | "change_phone";
+  "login_step_up" | "change_email" | "change_email_new" | "change_password" | "change_phone";
 
 /** Generates a 6-digit numeric code, zero-padded (e.g. "004821"). */
 export function generateOtpCode(): string {
@@ -60,7 +56,8 @@ export async function sendOtpCode(
     userAgent?: string | null;
   },
 ): Promise<{ sent: boolean; expiryMinutes: number; cooldownSeconds: number }> {
-  const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
+  const { sendEmail } = await import("@/lib/email-templates/send-email");
+  const { requestLang } = await import("@/lib/email-templates/lang.server");
 
   const { data: settings } = await supabaseAdmin
     .from("auth_settings")
@@ -130,10 +127,11 @@ export async function sendOtpCode(
   }
   if (!recipient) throw new Error("No email address to send the code to");
 
-  const result = await sendTemplateEmail("security-otp", recipient, {
-    templateData: { code, purpose: params.purpose, expiryMinutes },
-    idempotencyKey: `otp-${params.userId}-${params.purpose}-${now}`,
-  });
+  const result = await sendEmail(
+    recipient,
+    { key: "auth_verify", lang: requestLang(), code },
+    `otp-${params.userId}-${params.purpose}-${now}`,
+  );
 
   return { sent: result.sent, expiryMinutes, cooldownSeconds };
 }

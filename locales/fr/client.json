@@ -17,7 +17,6 @@
   "check_your_inbox_to_confirm_this": "Consultez vos e-mails pour confirmer cette adresse",
   "could_not_add_email": "Impossible d'ajouter l'e-mail",
   "could_not_send_code": "Impossible d'envoyer le code",
-  "use_international_format_eg_9715xxxxxxx": "Utilisez le format international, par ex. +213 551 23 45 67",
   "verification_code_sent_by_sms": "Code de vérification envoyé par SMS",
   "phone_verified": "Téléphone vérifié",
   "signed_out_on_every_device": "Déconnecté de tous les appareils",
@@ -36,7 +35,7 @@
   "email_address": "Adresse e-mail",
   "send": "Envoyer",
   "phone": "Téléphone",
-  "add_a_number_for_sms_alerts": "Ajoutez un numéro pour les alertes SMS et la connexion par code",
+  "add_a_number_for_sms_alerts": "Ajoutez votre numéro pour vous connecter par SMS",
   "not_verified_yet": "· pas encore vérifié",
   "add_phone_number": "Ajouter un numéro",
   "change_number": "Changer de numéro",
@@ -73,7 +72,7 @@
   "forgot_your_password": "Mot de passe oublié ?",
   "sessions_devices": "Sessions et appareils",
   "this_device": "Cet appareil",
-  "signed_in_sessions_refresh_automatically_and": "Connecté{{v1}}. Les sessions se renouvellent seules et expirent quand elles sont révoquées.",
+  "signed_in_sessions_refresh_automatically_and": "Vous êtes connecté ici.",
   "sign_out_here": "Se déconnecter ici",
   "sign_out_all_devices": "Déconnecter tous les appareils",
   "delete_account": "Supprimer le compte",
@@ -472,5 +471,7 @@
   "gender_female": "Femme",
   "gender_male": "Homme",
   "gender_private": "Je préfère ne pas dire",
-  "birth_year": "Année"
+  "birth_year": "Année",
+  "phone_invalid": "Vérifiez le numéro, par exemple 0555 12 34 56",
+  "phone_taken": "Ce numéro a déjà un compte"
 }

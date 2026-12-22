@@ -1,70 +1,84 @@
 import * as React from "react";
 import { render } from "@react-email/render";
-import { getEmailProvider } from "@/lib/email/email-provider";
-import { TEMPLATES } from "./registry";
+
+import { getEmailProvider, type SendEmailResult } from "@/lib/email/email-provider";
+import type { Lang } from "@/lib/i18n";
+import type { NamespaceKeyMap } from "@/lib/i18n/keys.gen";
+import { getEmailNamespace, tEmail } from "./i18n";
+import { MessageEmail } from "./message";
 
 // Server-only: reads RESEND_API_KEY via getEmailProvider(). Never import from client components.
 
-// Configuration
-const SITE_NAME = "dallty";
-const FROM_DOMAIN = "dallty.com";
+const SITE = "https://www.dallty.com";
 
-export type SendTemplateEmailResult =
-  | { sent: true }
-  | { sent: false; reason: "recipient_suppressed" | "not_configured" | "provider_error" };
+/** Every email there is: a block of locales/<lang>/emails.json with a subject. */
+export type EmailKey =
+  Extract<NamespaceKeyMap["emails"], `${string}.subject`> extends infer K
+    ? K extends `${infer Name}.subject`
+      ? Name
+      : never
+    : never;
 
-export interface SendTemplateEmailOptions {
-  templateData?: Record<string, unknown>;
-  /** Dedupes retries of the same logical send; defaults to a random UUID (no dedupe). */
-  idempotencyKey?: string;
-  replyTo?: string;
+const WAIT = /pending|waitlist_slot_open|staff_invite|business_rejected/;
+const STOP = /cancelled|no_show|suspended/;
+const PLAIN = /^(auth|changed|staff)_/;
+
+function toneOf(key: EmailKey) {
+  if (WAIT.test(key)) return "wait";
+  if (STOP.test(key)) return "stop";
+  return PLAIN.test(key) ? "plain" : "good";
+}
+
+export type Email = {
+  key: EmailKey;
+  lang: Lang;
+  vars?: Record<string, string | number>;
+  code?: string;
+  /** A path on the site, or a full address. */
+  ctaUrl?: string;
+  quote?: string;
+};
+
+export async function renderEmail({ key, lang, vars, code, ctaUrl, quote }: Email) {
+  const dict = await getEmailNamespace(lang);
+  const block = dict[key] as Record<string, string> | undefined;
+  const all = code ? { ...vars, code } : vars;
+  const say = (part: string) =>
+    block?.[part] ? tEmail(dict, `${key}.${part}` as NamespaceKeyMap["emails"], all) : undefined;
+
+  const element = React.createElement(MessageEmail, {
+    lang,
+    tone: toneOf(key),
+    heading: say("heading") ?? "Dallty",
+    body: say("body") ?? "",
+    footer: tEmail(dict, "footer"),
+    code,
+    quote,
+    when:
+      vars?.date && vars.time ? { date: String(vars.date), time: String(vars.time) } : undefined,
+    cta: say("cta"),
+    ctaUrl: ctaUrl && new URL(ctaUrl, SITE).href,
+    note: say("note"),
+  });
+  const [html, text] = await Promise.all([render(element), render(element, { plainText: true })]);
+  return { subject: say("subject") ?? "Dallty", html, text };
 }
 
 /**
- * Renders a registered template and sends it through Dallty's own `EmailProvider`
- * abstraction (`src/lib/email/email-provider.ts`) — replaces the Lovable-specific
- * `sendLovableEmail`. Never throws on a missing/unconfigured provider: `getEmailProvider()`
- * degrades to a logging no-op rather than crashing the caller, so a booking/notification
- * transaction that triggers an email never fails because of email delivery (brief §22).
+ * Renders and sends one email. An unset provider or a failed send comes back as
+ * `{ sent: false }`, never as an error, so a booking cannot fail because of its email.
  */
-export async function sendTemplateEmail(
-  templateName: string,
+export async function sendEmail(
   to: string,
-  options: SendTemplateEmailOptions = {},
-): Promise<SendTemplateEmailResult> {
-  const template = TEMPLATES[templateName];
-  if (!template) {
-    throw new Error(
-      `Template '${templateName}' not found. Available: ${Object.keys(TEMPLATES).join(", ")}`,
-    );
-  }
-
-  // Template-level `to` takes precedence — notification templates always
-  // send to their fixed address.
-  const recipient = template.to || to;
-  if (!recipient) {
-    throw new Error("Recipient is required (the template defines no fixed recipient)");
-  }
-
-  const templateData = options.templateData ?? {};
-  const element = React.createElement(template.component, templateData);
-  const html = await render(element);
-  const text = await render(element, { plainText: true });
-  const subject =
-    typeof template.subject === "function" ? template.subject(templateData) : template.subject;
-
-  const result = await getEmailProvider().send({
-    to: recipient,
-    from: `${SITE_NAME} <noreply@${FROM_DOMAIN}>`,
-    subject,
-    html,
-    text,
-    tag: templateName,
-    idempotencyKey: options.idempotencyKey || crypto.randomUUID(),
-    replyTo: options.replyTo,
+  email: Email,
+  /** Dedupes retries of the same logical send. */
+  idempotencyKey: string = crypto.randomUUID(),
+): Promise<SendEmailResult> {
+  return getEmailProvider().send({
+    to,
+    from: "Dallty <noreply@dallty.com>",
+    ...(await renderEmail(email)),
+    tag: email.key,
+    idempotencyKey,
   });
-
-  if (result.sent) return { sent: true };
-  if (result.reason === "not_configured") return { sent: false, reason: "not_configured" };
-  return { sent: false, reason: "provider_error" };
 }
