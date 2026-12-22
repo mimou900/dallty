@@ -5,11 +5,16 @@ import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { BadgeCheck, CheckCircle2, CircleAlert, ShieldAlert, Store } from "lucide-react";
 
+import { ProfileAvatar } from "@/components/dallty/profile-kit";
+import { VerifiedBadge } from "@/components/dallty/verified-badge";
+import { proParam } from "@/lib/public-profile";
 import { useAuth } from "@/hooks/use-auth";
 import {
   READINESS_CHECKS,
   listMarketplaceQueue,
+  listSalonProfessionals,
   setMarketplaceStatus,
+  setProfessionalVerified,
   setSalonVerified,
   type MarketplaceStatus,
 } from "@/lib/marketplace.functions";
@@ -254,10 +259,88 @@ function PlatformMarketplacePage() {
                     {s.is_verified ? "Remove verification" : "Grant Verified by Dallty"}
                   </button>
                 </div>
+                <SalonProfessionals businessId={s.id} />
               </article>
             );
           })}
         </div>
+      )}
+    </div>
+  );
+}
+
+/** Verify people one by one. Loaded only when opened: the queue can be long. */
+function SalonProfessionals({ businessId }: { businessId: string }) {
+  const [open, setOpen] = useState(false);
+  const queryClient = useQueryClient();
+  const fetchPeople = useServerFn(listSalonProfessionals);
+  const updateVerified = useServerFn(setProfessionalVerified);
+  const queryKey = ["platform-salon-professionals", businessId];
+
+  const people = useQuery({
+    queryKey,
+    enabled: open,
+    queryFn: () => fetchPeople({ data: { businessId } }),
+  });
+  const verify = useMutation({
+    mutationFn: (vars: { staffId: string; verified: boolean }) => updateVerified({ data: vars }),
+    onSuccess: (_d, vars) => {
+      toast.success(vars.verified ? "Professional verified" : "Verification removed");
+      void queryClient.invalidateQueries({ queryKey });
+    },
+    onError: (e) => toast.error(e instanceof Error ? e.message : "Could not update verification"),
+  });
+
+  return (
+    <div className="mt-4 border-t pt-2">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        className="min-h-11 text-sm font-bold underline underline-offset-4"
+      >
+        {open ? "Hide professionals" : "Verify professionals"}
+      </button>
+      {open && people.isLoading && <p className="text-sm text-muted-foreground">Loading…</p>}
+      {open && people.isError && (
+        <p className="text-sm text-destructive">Could not load the professionals.</p>
+      )}
+      {open && people.data?.length === 0 && (
+        <p className="text-sm text-muted-foreground">No active professionals yet.</p>
+      )}
+      {open && (
+        <ul className="divide-y">
+          {people.data?.map((m) => (
+            <li key={m.id} className="flex items-center gap-3 py-3">
+              <ProfileAvatar
+                person
+                name={m.full_name}
+                src={m.avatar_url}
+                className="size-11 text-lg"
+              />
+              <div className="me-auto min-w-0">
+                <a
+                  href={`/pro/${proParam(m.full_name, m.id)}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-semibold underline underline-offset-4"
+                >
+                  {m.full_name}
+                </a>
+                {m.is_verified && <VerifiedBadge className="ms-1 align-text-bottom" />}
+                <p className="truncate text-sm text-muted-foreground">{m.title}</p>
+              </div>
+              <button
+                type="button"
+                disabled={verify.isPending}
+                onClick={() => verify.mutate({ staffId: m.id, verified: !m.is_verified })}
+                className="press min-h-11 shrink-0 rounded-2xl bg-secondary px-4 text-sm font-bold disabled:opacity-40"
+              >
+                {m.is_verified ? "Remove" : "Verify"}
+              </button>
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   );

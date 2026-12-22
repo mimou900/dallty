@@ -1785,8 +1785,9 @@ function BookingFlow() {
                               </span>
                             )}
                             <span className="min-w-0 flex-1">
-                              <span className="block truncate text-base font-bold">
-                                {m.full_name}
+                              <span className="flex items-center gap-1 text-base font-bold">
+                                <span className="truncate">{m.full_name}</span>
+                                {m.is_verified && <VerifiedBadge />}
                               </span>
                               <span
                                 className={`block truncate text-sm ${selected ? "opacity-80" : "text-muted-foreground"}`}

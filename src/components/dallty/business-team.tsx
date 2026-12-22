@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { Star } from "lucide-react";
 
 import { ProfileAvatar } from "@/components/dallty/profile-kit";
+import { VerifiedBadge } from "@/components/dallty/verified-badge";
 import { useLocale } from "@/lib/i18n";
 import { proParam } from "@/lib/public-profile";
 
@@ -12,6 +13,7 @@ export type TeamMember = {
   title: string | null;
   title_ar: string | null;
   avatar_url: string | null;
+  is_verified?: boolean;
 };
 
 /** The people who work here. Each one opens their own page. */
@@ -37,7 +39,10 @@ export function BusinessTeam({
               className="flex h-full flex-col items-center rounded-3xl border bg-card p-5 text-center transition-colors hover:border-primary/50"
             >
               <ProfileAvatar person name={name} src={m.avatar_url} className="size-20" />
-              <span className="mt-3 line-clamp-2 font-semibold leading-snug">{name}</span>
+              <span className="mt-3 line-clamp-2 font-semibold leading-snug">
+                {name}
+                {m.is_verified && <VerifiedBadge className="ms-1 align-text-bottom" />}
+              </span>
               {title && <span className="mt-0.5 text-muted-foreground">{title}</span>}
               {rating && (
                 <span className="mt-1.5 inline-flex items-center gap-1 text-sm">

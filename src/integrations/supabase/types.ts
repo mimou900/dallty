@@ -3317,6 +3317,7 @@ export type Database = {
           invite_accepted_at: string | null;
           invited_at: string | null;
           is_active: boolean;
+          is_verified: boolean;
           languages: string[];
           phone: string | null;
           portfolio: string[];
@@ -3324,6 +3325,8 @@ export type Database = {
           title: string;
           title_ar: string | null;
           user_id: string | null;
+          verified_at: string | null;
+          verified_by: string | null;
         };
         Insert: {
           avatar_url?: string | null;
@@ -3340,6 +3343,7 @@ export type Database = {
           invite_accepted_at?: string | null;
           invited_at?: string | null;
           is_active?: boolean;
+          is_verified?: boolean;
           languages?: string[];
           phone?: string | null;
           portfolio?: string[];
@@ -3347,6 +3351,8 @@ export type Database = {
           title?: string;
           title_ar?: string | null;
           user_id?: string | null;
+          verified_at?: string | null;
+          verified_by?: string | null;
         };
         Update: {
           avatar_url?: string | null;
@@ -3363,6 +3369,7 @@ export type Database = {
           invite_accepted_at?: string | null;
           invited_at?: string | null;
           is_active?: boolean;
+          is_verified?: boolean;
           languages?: string[];
           phone?: string | null;
           portfolio?: string[];
@@ -3370,6 +3377,8 @@ export type Database = {
           title?: string;
           title_ar?: string | null;
           user_id?: string | null;
+          verified_at?: string | null;
+          verified_by?: string | null;
         };
         Relationships: [
           {

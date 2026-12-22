@@ -28,11 +28,18 @@ export const getBusinessPublicStaff = createServerFn({ method: "POST" })
     const ip = clientIpFromHeaders(getRequest()?.headers ?? new Headers());
     await assertRateLimit(supabaseAdmin, `business_staff:${ip}`, 60, 10);
 
-    const { data: rows, error } = await supabaseAdmin.rpc("get_business_public_staff", {
-      _salon_id: data.businessId,
-    });
+    const [{ data: rows, error }, verified] = await Promise.all([
+      supabaseAdmin.rpc("get_business_public_staff", { _salon_id: data.businessId }),
+      supabaseAdmin
+        .from("staff")
+        .select("id")
+        .eq("business_id", data.businessId)
+        .eq("is_verified", true),
+    ]);
     if (error) throw new Error("STAFF_LOOKUP_FAILED");
-    return rows ?? [];
+    // A missing badge must never take the team, and so booking, down with it.
+    const verifiedIds = new Set(verified.data?.map((s) => s.id));
+    return (rows ?? []).map((s) => ({ ...s, is_verified: verifiedIds.has(s.id) }));
   });
 
 const daysInput = businessIdInput.extend({

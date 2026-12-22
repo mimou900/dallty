@@ -16,6 +16,7 @@ import {
   type ProfileService,
 } from "@/components/dallty/profile-kit";
 import { PropImage, propForConfirmed, propForService } from "@/components/dallty/prop-image";
+import { VerifiedBadge } from "@/components/dallty/verified-badge";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { useDateFormat } from "@/hooks/use-date-format";
@@ -44,7 +45,7 @@ async function fetchPro(param: string) {
   const pro = data.find((p) => proParam(p.full_name, p.id) === param) ?? data[0];
   if (!pro?.businesses?.is_active) return null;
 
-  const [links, reviews] = await Promise.all([
+  const [links, reviews, badge] = await Promise.all([
     supabase.from("staff_services").select("service_id").eq("staff_id", pro.id),
     supabase
       .from("reviews")
@@ -53,6 +54,8 @@ async function fetchPro(param: string) {
       .eq("is_hidden", false)
       .order("created_at", { ascending: false })
       .limit(100),
+    // On its own: if it fails the page simply shows no badge.
+    supabase.from("staff").select("is_verified").eq("id", pro.id).maybeSingle(),
   ]);
   if (links.error) throw links.error;
   if (reviews.error) throw reviews.error;
@@ -70,6 +73,7 @@ async function fetchPro(param: string) {
   return {
     ...pro,
     salon: pro.businesses,
+    verified: badge.data?.is_verified ?? false,
     services: services.data as ProfileService[],
     reviews: reviews.data,
   };
@@ -213,7 +217,9 @@ function ProPage() {
           >
             <ArrowLeft className="size-5 rtl:rotate-180" />
           </button>
-          <p className="me-auto truncate font-semibold">{name}</p>
+          <p className="truncate font-semibold">{name}</p>
+          {pro.verified && <VerifiedBadge />}
+          <span className="me-auto" />
           <ShareButton compact title={name} path={path} />
           {user && <FavoriteButton kind="staff" targetId={pro.id} label={name} />}
         </div>
@@ -259,6 +265,7 @@ function ProPage() {
           >
             <h1 className="text-balance font-heading text-5xl font-semibold leading-none lg:text-7xl">
               {name}
+              {pro.verified && <VerifiedBadge className="ms-3 size-8 align-baseline lg:size-11" />}
             </h1>
             <p className="mt-3 text-lg lg:text-xl">
               {title && <>{title} · </>}

@@ -152,3 +152,54 @@ export const setSalonVerified = createServerFn({ method: "POST" })
     );
     return { ok: true };
   });
+
+/** The people of one salon and whether each is verified. Super Admin only. */
+export const listSalonProfessionals = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input: { businessId: string }) =>
+    z.object({ businessId: z.string().uuid() }).parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const { assertSuperAdmin, adminClient } = await import("@/lib/platform.server");
+    await assertSuperAdmin(context);
+    const supabaseAdmin = await adminClient();
+    const { data: rows, error } = await supabaseAdmin
+      .from("staff")
+      .select("id, full_name, title, avatar_url, is_verified")
+      .eq("business_id", data.businessId)
+      .eq("is_active", true)
+      .is("deleted_at", null)
+      .order("full_name");
+    if (error) throw new Error(sanitizeDbError(error));
+    return rows;
+  });
+
+/** Grants or removes the badge for one professional. Super Admin only, and
+ *  independent from the salon's own badge. */
+export const setProfessionalVerified = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input: { staffId: string; verified: boolean }) =>
+    z.object({ staffId: z.string().uuid(), verified: z.boolean() }).parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const { assertSuperAdmin, adminClient, logAdminAction } = await import("@/lib/platform.server");
+    await assertSuperAdmin(context);
+    const supabaseAdmin = await adminClient();
+    const { error } = await supabaseAdmin
+      .from("staff")
+      .update({
+        is_verified: data.verified,
+        verified_at: data.verified ? new Date().toISOString() : null,
+        verified_by: data.verified ? context.userId : null,
+      })
+      .eq("id", data.staffId);
+    if (error) throw new Error(sanitizeDbError(error));
+    await logAdminAction(
+      supabaseAdmin,
+      context.userId,
+      data.verified ? "staff.verify" : "staff.unverify",
+      "staff",
+      data.staffId,
+    );
+    return { ok: true };
+  });
