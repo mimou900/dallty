@@ -663,7 +663,10 @@ export type NamespaceKeyMap = {
     | "phone_taken"
     | "choose"
     | "find"
-    | "nothing_found";
+    | "nothing_found"
+    | "not_joined_title"
+    | "not_joined_sub"
+    | "is_this_your_salon";
   common:
     | "brand"
     | "tagline"

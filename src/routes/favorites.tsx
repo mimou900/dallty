@@ -7,6 +7,7 @@ import { Avatar, ServiceTile } from "@/components/dallty/tiles";
 import { useAuth } from "@/hooks/use-auth";
 import { FavoriteButton, useFavorites } from "@/components/dallty/favorite-button";
 import { ClientShell } from "@/components/dallty/client-shell";
+import { coverFor } from "@/lib/stock-photo";
 import { EmptyState } from "@/components/dallty/empty-state";
 import { LoggedOutCard } from "@/components/dallty/logged-out-card";
 import { Skeleton } from "@/components/dallty/skeleton";
@@ -59,7 +60,9 @@ function FavoritesPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("businesses")
-        .select("id, name, slug, area, city, image_url, rating, review_count, price_range")
+        .select(
+          "id, name, slug, area, city, business_type, image_url, rating, review_count, price_range",
+        )
         .in("id", businessIds);
       if (error) throw error;
       return data;
@@ -100,7 +103,9 @@ function FavoritesPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("recently_viewed")
-        .select("business_id, viewed_at, businesses(id, name, slug, area, image_url, rating)")
+        .select(
+          "business_id, viewed_at, businesses(id, name, slug, area, business_type, image_url, rating)",
+        )
         .eq("user_id", user!.id)
         .order("viewed_at", { ascending: false })
         .limit(8);
@@ -206,7 +211,7 @@ function FavoritesPage() {
                   className="flex min-w-0 flex-1 items-center gap-3"
                 >
                   <img
-                    src={business.image_url ?? "/salons/hair.jpg"}
+                    src={business.image_url ?? coverFor(business.business_type)}
                     alt={business.name}
                     loading="lazy"
                     className="size-16 rounded-2xl object-cover"
@@ -314,6 +319,7 @@ function FavoritesPage() {
                 slug: string;
                 area: string;
                 image_url: string | null;
+                business_type: string | null;
               } | null;
               if (!business) return null;
               return (
@@ -324,7 +330,7 @@ function FavoritesPage() {
                   className="w-40 shrink-0 rounded-3xl glass p-3"
                 >
                   <img
-                    src={business.image_url ?? "/salons/hair.jpg"}
+                    src={business.image_url ?? coverFor(business.business_type)}
                     alt={business.name}
                     loading="lazy"
                     className="h-24 w-full rounded-2xl object-cover"

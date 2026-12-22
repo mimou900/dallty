@@ -476,5 +476,8 @@
   "phone_taken": "هذا الرقم مرتبط بحساب آخر",
   "choose": "اختر",
   "find": "بحث",
-  "nothing_found": "لا توجد نتائج"
+  "nothing_found": "لا توجد نتائج",
+  "not_joined_title": "ليس على Dallty بعد",
+  "not_joined_sub": "لا يمكنك حجز موعد لدى {{v1}} من هنا. اتصل بهم لأخذ موعد.",
+  "is_this_your_salon": "هل هذا صالونك؟"
 }

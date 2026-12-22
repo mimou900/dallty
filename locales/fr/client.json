@@ -476,5 +476,8 @@
   "phone_taken": "Ce numéro a déjà un compte",
   "choose": "Choisir",
   "find": "Rechercher",
-  "nothing_found": "Aucun résultat"
+  "nothing_found": "Aucun résultat",
+  "not_joined_title": "Pas encore sur Dallty",
+  "not_joined_sub": "Vous ne pouvez pas réserver {{v1}} ici. Appelez pour prendre rendez-vous.",
+  "is_this_your_salon": "C'est votre salon ?"
 }

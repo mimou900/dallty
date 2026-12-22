@@ -89,6 +89,12 @@ so **a changed picture needs a new file name**.
 | `paid`, `purse`                                                                    | Everyone has paid, no payments yet                  |
 | `reviews`                                                                          | No reviews yet                                      |
 
+**A salon without a photo** shows the object of its service on pink (`coverFor` in
+`lib/stock-photo.ts`). Never a stock photo: people would take it for the real place.
+
+**A listed salon that has not joined** (no owner, a phone number) has a Call button, says so in
+one sentence, and shows no booking, prices or reviews.
+
 Words to generate one, always the same so they match:
 
 > Realistic studio product photograph of [object], slight three-quarter view, soft light, crisp

@@ -68,7 +68,7 @@ export function profileHead({
 }) {
   const text = (description?.trim() || FALLBACK_DESCRIPTION[lang]).replace(/\s+/g, " ");
   const summary = text.length > 160 ? `${text.slice(0, 157).trimEnd()}...` : text;
-  const picture = new URL(image || "/salons/hair.jpg", SITE_URL).href;
+  const picture = new URL(image || "/icon-512.png", SITE_URL).href;
   const url = SITE_URL + path;
   return {
     meta: [

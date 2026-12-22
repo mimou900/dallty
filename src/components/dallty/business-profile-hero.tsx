@@ -18,7 +18,7 @@ import {
   todayWeekdayInTimezone,
   type BranchHoursRow,
 } from "@/lib/business-hours";
-import { stockSources } from "@/lib/stock-photo";
+import { coverFor, isCover, stockSources } from "@/lib/stock-photo";
 import { useLocale } from "@/lib/i18n";
 import { useTranslation } from "@/lib/i18n/hooks";
 import { safeUrl } from "@/lib/public-profile";
@@ -44,6 +44,7 @@ export type BusinessProfile = {
   review_count: number;
   categories: string[] | null;
   is_verified: boolean;
+  business_type: string | null;
   timezone: string | null;
   booking_confirmation: string;
   instagram_url: string | null;
@@ -124,7 +125,7 @@ function Gallery({ name, photos }: { name: string; photos: ProfilePhoto[] }) {
               alt={i === 0 ? tc("main_photo", { v1: name }) : ""}
               loading={i === 0 ? "eager" : "lazy"}
               fetchPriority={i === 0 ? "high" : undefined}
-              className="size-full object-cover"
+              className={`size-full ${isCover(p.src) ? "bg-[#ffe3f7] object-contain" : "object-cover"}`}
             />
           </button>
         ))}
@@ -180,7 +181,7 @@ export function BusinessGallery({ business }: { business: BusinessProfile }) {
   const cover = business.cover_url ?? business.image_url;
   const photos: ProfilePhoto[] = gallery.data?.length
     ? gallery.data
-    : [{ id: "cover", src: cover ?? "/salons/hair.jpg", caption: null }];
+    : [{ id: "cover", src: cover ?? coverFor(business.business_type), caption: null }];
   return <Gallery name={(lang === "ar" && business.name_ar) || business.name} photos={photos} />;
 }
 
@@ -189,10 +190,13 @@ export function BusinessIdentity({
   business,
   categories,
   hours,
+  notJoined,
 }: {
   business: BusinessProfile;
   categories: Category[];
   hours: BranchHoursRow[] | undefined;
+  /** A real salon we list that has not joined: no reviews and no booking here. */
+  notJoined?: boolean;
 }) {
   const { t: tc } = useTranslation("client");
   const { t } = useTranslation("marketplace");
@@ -229,9 +233,11 @@ export function BusinessIdentity({
         {category} · {placeLine(business, lang)}
       </p>
       <p className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
-        <a href="#reviews" className="inline-flex min-h-6 items-center">
-          <RatingLine rating={Number(business.rating)} count={business.review_count} />
-        </a>
+        {!notJoined && (
+          <a href="#reviews" className="inline-flex min-h-6 items-center">
+            <RatingLine rating={Number(business.rating)} count={business.review_count} />
+          </a>
+        )}
         <OpenNow hours={hours} timezone={business.timezone} />
       </p>
 

@@ -19,6 +19,7 @@ import {
   CreditCard,
   Loader,
   ShieldAlert,
+  Phone,
   Smartphone,
   Star,
   Warning,
@@ -102,7 +103,7 @@ import {
 import { useDateFormat } from "@/hooks/use-date-format";
 
 const BUSINESS_COLUMNS =
-  "id, owner_id, name, name_ar, description, description_ar, area, area_ar, city, image_url, rating, review_count, price_range, distance_km, opens_at, closes_at, instant_booking, is_active, created_at, amenities, languages, awards, certifications, brands, cancellation_policy, cancellation_policy_ar, house_rules, house_rules_ar, owner_story, owner_story_ar, faq, video_tour_url, instagram_url, tiktok_url, address, status, business_type, categories, website_url, facebook_url, country, district, postal_code, maps_url, employee_count, branch_count, logo_url, cover_url, is_listed, is_verified, country_code, currency, timezone, require_deposit, deposit_percent, slug, booking_confirmation" as const;
+  "id, owner_id, name, name_ar, description, description_ar, area, area_ar, city, image_url, rating, review_count, price_range, distance_km, opens_at, closes_at, instant_booking, is_active, created_at, amenities, languages, awards, certifications, brands, cancellation_policy, cancellation_policy_ar, house_rules, house_rules_ar, owner_story, owner_story_ar, faq, video_tour_url, instagram_url, tiktok_url, address, status, business_type, categories, website_url, facebook_url, country, district, postal_code, maps_url, employee_count, branch_count, logo_url, cover_url, is_listed, is_verified, country_code, currency, timezone, require_deposit, deposit_percent, slug, phone, booking_confirmation" as const;
 
 async function fetchBusiness(slug: string) {
   const { data, error } = await supabase
@@ -309,6 +310,31 @@ function BusinessProblem({ reason }: { reason: "error" | "gone" }) {
         }
       />
     </main>
+  );
+}
+
+/** In place of booking, for a salon that is listed but has not joined Dallty. */
+function NotJoined({ name, phone }: { name: string; phone: string }) {
+  const { t: tc } = useTranslation("client");
+  return (
+    <section className="mb-10 mt-8 rounded-3xl border bg-card p-5">
+      <h2 className="text-h3">{tc("not_joined_title")}</h2>
+      <p className="mt-1 text-muted-foreground">{tc("not_joined_sub", { v1: name })}</p>
+      <Button asChild variant="lime" size="lg" className="mt-4 hidden lg:inline-flex">
+        <a href={`tel:${phone}`}>
+          <Phone />
+          {tc("call")} <span dir="ltr">{phone}</span>
+        </a>
+      </Button>
+      <p className="mt-4 border-t pt-2">
+        <Link
+          to="/business/signup"
+          className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4"
+        >
+          {tc("is_this_your_salon")}
+        </Link>
+      </p>
+    </section>
   );
 }
 
@@ -1262,13 +1288,20 @@ function BookingFlow() {
 
   const instant = business?.booking_confirmation === "automatic";
   const photos = gallery.data ?? [];
+  // A real salon we list that has not joined yet: people call it, nobody books here.
+  const callNumber = business && !business.owner_id ? business.phone : null;
   const sections = [
-    { id: "services", label: tc("services") },
+    { id: "services", label: tc("services"), hide: Boolean(callNumber) },
     { id: "team", label: tc("meet_the_team"), hide: !staffQuery.data?.length },
     { id: "photos", label: tc("photos"), hide: photos.length < 4 },
-    { id: "reviews", label: tc("reviews") },
+    { id: "reviews", label: tc("reviews"), hide: Boolean(callNumber) },
     { id: "info", label: tc("practical_info") },
   ].filter((x) => !x.hide);
+
+  // An old or typed "?tab=book" link must not open a booking nobody would receive.
+  useEffect(() => {
+    if (callNumber && tab === "book") setTab("overview");
+  }, [callNumber, tab]);
 
   // Never leave a blank page: a missing or failed shop gets its own screen.
   if (businessQuery.isError) {
@@ -1384,40 +1417,47 @@ function BookingFlow() {
                   business={business}
                   categories={categories ?? []}
                   hours={branchHoursQuery.data}
+                  notJoined={Boolean(callNumber)}
                 />
-                <div className="mb-10 mt-8">
-                  <ProfileNav sections={sections} />
-                </div>
+                {callNumber ? (
+                  <NotJoined name={business.name} phone={callNumber} />
+                ) : (
+                  <div className="mb-10 mt-8">
+                    <ProfileNav sections={sections} />
+                  </div>
+                )}
                 <div className="space-y-14">
-                  <ProfileSection id="services" title={tc("services_prices")}>
-                    {servicesQuery.data?.length ? (
-                      <ServiceList
-                        services={servicesQuery.data as ProfileService[]}
-                        currency={business.currency}
-                        renderBook={(s, label) => (
-                          <Button
-                            aria-label={label}
-                            onClick={() => {
-                              setServiceId(s.id);
-                              setStaffId(null);
-                              setSlot(null);
-                              setStep(1);
-                              setTab("book");
-                              window.scrollTo({ top: 0 });
-                            }}
-                          >
-                            {tc("book")}
-                          </Button>
-                        )}
-                      />
-                    ) : (
-                      !servicesQuery.isLoading && (
-                        <p className="text-muted-foreground">
-                          {tc("this_shop_hasnt_published_its_service")}
-                        </p>
-                      )
-                    )}
-                  </ProfileSection>
+                  {!callNumber && (
+                    <ProfileSection id="services" title={tc("services_prices")}>
+                      {servicesQuery.data?.length ? (
+                        <ServiceList
+                          services={servicesQuery.data as ProfileService[]}
+                          currency={business.currency}
+                          renderBook={(s, label) => (
+                            <Button
+                              aria-label={label}
+                              onClick={() => {
+                                setServiceId(s.id);
+                                setStaffId(null);
+                                setSlot(null);
+                                setStep(1);
+                                setTab("book");
+                                window.scrollTo({ top: 0 });
+                              }}
+                            >
+                              {tc("book")}
+                            </Button>
+                          )}
+                        />
+                      ) : (
+                        !servicesQuery.isLoading && (
+                          <p className="text-muted-foreground">
+                            {tc("this_shop_hasnt_published_its_service")}
+                          </p>
+                        )
+                      )}
+                    </ProfileSection>
+                  )}
                   {(staffQuery.data?.length ?? 0) > 0 && (
                     <ProfileSection id="team" title={tc("meet_the_team")}>
                       <BusinessTeam staff={staffQuery.data!} ratings={staffRatings} />
@@ -1428,12 +1468,14 @@ function BookingFlow() {
                       <PhotoGrid photos={photos} />
                     </ProfileSection>
                   )}
-                  <ProfileSection id="reviews" title={tc("reviews")}>
-                    <BusinessReviews
-                      businessId={business.id}
-                      isOwner={business.owner_id === user?.id}
-                    />
-                  </ProfileSection>
+                  {!callNumber && (
+                    <ProfileSection id="reviews" title={tc("reviews")}>
+                      <BusinessReviews
+                        businessId={business.id}
+                        isOwner={business.owner_id === user?.id}
+                      />
+                    </ProfileSection>
+                  )}
                   <ProfileSection id="info" title={tc("practical_info")}>
                     <BusinessInfo
                       business={business as BusinessDetails}
@@ -2257,6 +2299,17 @@ function BookingFlow() {
             )}
           </div>
         </div>
+      )}
+
+      {tab !== "book" && callNumber && (
+        <StickyBook aboveNav>
+          <Button asChild variant="lime" size="lg">
+            <a href={`tel:${callNumber}`}>
+              <Phone />
+              {tc("call")}
+            </a>
+          </Button>
+        </StickyBook>
       )}
 
       {/* Phones and tablets: the one main action, always in reach above the nav. */}

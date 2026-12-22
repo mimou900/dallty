@@ -83,6 +83,8 @@ function average(reviews: { rating: number }[]) {
   return reviews.length ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length : 0;
 }
 
+import { coverFor } from "@/lib/stock-photo";
+
 export const Route = createFileRoute("/pro/$proId")({
   staleTime: 60_000,
   loader: async ({ params }) => {
@@ -382,7 +384,7 @@ function ProPage() {
               className="flex items-center gap-4 rounded-3xl border bg-card p-4 transition-colors hover:border-primary/50"
             >
               <img
-                src={salon.cover_url ?? salon.image_url ?? "/salons/hair.jpg"}
+                src={salon.cover_url ?? salon.image_url ?? coverFor(salon.business_type)}
                 alt=""
                 loading="lazy"
                 className="size-20 shrink-0 rounded-2xl object-cover"
