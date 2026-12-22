@@ -264,7 +264,7 @@ export function BusinessOtherInfo({
                 href={business.video_tour_url}
                 target="_blank"
                 rel="noreferrer noopener"
-                className="press flex min-h-10 items-center gap-2 rounded-full bg-primary px-4 text-sm font-bold text-primary-foreground"
+                className="press flex min-h-10 items-center gap-2 rounded-full bg-foreground px-4 text-sm font-bold text-background"
               >
                 <PlayCircle className="size-4" />
                 {tc("video_tour")}

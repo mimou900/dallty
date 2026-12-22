@@ -38,6 +38,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { PropImage } from "@/components/dallty/prop-image";
 import { EmptyState } from "@/components/dallty/empty-state";
 import { DEFAULT_SEARCH } from "@/lib/search-params";
 import { BottomNav } from "@/components/dallty/bottom-nav";
@@ -258,7 +259,7 @@ function BusinessProblem({ reason }: { reason: "error" | "gone" }) {
         )}
         subtitle={tc("the_link_may_be_out_of")}
         action={
-          <Button asChild size="lg">
+          <Button asChild variant="accent" size="lg">
             <Link to="/search" search={DEFAULT_SEARCH}>
               {tc("browse_shops")}
             </Link>
@@ -1367,10 +1368,8 @@ function BookingFlow() {
       {bookingPhase === "success" && user && (
         <div className="fixed inset-0 z-[100] grid place-items-center overflow-hidden bg-background px-6">
           <div className="text-center">
-            <div className="mx-auto grid size-20 place-items-center rounded-full bg-lime text-lime-foreground">
-              <Check className="size-10" />
-            </div>
-            <h1 className="mt-6 text-h2">{tc("booking_confirmed")}</h1>
+            <PropImage name="celebrate" eager className="mx-auto size-56" />
+            <h1 className="mt-4 text-h2">{tc("booking_confirmed")}</h1>
             {service && (
               <p className="mt-2 text-sm text-muted-foreground">
                 {service.name}
@@ -1521,7 +1520,7 @@ function BookingFlow() {
                       {tc("from", { v1: formatMoney(fromPrice, business.currency, lang) })}
                     </p>
                   )}
-                  <Button variant="lime" size="lg" className="mt-5 w-full" onClick={startBooking}>
+                  <Button variant="accent" size="lg" className="mt-5 w-full" onClick={startBooking}>
                     {tc("book_now")}
                   </Button>
                   <p className="mt-4 text-pretty text-sm text-muted-foreground">
@@ -1594,7 +1593,7 @@ function BookingFlow() {
                     >
                       <span
                         className={`block h-1.5 w-full rounded-full transition-colors ${
-                          i <= step ? "bg-primary" : "bg-border"
+                          i <= step ? "bg-pink" : "bg-border"
                         }`}
                       />
                       <span
@@ -1637,7 +1636,7 @@ function BookingFlow() {
                         onClick={() => selectService(s.id)}
                         aria-pressed={selected}
                         className={`press flex items-center justify-between gap-4 rounded-3xl p-5 text-start transition-colors ${
-                          selected ? "bg-primary text-primary-foreground" : "glass"
+                          selected ? "bg-pink text-pink-foreground" : "glass"
                         } ${bookable ? "" : "cursor-not-allowed opacity-60"}`}
                       >
                         <span className="min-w-0">
@@ -1694,7 +1693,7 @@ function BookingFlow() {
                     <button
                       type="button"
                       onClick={() => setStep(0)}
-                      className="press min-h-12 rounded-2xl bg-primary px-6 text-sm font-bold text-primary-foreground"
+                      className="press min-h-12 rounded-2xl bg-foreground px-6 text-sm font-bold text-background"
                     >
                       {tc("choose_another_service")}
                     </button>
@@ -1702,7 +1701,7 @@ function BookingFlow() {
                 ) : (
                   <>
                     {eligibleStaff.length === 1 && (
-                      <p className="mt-3 rounded-2xl bg-primary/10 px-4 py-2.5 text-sm font-semibold text-primary">
+                      <p className="mt-3 rounded-2xl bg-primary-surface px-4 py-2.5 text-sm font-semibold text-primary">
                         {tc("is_the_only_specialist_for_this", { v1: eligibleStaff[0].full_name })}
                       </p>
                     )}
@@ -1729,7 +1728,7 @@ function BookingFlow() {
                             onClick={() => selectStaff(m.id)}
                             aria-pressed={selected}
                             className={`press flex items-start gap-3 rounded-3xl p-4 text-start transition-colors ${
-                              selected ? "bg-primary text-primary-foreground" : "glass"
+                              selected ? "bg-pink text-pink-foreground" : "glass"
                             } ${free ? "" : "cursor-not-allowed opacity-60"}`}
                           >
                             {m.avatar_url ? (
@@ -1765,9 +1764,9 @@ function BookingFlow() {
                                 <span
                                   className={`inline-block rounded-xl px-2 py-0.5 text-xs font-bold ${
                                     selected
-                                      ? "bg-primary-foreground/20 text-primary-foreground"
+                                      ? "bg-card/70 text-foreground"
                                       : open > 0
-                                        ? "bg-primary/15 text-primary"
+                                        ? "bg-primary-surface text-primary"
                                         : "bg-gold/20 text-foreground"
                                   }`}
                                 >
@@ -1890,7 +1889,7 @@ function BookingFlow() {
                           type="button"
                           disabled={joinWaitlist.isPending}
                           onClick={() => joinWaitlist.mutate()}
-                          className="press flex min-h-12 items-center gap-2 rounded-2xl bg-primary px-5 text-sm font-bold text-primary-foreground disabled:opacity-60"
+                          className="press flex min-h-12 items-center gap-2 rounded-2xl bg-foreground px-5 text-sm font-bold text-background disabled:opacity-60"
                         >
                           {joinWaitlist.isPending ? (
                             <Loader2 className="size-4 animate-spin" />
@@ -1905,7 +1904,7 @@ function BookingFlow() {
                         to="/auth"
                         onClick={stashBooking}
                         search={{ next: `/business/${businessSlug}` }}
-                        className="press inline-flex min-h-12 items-center rounded-2xl bg-primary px-5 text-sm font-bold text-primary-foreground"
+                        className="press inline-flex min-h-12 items-center rounded-2xl bg-foreground px-5 text-sm font-bold text-background"
                       >
                         {tc("sign_in_to_join_the_waitlist")}
                       </Link>
@@ -1930,7 +1929,7 @@ function BookingFlow() {
                             setBookingErrorCode(null);
                             setBookingPhase("idle");
                           }}
-                          className="press min-h-11 rounded-2xl bg-primary px-5 text-sm font-bold text-primary-foreground"
+                          className="press min-h-11 rounded-2xl bg-foreground px-5 text-sm font-bold text-background"
                         >
                           {tb("hold.sign_out_continue_as_customer")}
                         </button>
@@ -1963,7 +1962,7 @@ function BookingFlow() {
                           aria-busy={pickingThis}
                           className={`flex min-h-12 items-center justify-center gap-1.5 rounded-2xl text-sm font-bold transition-colors ${
                             active
-                              ? "bg-primary text-primary-foreground"
+                              ? "bg-pink text-pink-foreground"
                               : s.available
                                 ? "glass"
                                 : "bg-muted text-muted-foreground line-through"
@@ -2013,7 +2012,7 @@ function BookingFlow() {
                         setSlot(null);
                         setStep(3);
                       }}
-                      className="press min-h-11 rounded-2xl bg-primary px-5 text-sm font-bold text-primary-foreground"
+                      className="press min-h-11 rounded-2xl bg-foreground px-5 text-sm font-bold text-background"
                     >
                       {tb("hold.pick_new_time")}
                     </button>
@@ -2096,7 +2095,7 @@ function BookingFlow() {
                           type="button"
                           disabled={inlineAuthBusy}
                           onClick={inlineAuthOtpSent ? verifyInlineAuthOtp : sendInlineAuthOtp}
-                          className="press flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-lime text-base font-bold text-lime-foreground disabled:opacity-60"
+                          className="press flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-pink text-base font-bold text-pink-foreground disabled:opacity-60"
                         >
                           {inlineAuthBusy && <Loader2 className="size-4 animate-spin" />}
                           {inlineAuthOtpSent ? tc("verify_and_continue") : tc("continue")}
@@ -2160,7 +2159,7 @@ function BookingFlow() {
                               ? verifyInlineAuthEmailOtp
                               : sendInlineAuthEmailOtp
                           }
-                          className="press flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-lime text-base font-bold text-lime-foreground disabled:opacity-60"
+                          className="press flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-pink text-base font-bold text-pink-foreground disabled:opacity-60"
                         >
                           {inlineAuthBusy && <Loader2 className="size-4 animate-spin" />}
                           {inlineAuthEmailOtpSent ? tc("verify_and_continue") : tc("continue")}
@@ -2275,7 +2274,7 @@ function BookingFlow() {
                         setSlot(null);
                         setStep(3);
                       }}
-                      className="press min-h-11 rounded-2xl bg-primary px-5 text-sm font-bold text-primary-foreground"
+                      className="press min-h-11 rounded-2xl bg-foreground px-5 text-sm font-bold text-background"
                     >
                       {tb("hold.pick_new_time")}
                     </button>
@@ -2286,21 +2285,21 @@ function BookingFlow() {
                   className={`mt-5 rounded-3xl glass p-6 ${bookingPhase === "hold_expired" ? "hidden" : ""}`}
                 >
                   <p className="text-sm font-bold text-muted-foreground">{tc("payment_method")}</p>
-                  <div className="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-(image:--gradient-lime) p-4 shadow-(--shadow-glow-lime)">
+                  <div className="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-secondary p-4">
                     <div className="flex min-w-0 items-center gap-3">
-                      <div className="grid size-11 shrink-0 place-items-center rounded-xl bg-lime-foreground/15 text-lime-foreground">
+                      <div className="grid size-11 shrink-0 place-items-center rounded-xl bg-pink text-pink-foreground">
                         <Wallet className="size-5" />
                       </div>
                       <div className="min-w-0">
-                        <p className="text-sm font-bold text-lime-foreground">
+                        <p className="text-sm font-bold text-pink-foreground">
                           {tc("pay_at_salon")}
                         </p>
-                        <p className="text-xs font-semibold text-lime-foreground/80">
+                        <p className="text-xs font-semibold text-muted-foreground">
                           {tc("nothing_to_pay_right_now")}
                         </p>
                       </div>
                     </div>
-                    <div className="grid size-7 shrink-0 place-items-center rounded-full bg-lime-foreground text-lime">
+                    <div className="grid size-7 shrink-0 place-items-center rounded-full bg-foreground text-background">
                       <Check className="size-4" strokeWidth={3} />
                     </div>
                   </div>
@@ -2355,7 +2354,7 @@ function BookingFlow() {
                             setSlot(null);
                             setStep(3);
                           }}
-                          className="press min-h-11 rounded-2xl bg-primary px-5 text-sm font-bold text-primary-foreground"
+                          className="press min-h-11 rounded-2xl bg-foreground px-5 text-sm font-bold text-background"
                         >
                           {tb("hold.pick_new_time")}
                         </button>
@@ -2369,7 +2368,7 @@ function BookingFlow() {
                         <button
                           type="button"
                           onClick={() => confirmBooking.mutate()}
-                          className="press min-h-11 rounded-2xl bg-primary px-5 text-sm font-bold text-primary-foreground"
+                          className="press min-h-11 rounded-2xl bg-foreground px-5 text-sm font-bold text-background"
                         >
                           {tb("hold.try_again")}
                         </button>
@@ -2393,7 +2392,7 @@ function BookingFlow() {
                             setBookingErrorCode(null);
                             setStep(3);
                           }}
-                          className="press min-h-11 rounded-2xl bg-primary px-5 text-sm font-bold text-primary-foreground"
+                          className="press min-h-11 rounded-2xl bg-foreground px-5 text-sm font-bold text-background"
                         >
                           {tb("hold.sign_out_continue_as_customer")}
                         </button>
@@ -2522,7 +2521,7 @@ function BookingFlow() {
                 type="button"
                 disabled={!canContinue}
                 onClick={next}
-                className="press min-h-12 flex-1 rounded-2xl bg-lime text-base font-bold text-lime-foreground disabled:opacity-50"
+                className="press min-h-12 flex-1 rounded-2xl bg-pink text-base font-bold text-pink-foreground disabled:opacity-50"
               >
                 {tc("continue")}
               </button>
@@ -2533,7 +2532,7 @@ function BookingFlow() {
                   confirmBooking.isPending || bookingPhase !== "held" || !phoneReady || !nameReady
                 }
                 onClick={() => confirmBooking.mutate()}
-                className="press flex min-h-12 flex-1 items-center justify-center gap-2 rounded-2xl bg-lime text-base font-bold text-lime-foreground disabled:opacity-60"
+                className="press flex min-h-12 flex-1 items-center justify-center gap-2 rounded-2xl bg-pink text-base font-bold text-pink-foreground disabled:opacity-60"
               >
                 {confirmBooking.isPending ? (
                   <Loader2 className="size-5 animate-spin" />
@@ -2551,7 +2550,7 @@ function BookingFlow() {
       {tab === "overview" && business && (servicesQuery.data?.length ?? 0) > 0 && (
         <div className="pointer-events-none fixed inset-x-0 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-40 px-3 lg:hidden">
           <Button
-            variant="lime"
+            variant="accent"
             size="lg"
             className="pointer-events-auto mx-auto flex w-full max-w-md rounded-full shadow-elevation-medium"
             onClick={startBooking}

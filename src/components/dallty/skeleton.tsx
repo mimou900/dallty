@@ -57,7 +57,7 @@ export function Skeleton({
       aria-hidden
       style={style}
       className={cn(
-        "animate-pulse bg-primary/10",
+        "animate-pulse bg-primary-surface",
         VARIANT_SHAPE[variant],
         !hasExplicitSize && VARIANT_DEFAULT_SIZE[variant],
         className,

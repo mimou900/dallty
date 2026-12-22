@@ -86,7 +86,7 @@ function Index() {
       <SiteHeader lang={lang} />
 
       <main>
-        <section className="relative isolate -mt-20 overflow-hidden bg-[#03281a] text-white">
+        <section className="relative isolate -mt-20 overflow-hidden bg-(--hero) text-foreground">
           {/* Phones: a tight crop under the search. Desktop: the full scene. */}
           <picture>
             <source media="(min-width: 1024px)" type="image/avif" srcSet="/hero/tools-wide.avif" />
@@ -95,10 +95,10 @@ function Index() {
             <img
               src="/hero/tools-tight.webp"
               alt=""
-              width={1024}
-              height={464}
+              width={1720}
+              height={720}
               fetchPriority="high"
-              className="absolute inset-x-0 bottom-0 -z-10 h-64 w-full object-cover mask-t-from-60% sm:h-80 lg:h-full lg:mask-none rtl:-scale-x-100"
+              className="absolute inset-x-0 bottom-0 -z-10 h-64 w-full object-cover object-bottom mask-t-from-60% sm:h-80 lg:h-full lg:object-right lg:mask-none rtl:-scale-x-100"
             />
           </picture>
 
@@ -106,7 +106,7 @@ function Index() {
             <h1 className="text-display max-w-[11ch] text-balance rtl:max-w-[14ch]">
               {t("hero_title")}
             </h1>
-            <p className="mt-4 max-w-md text-pretty text-lg text-white/80">{t("hero_sub")}</p>
+            <p className="mt-4 max-w-md text-pretty text-lg text-foreground/80">{t("hero_sub")}</p>
             <div className="mt-7 max-w-2xl lg:mt-10">
               <SearchBar
                 value={EMPTY_SELECTION}
@@ -190,20 +190,20 @@ function Index() {
               />
               <h2 className="text-h2 max-w-[14ch] text-balance">{t("map_panel_title")}</h2>
               <p className="mt-2 max-w-xs text-pretty text-foreground/80">{t("map_panel_sub")}</p>
-              <Button asChild size="lg" className="mt-5">
+              <Button asChild variant="ink" size="lg" className="mt-5">
                 <Link to="/search" search={{ ...DEFAULT_SEARCH, map: true }}>
                   {t("map_panel_cta")}
                 </Link>
               </Button>
             </section>
-            <section className="relative flex flex-col items-start justify-end overflow-hidden rounded-4xl bg-pink-soft p-6 pt-40 text-primary-active sm:p-8 sm:pt-48 md:col-span-2">
+            <section className="relative flex flex-col items-start justify-end overflow-hidden rounded-4xl bg-gold/25 p-6 pt-40 sm:p-8 sm:pt-48 md:col-span-2">
               <PropImage
                 name="chair"
                 className="absolute -top-1 end-1 size-36 lg:end-4 lg:top-2 lg:size-44"
               />
               <h2 className="text-h2 max-w-[12ch] text-balance">{t("professional_title")}</h2>
               <p className="mt-2 max-w-xs text-pretty">{t("professional_sub")}</p>
-              <Button asChild size="lg" className="mt-5 bg-primary-active">
+              <Button asChild variant="ink" size="lg" className="mt-5">
                 <Link to="/business/signup">{t("professional_cta")}</Link>
               </Button>
             </section>

@@ -119,7 +119,7 @@ export function CallButton({
       href={href}
       onClick={(e) => e.stopPropagation()}
       aria-label={name ? tc("call_2", { v1: name }) : tc("call_client")}
-      className={`press inline-flex min-h-11 items-center gap-1.5 rounded-2xl bg-primary px-3 text-xs font-bold text-primary-foreground ${className}`}
+      className={`press inline-flex min-h-11 items-center gap-1.5 rounded-2xl bg-foreground px-3 text-xs font-bold text-background ${className}`}
     >
       <Phone className="size-3.5" /> {tc("call")}
     </a>

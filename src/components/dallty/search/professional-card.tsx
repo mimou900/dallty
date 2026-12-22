@@ -62,7 +62,7 @@ export function ProfessionalCard({
     <Link
       to="/business/$businessSlug"
       params={{ businessSlug: professional.businessSlug }}
-      className="group block overflow-hidden rounded-3xl border bg-card p-4 transition-colors hover:border-primary"
+      className="group block overflow-hidden rounded-3xl border bg-card p-4 transition-colors hover:border-foreground/40"
     >
       <div className="flex items-start gap-3">
         <span className="relative shrink-0">
@@ -75,7 +75,7 @@ export function ProfessionalCard({
                 className="size-full object-cover"
               />
             ) : (
-              <span className="grid size-full place-items-center bg-primary/15 text-lg font-bold text-primary">
+              <span className="grid size-full place-items-center bg-primary-surface text-lg font-bold text-primary">
                 {name.charAt(0).toUpperCase() || <User className="size-6" />}
               </span>
             )}

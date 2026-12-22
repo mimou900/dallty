@@ -18,6 +18,7 @@ import {
 import { toast } from "sonner";
 
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { EmptyState } from "@/components/dallty/empty-state";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { useBreakpoint } from "@/hooks/use-breakpoint";
 import { supabase } from "@/integrations/supabase/client";
@@ -38,10 +39,10 @@ type NotificationRow = {
 type Tone = "primary" | "gold" | "destructive" | "lime" | "muted";
 
 const TONE_CLASSES: Record<Tone, string> = {
-  primary: "bg-primary/10 text-primary",
+  primary: "bg-primary-surface text-primary",
   gold: "bg-gold/15 text-gold",
   destructive: "bg-destructive/10 text-destructive",
-  lime: "bg-lime/20 text-lime-foreground",
+  lime: "bg-lime/30 text-foreground",
   muted: "bg-muted text-muted-foreground",
 };
 
@@ -176,7 +177,7 @@ export function NotificationCenter({
     >
       <Bell className="size-[1.05rem]" />
       {unread > 0 && (
-        <span className="absolute -end-1 -top-1 grid min-w-5 place-items-center rounded-full bg-primary px-1 text-xs font-bold leading-5 text-primary-foreground">
+        <span className="absolute -end-1 -top-1 grid min-w-5 place-items-center rounded-full bg-pink px-1 text-xs font-bold leading-5 text-pink-foreground">
           {unread > 9 ? "9+" : unread}
         </span>
       )}
@@ -190,12 +191,7 @@ export function NotificationCenter({
           <Loader2 className="size-4 animate-spin" /> {t("loading")}
         </p>
       ) : items.length === 0 ? (
-        <div className="grid place-items-center gap-3 px-3 py-12 text-center">
-          <div className="grid size-14 place-items-center rounded-full bg-primary/10 text-primary">
-            <BellRing className="size-6" />
-          </div>
-          <p className="text-sm font-semibold text-foreground">{t("empty")}</p>
-        </div>
+        <EmptyState prop="no-alerts" title={t("empty")} />
       ) : (
         items.map((n) => {
           const { icon: Icon, tone } = visualFor(n.kind);
@@ -209,11 +205,11 @@ export function NotificationCenter({
                 if (n.deep_link && (e.key === "Enter" || e.key === " ")) openNotification(n);
               }}
               className={`relative rounded-2xl border px-3 py-3 ${n.deep_link ? "cursor-pointer" : ""} ${
-                n.read_at ? "border-border/60 bg-card/40" : "border-primary/20 bg-primary/[0.04]"
+                n.read_at ? "border-border/60 bg-card/40" : "border-pink/40 bg-primary-surface"
               }`}
             >
               {!n.read_at && (
-                <span className="absolute start-1.5 top-1.5 size-1.5 rounded-full bg-primary" />
+                <span className="absolute start-1.5 top-1.5 size-1.5 rounded-full bg-pink" />
               )}
               <div className="flex items-start gap-3">
                 <div

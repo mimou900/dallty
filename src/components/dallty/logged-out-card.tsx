@@ -32,7 +32,7 @@ export function LoggedOutCard({
       title={title}
       subtitle={subtitle}
       action={
-        <Button asChild size="lg">
+        <Button asChild variant="accent" size="lg">
           <Link to="/auth" search={{ next: nextPath }}>
             {t("sign_in")}
           </Link>

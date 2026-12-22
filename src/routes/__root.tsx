@@ -73,11 +73,11 @@ function NotFoundComponent() {
   return (
     <main className="grid min-h-dvh place-items-center">
       <EmptyState
-        prop="search"
+        prop="no-results"
         title={tc("page_not_found")}
         subtitle={tc("the_page_youre_looking_for_doesnt")}
         action={
-          <Button asChild size="lg">
+          <Button asChild variant="accent" size="lg">
             <Link to="/">{tc("go_home")}</Link>
           </Button>
         }
@@ -97,12 +97,13 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
   return (
     <main className="grid min-h-dvh place-items-center">
       <EmptyState
-        prop="bell"
+        prop="error"
         title={tc("this_page_didnt_load")}
         subtitle={tc("something_went_wrong_on_our_end")}
         action={
           <div className="flex flex-wrap justify-center gap-2">
             <Button
+              variant="accent"
               size="lg"
               onClick={() => {
                 void router.invalidate();
@@ -181,7 +182,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         name: "viewport",
         content: "width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=5",
       },
-      { name: "theme-color", content: "#0F4F35" },
+      { name: "theme-color", content: "#fffdfc" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-title", content: "Dallty" },
       { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },

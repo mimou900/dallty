@@ -60,7 +60,13 @@ export function NewsletterForm({
         onChange={(e) => setEmail(e.target.value)}
         className="min-w-0 flex-1"
       />
-      <Button type="submit" disabled={submitting} aria-busy={submitting} className="min-h-12">
+      <Button
+        type="submit"
+        variant="ink"
+        disabled={submitting}
+        aria-busy={submitting}
+        className="min-h-12"
+      >
         {submitting ? <Loader2 className="animate-spin" /> : ctaLabel}
       </Button>
     </form>

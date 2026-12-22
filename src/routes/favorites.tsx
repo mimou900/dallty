@@ -145,7 +145,7 @@ function FavoritesPage() {
     return (
       <ClientShell title={t("saved_title")}>
         <LoggedOutCard
-          prop="saved"
+          prop="no-saved"
           title={t("saved_signed_out_title")}
           subtitle={t("saved_signed_out_sub")}
           nextPath="/favorites"
@@ -173,11 +173,11 @@ function FavoritesPage() {
 
       {empty && (
         <EmptyState
-          prop="saved"
+          prop="no-saved"
           title={t("saved_empty_title")}
           subtitle={t("saved_empty_sub")}
           action={
-            <Button asChild size="lg">
+            <Button asChild variant="accent" size="lg">
               <Link to="/search" search={DEFAULT_SEARCH}>
                 {t("search_prompt")}
               </Link>

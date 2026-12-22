@@ -128,7 +128,7 @@ export function StaffDetailDrawer({
       tall
       footer={
         profile && (
-          <Button variant="lime" size="lg" className="w-full" onClick={() => onBook(null)}>
+          <Button variant="accent" size="lg" className="w-full" onClick={() => onBook(null)}>
             {tc("book_with", { v1: profile.full_name.split(" ")[0] })}
           </Button>
         )

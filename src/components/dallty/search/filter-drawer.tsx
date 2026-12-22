@@ -74,9 +74,7 @@ function Pill({
       aria-pressed={active}
       onClick={onClick}
       className={`min-h-11 rounded-full border px-4 font-semibold transition-colors duration-150 ${
-        active
-          ? "border-primary bg-primary text-primary-foreground"
-          : "bg-card hover:border-primary"
+        active ? "border-pink bg-pink text-pink-foreground" : "bg-card hover:border-foreground/40"
       }`}
     >
       {children}
@@ -257,7 +255,7 @@ export function FilterDrawer({
           <Button variant="ghost" size="lg" onClick={() => setDraft(EMPTY_FILTERS)}>
             {t("filter_clear_all")}
           </Button>
-          <Button variant="lime" size="lg" className="flex-1" onClick={() => onApply(draft)}>
+          <Button variant="accent" size="lg" className="flex-1" onClick={() => onApply(draft)}>
             {t("filter_apply")}
             {activeCount > 0 ? ` (${activeCount})` : ""}
           </Button>

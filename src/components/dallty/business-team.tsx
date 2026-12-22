@@ -30,7 +30,7 @@ function StaffCard({ member, onOpen }: { member: StaffRow; onOpen: (id: string) 
           className="mx-auto size-16 rounded-full object-cover"
         />
       ) : (
-        <div className="mx-auto grid size-16 place-items-center rounded-full bg-primary/10 text-lg font-extrabold text-primary">
+        <div className="mx-auto grid size-16 place-items-center rounded-full bg-primary-surface text-lg font-extrabold text-primary">
           {member.full_name.slice(0, 1)}
         </div>
       )}

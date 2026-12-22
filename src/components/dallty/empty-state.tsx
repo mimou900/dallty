@@ -16,8 +16,8 @@ export function EmptyState({
 }) {
   return (
     <div className="mx-auto flex max-w-sm flex-col items-center py-12 text-center sm:py-16">
-      <PropImage name={prop} className="size-28" />
-      <h2 className="text-h3 mt-4 text-balance">{title}</h2>
+      <PropImage name={prop} className="size-44 sm:size-52" />
+      <h2 className="text-h3 mt-3 text-balance">{title}</h2>
       {subtitle && <p className="mt-2 text-pretty text-muted-foreground">{subtitle}</p>}
       {action && <div className="mt-6">{action}</div>}
     </div>

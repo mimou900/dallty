@@ -10,14 +10,16 @@ export type PropName =
   | "spa"
   | "waxing"
   | "lashes"
-  | "calendar"
   | "map"
-  | "saved"
   | "chair"
   | "shop"
-  | "bell"
-  | "phone"
-  | "search";
+  // Scenes for empty and error screens
+  | "no-bookings"
+  | "no-results"
+  | "no-saved"
+  | "no-alerts"
+  | "error"
+  | "celebrate";
 
 export function PropImage({
   name,
@@ -33,8 +35,8 @@ export function PropImage({
       src={`/props/${name}.webp`}
       alt=""
       aria-hidden
-      width={256}
-      height={256}
+      width={480}
+      height={480}
       loading={eager ? "eager" : "lazy"}
       decoding="async"
       draggable={false}

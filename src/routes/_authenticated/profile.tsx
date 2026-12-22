@@ -312,11 +312,11 @@ function ProfilePage() {
                     className="size-16 rounded-3xl object-cover sm:size-[4.5rem]"
                   />
                 ) : (
-                  <div className="grid size-16 place-items-center rounded-3xl bg-primary/15 text-lg font-extrabold text-primary sm:size-[4.5rem]">
+                  <div className="grid size-16 place-items-center rounded-3xl bg-primary-surface text-lg font-extrabold text-primary sm:size-[4.5rem]">
                     {initials}
                   </div>
                 )}
-                <label className="press absolute -bottom-1 -end-1 grid size-8 cursor-pointer place-items-center rounded-2xl bg-primary text-primary-foreground shadow-elevation-low">
+                <label className="press absolute -bottom-1 -end-1 grid size-8 cursor-pointer place-items-center rounded-2xl bg-foreground text-background shadow-elevation-low">
                   {uploading ? (
                     <Loader2 className="size-3.5 animate-spin" />
                   ) : (
@@ -345,7 +345,7 @@ function ProfilePage() {
                 </p>
                 <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-muted">
                   <div
-                    className="h-full rounded-full bg-lime transition-[width] duration-500"
+                    className="h-full rounded-full bg-pink transition-[width] duration-500"
                     style={{ width: `${completionPct}%` }}
                   />
                 </div>
@@ -360,7 +360,7 @@ function ProfilePage() {
                     .getElementById("personal-info")
                     ?.scrollIntoView({ behavior: "smooth", block: "start" })
                 }
-                className="press mt-4 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-2xl bg-primary/8 text-sm font-bold text-primary"
+                className="press mt-4 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-2xl bg-primary-surface text-sm font-bold text-primary"
               >
                 {tc("complete_profile")}
                 <ArrowRight className="size-4 rtl:rotate-180" />
@@ -498,7 +498,7 @@ function ProfilePage() {
                       }
                       className={`press min-h-11 rounded-full px-4 text-sm font-semibold ${
                         active
-                          ? "bg-primary text-primary-foreground"
+                          ? "bg-pink text-pink-foreground"
                           : "border border-border bg-card text-foreground"
                       }`}
                     >
@@ -512,7 +512,7 @@ function ProfilePage() {
             <button
               type="submit"
               disabled={save.isPending}
-              className="press flex min-h-13 w-full items-center justify-center gap-2 rounded-2xl bg-primary text-sm font-bold text-primary-foreground disabled:opacity-60"
+              className="press flex min-h-13 w-full items-center justify-center gap-2 rounded-2xl bg-pink text-base font-bold text-pink-foreground disabled:opacity-60"
             >
               {save.isPending ? (
                 <Loader2 className="size-4 animate-spin" />

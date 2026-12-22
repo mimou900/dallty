@@ -435,7 +435,7 @@ function SearchPage() {
 
   const list = failed ? (
     <EmptyState
-      prop="bell"
+      prop="error"
       title={t("recommended_unavailable")}
       action={
         <Button onClick={() => void (places ? results.refetch() : professionalsQuery.refetch())}>
@@ -445,11 +445,14 @@ function SearchPage() {
     />
   ) : isEmpty ? (
     <EmptyState
-      prop="search"
+      prop="no-results"
       title={t("no_shops_match")}
       subtitle={t("try_different_filters")}
       action={
-        <Button onClick={() => update({ ...DEFAULT_SEARCH, mode: params.mode, map: params.map })}>
+        <Button
+          variant="accent"
+          onClick={() => update({ ...DEFAULT_SEARCH, mode: params.mode, map: params.map })}
+        >
           {t("clear_all_filters")}
         </Button>
       }
@@ -507,13 +510,13 @@ function SearchPage() {
                 ? `${t("filters_title")} (${activeFilterCount})`
                 : t("filters_title")
             }
-            className="relative grid size-12 shrink-0 place-items-center rounded-full border bg-card transition-colors hover:border-primary"
+            className="relative grid size-12 shrink-0 place-items-center rounded-full border bg-card transition-colors hover:border-foreground/40"
           >
             <SlidersHorizontal aria-hidden className="size-5" />
             {activeFilterCount > 0 && (
               <span
                 aria-hidden
-                className="absolute -end-0.5 -top-0.5 grid size-5 place-items-center rounded-full bg-primary text-xs font-bold text-primary-foreground"
+                className="absolute -end-0.5 -top-0.5 grid size-5 place-items-center rounded-full bg-pink text-xs font-bold text-pink-foreground"
               >
                 {activeFilterCount}
               </span>
@@ -634,7 +637,7 @@ function SearchPage() {
         <button
           type="button"
           onClick={() => update({ map: !params.map })}
-          className={`fixed z-20 flex min-h-12 items-center gap-2 rounded-full bg-primary-active px-5 font-semibold text-white shadow-elevation-medium lg:hidden ${
+          className={`fixed z-20 flex min-h-12 items-center gap-2 rounded-full bg-foreground px-5 font-semibold text-background shadow-elevation-medium lg:hidden ${
             phoneMap
               ? "end-3 top-[calc(9.125rem+env(safe-area-inset-top))] me-14"
               : "bottom-[calc(5.75rem+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 lg:bottom-6"
@@ -681,8 +684,8 @@ function Chip({
       onClick={onClick}
       className={`min-h-11 shrink-0 rounded-full border px-4 font-semibold transition-colors ${
         active
-          ? "border-primary bg-primary text-primary-foreground"
-          : "bg-card hover:border-primary"
+          ? "border-foreground bg-foreground text-background"
+          : "bg-card hover:border-foreground/40"
       }`}
     >
       {children}

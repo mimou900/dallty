@@ -202,7 +202,7 @@ export function SiteHeader({ lang: langProp, children }: NavProps) {
 
           {user ? (
             <DropdownMenu>
-              <DropdownMenuTrigger className="hidden min-h-11 shrink-0 items-center gap-2 rounded-full bg-primary px-4 font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary-hover lg:flex">
+              <DropdownMenuTrigger className="hidden min-h-11 shrink-0 items-center gap-2 rounded-full bg-foreground px-4 font-semibold text-background transition-colors duration-150 hover:bg-foreground/85 lg:flex">
                 <User className="size-4" />
                 {isManager ? m.dashboard : m.account}
                 <ChevronDown className="size-4" />
@@ -236,7 +236,7 @@ export function SiteHeader({ lang: langProp, children }: NavProps) {
             <Link
               to="/auth"
               search={{ next: returnPath }}
-              className="flex min-h-11 shrink-0 items-center rounded-full bg-primary px-3.5 text-sm font-semibold whitespace-nowrap text-primary-foreground sm:text-base transition-colors hover:bg-primary-hover sm:px-5"
+              className="flex min-h-11 shrink-0 items-center rounded-full bg-foreground px-3.5 text-sm font-semibold whitespace-nowrap text-background sm:text-base transition-colors hover:bg-foreground/85 sm:px-5"
             >
               {t("sign_in")}
             </Link>

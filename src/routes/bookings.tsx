@@ -134,8 +134,8 @@ const PAYMENT_KEY: Record<string, NamespaceKeyMap["client"]> = {
 };
 
 const PAYMENT_TONE: Record<string, string> = {
-  paid: "bg-primary/10 text-primary",
-  deposit_paid: "bg-primary/10 text-primary",
+  paid: "bg-primary-surface text-primary",
+  deposit_paid: "bg-primary-surface text-primary",
   refunded: "bg-muted text-muted-foreground",
   payment_pending: "bg-gold/25 text-foreground",
   deposit_pending: "bg-gold/25 text-foreground",
@@ -157,11 +157,11 @@ const STATUS_LABEL_KEY: Record<string, NamespaceKeyMap["booking"]> = {
 };
 
 const STATUS_TONE: Record<string, string> = {
-  confirmed: "bg-primary/10 text-primary",
+  confirmed: "bg-success/15 text-[#0b5a3c]",
   pending: "bg-gold/25 text-foreground",
   cancelled: "bg-destructive/10 text-destructive",
   no_show: "bg-destructive/10 text-destructive",
-  completed: "bg-muted text-muted-foreground",
+  completed: "bg-sky/20 text-sky-foreground",
 };
 
 /** A negative-outcome, terminal booking — no Reschedule/Cancel makes sense
@@ -174,7 +174,7 @@ function StatusPill({ status, inverted }: { status: string; inverted?: boolean }
   const { t } = useTranslation("booking");
   const label = t(STATUS_LABEL_KEY[status] ?? "status.completed");
   const tone = inverted
-    ? "bg-primary-foreground/15 text-primary-foreground"
+    ? "bg-card text-foreground"
     : (STATUS_TONE[status] ?? "bg-secondary text-foreground");
   return (
     <span
@@ -220,7 +220,7 @@ function StatusTabs({
             onClick={() => onChange(tab.key)}
             className={`press shrink-0 whitespace-nowrap rounded-full min-h-11 px-4 text-sm font-bold transition-colors ${
               isActive
-                ? "bg-primary text-primary-foreground"
+                ? "bg-foreground text-background"
                 : "bg-secondary text-muted-foreground hover:bg-secondary/80"
             }`}
           >
@@ -471,7 +471,7 @@ function BookingsPage() {
         surface="cream"
       >
         <LoggedOutCard
-          prop="calendar"
+          prop="no-bookings"
           title={t("customer.logged_out_title")}
           subtitle={t("customer.logged_out_subtitle")}
           nextPath="/bookings"
@@ -499,10 +499,10 @@ function BookingsPage() {
           </div>
         ) : !hasAnyBookings ? (
           <EmptyState
-            prop="calendar"
+            prop="no-bookings"
             title={t("customer.no_bookings_title")}
             action={
-              <Button asChild size="lg">
+              <Button asChild variant="accent" size="lg">
                 <Link to="/">{t("customer.discover_cta")}</Link>
               </Button>
             }
@@ -526,7 +526,7 @@ function BookingsPage() {
               )}
             </>
           ) : (
-            <EmptyState prop="calendar" title={t("customer.empty_all")} />
+            <EmptyState prop="no-bookings" title={t("customer.empty_all")} />
           )
         ) : filteredBookings.length > 0 ? (
           <Section
@@ -538,7 +538,7 @@ function BookingsPage() {
           />
         ) : (
           <EmptyState
-            prop="calendar"
+            prop="no-bookings"
             title={t(
               statusFilter === "confirmed"
                 ? "customer.empty_confirmed"
@@ -567,9 +567,7 @@ function BookingsPage() {
                     </div>
                     <span
                       className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold ${
-                        w.status === "notified"
-                          ? "bg-primary text-primary-foreground"
-                          : "bg-secondary"
+                        w.status === "notified" ? "bg-foreground text-background" : "bg-secondary"
                       }`}
                     >
                       {w.status === "notified" ? tc("slot_open") : tc("waiting")}
@@ -579,7 +577,7 @@ function BookingsPage() {
                     <Link
                       to="/business/$businessSlug"
                       params={{ businessSlug: w.businesses?.slug ?? "" }}
-                      className="press flex min-h-11 items-center rounded-2xl bg-primary px-4 text-sm font-bold text-primary-foreground"
+                      className="press flex min-h-11 items-center rounded-2xl bg-foreground px-4 text-sm font-bold text-background"
                     >
                       {w.status === "notified" ? tc("book_the_free_slot") : tc("view_availability")}
                     </Link>
@@ -673,7 +671,7 @@ function NextAppointmentCard({
   const showSecondaryActions = !isTerminalNegative(booking.status);
 
   return (
-    <section className="mt-4 overflow-hidden rounded-3xl bg-primary text-primary-foreground">
+    <section className="mt-4 overflow-hidden rounded-3xl bg-pink-soft">
       <div
         role="button"
         tabIndex={0}
@@ -704,7 +702,7 @@ function NextAppointmentCard({
             {phone && (
               <a
                 href={`tel:${phone}`}
-                className="press flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-background px-4 text-sm font-extrabold text-foreground"
+                className="press flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-foreground px-4 text-sm font-bold text-background"
               >
                 <Phone className="size-4" />
                 {t("customer.call_salon")}
@@ -715,7 +713,7 @@ function NextAppointmentCard({
                 href={directionsHref}
                 target="_blank"
                 rel="noreferrer"
-                className="press flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-primary-foreground/40 px-4 text-sm font-bold"
+                className="press flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-card px-4 text-sm font-bold"
               >
                 <MapPin className="size-4" />
                 {t("customer.get_directions")}
@@ -817,16 +815,17 @@ function Section({
                   </span>
                 )}
               </div>
-              {b.status === "pending" && (
+              {/* The database only lets the salon confirm; a customer can only cancel. */}
+              {isManager && b.status === "pending" && (
                 <button
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
                     onUpdate(b.id, "confirmed");
                   }}
-                  className="press min-h-11 shrink-0 rounded-2xl bg-primary px-4 text-sm font-bold text-primary-foreground"
+                  className="press min-h-11 shrink-0 rounded-2xl bg-foreground px-4 text-sm font-bold text-background"
                 >
-                  {isManager ? tc("confirm") : t("customer.confirm_slot")}
+                  {tc("confirm")}
                 </button>
               )}
             </div>
@@ -958,7 +957,7 @@ function BookingDetailDrawer({
             {booking.businesses?.phone && (
               <a
                 href={`tel:${booking.businesses.phone}`}
-                className="press flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-primary px-4 text-sm font-extrabold text-primary-foreground"
+                className="press flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-foreground px-4 text-sm font-extrabold text-background"
               >
                 <Phone className="size-4" />
                 {t("customer.call_salon")}

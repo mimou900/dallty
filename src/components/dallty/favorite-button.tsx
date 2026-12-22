@@ -81,12 +81,12 @@ export function FavoriteButton({
           ? t("favorite_remove_aria", { name: label })
           : t("favorite_add_aria", { name: label })
       }
-      className={`grid size-11 shrink-0 place-items-center rounded-full bg-card/90 text-primary transition-colors hover:bg-card disabled:opacity-60 ${className}`}
+      className={`grid size-11 shrink-0 place-items-center rounded-full bg-card/90 text-foreground transition-colors hover:bg-card disabled:opacity-60 ${className}`}
     >
       {toggle.isPending ? (
         <Loader2 className="size-5 animate-spin text-primary" />
       ) : (
-        <Bookmark className={`size-5 ${active ? "fill-current" : ""}`} />
+        <Bookmark className={`size-5 ${active ? "fill-pink" : ""}`} />
       )}
     </button>
   );

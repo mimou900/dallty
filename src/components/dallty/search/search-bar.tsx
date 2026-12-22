@@ -197,7 +197,7 @@ export function SearchBar({
         {hero && (
           <span
             aria-hidden
-            className="grid size-12 shrink-0 place-items-center rounded-full bg-lime text-lime-foreground"
+            className="grid size-12 shrink-0 place-items-center rounded-full bg-pink text-pink-foreground"
           >
             <Search className="size-5" />
           </span>
@@ -262,7 +262,7 @@ export function SearchBar({
         ))}
         {hero && (
           <Button
-            variant="lime"
+            variant="accent"
             onClick={() => submit(draft)}
             className="ms-2 h-auto rounded-full px-8 text-base"
           >
@@ -293,7 +293,7 @@ export function SearchBar({
               {t("clear_btn")}
             </Button>
             <Button
-              variant="lime"
+              variant="accent"
               size="lg"
               className="flex-1"
               onClick={() => {
