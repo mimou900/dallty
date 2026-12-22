@@ -195,7 +195,7 @@ function Index() {
             </section>
           )}
 
-          <div className="grid gap-4 pb-14 pt-12 sm:pt-16 md:grid-cols-5 md:gap-5 lg:pb-20">
+          <div className="grid grid-cols-1 gap-4 pb-14 pt-12 sm:pt-16 md:grid-cols-5 md:gap-5 lg:pb-20">
             <section className="relative flex flex-col items-start justify-end overflow-hidden rounded-4xl bg-pink-soft p-6 pt-40 sm:p-8 sm:pt-48 md:col-span-3 lg:min-h-80 lg:pt-8">
               <PropImage
                 name="map"

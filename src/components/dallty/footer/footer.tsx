@@ -37,7 +37,7 @@ export function Footer() {
 
   return (
     <footer className="border-t bg-card pb-nav-safe lg:pb-0">
-      <div className="mx-auto grid max-w-7xl gap-x-8 gap-y-10 px-4 py-12 sm:px-6 lg:grid-cols-[1.3fr_2fr_1.3fr]">
+      <div className="mx-auto grid grid-cols-1 max-w-7xl gap-x-8 gap-y-10 px-4 py-12 sm:px-6 lg:grid-cols-[1.3fr_2fr_1.3fr]">
         <div>
           <Logo markClassName="size-9" />
           <p className="mt-4 max-w-xs text-pretty text-muted-foreground">

@@ -60,7 +60,7 @@ export function PasswordStrength({
         </div>
         <span className={`shrink-0 text-xs font-bold ${textColor}`}>{levelLabel}</span>
       </div>
-      <ul className="mt-3 grid gap-1.5 text-xs sm:grid-cols-2">
+      <ul className="mt-3 grid grid-cols-1 gap-1.5 text-xs sm:grid-cols-2">
         {checks.map((c) => (
           <li
             key={c.rule.id}

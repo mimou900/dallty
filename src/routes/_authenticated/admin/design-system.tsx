@@ -204,7 +204,7 @@ function DesignSystemPage() {
       <AdminDivider />
 
       <AdminSection title="Cards">
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <AdminCard>
             <AdminCardHeader>
               <div>
@@ -385,7 +385,7 @@ function DesignSystemPage() {
       <AdminDivider />
 
       <AdminSection title="Result states">
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <AdminEmptyState
             title="No businesses found"
             description="Try changing your filters or search."

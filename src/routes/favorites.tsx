@@ -131,7 +131,7 @@ function FavoritesPage() {
   if (authLoading) {
     return (
       <ClientShell title={t("saved_title")}>
-        <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 min-w-0 gap-3 sm:grid-cols-2">
           {Array.from({ length: 4 }, (_, i) => (
             <div key={i} className="flex min-w-0 items-center gap-3 rounded-3xl glass p-3">
               <Skeleton variant="image" className="size-16 shrink-0 rounded-2xl" />
@@ -162,7 +162,7 @@ function FavoritesPage() {
   return (
     <ClientShell title={t("saved_title")}>
       {loading && !empty && (
-        <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 min-w-0 gap-3 sm:grid-cols-2">
           {Array.from({ length: 4 }, (_, i) => (
             <div key={i} className="flex min-w-0 items-center gap-3 rounded-3xl glass p-3">
               <Skeleton variant="image" className="size-16 shrink-0 rounded-2xl" />
@@ -194,7 +194,7 @@ function FavoritesPage() {
       {businessesQuery.data?.length ? (
         <section className="mb-8">
           <h2 className="text-h3">{t("saved_salons")}</h2>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
             {businessesQuery.data.map((business) => (
               <div
                 key={business.id}
@@ -237,7 +237,7 @@ function FavoritesPage() {
       {staffQuery.data?.length ? (
         <section className="mb-8">
           <h2 className="text-h3">{t("saved_specialists")}</h2>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
             {staffQuery.data.map((member) => (
               <div
                 key={member.id}
@@ -266,7 +266,7 @@ function FavoritesPage() {
       {servicesQuery.data?.length ? (
         <section className="mb-8">
           <h2 className="text-h3">{t("saved_services")}</h2>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
             {servicesQuery.data.map((service) => (
               <div
                 key={service.id}

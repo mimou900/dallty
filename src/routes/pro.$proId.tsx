@@ -227,7 +227,7 @@ function ProPage() {
 
       <main className="mx-auto max-w-5xl px-4 pb-24 sm:px-6 lg:pb-0">
         {/* The poster: phones put the name on the photo, computers beside it. */}
-        <div className="grid lg:mt-8 lg:grid-cols-[26rem_minmax(0,1fr)] lg:grid-rows-[1fr_auto_auto_1fr] lg:gap-x-14">
+        <div className="grid grid-cols-1 lg:mt-8 lg:grid-cols-[26rem_minmax(0,1fr)] lg:grid-rows-[1fr_auto_auto_1fr] lg:gap-x-14">
           <div
             className={cn(
               "relative -mx-4 -mt-19 overflow-hidden [grid-area:1/1] sm:-mx-6 lg:m-0 lg:h-[36rem] lg:rounded-4xl lg:[grid-area:1/1/5/2]",
@@ -356,7 +356,7 @@ function ProPage() {
 
           {reviews.length > 0 && (
             <ProfileSection id="reviews" title={tc("reviews")}>
-              <ul className="grid gap-3 sm:grid-cols-2">
+              <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {reviews.slice(0, 6).map((r) => (
                   <li key={r.id} className="rounded-3xl bg-secondary p-6">
                     <p className="flex items-center justify-between gap-2">

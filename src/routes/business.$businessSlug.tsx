@@ -1379,7 +1379,7 @@ function BookingFlow() {
         {tab !== "book" && business && (
           <div className="pb-24 lg:pb-0">
             <BusinessGallery business={business} />
-            <div className="grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_22rem]">
+            <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-[minmax(0,1fr)_22rem]">
               <div className="min-w-0 pb-14">
                 <BusinessIdentity
                   business={business}
@@ -1666,7 +1666,7 @@ function BookingFlow() {
                         {tc("is_the_only_specialist_for_this", { v1: eligibleStaff[0].full_name })}
                       </p>
                     )}
-                    <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                    <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
                       {eligibleStaff.map((m) => {
                         const info = pairInfo(m.id, serviceId);
                         const open = Number(info?.open_slots ?? 0);

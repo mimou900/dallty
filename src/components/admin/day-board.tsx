@@ -110,7 +110,7 @@ export function DayBoard({ children }: { children?: ReactNode }) {
           <h2 className="mb-3 text-h3">
             {t("new_requests")} · {requests.length}
           </h2>
-          <ul className="grid gap-3 xl:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-3 xl:grid-cols-2">
             {requests.map((x) => (
               <li key={x.id} className="rounded-2xl bg-card p-4">
                 <button
@@ -184,7 +184,7 @@ export function DayBoard({ children }: { children?: ReactNode }) {
             </Button>
           </div>
         ) : (
-          <ul className="grid items-start gap-3 xl:grid-cols-2">
+          <ul className="grid grid-cols-1 items-start gap-3 xl:grid-cols-2">
             {items.map((x) => {
               const active = x.status === "confirmed";
               const started = new Date(x.startsAt) <= new Date();

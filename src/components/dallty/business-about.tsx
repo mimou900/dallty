@@ -121,7 +121,7 @@ export function BusinessInfo({
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-4 rounded-3xl border bg-card p-5">
           <h3 className="text-h3">{tc("location")}</h3>
           {branchLat != null && branchLng != null && (

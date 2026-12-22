@@ -598,7 +598,7 @@ function SearchPage() {
         )}
         <div
           className={`scrollbar-hide relative -mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-3 pt-3 sm:-mx-6 sm:px-6 lg:pt-5 ${
-            phoneMap ? "w-fit" : ""
+            phoneMap ? "w-fit max-w-dvw" : ""
           }`}
         >
           {!phoneMap && (
@@ -674,7 +674,9 @@ function SearchPage() {
         {!phoneMap && (
           <div
             className={
-              isMapView ? "grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]" : undefined
+              isMapView
+                ? "grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
+                : undefined
             }
           >
             <div className="min-w-0 pt-1">
