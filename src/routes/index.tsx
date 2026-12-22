@@ -89,8 +89,8 @@ function Index() {
         <section className="relative isolate -mt-20 overflow-hidden bg-(--hero) text-foreground">
           {/* Phones: a tight crop under the search. Desktop: the full scene. */}
           <picture>
-            <source media="(min-width: 1024px)" type="image/avif" srcSet="/hero/tools-wide.avif" />
-            <source media="(min-width: 1024px)" type="image/webp" srcSet="/hero/tools-wide.webp" />
+            <source media="(min-width: 640px)" type="image/avif" srcSet="/hero/tools-wide.avif" />
+            <source media="(min-width: 640px)" type="image/webp" srcSet="/hero/tools-wide.webp" />
             <source type="image/avif" srcSet="/hero/tools-tight.avif" />
             <img
               src="/hero/tools-tight.webp"
@@ -98,7 +98,7 @@ function Index() {
               width={1720}
               height={720}
               fetchPriority="high"
-              className="absolute inset-x-0 bottom-0 -z-10 h-64 w-full object-cover object-bottom mask-t-from-60% sm:h-80 lg:h-full lg:object-right lg:mask-none rtl:-scale-x-100"
+              className="absolute inset-x-0 bottom-0 -z-10 h-64 w-full object-cover object-bottom sm:h-80 lg:h-full lg:object-right rtl:-scale-x-100"
             />
           </picture>
 
