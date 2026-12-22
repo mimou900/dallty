@@ -513,7 +513,7 @@ function BookingsPage() {
           />
         ) : (
           <EmptyState
-            prop="agenda"
+            prop="calendar"
             title={t(
               statusFilter === "confirmed"
                 ? "customer.empty_confirmed"

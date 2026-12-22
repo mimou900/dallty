@@ -22,11 +22,13 @@ type SceneProp =
   | "celebrate" // the booking is confirmed (women, mixed)
   | "chair" // the booking is confirmed (men)
   | "no-bookings"
+  | "calendar" // bookings, but none with this filter
   | "no-results"
   | "no-saved"
   | "no-alerts"
   | "map"
   | "key" // sign in
+  | "lock" // new password
   | "lost" // page not found
   | "shop-closed" // this salon is hidden or gone
   | "error"
@@ -47,26 +49,6 @@ type SceneProp =
 
 export type PropName = CategoryProp | SceneProp;
 
-/** New objects still being made: the closest one stands in until its own file is in public/props. */
-const STAND_IN: Partial<Record<PropName, PropName>> = {
-  beauty: "chair",
-  key: "celebrate",
-  lost: "no-results",
-  "shop-closed": "shop",
-  opening: "celebrate",
-  waiting: "chair",
-  agenda: "no-bookings",
-  "free-day": "chair",
-  "price-list": "skin",
-  team: "chair",
-  tools: "barber",
-  clients: "no-alerts",
-  calls: "no-alerts",
-  paid: "celebrate",
-  purse: "no-saved",
-  reviews: "no-saved",
-};
-
 export function PropImage({
   name,
   className = "size-16",
@@ -78,7 +60,7 @@ export function PropImage({
 }) {
   return (
     <img
-      src={`/props/${STAND_IN[name] ?? name}.webp`}
+      src={`/props/${name}.webp`}
       alt=""
       aria-hidden
       width={480}

@@ -1,9 +1,9 @@
+import { SimplePage } from "@/components/dallty/simple-page";
 import { useEffect, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { Loader } from "@/components/icons";
 
-import wordmarkUrl from "@/assets/dallty-wordmark.webp";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { PasswordStrength, isPasswordStrong } from "@/components/dallty/password-strength";
@@ -85,83 +85,77 @@ function ResetPasswordPage() {
   }
 
   return (
-    <div className="relative flex min-h-dvh items-center justify-center overflow-hidden px-4 py-10">
-      <div className="w-full max-w-md rounded-4xl glass p-6 sm:p-9">
-        <Link to="/" className="mb-7 flex min-h-11 w-fit items-center">
-          <img src={wordmarkUrl} alt="Dallty" className="h-8 w-auto object-contain" />
-        </Link>
+    <SimplePage prop="lock">
+      <h1 className="text-h2">{tc("set_a_new_password")}</h1>
 
-        <h1 className="text-h2">{tc("set_a_new_password")}</h1>
-
-        {!ready ? (
-          <p className="mt-3 text-sm text-muted-foreground">
-            {tc("open_this_page_from_the_reset")}{" "}
-            <Link
-              to="/auth"
-              search={{ next: undefined }}
-              className="font-semibold underline underline-offset-4"
-            >
-              {tc("signin_page")}
-            </Link>
-            .
-          </p>
-        ) : (
-          <form onSubmit={handleSubmit} className="mt-6 space-y-3">
-            {/* Hidden username helps password managers associate the new password */}
+      {!ready ? (
+        <p className="mt-3 text-sm text-muted-foreground">
+          {tc("open_this_page_from_the_reset")}{" "}
+          <Link
+            to="/auth"
+            search={{ next: undefined }}
+            className="font-semibold underline underline-offset-4"
+          >
+            {tc("signin_page")}
+          </Link>
+          .
+        </p>
+      ) : (
+        <form onSubmit={handleSubmit} className="mt-6 space-y-3">
+          {/* Hidden username helps password managers associate the new password */}
+          <input
+            type="email"
+            name="username"
+            autoComplete="username"
+            defaultValue=""
+            readOnly
+            hidden
+            aria-hidden
+            tabIndex={-1}
+          />
+          <div>
+            <label htmlFor="new-password" className="mb-1.5 block text-sm font-semibold">
+              {tc("new_password")}
+            </label>
             <input
-              type="email"
-              name="username"
-              autoComplete="username"
-              defaultValue=""
-              readOnly
-              hidden
-              aria-hidden
-              tabIndex={-1}
+              id="new-password"
+              name="new-password"
+              type="password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              autoComplete="new-password"
+              className="field"
             />
-            <div>
-              <label htmlFor="new-password" className="mb-1.5 block text-sm font-semibold">
-                {tc("new_password")}
-              </label>
-              <input
-                id="new-password"
-                name="new-password"
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                autoComplete="new-password"
-                className="field"
-              />
-            </div>
-            <PasswordStrength value={password} policy={policy} />
-            <div>
-              <label htmlFor="confirm-password" className="mb-1.5 block text-sm font-semibold">
-                {tc("confirm_password")}
-              </label>
-              <input
-                id="confirm-password"
-                name="confirm-new-password"
-                type="password"
-                required
-                value={confirm}
-                onChange={(e) => setConfirm(e.target.value)}
-                autoComplete="new-password"
-                className="field"
-              />
-            </div>
-            <Button
-              type="submit"
-              variant="lime"
-              size="lg"
-              className="w-full"
-              disabled={busy || !isPasswordStrong(password, policy)}
-            >
-              {busy && <Loader className="animate-spin" />}
-              {tc("update_password")}
-            </Button>
-          </form>
-        )}
-      </div>
-    </div>
+          </div>
+          <PasswordStrength value={password} policy={policy} />
+          <div>
+            <label htmlFor="confirm-password" className="mb-1.5 block text-sm font-semibold">
+              {tc("confirm_password")}
+            </label>
+            <input
+              id="confirm-password"
+              name="confirm-new-password"
+              type="password"
+              required
+              value={confirm}
+              onChange={(e) => setConfirm(e.target.value)}
+              autoComplete="new-password"
+              className="field"
+            />
+          </div>
+          <Button
+            type="submit"
+            variant="lime"
+            size="lg"
+            className="w-full"
+            disabled={busy || !isPasswordStrong(password, policy)}
+          >
+            {busy && <Loader className="animate-spin" />}
+            {tc("update_password")}
+          </Button>
+        </form>
+      )}
+    </SimplePage>
   );
 }

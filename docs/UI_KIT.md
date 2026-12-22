@@ -66,11 +66,13 @@ so **a changed picture needs a new file name**.
 | `hair` `barber` `nails` `makeup` `skin` `massage` `spa` `waxing` `lashes` `beauty` | That kind of service (`beauty` when we do not know) |
 | `celebrate`, `chair`                                                               | Booking confirmed (`chair` for men's salons)        |
 | `no-bookings`                                                                      | Customer without bookings                           |
+| `calendar`                                                                         | Bookings, but none with this filter                 |
 | `no-results`                                                                       | A search that found nothing                         |
 | `no-saved`                                                                         | No favourites                                       |
 | `no-alerts`                                                                        | No notifications                                    |
 | `map`                                                                              | Map                                                 |
 | `key`                                                                              | Sign in                                             |
+| `lock`                                                                             | New password                                        |
 | `lost`                                                                             | Page not found                                      |
 | `shop-closed`                                                                      | Salon hidden or gone                                |
 | `error`                                                                            | Something failed                                    |
@@ -86,9 +88,6 @@ so **a changed picture needs a new file name**.
 | `calls`                                                                            | No calls to make                                    |
 | `paid`, `purse`                                                                    | Everyone has paid, no payments yet                  |
 | `reviews`                                                                          | No reviews yet                                      |
-
-Some objects are not made yet: `STAND_IN` in `prop-image.tsx` lists them and what is shown
-meanwhile. Delete a line there when its file arrives.
 
 Words to generate one, always the same so they match:
 
