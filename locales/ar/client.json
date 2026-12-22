@@ -455,5 +455,22 @@
   "coupon_used_up": "لم يعد هذا الرمز صالحا.",
   "coupon_min_amount": "هذا الرمز يتطلب سعرا أعلى.",
   "coupon_wrong": "رمز غير صحيح.",
-  "pick_service_and_person": "اختر الخدمة والشخص أولا"
+  "pick_service_and_person": "اختر الخدمة والشخص أولا",
+  "day": "اليوم",
+  "month": "الشهر",
+  "for_salons": "للصالون",
+  "details_sub": "يستعين بها الصالون ليعتني بك جيدا.",
+  "hair_straight": "أملس",
+  "hair_wavy": "مموج",
+  "hair_curly": "مجعد",
+  "hair_coily": "شديد التجعد",
+  "skin_normal": "عادية",
+  "skin_dry": "جافة",
+  "skin_oily": "دهنية",
+  "skin_combination": "مختلطة",
+  "skin_sensitive": "حساسة",
+  "gender_female": "أنثى",
+  "gender_male": "ذكر",
+  "gender_private": "أفضل عدم القول",
+  "birth_year": "السنة"
 }

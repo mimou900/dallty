@@ -5,12 +5,7 @@
   "search_service_placeholder": "ابحث عن خدمة أو نشاط تجاري",
   "search_location_placeholder": "اختر موقعك",
   "clear_field_aria": "مسح {{field}}",
-  "suggestions": [
-    "قص شعر الليلة",
-    "مساج قريب مني",
-    "أفضل حلاق",
-    "أظافر"
-  ],
+  "suggestions": ["قص شعر الليلة", "مساج قريب مني", "أفضل حلاق", "أظافر"],
   "recommended_title": "صالونات ننصح بتجربتها",
   "recommended_sub": "أفضل الاختيارات القريبة منك",
   "recommended_unavailable": "تعذّر تحميل التوصيات حاليًا. يرجى المحاولة مرة أخرى بعد قليل.",
@@ -29,22 +24,10 @@
   "book": "احجز",
   "steps_title": "الحجز في أربع خطوات",
   "steps": [
-    [
-      "اختر الخدمة",
-      "حدد الخدمة التي تريدها."
-    ],
-    [
-      "اختر اليوم",
-      "مواعيد متاحة فعلياً."
-    ],
-    [
-      "اختر الوقت",
-      "صباحاً أو مساءً أو فوراً."
-    ],
-    [
-      "أكّد الحجز",
-      "ادفع الآن أو في الصالون."
-    ]
+    ["اختر الخدمة", "حدد الخدمة التي تريدها."],
+    ["اختر اليوم", "مواعيد متاحة فعلياً."],
+    ["اختر الوقت", "صباحاً أو مساءً أو فوراً."],
+    ["أكّد الحجز", "ادفع الآن أو في الصالون."]
   ],
   "cta_title": "موعدك القادم على بعد نقرة واحدة.",
   "cta_sub": "حمّل دلّتي واحجز في ثوانٍ.",
@@ -138,15 +121,7 @@
   "done_btn": "تم",
   "prev_month_aria": "الشهر السابق",
   "next_month_aria": "الشهر التالي",
-  "weekdays_short": [
-    "إثن",
-    "ثلا",
-    "أرب",
-    "خمي",
-    "جمع",
-    "سبت",
-    "أحد"
-  ],
+  "weekdays_short": ["إثن", "ثلا", "أرب", "خمي", "جمع", "سبت", "أحد"],
   "mode_establishments": "المحلات",
   "mode_professionals": "المحترفون",
   "show_map": "عرض الخريطة",
@@ -156,20 +131,20 @@
   "filters_title": "التصفية",
   "close_aria": "إغلاق",
   "filter_sort_label": "الترتيب حسب",
-  "sort_best_match": "الأنسب",
+  "sort_best_match": "موصى به",
   "filter_price_label": "السعر",
   "filter_price_any": "كل الأسعار",
   "filter_price_up_to": "حتى {{tier}}",
   "filter_shop_type_label": "نوع المحل",
-  "filter_gender_label": "الفئة المستهدفة",
+  "filter_gender_label": "لمن؟",
   "filter_gender_all": "الجميع",
-  "filter_gender_women": "نساء فقط",
-  "filter_gender_men": "رجال فقط",
-  "filter_amenities_label": "المرافق",
+  "filter_gender_women": "للنساء فقط",
+  "filter_gender_men": "للرجال فقط",
+  "filter_amenities_label": "في الصالون",
   "filter_booking_options_label": "خيارات الحجز",
-  "filter_has_offers": "يقدم عروضًا",
+  "filter_has_offers": "عروض وتخفيضات",
   "filter_clear_all": "مسح الكل",
-  "filter_apply": "تطبيق",
+  "filter_apply": "عرض الصالونات",
   "amenity_wifi": "واي فاي مجاني",
   "amenity_parking": "موقف سيارات متاح",
   "amenity_coffee": "قهوة مجانية",
@@ -232,5 +207,8 @@
   "saved_specialists": "المختصون",
   "saved_services": "الخدمات",
   "saved_recent": "شوهدت مؤخرًا",
-  "results_count": "{{count}} صالون"
+  "results_count": "{{count}} صالون",
+  "price_low": "سعر منخفض",
+  "price_mid": "سعر متوسط",
+  "price_high": "كل الميزانيات"
 }

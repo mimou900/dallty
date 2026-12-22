@@ -6,6 +6,7 @@ import { Check } from "lucide-react";
 import { BookingSheet, useBookingItem, type BookingItem } from "@/components/admin/booking-sheet";
 import { ListState, Tabs } from "@/components/admin/form-parts";
 import { PaymentForm } from "@/components/admin/payment-form";
+import { ServiceTile } from "@/components/dallty/tone";
 import { Button } from "@/components/ui/button";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import {
@@ -95,9 +96,10 @@ function PaymentsPage() {
               <button
                 type="button"
                 onClick={() => setOpenId(x.id)}
-                className="flex w-full items-start justify-between gap-3 text-start"
+                className="flex w-full items-start gap-3 text-start"
               >
-                <span className="min-w-0">
+                <ServiceTile category={x.category} tone={x.tone} />
+                <span className="min-w-0 flex-1">
                   <span className="block text-lg font-semibold">{x.client}</span>
                   <span className="block">{x.service}</span>
                   <span className="block text-muted-foreground">

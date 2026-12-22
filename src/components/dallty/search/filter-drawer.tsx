@@ -1,11 +1,29 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import {
+  Accessibility,
+  Baby,
+  Car,
+  Check,
+  Coffee,
+  Coins,
+  Hotel,
+  House,
+  MapPin,
+  PawPrint,
+  Sparkles,
+  Star,
+  Tag,
+  Wifi,
+  type LucideIcon,
+} from "lucide-react";
 
+import { PropImage } from "@/components/dallty/prop-image";
+import { IconTile, toneAt } from "@/components/dallty/tone";
 import { Button } from "@/components/ui/button";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
-import { useCatalogLabels } from "@/lib/catalog-labels";
 import { useTranslation } from "@/lib/i18n/hooks";
 import type { NamespaceKeyMap } from "@/lib/i18n/keys.gen";
-import { BUSINESS_TYPES } from "@/lib/business-schema";
+import { cn } from "@/lib/utils";
 
 export type SortKey = "best-match" | "nearest" | "top-rated";
 export type PriceTier = "" | "$" | "$$" | "$$$";
@@ -59,33 +77,57 @@ const AMENITY_LABEL_KEY: Record<(typeof AMENITY_KEYS)[number], NamespaceKeyMap["
   kids: "amenity_kids",
 };
 
-function Pill({
+const AMENITY_ICON: Record<(typeof AMENITY_KEYS)[number], LucideIcon> = {
+  wifi: Wifi,
+  parking: Car,
+  coffee: Coffee,
+  wheelchair: Accessibility,
+  pet_friendly: PawPrint,
+  home_service: House,
+  hotel_service: Hotel,
+  kids: Baby,
+};
+
+/** A square to tap: a picture or an icon, and a word. Tap again to undo. */
+function Tile({
   active,
   onClick,
+  picture,
   children,
 }: {
   active: boolean;
   onClick: () => void;
-  children: React.ReactNode;
+  picture: ReactNode;
+  children: ReactNode;
 }) {
   return (
     <button
       type="button"
       aria-pressed={active}
       onClick={onClick}
-      className={`min-h-11 rounded-full border px-4 font-semibold transition-colors duration-150 ${
-        active
-          ? "border-primary bg-primary text-primary-foreground"
-          : "bg-card hover:border-primary/50"
-      }`}
+      className={cn(
+        "press relative flex min-h-26 flex-col items-center justify-center gap-2 rounded-2xl border-2 p-2 text-center text-sm font-semibold leading-tight",
+        active ? "border-primary bg-primary-surface" : "bg-card hover:border-primary/50",
+      )}
     >
-      {children}
+      {picture}
+      <span className="text-balance">{children}</span>
+      {active && (
+        <span className="absolute end-1.5 top-1.5 grid size-5 place-items-center rounded-full bg-primary text-primary-foreground">
+          <Check aria-hidden className="size-3.5" strokeWidth={3} />
+        </span>
+      )}
     </button>
   );
 }
 
-function GroupLabel({ children }: { children: React.ReactNode }) {
-  return <h3 className="mb-3 font-sans font-semibold">{children}</h3>;
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section>
+      <h3 className="mb-3 font-sans text-lg font-semibold">{title}</h3>
+      <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">{children}</div>
+    </section>
+  );
 }
 
 function FilterBody({
@@ -95,125 +137,114 @@ function FilterBody({
   draft: FilterState;
   setDraft: (f: FilterState) => void;
 }) {
-  const { shopType } = useCatalogLabels();
   const { t } = useTranslation("marketplace");
-
-  function toggleAmenity(key: string) {
-    setDraft({
-      ...draft,
-      amenities: draft.amenities.includes(key)
-        ? draft.amenities.filter((a) => a !== key)
-        : [...draft.amenities, key],
-    });
-  }
+  const set = (patch: Partial<FilterState>) => setDraft({ ...draft, ...patch });
+  const icon = (i: LucideIcon, tone: number) => <IconTile icon={i} tone={toneAt(tone)} />;
 
   return (
-    <div className="divide-y pb-4">
-      <div className="pb-5">
-        <GroupLabel>{t("filter_sort_label")}</GroupLabel>
-        <div className="flex flex-wrap gap-2">
-          <Pill
-            active={draft.sort === "best-match"}
-            onClick={() => setDraft({ ...draft, sort: "best-match" })}
-          >
-            {t("sort_best_match")}
-          </Pill>
-          <Pill
-            active={draft.sort === "nearest"}
-            onClick={() => setDraft({ ...draft, sort: "nearest" })}
-          >
-            {t("sort_nearest")}
-          </Pill>
-          <Pill
-            active={draft.sort === "top-rated"}
-            onClick={() => setDraft({ ...draft, sort: "top-rated" })}
-          >
-            {t("sort_top_rated")}
-          </Pill>
-        </div>
-      </div>
+    <div className="space-y-7 pb-4">
+      <button
+        type="button"
+        role="switch"
+        aria-checked={draft.offers}
+        onClick={() => set({ offers: !draft.offers })}
+        className={cn(
+          "press flex min-h-18 w-full items-center gap-3 rounded-2xl border-2 p-3 text-start text-lg font-semibold",
+          draft.offers ? "border-primary bg-primary-surface" : "border-transparent bg-pink-soft",
+        )}
+      >
+        <IconTile icon={Tag} tone="tone-pink" />
+        <span className="flex-1">{t("filter_has_offers")}</span>
+        <span
+          aria-hidden
+          className={cn(
+            "flex h-8 w-14 shrink-0 items-center rounded-full p-1",
+            draft.offers ? "justify-end bg-primary" : "bg-muted-foreground/40",
+          )}
+        >
+          <span className="size-6 rounded-full bg-white" />
+        </span>
+      </button>
 
-      <div className="py-5">
-        <GroupLabel>{t("filter_price_label")}</GroupLabel>
-        <div className="flex flex-wrap gap-2">
-          <Pill active={draft.price === ""} onClick={() => setDraft({ ...draft, price: "" })}>
-            {t("filter_price_any")}
-          </Pill>
-          {(["$", "$$", "$$$"] as const).map((tier) => (
-            <Pill
-              key={tier}
-              active={draft.price === tier}
-              onClick={() => setDraft({ ...draft, price: tier })}
-            >
-              {t("filter_price_up_to", { tier })}
-            </Pill>
-          ))}
-        </div>
-      </div>
-
-      <div className="py-5">
-        <GroupLabel>{t("filter_shop_type_label")}</GroupLabel>
-        <div className="flex flex-wrap gap-2">
-          <Pill active={draft.shopType === ""} onClick={() => setDraft({ ...draft, shopType: "" })}>
-            {t("filter_all_shop_types")}
-          </Pill>
-          {BUSINESS_TYPES.map((type) => (
-            <Pill
-              key={type}
-              active={draft.shopType === type}
-              onClick={() => setDraft({ ...draft, shopType: type })}
-            >
-              {shopType(type)}
-            </Pill>
-          ))}
-        </div>
-      </div>
-
-      <div className="py-5">
-        <GroupLabel>{t("filter_gender_label")}</GroupLabel>
-        <div className="flex flex-wrap gap-2">
-          <Pill
-            active={draft.gender === "all"}
-            onClick={() => setDraft({ ...draft, gender: "all" })}
+      <Group title={t("filter_sort_label")}>
+        {(
+          [
+            ["best-match", "sort_best_match", Sparkles, 3],
+            ["nearest", "sort_nearest", MapPin, 1],
+            ["top-rated", "sort_top_rated", Star, 7],
+          ] as const
+        ).map(([value, label, i, tone]) => (
+          <Tile
+            key={value}
+            active={draft.sort === value}
+            onClick={() => set({ sort: value })}
+            picture={icon(i, tone)}
           >
-            {t("filter_gender_all")}
-          </Pill>
-          <Pill
-            active={draft.gender === "women"}
-            onClick={() => setDraft({ ...draft, gender: "women" })}
-          >
-            {t("filter_gender_women")}
-          </Pill>
-          <Pill
-            active={draft.gender === "men"}
-            onClick={() => setDraft({ ...draft, gender: "men" })}
-          >
-            {t("filter_gender_men")}
-          </Pill>
-        </div>
-      </div>
+            {t(label)}
+          </Tile>
+        ))}
+      </Group>
 
-      <div className="py-5">
-        <GroupLabel>{t("filter_amenities_label")}</GroupLabel>
-        <div className="flex flex-wrap gap-2">
-          {AMENITY_KEYS.map((key) => (
-            <Pill
-              key={key}
-              active={draft.amenities.includes(key)}
-              onClick={() => toggleAmenity(key)}
-            >
-              {t(AMENITY_LABEL_KEY[key])}
-            </Pill>
-          ))}
-        </div>
-      </div>
+      <Group title={t("filter_price_label")}>
+        {(
+          [
+            ["$", "price_low", 1],
+            ["$$", "price_mid", 2],
+            ["$$$", "price_high", 3],
+          ] as const
+        ).map(([tier, label, coins]) => (
+          <Tile
+            key={tier}
+            active={draft.price === tier}
+            onClick={() => set({ price: draft.price === tier ? "" : tier })}
+            picture={
+              <span aria-hidden className="flex h-11 items-center -space-x-2">
+                {Array.from({ length: coins }, (_, i) => (
+                  <Coins key={i} className="size-8 rounded-full bg-gold/25 p-1.5" />
+                ))}
+              </span>
+            }
+          >
+            {t(label)}
+          </Tile>
+        ))}
+      </Group>
 
-      <div className="pt-5">
-        <GroupLabel>{t("filter_booking_options_label")}</GroupLabel>
-        <Pill active={draft.offers} onClick={() => setDraft({ ...draft, offers: !draft.offers })}>
-          {t("filter_has_offers")}
-        </Pill>
-      </div>
+      <Group title={t("filter_gender_label")}>
+        <Tile
+          active={draft.gender === "women"}
+          onClick={() => set({ gender: draft.gender === "women" ? "all" : "women" })}
+          picture={<PropImage name="celebrate" className="size-14" />}
+        >
+          {t("filter_gender_women")}
+        </Tile>
+        <Tile
+          active={draft.gender === "men"}
+          onClick={() => set({ gender: draft.gender === "men" ? "all" : "men" })}
+          picture={<PropImage name="barber" className="size-14" />}
+        >
+          {t("filter_gender_men")}
+        </Tile>
+      </Group>
+
+      <Group title={t("filter_amenities_label")}>
+        {AMENITY_KEYS.map((key, i) => (
+          <Tile
+            key={key}
+            active={draft.amenities.includes(key)}
+            onClick={() =>
+              set({
+                amenities: draft.amenities.includes(key)
+                  ? draft.amenities.filter((a) => a !== key)
+                  : [...draft.amenities, key],
+              })
+            }
+            picture={icon(AMENITY_ICON[key], i)}
+          >
+            {t(AMENITY_LABEL_KEY[key])}
+          </Tile>
+        ))}
+      </Group>
     </div>
   );
 }

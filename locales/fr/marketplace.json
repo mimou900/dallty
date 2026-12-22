@@ -5,12 +5,7 @@
   "search_service_placeholder": "Rechercher un service ou un établissement",
   "search_location_placeholder": "Choisissez votre emplacement",
   "clear_field_aria": "Effacer {{field}}",
-  "suggestions": [
-    "Coupe ce soir",
-    "Massage près de moi",
-    "Meilleur coiffeur",
-    "Ongles"
-  ],
+  "suggestions": ["Coupe ce soir", "Massage près de moi", "Meilleur coiffeur", "Ongles"],
   "recommended_title": "Salons à essayer",
   "recommended_sub": "Les meilleures adresses près de chez vous",
   "recommended_unavailable": "Impossible de charger les recommandations pour le moment. Réessayez dans un instant.",
@@ -29,22 +24,10 @@
   "book": "Réserver",
   "steps_title": "Réservez en quatre étapes",
   "steps": [
-    [
-      "Choisir un service",
-      "Sélectionnez le soin que vous voulez."
-    ],
-    [
-      "Choisir une date",
-      "Consultez les disponibilités réelles."
-    ],
-    [
-      "Choisir un horaire",
-      "Matin, soir, dernière minute."
-    ],
-    [
-      "Confirmer",
-      "Payez maintenant ou sur place."
-    ]
+    ["Choisir un service", "Sélectionnez le soin que vous voulez."],
+    ["Choisir une date", "Consultez les disponibilités réelles."],
+    ["Choisir un horaire", "Matin, soir, dernière minute."],
+    ["Confirmer", "Payez maintenant ou sur place."]
   ],
   "cta_title": "Votre prochain rendez-vous n'est qu'à un clic.",
   "cta_sub": "Téléchargez Dallty et réservez en quelques secondes.",
@@ -138,15 +121,7 @@
   "done_btn": "Valider",
   "prev_month_aria": "Mois précédent",
   "next_month_aria": "Mois suivant",
-  "weekdays_short": [
-    "Lun",
-    "Mar",
-    "Mer",
-    "Jeu",
-    "Ven",
-    "Sam",
-    "Dim"
-  ],
+  "weekdays_short": ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"],
   "mode_establishments": "Établissements",
   "mode_professionals": "Professionnels",
   "show_map": "Afficher la carte",
@@ -156,20 +131,20 @@
   "filters_title": "Filtres",
   "close_aria": "Fermer",
   "filter_sort_label": "Trier par",
-  "sort_best_match": "Meilleure correspondance",
+  "sort_best_match": "Recommandés",
   "filter_price_label": "Prix",
   "filter_price_any": "Tous les prix",
   "filter_price_up_to": "Jusqu'à {{tier}}",
   "filter_shop_type_label": "Type d'établissement",
-  "filter_gender_label": "Type de prestation",
+  "filter_gender_label": "Pour qui ?",
   "filter_gender_all": "Tout le monde",
-  "filter_gender_women": "Femmes uniquement",
-  "filter_gender_men": "Hommes uniquement",
-  "filter_amenities_label": "Commodités",
+  "filter_gender_women": "Femmes seulement",
+  "filter_gender_men": "Hommes seulement",
+  "filter_amenities_label": "Sur place",
   "filter_booking_options_label": "Options de réservation",
-  "filter_has_offers": "Propose des offres",
+  "filter_has_offers": "En promotion",
   "filter_clear_all": "Tout effacer",
-  "filter_apply": "Appliquer",
+  "filter_apply": "Voir les salons",
   "amenity_wifi": "WiFi gratuit",
   "amenity_parking": "Stationnement disponible",
   "amenity_coffee": "Café offert",
@@ -232,5 +207,8 @@
   "saved_specialists": "Spécialistes",
   "saved_services": "Prestations",
   "saved_recent": "Vus récemment",
-  "results_count": "{{count}} salons"
+  "results_count": "{{count}} salons",
+  "price_low": "Petit prix",
+  "price_mid": "Prix moyen",
+  "price_high": "Tous budgets"
 }

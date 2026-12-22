@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, Camera, Loader2, Plus, Save, Star, Wallet, X } from "lucide-react";
+import { ArrowRight, Camera, Check, Loader2, Plus, Save, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
@@ -11,20 +11,33 @@ import { prepareImageForUpload } from "@/lib/image-upload";
 import { SERVICE_CATEGORIES } from "@/lib/admin";
 import { ClientShell } from "@/components/dallty/client-shell";
 import { AccountSecurity } from "@/components/dallty/account-security";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/dallty/select";
+import { BirthdayField } from "@/components/dallty/birthday-field";
+import { PropImage, propForService, type PropName } from "@/components/dallty/prop-image";
+import { Avatar } from "@/components/dallty/tone";
 import { useCatalogLabels } from "@/lib/catalog-labels";
 import { useTranslation } from "@/lib/i18n/hooks";
 import type { NamespaceKeyMap } from "@/lib/i18n/keys.gen";
 
-const HAIR_TYPES = ["Straight", "Wavy", "Curly", "Coily"];
-const SKIN_TYPES = ["Normal", "Dry", "Oily", "Combination", "Sensitive"];
-const GENDERS = ["Female", "Male", "Prefer not to say"];
+type ClientKey = NamespaceKeyMap["client"];
+/** What is stored (always English) and how it reads. */
+const HAIR_TYPES: [string, ClientKey][] = [
+  ["Straight", "hair_straight"],
+  ["Wavy", "hair_wavy"],
+  ["Curly", "hair_curly"],
+  ["Coily", "hair_coily"],
+];
+const SKIN_TYPES: [string, ClientKey][] = [
+  ["Normal", "skin_normal"],
+  ["Dry", "skin_dry"],
+  ["Oily", "skin_oily"],
+  ["Combination", "skin_combination"],
+  ["Sensitive", "skin_sensitive"],
+];
+const GENDERS: [string, ClientKey][] = [
+  ["Female", "gender_female"],
+  ["Male", "gender_male"],
+  ["Prefer not to say", "gender_private"],
+];
 // Common salon-relevant allergens shown as one-tap chips; a person can still add anything
 // else by typing it — allergies stays the same free-text `profiles.allergies` column
 // (comma-joined here), no schema change needed for the nicer chip UI.
@@ -32,11 +45,7 @@ const COMMON_ALLERGENS = ["Fragrance", "Latex", "Nickel", "Sulfates", "Parabens"
 type AllergenKey = Extract<NamespaceKeyMap["client"], `allergen_${string}`>;
 /** The saved value stays English; only the label is translated. */
 const allergenKey = (a: string) => `allergen_${a.toLowerCase().replace(" ", "_")}` as AllergenKey;
-/** Radix Select can't take an empty-string item value, so "no selection" needs a sentinel. */
-const UNSET = "__unset__";
-
 const fieldInputClass = "field text-foreground";
-const selectTriggerClass = "border border-border bg-card";
 
 export const Route = createFileRoute("/_authenticated/profile")({
   head: () => ({
@@ -62,16 +71,75 @@ export const Route = createFileRoute("/_authenticated/profile")({
 function Field({ children, title }: { title: string; children: React.ReactNode }) {
   return (
     <div>
-      <p className="mb-2 text-sm font-bold">{title}</p>
+      <p className="mb-2 font-semibold">{title}</p>
       {children}
     </div>
   );
 }
 
-/** Section eyebrow shared by Personal information and every AccountSecurity block, so the
- *  settings half of the page reads as one consistent list rather than mismatched cards. */
-function SectionLabel({ children }: { children: React.ReactNode }) {
-  return <h2 className="text-h3">{children}</h2>;
+/** One of a few answers, all visible. Tap the chosen one again to clear it. */
+function Pick({
+  title,
+  options,
+  value,
+  onChange,
+}: {
+  title: string;
+  options: [string, ClientKey][];
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const { t: tc } = useTranslation("client");
+  return (
+    <fieldset>
+      <legend className="mb-2 font-semibold">{title}</legend>
+      <div className="flex flex-wrap gap-2">
+        {options.map(([stored, label]) => {
+          const on = value === stored;
+          return (
+            <button
+              key={stored}
+              type="button"
+              aria-pressed={on}
+              onClick={() => onChange(on ? "" : stored)}
+              className={`press flex min-h-12 items-center gap-1.5 rounded-2xl border-2 px-4 font-semibold ${
+                on ? "border-primary bg-primary-surface" : "bg-card"
+              }`}
+            >
+              {on && <Check aria-hidden className="size-4" strokeWidth={3} />}
+              {tc(label)}
+            </button>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
+}
+
+/** One subject, with its picture. */
+function Card({
+  title,
+  help,
+  prop,
+  children,
+}: {
+  title: string;
+  help?: string;
+  prop: PropName;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="space-y-5 rounded-3xl border bg-card p-5 sm:p-6">
+      <div className="-mt-1 flex items-center gap-3">
+        <div className="min-w-0 flex-1">
+          <h2 className="text-h3">{title}</h2>
+          {help && <p className="mt-1 text-muted-foreground">{help}</p>}
+        </div>
+        <PropImage name={prop} className="size-16" />
+      </div>
+      {children}
+    </section>
+  );
 }
 
 /** Multi-select chips over the existing free-text `allergies` column (comma-joined) — keeps
@@ -267,17 +335,6 @@ function ProfilePage() {
     }
   }
 
-  const initials = useMemo(
-    () =>
-      (form.full_name || user?.email || "?")
-        .split(" ")
-        .map((p) => p[0])
-        .slice(0, 2)
-        .join("")
-        .toUpperCase(),
-    [form.full_name, user?.email],
-  );
-
   // "2 of 5 details completed" — the five core fields the redesign's profile-completion
   // card tracks. Beauty notes/allergies/favorite categories are real, saved fields too,
   // just not part of this headline fraction.
@@ -305,22 +362,16 @@ function ProfilePage() {
           <section className="rounded-4xl border border-border/60 bg-card p-5 shadow-elevation-low sm:p-6">
             <div className="flex items-start gap-4">
               <div className="relative shrink-0">
-                {avatarUrl ? (
-                  <img
-                    src={avatarUrl}
-                    alt={tc("your_profile_photo")}
-                    className="size-16 rounded-3xl object-cover sm:size-[4.5rem]"
-                  />
-                ) : (
-                  <div className="grid size-16 place-items-center rounded-3xl bg-primary-surface text-lg font-extrabold text-foreground sm:size-[4.5rem]">
-                    {initials}
-                  </div>
-                )}
-                <label className="press absolute -bottom-1 -end-1 grid size-8 cursor-pointer place-items-center rounded-2xl bg-primary text-primary-foreground shadow-elevation-low">
+                <Avatar
+                  name={form.full_name || user?.email || "?"}
+                  photo={avatarUrl}
+                  className="size-18 text-3xl"
+                />
+                <label className="press absolute -bottom-1 -end-1 grid size-9 cursor-pointer place-items-center rounded-full border-2 border-card bg-primary text-primary-foreground shadow-elevation-low">
                   {uploading ? (
-                    <Loader2 className="size-3.5 animate-spin" />
+                    <Loader2 className="size-4 animate-spin" />
                   ) : (
-                    <Camera className="size-3.5" />
+                    <Camera className="size-4" />
                   )}
                   <span className="sr-only">{tc("upload_a_profile_photo")}</span>
                   <input
@@ -335,17 +386,15 @@ function ProfilePage() {
                 </label>
               </div>
               <div className="min-w-0 flex-1 pt-0.5">
-                <p className="text-h3 truncate">
-                  {completedCount === totalFields
-                    ? tc("your_profile")
-                    : tc("complete_your_profile")}
+                <p className="text-h3 text-balance">
+                  {completedCount === totalFields ? form.full_name : tc("complete_your_profile")}
                 </p>
-                <p className="mt-0.5 text-sm text-muted-foreground">
+                <p className="mt-0.5 text-muted-foreground">
                   {tc("of_details_completed", { v1: completedCount, v2: totalFields })}
                 </p>
-                <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                <div className="mt-2.5 h-2.5 w-full overflow-hidden rounded-full bg-muted">
                   <div
-                    className="h-full rounded-full bg-primary transition-[width] duration-500"
+                    className="h-full rounded-full bg-lime transition-[width] duration-500"
                     style={{ width: `${completionPct}%` }}
                   />
                 </div>
@@ -377,137 +426,98 @@ function ProfilePage() {
               e.preventDefault();
               save.mutate();
             }}
-            className="scroll-mt-24 space-y-5 rounded-4xl border border-border/60 bg-card p-5 shadow-elevation-low sm:p-6"
+            className="scroll-mt-24 space-y-5"
           >
-            <SectionLabel>{tc("personal_information")}</SectionLabel>
-
-            <Field title={tc("full_name")}>
-              <input
-                value={form.full_name}
-                onChange={(e) => setForm({ ...form, full_name: e.target.value })}
-                maxLength={100}
-                placeholder={tc("your_name")}
-                className={fieldInputClass}
+            <Card title={tc("personal_information")} prop="celebrate">
+              <label className="block">
+                <span className="mb-2 block font-semibold">{tc("full_name")}</span>
+                <input
+                  value={form.full_name}
+                  onChange={(e) => setForm({ ...form, full_name: e.target.value })}
+                  maxLength={100}
+                  autoComplete="name"
+                  placeholder={tc("your_name")}
+                  className={fieldInputClass}
+                />
+              </label>
+              <BirthdayField
+                value={form.birthday}
+                onChange={(birthday) => setForm((f) => ({ ...f, birthday }))}
               />
-            </Field>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field title={tc("birthday")}>
-                <div className="relative">
-                  <input
-                    type="date"
-                    value={form.birthday}
-                    onChange={(e) => setForm({ ...form, birthday: e.target.value })}
-                    max={new Date().toISOString().slice(0, 10)}
-                    className={fieldInputClass}
-                  />
-                </div>
-              </Field>
-              <Field title={tc("gender")}>
-                <Select
-                  value={form.gender || UNSET}
-                  onValueChange={(v) => setForm({ ...form, gender: v === UNSET ? "" : v })}
-                >
-                  <SelectTrigger className={selectTriggerClass}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={UNSET}>{tc("not_set")}</SelectItem>
-                    {GENDERS.map((g) => (
-                      <SelectItem key={g} value={g}>
-                        {g}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field title={tc("hair_type")}>
-                <Select
-                  value={form.hair_type || UNSET}
-                  onValueChange={(v) => setForm({ ...form, hair_type: v === UNSET ? "" : v })}
-                >
-                  <SelectTrigger className={selectTriggerClass}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={UNSET}>{tc("not_set")}</SelectItem>
-                    {HAIR_TYPES.map((h) => (
-                      <SelectItem key={h} value={h}>
-                        {h}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-              <Field title={tc("skin_type")}>
-                <Select
-                  value={form.skin_type || UNSET}
-                  onValueChange={(v) => setForm({ ...form, skin_type: v === UNSET ? "" : v })}
-                >
-                  <SelectTrigger className={selectTriggerClass}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={UNSET}>{tc("not_set")}</SelectItem>
-                    {SKIN_TYPES.map((s) => (
-                      <SelectItem key={s} value={s}>
-                        {s}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-            </div>
-
-            <Field title={tc("allergies")}>
-              <AllergiesField
-                value={form.allergies}
-                onChange={(v) => setForm({ ...form, allergies: v })}
+              <Pick
+                title={tc("gender")}
+                options={GENDERS}
+                value={form.gender}
+                onChange={(gender) => setForm({ ...form, gender })}
               />
-            </Field>
+            </Card>
 
-            <Field title={tc("beauty_notes")}>
-              <textarea
-                value={form.beauty_notes}
-                onChange={(e) => setForm({ ...form, beauty_notes: e.target.value })}
-                maxLength={300}
-                rows={2}
-                placeholder={tc("anything_a_specialist_should_know_before")}
-                className={`${fieldInputClass} resize-none py-3`}
+            <Card title={tc("for_salons")} help={tc("details_sub")} prop="skin">
+              <Pick
+                title={tc("hair_type")}
+                options={HAIR_TYPES}
+                value={form.hair_type}
+                onChange={(hair_type) => setForm({ ...form, hair_type })}
               />
-            </Field>
+              <Pick
+                title={tc("skin_type")}
+                options={SKIN_TYPES}
+                value={form.skin_type}
+                onChange={(skin_type) => setForm({ ...form, skin_type })}
+              />
 
-            <Field title={tc("im_usually_looking_for")}>
-              <div className="flex flex-wrap gap-2">
+              <Field title={tc("allergies")}>
+                <AllergiesField
+                  value={form.allergies}
+                  onChange={(v) => setForm({ ...form, allergies: v })}
+                />
+              </Field>
+
+              <Field title={tc("beauty_notes")}>
+                <textarea
+                  value={form.beauty_notes}
+                  onChange={(e) => setForm({ ...form, beauty_notes: e.target.value })}
+                  maxLength={300}
+                  rows={2}
+                  placeholder={tc("anything_a_specialist_should_know_before")}
+                  className={`${fieldInputClass} resize-none py-3`}
+                />
+              </Field>
+            </Card>
+
+            <Card title={tc("im_usually_looking_for")} prop="shop">
+              <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
                 {SERVICE_CATEGORIES.map((cat) => {
-                  const active = form.favorite_categories.includes(cat);
+                  const on = form.favorite_categories.includes(cat);
                   return (
                     <button
                       key={cat}
                       type="button"
+                      aria-pressed={on}
                       onClick={() =>
                         setForm({
                           ...form,
-                          favorite_categories: active
+                          favorite_categories: on
                             ? form.favorite_categories.filter((c) => c !== cat)
                             : [...form.favorite_categories, cat],
                         })
                       }
-                      className={`press min-h-11 rounded-full px-4 text-sm font-semibold ${
-                        active
-                          ? "bg-primary text-primary-foreground"
-                          : "border border-border bg-card text-foreground"
+                      className={`press relative flex flex-col items-center gap-1 rounded-2xl border-2 p-2 text-center text-sm font-semibold leading-tight ${
+                        on ? "border-primary bg-primary-surface" : "bg-card"
                       }`}
                     >
-                      {serviceCategory(cat)}
+                      <PropImage name={propForService(cat)} className="size-14" />
+                      <span className="text-balance">{serviceCategory(cat)}</span>
+                      {on && (
+                        <span className="absolute end-1.5 top-1.5 grid size-5 place-items-center rounded-full bg-primary text-primary-foreground">
+                          <Check aria-hidden className="size-3.5" strokeWidth={3} />
+                        </span>
+                      )}
                     </button>
                   );
                 })}
               </div>
-            </Field>
+            </Card>
 
             <button
               type="submit"

@@ -7,7 +7,8 @@ import { useAddBooking } from "@/components/admin/add-booking";
 import { BookingSheet, useBookingChanges, useBookingItem } from "@/components/admin/booking-sheet";
 import { DayStrip } from "@/components/admin/day-strip";
 import { StatusPill } from "@/components/dallty/booking-status";
-import { PropImage } from "@/components/dallty/prop-image";
+import { PropImage, propForService } from "@/components/dallty/prop-image";
+import { ServiceTile } from "@/components/dallty/tone";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -86,27 +87,46 @@ export function DayBoard({ children }: { children?: ReactNode }) {
       ? t("tomorrow")
       : show.day(day);
 
+  const near = isSameDay(day, today) || isSameDay(day, addDays(today, 1));
+
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
+    <div className="mx-auto max-w-2xl space-y-5 xl:max-w-5xl">
       {children}
+
+      <div className="flex items-end justify-between gap-2 overflow-hidden rounded-3xl bg-primary ps-5 text-primary-foreground">
+        <div className="min-w-0 py-5">
+          <h1 className="text-h1 first-letter:uppercase">{title}</h1>
+          {near && <p className="mt-1 text-lg first-letter:uppercase">{show.day(day)}</p>}
+          <p className="mt-3 w-fit rounded-full bg-lime px-3 py-1 font-semibold text-lime-foreground">
+            {t("count", { v1: items.length })}
+          </p>
+        </div>
+        <PropImage name="celebrate" eager className="-me-1 size-36 self-center sm:size-40" />
+      </div>
+      <DayStrip day={day} onChange={setDay} />
 
       {requests.length > 0 && (
         <section className="rounded-3xl bg-pink-soft p-4">
           <h2 className="mb-3 text-h3">
             {t("new_requests")} · {requests.length}
           </h2>
-          <ul className="space-y-3">
+          <ul className="grid gap-3 xl:grid-cols-2">
             {requests.map((x) => (
               <li key={x.id} className="rounded-2xl bg-card p-4">
                 <button
                   type="button"
                   onClick={() => setOpenId(x.id)}
-                  className="block w-full text-start"
+                  className="flex w-full items-center gap-3 text-start"
                 >
-                  <span className="block text-lg font-semibold">{x.client}</span>
-                  <span className="block">{[x.service, x.staff].filter(Boolean).join(" · ")}</span>
-                  <span className="mt-1 block font-semibold">
-                    {show.shortDay(x.startsAt)} · {show.time(x.startsAt)}
+                  <ServiceTile category={x.category} tone={x.tone} className="size-16" />
+                  <span className="min-w-0">
+                    <span className="block text-lg font-semibold">{x.client}</span>
+                    <span className="block">
+                      {[x.service, x.staff].filter(Boolean).join(" · ")}
+                    </span>
+                    <span className="block font-semibold">
+                      {show.shortDay(x.startsAt)} · {show.time(x.startsAt)}
+                    </span>
                   </span>
                 </button>
                 <div className="mt-3 grid grid-cols-2 gap-2">
@@ -137,16 +157,6 @@ export function DayBoard({ children }: { children?: ReactNode }) {
       )}
 
       <section>
-        <h1 className="text-h1 first-letter:uppercase">{title}</h1>
-        <p className="mt-1 text-lg">
-          {!isSameDay(day, today) && !isSameDay(day, addDays(today, 1))
-            ? ""
-            : `${show.day(day)} · `}
-          {t("count", { v1: items.length })}
-        </p>
-
-        <DayStrip day={day} onChange={setDay} className="mt-4" />
-
         {dayBookings.isError || businesses.isError ? (
           <div className="mt-6 text-center">
             <p className="text-lg">{t("load_error")}</p>
@@ -160,7 +170,7 @@ export function DayBoard({ children }: { children?: ReactNode }) {
             </Button>
           </div>
         ) : businesses.isLoading || dayBookings.isLoading ? (
-          <div className="mt-4 space-y-3">
+          <div className="space-y-3">
             {[0, 1, 2].map((i) => (
               <div key={i} className="h-24 animate-pulse rounded-3xl bg-muted" />
             ))}
@@ -174,7 +184,7 @@ export function DayBoard({ children }: { children?: ReactNode }) {
             </Button>
           </div>
         ) : (
-          <ul className="mt-4 space-y-3">
+          <ul className="grid items-start gap-3 xl:grid-cols-2">
             {items.map((x) => {
               const active = x.status === "confirmed";
               const started = new Date(x.startsAt) <= new Date();
@@ -182,18 +192,22 @@ export function DayBoard({ children }: { children?: ReactNode }) {
               return (
                 <li
                   key={x.id}
-                  className={cn("rounded-3xl border bg-card p-4", !active && "bg-muted")}
+                  className={cn("rounded-3xl p-4", active ? cn("tone", x.tone) : "bg-muted")}
                 >
                   <div className="flex items-start gap-3">
                     <button
                       type="button"
                       onClick={() => setOpenId(x.id)}
-                      className="flex min-w-0 flex-1 items-start gap-4 text-start"
+                      className="flex min-w-0 flex-1 items-center gap-3 text-start"
                     >
-                      <span className="shrink-0 text-xl font-semibold tabular-nums">
-                        {show.time(x.startsAt)}
-                      </span>
+                      <PropImage
+                        name={propForService(x.category)}
+                        className={cn("size-16", !active && "opacity-50")}
+                      />
                       <span className="min-w-0">
+                        <span className="block text-2xl font-semibold leading-tight tabular-nums">
+                          {show.time(x.startsAt)}
+                        </span>
                         <span className="block truncate text-lg font-semibold">{x.client}</span>
                         <span className="block">
                           {[x.service, x.staff].filter(Boolean).join(" · ")}
@@ -204,7 +218,7 @@ export function DayBoard({ children }: { children?: ReactNode }) {
                       <a
                         href={call}
                         aria-label={`${t("call")} ${x.client}`}
-                        className="press grid size-12 shrink-0 place-items-center rounded-full bg-secondary"
+                        className="press grid size-12 shrink-0 place-items-center rounded-full bg-card text-foreground"
                       >
                         <Phone className="size-5" />
                       </a>

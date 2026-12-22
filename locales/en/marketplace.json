@@ -5,12 +5,7 @@
   "search_service_placeholder": "Search by service or business",
   "search_location_placeholder": "Choose your location",
   "clear_field_aria": "Clear {{field}}",
-  "suggestions": [
-    "Haircut tonight",
-    "Massage near me",
-    "Best barber",
-    "Nails"
-  ],
+  "suggestions": ["Haircut tonight", "Massage near me", "Best barber", "Nails"],
   "recommended_title": "Salons to try",
   "recommended_sub": "Top-rated picks near you",
   "recommended_unavailable": "We couldn't load recommendations right now. Please try again shortly.",
@@ -29,22 +24,10 @@
   "book": "Book",
   "steps_title": "Booking takes four taps",
   "steps": [
-    [
-      "Choose service",
-      "Pick the treatment you want."
-    ],
-    [
-      "Choose date",
-      "See real availability."
-    ],
-    [
-      "Choose time",
-      "Morning, evening, last minute."
-    ],
-    [
-      "Confirm",
-      "Pay now or at the salon."
-    ]
+    ["Choose service", "Pick the treatment you want."],
+    ["Choose date", "See real availability."],
+    ["Choose time", "Morning, evening, last minute."],
+    ["Confirm", "Pay now or at the salon."]
   ],
   "cta_title": "Your next appointment is one tap away.",
   "cta_sub": "Download Dallty and book in seconds.",
@@ -138,15 +121,7 @@
   "done_btn": "Done",
   "prev_month_aria": "Previous month",
   "next_month_aria": "Next month",
-  "weekdays_short": [
-    "Mon",
-    "Tue",
-    "Wed",
-    "Thu",
-    "Fri",
-    "Sat",
-    "Sun"
-  ],
+  "weekdays_short": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
   "mode_establishments": "Places",
   "mode_professionals": "Professionals",
   "show_map": "Show map",
@@ -156,20 +131,20 @@
   "filters_title": "Filters",
   "close_aria": "Close",
   "filter_sort_label": "Sort by",
-  "sort_best_match": "Best match",
+  "sort_best_match": "Recommended",
   "filter_price_label": "Price",
   "filter_price_any": "Any price",
   "filter_price_up_to": "Up to {{tier}}",
   "filter_shop_type_label": "Shop type",
-  "filter_gender_label": "Who it's for",
+  "filter_gender_label": "For whom?",
   "filter_gender_all": "Everyone",
   "filter_gender_women": "Women only",
   "filter_gender_men": "Men only",
-  "filter_amenities_label": "Amenities",
+  "filter_amenities_label": "At the salon",
   "filter_booking_options_label": "Booking options",
-  "filter_has_offers": "Has offers",
+  "filter_has_offers": "On offer",
   "filter_clear_all": "Clear all",
-  "filter_apply": "Apply",
+  "filter_apply": "Show salons",
   "amenity_wifi": "Free WiFi",
   "amenity_parking": "Parking available",
   "amenity_coffee": "Complimentary coffee",
@@ -232,5 +207,8 @@
   "saved_specialists": "Specialists",
   "saved_services": "Services",
   "saved_recent": "Recently viewed",
-  "results_count": "{{count}} salons"
+  "results_count": "{{count}} salons",
+  "price_low": "Low price",
+  "price_mid": "Mid price",
+  "price_high": "Any budget"
 }

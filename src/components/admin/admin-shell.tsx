@@ -39,6 +39,7 @@ import { AddBookingProvider, useAddBooking } from "@/components/admin/add-bookin
 import { Button } from "@/components/ui/button";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { Switch } from "@/components/ui/switch";
+import { IconTile, toneAt } from "@/components/dallty/tone";
 import { NotificationCenter } from "@/components/dallty/notification-center";
 import {
   CommandDialog,
@@ -182,6 +183,10 @@ export const STAFF_SECTIONS: NavSection[] = [
     items: [{ to: "/admin/reviews", namespace: "reviews", labelKey: "nav_reviews", icon: Star }],
   },
 ];
+
+const ALL_PAGES = ADMIN_SECTIONS.flatMap((s) => s.items.map((i) => i.to));
+/** A page keeps its colour in every menu. */
+const toneIndex = (to: string) => Math.max(0, ALL_PAGES.indexOf(to));
 
 /** Pages laid out in one narrow column; their title lines up with it. */
 const NARROW = [
@@ -525,6 +530,19 @@ export function AdminShell({ children }: { children: ReactNode }) {
     navigate({ to: "/auth", search: { next: undefined }, replace: true });
   }
 
+  const renderTile = (item: NavItem) => (
+    <Link
+      key={item.to}
+      to={item.to}
+      className={`press flex min-h-28 flex-col items-center justify-center gap-2 rounded-3xl border bg-card p-2 text-center text-sm font-semibold leading-tight ${
+        pathname === item.to ? "border-2 border-primary" : ""
+      }`}
+    >
+      <IconTile icon={item.icon} tone={toneAt(toneIndex(item.to))} className="size-12" />
+      {label(item)}
+    </Link>
+  );
+
   const renderLink = (item: NavItem) => {
     const active = item.exact
       ? pathname === item.to
@@ -548,11 +566,15 @@ export function AdminShell({ children }: { children: ReactNode }) {
       <Link
         key={item.to}
         to={item.to}
-        className={`press flex min-h-12 items-center gap-3 rounded-2xl px-3 font-semibold transition-colors ${
+        className={`press flex min-h-12 items-center gap-3 rounded-2xl px-2 py-1 font-semibold transition-colors ${
           active ? "bg-primary text-primary-foreground" : "hover:bg-secondary"
         }`}
       >
-        <item.icon className="size-5 shrink-0" />
+        <IconTile
+          icon={item.icon}
+          tone={toneAt(toneIndex(item.to))}
+          className="size-9 rounded-xl"
+        />
         <span>{label(item)}</span>
       </Link>
     );
@@ -705,8 +727,14 @@ export function AdminShell({ children }: { children: ReactNode }) {
         </aside>
 
         <ResponsiveSheet open={mobileOpen} onOpenChange={setMobileOpen} title={tDesk("menu")} tall>
-          <div className="space-y-4 pb-6">
-            {nav}
+          <div className="space-y-5 pb-6">
+            {isPlatformAdmin ? (
+              nav
+            ) : (
+              <nav className="grid grid-cols-3 gap-2">
+                {businessSections.flatMap((section) => section.items).map(renderTile)}
+              </nav>
+            )}
             {preferences}
           </div>
         </ResponsiveSheet>

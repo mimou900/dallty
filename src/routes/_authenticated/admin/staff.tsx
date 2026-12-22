@@ -9,6 +9,7 @@ import { Problem, SalonSelect, useRoles } from "@/components/admin/form-parts";
 import { ListingReadiness } from "@/components/admin/listing-readiness";
 import { PersonForm, type PersonDraft } from "@/components/admin/person-form";
 import { PropImage } from "@/components/dallty/prop-image";
+import { Avatar } from "@/components/dallty/tone";
 import { ListSkeleton } from "@/components/dallty/skeletons";
 import { Button } from "@/components/ui/button";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
@@ -262,17 +263,7 @@ function TeamPage() {
                 onClick={() => openEdit(p)}
                 className="press flex w-full items-center gap-3 text-start"
               >
-                {p.avatar_url ? (
-                  <img
-                    src={p.avatar_url}
-                    alt=""
-                    className="size-16 shrink-0 rounded-2xl object-cover"
-                  />
-                ) : (
-                  <span className="grid size-16 shrink-0 place-items-center rounded-2xl bg-pink-soft text-2xl font-semibold">
-                    {p.full_name.slice(0, 1).toUpperCase()}
-                  </span>
-                )}
+                <Avatar name={p.full_name} photo={p.avatar_url} className="size-16 text-2xl" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-lg font-semibold">{p.full_name}</span>
                   <span className="block truncate text-muted-foreground">

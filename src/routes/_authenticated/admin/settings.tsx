@@ -6,7 +6,6 @@ import {
   Bell,
   CalendarCheck,
   Check,
-  ChevronRight,
   Clock,
   Image as ImageIcon,
   Link2,
@@ -33,6 +32,7 @@ import {
 import { MapPinPicker } from "@/components/admin/map-pin-picker";
 import { ImageDrop } from "@/components/dallty/image-drop";
 import { PlacesAutocomplete } from "@/components/dallty/places-autocomplete";
+import { IconTile, toneAt } from "@/components/dallty/tone";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { useHere } from "@/hooks/use-here";
@@ -100,17 +100,16 @@ function SettingsPage() {
     return (
       <div className="mx-auto max-w-2xl space-y-3">
         <SalonSelect salons={businesses} value={businessId} onChange={setChosen} />
-        <ul className="space-y-2">
-          {TABS.map(({ key, label, icon: Icon }) => (
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {TABS.map(({ key, label, icon }, i) => (
             <li key={key}>
               <Link
                 to="/admin/settings"
                 search={{ tab: key }}
-                className="press flex min-h-16 items-center gap-4 rounded-2xl border bg-card px-4 text-lg font-semibold"
+                className="press flex h-full min-h-32 flex-col justify-between gap-3 rounded-3xl border bg-card p-4 text-lg font-semibold leading-tight"
               >
-                <Icon aria-hidden className="size-6 shrink-0" />
-                <span className="flex-1">{t(label)}</span>
-                <ChevronRight aria-hidden className="size-5 shrink-0 rtl:rotate-180" />
+                <IconTile icon={icon} tone={toneAt(i)} className="size-13" />
+                {t(label)}
               </Link>
             </li>
           ))}

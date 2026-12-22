@@ -17,6 +17,7 @@ import { Choices } from "@/components/admin/form-parts";
 import { FreeTimes } from "@/components/admin/free-times";
 import { PaymentForm } from "@/components/admin/payment-form";
 import { StatusPill } from "@/components/dallty/booking-status";
+import { ServiceTile, serviceTones, type Tone } from "@/components/dallty/tone";
 import { Button } from "@/components/ui/button";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import {
@@ -50,6 +51,8 @@ export type BookingItem = {
   phone: string | null;
   service: string;
   serviceId: string;
+  category: string | null;
+  tone: Tone;
   staffId: string;
   /** Only when the salon has several people. */
   staff: string | null;
@@ -61,6 +64,7 @@ export function useBookingItem(businessIds: string[]) {
   const { isStaffOnly } = useMyStaffRecord();
   const services = useManagedServices(businessIds).data;
   const team = useManagedStaff(businessIds).data;
+  const tones = serviceTones(services);
   return (b: Row, contacts: Contacts): BookingItem => ({
     id: b.id,
     businessId: b.business_id,
@@ -74,6 +78,8 @@ export function useBookingItem(businessIds: string[]) {
     phone: contacts?.[b.id]?.phone ?? null,
     service: services?.find((s) => s.id === b.service_id)?.name ?? "",
     serviceId: b.service_id,
+    category: services?.find((s) => s.id === b.service_id)?.category ?? null,
+    tone: tones.get(b.service_id) ?? "tone-sand",
     staffId: b.staff_id,
     staff:
       !isStaffOnly && (team?.length ?? 0) > 1
@@ -239,10 +245,14 @@ function BookingActions({
 
   return (
     <div className="space-y-4 pb-4">
-      <div className="text-lg">
-        <p className="font-semibold">
-          {show.day(start)} · {show.time(start)}
-        </p>
+      <div className={cn("tone relative rounded-3xl p-4 text-lg", item.tone)}>
+        <ServiceTile
+          category={item.category}
+          tone={item.tone}
+          className="absolute end-3 top-3 size-20 p-0"
+        />
+        <p className="pe-20 text-3xl font-semibold tabular-nums">{show.time(start)}</p>
+        <p className="pe-20 font-semibold first-letter:uppercase">{show.day(start)}</p>
         <p>{[item.service, money(item.price, currency), item.staff].filter(Boolean).join(" · ")}</p>
         {item.phone && (
           <p>
@@ -254,7 +264,7 @@ function BookingActions({
             <StatusPill status={item.status} forStaff />
           </div>
         )}
-        {item.note && <p className="mt-2 rounded-2xl bg-muted p-3">{item.note}</p>}
+        {item.note && <p className="mt-2 rounded-2xl bg-card p-3 text-foreground">{item.note}</p>}
       </div>
 
       {panel === "pay" ? (

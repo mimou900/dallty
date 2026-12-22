@@ -2,7 +2,16 @@ import { useEffect, useMemo, useRef, useState, lazy, Suspense, type ReactNode } 
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { List, Loader2, Map as MapIcon, SlidersHorizontal } from "lucide-react";
+import {
+  Clock,
+  List,
+  Loader2,
+  Map as MapIcon,
+  MapPin,
+  SlidersHorizontal,
+  Star,
+  Tag,
+} from "lucide-react";
 
 import { BottomNav } from "@/components/dallty/bottom-nav";
 import {
@@ -11,6 +20,7 @@ import {
   type TravelInfo,
 } from "@/components/dallty/business-card";
 import { EmptyState } from "@/components/dallty/empty-state";
+import { PropImage, propForCategory } from "@/components/dallty/prop-image";
 import { FilterDrawer, type FilterState } from "@/components/dallty/search/filter-drawer";
 import { ProfessionalCard } from "@/components/dallty/search/professional-card";
 import { SearchBar, type SearchSelection } from "@/components/dallty/search/search-bar";
@@ -360,6 +370,7 @@ function SearchPage() {
     (params.sort !== "best-match" ? 1 : 0) +
     (params.price ? 1 : 0) +
     (params.gender !== "all" ? 1 : 0) +
+    (params.type ? 1 : 0) +
     amenitiesList.length +
     (params.offers ? 1 : 0);
 
@@ -527,6 +538,30 @@ function SearchPage() {
 
       <main className={`mx-auto max-w-7xl px-4 sm:px-6 ${phoneMap ? "" : "pb-nav-safe lg:pb-12"}`}>
         <h1 className="sr-only">{t("search_prompt")}</h1>
+        {places && !phoneMap && (categories.data?.length ?? 0) > 0 && (
+          <ul className="scrollbar-hide -mx-4 flex gap-1 overflow-x-auto px-4 pt-3 sm:-mx-6 sm:px-6 lg:mx-0 lg:justify-between lg:px-0">
+            {categories.data!.map((c) => {
+              const on = params.category === c.default_name;
+              return (
+                <li key={c.id} className="shrink-0">
+                  <button
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() =>
+                      update({ category: on ? "" : c.default_name, service: "", type: "" })
+                    }
+                    className={`press flex h-full w-21 flex-col items-center gap-1 rounded-2xl border-2 px-1 py-2 text-center text-sm font-semibold leading-tight ${
+                      on ? "border-primary bg-primary-surface" : "border-transparent"
+                    }`}
+                  >
+                    <PropImage name={propForCategory(c.default_name)} eager className="size-13" />
+                    <span className="text-balance">{translate(c, lang)}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
         <div
           className={`scrollbar-hide relative -mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-3 pt-3 sm:-mx-6 sm:px-6 lg:pt-5 ${
             phoneMap ? "w-fit" : ""
@@ -559,6 +594,7 @@ function SearchPage() {
                 active={wantsOpenNow}
                 onClick={() => update({ date: wantsOpenNow ? "" : todayISO(), period: "" })}
               >
+                <Clock aria-hidden className="size-4.5" />
                 {t("open")}
               </Chip>
               <Chip
@@ -567,6 +603,7 @@ function SearchPage() {
                   update({ sort: params.sort === "nearest" ? "best-match" : "nearest" })
                 }
               >
+                <MapPin aria-hidden className="size-4.5" />
                 {t("sort_nearest")}
               </Chip>
               <Chip
@@ -575,9 +612,11 @@ function SearchPage() {
                   update({ sort: params.sort === "top-rated" ? "best-match" : "top-rated" })
                 }
               >
+                <Star aria-hidden className="size-4.5 fill-gold text-gold" />
                 {t("sort_top_rated")}
               </Chip>
               <Chip active={params.offers} onClick={() => update({ offers: !params.offers })}>
+                <Tag aria-hidden className="size-4.5 text-pink-strong" />
                 {t("filter_has_offers")}
               </Chip>
               <Button
@@ -682,8 +721,8 @@ function Chip({
       type="button"
       aria-pressed={active}
       onClick={onClick}
-      className={`min-h-11 shrink-0 rounded-full border px-4 font-semibold transition-colors ${
-        active ? "border-primary bg-primary text-background" : "bg-card hover:border-primary/50"
+      className={`flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border-2 px-4 font-semibold transition-colors ${
+        active ? "border-primary bg-primary-surface" : "bg-card hover:border-primary/50"
       }`}
     >
       {children}

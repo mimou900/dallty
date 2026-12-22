@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Phone, Search } from "lucide-react";
 
 import { PropImage } from "@/components/dallty/prop-image";
+import { Avatar } from "@/components/dallty/tone";
 import { ListSkeleton } from "@/components/dallty/skeletons";
 import { useManagedBusinesses } from "@/lib/admin";
 import { listBusinessCustomers } from "@/lib/business-crm.functions";
@@ -89,6 +90,7 @@ function CustomersPage() {
             const call = telHref(c.phone);
             return (
               <li key={c.id} className="flex items-center gap-3 rounded-3xl border bg-card p-4">
+                <Avatar name={c.fullName || t("client")} />
                 <div className="min-w-0 flex-1">
                   <h2 className="truncate text-lg font-semibold">{c.fullName || t("client")}</h2>
                   {c.phone && (
@@ -116,7 +118,7 @@ function CustomersPage() {
                   <a
                     href={call}
                     aria-label={`${t("call")} ${c.fullName}`}
-                    className="press grid size-12 shrink-0 place-items-center rounded-full bg-secondary"
+                    className="press tone tone-green grid size-12 shrink-0 place-items-center rounded-full"
                   >
                     <Phone className="size-5" />
                   </a>

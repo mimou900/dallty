@@ -16,6 +16,7 @@ import { Download, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { ListState, More, Tabs } from "@/components/admin/form-parts";
+import { toneAt, type Tone } from "@/components/dallty/tone";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -30,6 +31,7 @@ import { dayFromKey, dayKey } from "@/lib/desk-date";
 import { useTranslation } from "@/lib/i18n/hooks";
 import { createStaffPayout, listStaffOwedAmounts, settleStaffPayout } from "@/lib/payout.functions";
 import { exportReportExcel } from "@/lib/report-export";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/admin/reports")({
   head: () => ({ meta: [{ title: "Dallty Business" }] }),
@@ -226,9 +228,9 @@ function MoneyPage() {
             </div>
           </section>
           <section className="grid grid-cols-3 gap-2 text-center">
-            <Count label={t("money_clients")} value={stats.clients} />
-            <Count label={t("money_missed")} value={stats.missed} />
-            <Count label={t("money_cancelled")} value={stats.cancelled} />
+            <Count tone="tone-sky" label={t("money_clients")} value={stats.clients} />
+            <Count tone="tone-coral" label={t("money_missed")} value={stats.missed} />
+            <Count tone="tone-lilac" label={t("money_cancelled")} value={stats.cancelled} />
           </section>
           {stats.ahead > 0 && (
             <p className="flex justify-between gap-3 rounded-2xl bg-pink-soft p-4 text-lg">
@@ -276,9 +278,9 @@ function Figure({ label, value }: { label: string; value: string }) {
   );
 }
 
-function Count({ label, value }: { label: string; value: number }) {
+function Count({ label, value, tone }: { label: string; value: number; tone: Tone }) {
   return (
-    <div className="rounded-2xl bg-secondary p-3">
+    <div className={cn("tone rounded-2xl p-3", tone)}>
       <p className="text-2xl font-semibold">{value}</p>
       <p>{label}</p>
     </div>
@@ -299,7 +301,7 @@ function Ranking({
     <section>
       <h2 className="mb-3 text-h3">{title}</h2>
       <ul className="space-y-3">
-        {rows.slice(0, 5).map((r) => (
+        {rows.slice(0, 5).map((r, i) => (
           <li key={r.id}>
             <div className="flex justify-between gap-3 text-lg">
               <span className="min-w-0 truncate">
@@ -309,7 +311,7 @@ function Ranking({
             </div>
             <div aria-hidden className="mt-1 h-3 rounded-full bg-secondary">
               <div
-                className="h-full rounded-full bg-primary"
+                className={cn("h-full rounded-full bg-(--tone)", toneAt(i))}
                 style={{ width: `${Math.max(3, (r.total / (rows[0].total || 1)) * 100)}%` }}
               />
             </div>

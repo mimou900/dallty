@@ -14,7 +14,8 @@ import {
 } from "@/components/admin/form-parts";
 import { ListingReadiness } from "@/components/admin/listing-readiness";
 import { ImageDrop } from "@/components/dallty/image-drop";
-import { PropImage, propForService } from "@/components/dallty/prop-image";
+import { PropImage } from "@/components/dallty/prop-image";
+import { ServiceTile, serviceTones } from "@/components/dallty/tone";
 import { ListSkeleton } from "@/components/dallty/skeletons";
 import { Button } from "@/components/ui/button";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
@@ -98,6 +99,7 @@ function ServicesPage() {
 
   const people = (team.data ?? []).filter((s) => s.is_active);
   const rows = services.data ?? [];
+  const tones = serviceTones(rows);
   const activeIds = new Set(rows.filter((s) => s.is_active).map((s) => s.id));
   const doersOf = (serviceId: string) =>
     (links.data ?? []).filter(
@@ -207,9 +209,11 @@ function ServicesPage() {
                 {s.image_url ? (
                   <img src={s.image_url} alt="" className="size-16 rounded-2xl object-cover" />
                 ) : (
-                  <span className="grid size-16 shrink-0 place-items-center rounded-2xl bg-secondary">
-                    <PropImage name={propForService(s.category)} className="size-13" />
-                  </span>
+                  <ServiceTile
+                    category={s.category}
+                    tone={tones.get(s.id) ?? "tone-sand"}
+                    className="size-18"
+                  />
                 )}
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-lg font-semibold">{s.name}</span>

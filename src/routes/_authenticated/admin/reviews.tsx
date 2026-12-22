@@ -75,7 +75,7 @@ function ReviewsPage() {
     <div className="mx-auto max-w-2xl space-y-5">
       {visible.length > 0 && (
         <p className="flex items-center gap-3 rounded-3xl bg-pink-soft p-5 text-4xl font-semibold">
-          <Star aria-hidden className="size-9 fill-current" />
+          <Star aria-hidden className="size-9 fill-gold text-gold" />
           {average.toFixed(1)}
           <span className="text-lg font-normal">{t("rev_count", { v1: visible.length })}</span>
         </p>
@@ -91,7 +91,7 @@ function ReviewsPage() {
                 {[1, 2, 3, 4, 5].map((n) => (
                   <Star
                     key={n}
-                    className={cn("size-5", n <= r.rating ? "fill-current" : "opacity-25")}
+                    className={cn("size-5", n <= r.rating ? "fill-gold text-gold" : "opacity-25")}
                   />
                 ))}
               </span>

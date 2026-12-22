@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { endOfDay, isSameDay } from "date-fns";
+import { Check, Hourglass } from "lucide-react";
 
 import { useAddBooking } from "@/components/admin/add-booking";
 import {
@@ -9,6 +10,8 @@ import {
   useBookingItem,
   type BookingItem,
 } from "@/components/admin/booking-sheet";
+import { PropImage, propForService } from "@/components/dallty/prop-image";
+import { Avatar } from "@/components/dallty/tone";
 import { Button } from "@/components/ui/button";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { supabase } from "@/integrations/supabase/client";
@@ -122,9 +125,10 @@ export function DayGrid({ day }: { day: Date }) {
               {people.map((p) => (
                 <div
                   key={p.id}
-                  className="w-0 min-w-36 flex-1 truncate border-s px-2 py-3 text-center font-semibold"
+                  className="flex w-0 min-w-36 flex-1 items-center justify-center gap-2 border-s px-2 py-2 font-semibold"
                 >
-                  {p.full_name}
+                  <Avatar name={p.full_name} photo={p.avatar_url} className="size-9 text-base" />
+                  <span className="truncate">{p.full_name.split(" ")[0]}</span>
                 </div>
               ))}
             </div>
@@ -203,22 +207,38 @@ export function DayGrid({ day }: { day: Date }) {
                           setOpenId(x.id);
                         }}
                         className={cn(
-                          "absolute inset-x-1 flex flex-col overflow-hidden rounded-xl border-s-4 px-2 py-1 text-start leading-tight",
+                          "absolute inset-x-1 flex flex-col overflow-hidden rounded-xl px-2 py-1 text-start leading-tight",
                           x.status === "pending"
-                            ? "border-[#e0a800] bg-[#ffe08a] text-[#3d2c00]"
-                            : x.status === "completed"
-                              ? "border-muted-foreground/40 bg-muted text-muted-foreground"
-                              : "border-primary bg-[color-mix(in_oklab,var(--primary)_16%,var(--card))]",
+                            ? "border-2 border-dashed border-[#c98a00] bg-[#ffe08a] text-[#3d2c00]"
+                            : cn(
+                                "tone border-s-4",
+                                x.tone,
+                                x.status === "completed" && "opacity-60",
+                              ),
                         )}
                         style={{ top: y(minutesOf(start)) + 1, height: tall }}
                       >
-                        <span dir="auto" className="w-full truncate font-semibold rtl:text-right">
-                          {x.client}
+                        <span className="flex w-full items-center gap-1 font-semibold">
+                          {x.status === "pending" && (
+                            <Hourglass aria-hidden className="size-4 shrink-0" />
+                          )}
+                          {x.status === "completed" && (
+                            <Check aria-hidden className="size-4 shrink-0" strokeWidth={3} />
+                          )}
+                          <span dir="auto" className="truncate">
+                            {x.client}
+                          </span>
                         </span>
                         {tall >= 44 && (
                           <span className="w-full truncate text-sm">
                             <bdi className="tabular-nums">{show.time(start)}</bdi> {x.service}
                           </span>
+                        )}
+                        {tall >= 100 && (
+                          <PropImage
+                            name={propForService(x.category)}
+                            className="absolute bottom-1.5 end-1.5 size-12"
+                          />
                         )}
                       </button>
                     );

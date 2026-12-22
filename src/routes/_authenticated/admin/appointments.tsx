@@ -6,6 +6,7 @@ import { Search } from "lucide-react";
 import { BookingSheet, useBookingItem } from "@/components/admin/booking-sheet";
 import { ListState, SalonSelect, Tabs } from "@/components/admin/form-parts";
 import { StatusPill, useBookingStatusLabel } from "@/components/dallty/booking-status";
+import { ServiceTile } from "@/components/dallty/tone";
 import { Button } from "@/components/ui/button";
 import { useBookingContacts, useManagedBookings, useManagedBusinesses } from "@/lib/admin";
 import { dayKey, useDeskDate } from "@/lib/desk-date";
@@ -119,13 +120,13 @@ function AppointmentsPage() {
                 <button
                   type="button"
                   onClick={() => setOpenId(x.id)}
-                  className="press flex w-full items-start gap-4 rounded-3xl border bg-card p-4 text-start"
+                  className="press flex w-full items-center gap-3 rounded-3xl border bg-card p-3 text-start"
                 >
-                  <span className="shrink-0 text-xl font-semibold tabular-nums">
-                    {show.time(x.startsAt)}
-                  </span>
+                  <ServiceTile category={x.category} tone={x.tone} className="size-16" />
                   <span className="min-w-0 flex-1">
-                    <span className="block text-lg font-semibold">{x.client}</span>
+                    <span className="block text-lg font-semibold">
+                      <span className="tabular-nums">{show.time(x.startsAt)}</span> · {x.client}
+                    </span>
                     <span className="block">
                       {[x.service, x.staff].filter(Boolean).join(" · ")}
                     </span>

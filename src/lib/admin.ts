@@ -326,7 +326,7 @@ export function useManagedServices(businessIds: string[]) {
       const { data, error } = await supabase
         .from("services")
         .select(
-          "id, business_id, name, category, description, duration_minutes, price, discount_price, is_active, image_url, deposit, processing_minutes, cleanup_minutes, tag",
+          "id, business_id, name, category, description, duration_minutes, price, discount_price, is_active, image_url, deposit, processing_minutes, cleanup_minutes, tag, created_at",
         )
 
         .in("business_id", businessIds)
