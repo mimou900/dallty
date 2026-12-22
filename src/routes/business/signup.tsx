@@ -13,10 +13,11 @@ import { PropImage, propForCategory } from "@/components/dallty/prop-image";
 import { SimplePage } from "@/components/dallty/simple-page";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
+import { useHere } from "@/hooks/use-here";
 import { supabase } from "@/integrations/supabase/client";
 import { citiesFor } from "@/lib/arab-cities";
 import { registerBusiness } from "@/lib/business.functions";
-import { businessDetailsSchema } from "@/lib/business-schema";
+import { businessDetailsSchema, businessTypeFor } from "@/lib/business-schema";
 import { HALF_HOURS } from "@/lib/desk-date";
 import { useLocale } from "@/lib/i18n";
 import { useTranslation } from "@/lib/i18n/hooks";
@@ -97,8 +98,6 @@ function NewSalon({ user, profile }: { user: User; profile: AccountProfile }) {
     latitude: null as number | null,
     longitude: null as number | null,
   });
-  const [locating, setLocating] = useState(false);
-  const [lost, setLost] = useState(false);
   const [phone, setPhone] = useState(() => splitE164(profile.phone));
   const [email, setEmail] = useState(user.email ?? "");
   const [logo, setLogo] = useState<File | null>(null);
@@ -162,22 +161,7 @@ function NewSalon({ user, profile }: { user: User; profile: AccountProfile }) {
   }
 
   /** Barbers usually do this from the shop: the phone knows the exact place. */
-  function locate() {
-    setLost(false);
-    if (!navigator.geolocation) return setLost(true);
-    setLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
-        setPlace((p) => ({ ...p, latitude: coords.latitude, longitude: coords.longitude }));
-        setLocating(false);
-      },
-      () => {
-        setLost(true);
-        setLocating(false);
-      },
-      { enableHighAccuracy: true, timeout: 15_000 },
-    );
-  }
+  const { locating, lost, locate } = useHere((at) => setPlace((p) => ({ ...p, ...at })));
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -201,7 +185,7 @@ function NewSalon({ user, profile }: { user: User; profile: AccountProfile }) {
           business: businessDetailsSchema.parse({
             ...place,
             name,
-            businessType: types[0],
+            businessType: businessTypeFor(types[0]),
             categories: types,
             businessEmail: email,
             businessPhone: toE164(dial, phone.national),

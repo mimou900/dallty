@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Crosshair, Loader2 } from "lucide-react";
 
+import { useTranslation } from "@/lib/i18n/hooks";
 import { loadMaps } from "@/lib/maps-loader";
 
 export type LatLng = { lat: number; lng: number };
@@ -19,6 +20,7 @@ export function MapPinPicker({
   onChange: (next: LatLng) => void;
   height?: number;
 }) {
+  const { t } = useTranslation("desk");
   const boxRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<any>(null);
   const markerRef = useRef<any>(null);
@@ -35,7 +37,7 @@ export function MapPinPicker({
         await loadMaps();
         if (cancelled || !boxRef.current) return;
         const { Map } = await window.google.maps.importLibrary("maps");
-        const center = value ?? { lat: 24.7136, lng: 46.6753 };
+        const center = value ?? { lat: 36.7538, lng: 3.0588 };
         const map = new Map(boxRef.current, {
           center,
           zoom: value ? 16 : 5,
@@ -74,7 +76,11 @@ export function MapPinPicker({
   useEffect(() => {
     if (!ready || !value || !markerRef.current) return;
     const current = markerRef.current.getPosition();
-    if (current && Math.abs(current.lat() - value.lat) < 1e-6 && Math.abs(current.lng() - value.lng) < 1e-6) {
+    if (
+      current &&
+      Math.abs(current.lat() - value.lat) < 1e-6 &&
+      Math.abs(current.lng() - value.lng) < 1e-6
+    ) {
       return;
     }
     markerRef.current.setPosition(value);
@@ -82,13 +88,8 @@ export function MapPinPicker({
     mapRef.current?.setZoom(Math.max(mapRef.current.getZoom() ?? 5, 16));
   }, [ready, value?.lat, value?.lng]);
 
-  if (failed) {
-    return (
-      <div className="rounded-2xl border border-dashed border-border p-4 text-sm text-muted-foreground">
-        The map is unavailable right now. You can still enter latitude and longitude manually.
-      </div>
-    );
-  }
+  // Without the map the address is enough.
+  if (failed) return null;
 
   return (
     <div className="relative overflow-hidden rounded-2xl border border-border/70">
@@ -98,9 +99,9 @@ export function MapPinPicker({
           <Loader2 className="size-5 animate-spin text-muted-foreground" />
         </div>
       )}
-      <p className="flex items-center gap-1.5 border-t border-border/70 bg-card px-3 py-2 text-xs font-medium text-muted-foreground">
+      <p className="flex items-center gap-1.5 border-t border-border/70 bg-card px-3 py-2 font-medium">
         <Crosshair className="size-3.5 shrink-0" />
-        Drag the pin or tap the map to set the exact location.
+        {t("set_pin")}
       </p>
     </div>
   );

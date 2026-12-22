@@ -1,294 +1,159 @@
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { useServerFn } from "@tanstack/react-start";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { format, startOfDay, subDays } from "date-fns";
-import { CheckCircle2, CircleDashed, Plus, Wallet } from "lucide-react";
-import { toast } from "sonner";
+import { addDays, endOfDay, startOfDay, subDays } from "date-fns";
+import { Check } from "lucide-react";
 
-import { CashPaymentDialog } from "@/components/admin/cash-payment-dialog";
+import { BookingSheet, useBookingItem, type BookingItem } from "@/components/admin/booking-sheet";
+import { ListState, Tabs } from "@/components/admin/form-parts";
+import { PaymentForm } from "@/components/admin/payment-form";
+import { Button } from "@/components/ui/button";
+import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import {
   money,
   useActiveCurrency,
+  useBookingContacts,
   useManagedBookings,
   useManagedBusinesses,
-  useManagedServices,
 } from "@/lib/admin";
-import { addExtraService, collectDepositPayment } from "@/lib/financial.functions";
+import { useDeskDate } from "@/lib/desk-date";
+import { useTranslation } from "@/lib/i18n/hooks";
 
 export const Route = createFileRoute("/_authenticated/admin/payments")({
-  head: () => ({
-    meta: [
-      { title: "Payments — Dallty Business" },
-      {
-        name: "description",
-        content:
-          "Record cash payments, add extra services and track paid, unpaid and estimated revenue in real time.",
-      },
-      { property: "og:title", content: "Payments — Dallty Business" },
-      {
-        property: "og:description",
-        content: "Track paid and unpaid revenue for every booking in your business.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  head: () => ({ meta: [{ title: "Dallty Business" }] }),
   component: PaymentsPage,
 });
 
-type Filter = "all" | "paid" | "unpaid";
+type View = "due" | "coming" | "paid";
+const PAGE = 30;
 
+/** Who still has to pay, and one button to say they did. */
 function PaymentsPage() {
-  const businessesQuery = useManagedBusinesses();
-  const businessIds = useMemo(
-    () => (businessesQuery.data ?? []).map((s) => s.id),
-    [businessesQuery.data],
-  );
+  const { t } = useTranslation("desk");
+  const show = useDeskDate();
   const currency = useActiveCurrency();
-  const [filter, setFilter] = useState<Filter>("all");
+  const businesses = useManagedBusinesses();
+  const ids = useMemo(() => (businesses.data ?? []).map((b) => b.id), [businesses.data]);
+  const [view, setView] = useState<View>("due");
   const [payingId, setPayingId] = useState<string | null>(null);
-  const [addingServiceFor, setAddingServiceFor] = useState<string | null>(null);
-  const [extraServiceId, setExtraServiceId] = useState("");
-  const [depositFor, setDepositFor] = useState<string | null>(null);
-  const [depositAmount, setDepositAmount] = useState("");
-  const queryClient = useQueryClient();
-  const addExtra = useServerFn(addExtraService);
-  const collectDeposit = useServerFn(collectDepositPayment);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [shown, setShown] = useState(PAGE);
 
-  const { from, to } = useMemo(() => {
+  const range = useMemo(() => {
     const today = startOfDay(new Date());
     return {
-      from: subDays(today, 89).toISOString(),
-      to: new Date(+today + 1000 * 60 * 60 * 24 * 60).toISOString(),
+      from: subDays(today, 60).toISOString(),
+      to: addDays(today, 60).toISOString(),
+      tonight: +endOfDay(today),
     };
   }, []);
+  const bookings = useManagedBookings(ids, range.from, range.to);
+  const contacts = useBookingContacts(ids, range.from, range.to).data;
+  const toItem = useBookingItem(ids);
 
-  const bookingsQuery = useManagedBookings(businessIds, from, to);
-  const servicesQuery = useManagedServices(businessIds);
-
-  const bookings = useMemo(
-    () => (bookingsQuery.data ?? []).filter((b) => b.status !== "cancelled"),
-    [bookingsQuery.data],
-  );
-
-  const totals = useMemo(() => {
-    const estimated = bookings.reduce((s, b) => s + Number(b.total_price), 0);
-    const paid = bookings
-      .filter((b) => b.payment_status === "paid")
-      .reduce((s, b) => s + Number(b.total_price), 0);
-    return { estimated, paid, unpaid: estimated - paid };
-  }, [bookings]);
-
-  const rows = bookings
-    .filter((b) =>
-      filter === "all"
-        ? true
-        : filter === "paid"
-          ? b.payment_status === "paid"
-          : b.payment_status !== "paid",
-    )
-    .slice()
-    .reverse();
-
-  const serviceName = (id: string) =>
-    (servicesQuery.data ?? []).find((s) => s.id === id)?.name ?? "Service";
-
-  const addExtraMutation = useMutation({
-    mutationFn: (vars: { bookingId: string; serviceId: string }) => addExtra({ data: vars }),
-    onSuccess: () => {
-      toast.success("Service added");
-      queryClient.invalidateQueries({ queryKey: ["admin-bookings"] });
-      setAddingServiceFor(null);
-      setExtraServiceId("");
-    },
-    onError: (err) => toast.error(err instanceof Error ? err.message : "Could not add service"),
-  });
-
-  const depositMutation = useMutation({
-    mutationFn: (vars: { bookingId: string; receivedAmount: number }) =>
-      collectDeposit({ data: vars }),
-    onSuccess: () => {
-      toast.success("Deposit recorded");
-      queryClient.invalidateQueries({ queryKey: ["admin-bookings"] });
-      setDepositFor(null);
-      setDepositAmount("");
-    },
-    onError: (err) => toast.error(err instanceof Error ? err.message : "Could not record deposit"),
-  });
-
-  const payingBooking = rows.find((b) => b.id === payingId);
-
-  if (businessIds.length === 0) {
-    return (
-      <p className="rounded-3xl glass p-8 text-center text-sm text-muted-foreground">
-        No business linked to your account yet.
-      </p>
-    );
-  }
+  const items = (bookings.data ?? [])
+    .filter((b) => ["confirmed", "completed"].includes(b.status) && b.payment_status !== "refunded")
+    .map((b) => toItem(b, contacts));
+  const isPaid = (x: BookingItem) => x.paid === "paid";
+  const past = (x: BookingItem) => +new Date(x.startsAt) <= range.tonight;
+  const lists: Record<View, BookingItem[]> = {
+    due: items.filter((x) => !isPaid(x) && past(x)).reverse(),
+    coming: items.filter((x) => !isPaid(x) && !past(x)),
+    paid: items.filter(isPaid).reverse(),
+  };
+  const rows = lists[view];
+  const find = (id: string | null) => items.find((x) => x.id === id) ?? null;
+  const paying = find(payingId);
 
   return (
-    <div className="space-y-5">
-      <section className="grid gap-3 sm:grid-cols-3">
-        {[
-          { label: "Estimated revenue", value: totals.estimated, tone: "text-foreground" },
-          { label: "Paid revenue", value: totals.paid, tone: "text-primary" },
-          { label: "Unpaid revenue", value: totals.unpaid, tone: "text-gold" },
-        ].map((card) => (
-          <div key={card.label} className="rounded-3xl glass p-4">
-            <div className="flex items-center justify-between gap-2">
-              <p className="min-w-0 truncate text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
-                {card.label}
-              </p>
-              <Wallet className="size-4 shrink-0 text-muted-foreground" />
-            </div>
-            <p className={`mt-2 text-2xl font-extrabold ${card.tone}`}>
-              {money(card.value, currency)}
-            </p>
-          </div>
-        ))}
-      </section>
-
-      <div className="flex flex-wrap gap-2">
-        {(["all", "unpaid", "paid"] as Filter[]).map((f) => (
-          <button
-            key={f}
-            type="button"
-            onClick={() => setFilter(f)}
-            className={`press min-h-10 rounded-2xl px-4 text-sm font-bold capitalize ${
-              filter === f ? "bg-primary text-primary-foreground" : "bg-secondary"
-            }`}
-          >
-            {f}
-          </button>
-        ))}
-      </div>
-
-      <section className="rounded-3xl glass p-3 sm:p-5">
-        {bookingsQuery.isLoading ? (
-          <p className="p-4 text-sm text-muted-foreground">Loading payments…</p>
-        ) : rows.length === 0 ? (
-          <p className="p-4 text-sm text-muted-foreground">No bookings in this view.</p>
-        ) : (
-          <ul className="space-y-2">
-            {rows.map((b) => {
-              const isPaid = b.payment_status === "paid";
-              return (
-                <li key={b.id} className="rounded-2xl bg-secondary/50 p-3">
-                  <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-bold">{serviceName(b.service_id)}</p>
-                      <p className="truncate text-xs text-muted-foreground">
-                        {format(new Date(b.starts_at), "EEE d MMM, HH:mm")} ·{" "}
-                        {money(b.total_price, currency)}
-                      </p>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-2">
-                      {b.payment_status === "unpaid" && (
-                        <button
-                          type="button"
-                          onClick={() => setDepositFor(depositFor === b.id ? null : b.id)}
-                          className="press flex min-h-10 items-center gap-1.5 rounded-2xl bg-secondary px-3 text-xs font-bold"
-                        >
-                          Deposit
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => setAddingServiceFor(addingServiceFor === b.id ? null : b.id)}
-                        className="press flex min-h-10 items-center gap-1.5 rounded-2xl bg-secondary px-3 text-xs font-bold"
-                      >
-                        <Plus className="size-3.5" /> Service
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setPayingId(b.id)}
-                        disabled={isPaid}
-                        className={`press flex min-h-10 shrink-0 items-center gap-2 rounded-2xl px-3 text-xs font-extrabold disabled:opacity-70 ${
-                          isPaid ? "bg-primary/15 text-primary" : "bg-gold/20 text-gold-foreground"
-                        }`}
-                      >
-                        {isPaid ? (
-                          <CheckCircle2 className="size-4" />
-                        ) : (
-                          <CircleDashed className="size-4" />
-                        )}
-                        {isPaid ? "Paid" : "Mark paid"}
-                      </button>
-                    </div>
-                  </div>
-
-                  {depositFor === b.id && (
-                    <div className="mt-2 flex flex-wrap items-center gap-2 rounded-2xl bg-background/60 p-2">
-                      <input
-                        type="number"
-                        step="0.01"
-                        min="0"
-                        value={depositAmount}
-                        onChange={(e) => setDepositAmount(e.target.value)}
-                        placeholder="Amount received"
-                        className="field field-sm flex-1"
-                      />
-                      <button
-                        type="button"
-                        disabled={!depositAmount || depositMutation.isPending}
-                        onClick={() =>
-                          depositMutation.mutate({
-                            bookingId: b.id,
-                            receivedAmount: Number(depositAmount),
-                          })
-                        }
-                        className="press min-h-9 rounded-xl bg-primary px-3 text-xs font-bold text-primary-foreground disabled:opacity-60"
-                      >
-                        Record
-                      </button>
-                    </div>
-                  )}
-
-                  {addingServiceFor === b.id && (
-                    <div className="mt-2 flex flex-wrap items-center gap-2 rounded-2xl bg-background/60 p-2">
-                      <select
-                        value={extraServiceId}
-                        onChange={(e) => setExtraServiceId(e.target.value)}
-                        className="field field-sm flex-1"
-                      >
-                        <option value="">Add a service…</option>
-                        {(servicesQuery.data ?? [])
-                          .filter((s) => s.business_id === b.business_id && s.is_active)
-                          .map((s) => (
-                            <option key={s.id} value={s.id}>
-                              {s.name} · {money(s.price ?? 0, currency)}
-                            </option>
-                          ))}
-                      </select>
-                      <button
-                        type="button"
-                        disabled={!extraServiceId || addExtraMutation.isPending}
-                        onClick={() =>
-                          addExtraMutation.mutate({ bookingId: b.id, serviceId: extraServiceId })
-                        }
-                        className="press min-h-9 rounded-xl bg-primary px-3 text-xs font-bold text-primary-foreground disabled:opacity-60"
-                      >
-                        Add
-                      </button>
-                    </div>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
-
-      {payingBooking && (
-        <CashPaymentDialog
-          bookingId={payingBooking.id}
-          expectedAmount={Number(payingBooking.total_price)}
-          currency={currency}
-          open={Boolean(payingId)}
-          onOpenChange={(open) => !open && setPayingId(null)}
+    <div className="mx-auto max-w-2xl space-y-5">
+      <Tabs
+        value={view}
+        onChange={(v) => {
+          setView(v);
+          setShown(PAGE);
+        }}
+        options={[
+          { value: "due", label: `${t("pay_due")} · ${lists.due.length}` },
+          { value: "coming", label: t("pay_coming") },
+          { value: "paid", label: t("pay_paid") },
+        ]}
+      />
+      {rows.length === 0 ? (
+        <ListState
+          query={{
+            isLoading: businesses.isLoading || bookings.isLoading,
+            isError: businesses.isError || bookings.isError,
+            refetch: () => (businesses.isError ? businesses.refetch() : bookings.refetch()),
+          }}
+          empty={t(view === "due" ? "pay_none_due" : "empty")}
+          prop={view === "due" ? "celebrate" : "chair"}
         />
+      ) : (
+        <ul className="space-y-3">
+          {rows.slice(0, shown).map((x) => (
+            <li key={x.id} className="rounded-3xl border bg-card p-4">
+              <button
+                type="button"
+                onClick={() => setOpenId(x.id)}
+                className="flex w-full items-start justify-between gap-3 text-start"
+              >
+                <span className="min-w-0">
+                  <span className="block text-lg font-semibold">{x.client}</span>
+                  <span className="block">{x.service}</span>
+                  <span className="block text-muted-foreground">
+                    {show.shortDay(x.startsAt)} · {show.time(x.startsAt)}
+                  </span>
+                </span>
+                <span className="shrink-0 text-lg font-semibold">{money(x.price, currency)}</span>
+              </button>
+              {isPaid(x) ? (
+                <p className="mt-2 flex items-center gap-2 font-semibold text-primary">
+                  <Check className="size-5" /> {t("pay_paid")}
+                </p>
+              ) : (
+                <>
+                  {["deposit_paid", "partially_paid"].includes(x.paid) && (
+                    <p className="mt-2 w-fit rounded-full bg-[#ffe08a] px-3 py-1 text-sm font-semibold text-[#3d2c00]">
+                      {t("pay_partly")}
+                    </p>
+                  )}
+                  <Button
+                    variant={view === "due" ? "lime" : "outline"}
+                    size="lg"
+                    className="mt-3 w-full"
+                    onClick={() => setPayingId(x.id)}
+                  >
+                    {t(view === "due" ? "pay_got" : "pay_deposit")}
+                  </Button>
+                </>
+              )}
+            </li>
+          ))}
+        </ul>
       )}
+      {rows.length > shown && (
+        <Button
+          variant="outline"
+          size="lg"
+          className="w-full"
+          onClick={() => setShown(shown + PAGE)}
+        >
+          {t("show_more")}
+        </Button>
+      )}
+
+      <ResponsiveSheet
+        open={Boolean(paying)}
+        onOpenChange={(open) => !open && setPayingId(null)}
+        title={paying?.client ?? ""}
+      >
+        {paying && (
+          <div className="pb-4">
+            <PaymentForm key={paying.id} item={paying} onDone={() => setPayingId(null)} />
+          </div>
+        )}
+      </ResponsiveSheet>
+      <BookingSheet item={find(openId)} onClose={() => setOpenId(null)} />
     </div>
   );
 }

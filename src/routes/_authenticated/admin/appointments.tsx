@@ -1,466 +1,160 @@
 import { useMemo, useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQueryClient } from "@tanstack/react-query";
-import { addDays, format, startOfDay, subDays } from "date-fns";
-import { BellRing, CalendarPlus, Check, Copy, Printer, Search, UserCog, X } from "lucide-react";
-import { toast } from "sonner";
-import { CallButton } from "@/components/dallty/phone-field";
-import { SearchableSelect } from "@/components/admin/searchable-select";
-import { useAddBooking } from "@/components/admin/add-booking";
-import { formatPhoneDisplay } from "@/lib/phone";
-import { useTranslation } from "@/lib/i18n/hooks";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { createFileRoute } from "@tanstack/react-router";
+import { addDays, startOfDay, subDays } from "date-fns";
+import { Search } from "lucide-react";
 
-import { supabase } from "@/integrations/supabase/client";
-import {
-  STATUS_STYLES,
-  money,
-  useBookingContacts,
-  useManagedBookings,
-  useManagedBusinesses,
-  useManagedServices,
-  useManagedStaff,
-  type BookingStatus,
-} from "@/lib/admin";
+import { BookingSheet, useBookingItem } from "@/components/admin/booking-sheet";
+import { ListState, SalonSelect, Tabs } from "@/components/admin/form-parts";
+import { StatusPill, useBookingStatusLabel } from "@/components/dallty/booking-status";
+import { Button } from "@/components/ui/button";
+import { useBookingContacts, useManagedBookings, useManagedBusinesses } from "@/lib/admin";
+import { dayKey, useDeskDate } from "@/lib/desk-date";
+import { useTranslation } from "@/lib/i18n/hooks";
 
 export const Route = createFileRoute("/_authenticated/admin/appointments")({
-  head: () => ({
-    meta: [
-      { title: "Appointments — Dallty Business" },
-      {
-        name: "description",
-        content:
-          "Manage every booking: confirm, cancel, reschedule, change specialist, send reminders and print invoices.",
-      },
-      { property: "og:title", content: "Appointments — Dallty Business" },
-      {
-        property: "og:description",
-        content: "One place to run every appointment in your business.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-    ],
-  }),
+  head: () => ({ meta: [{ title: "Dallty Business" }] }),
   component: AppointmentsPage,
 });
 
-const STATUSES: BookingStatus[] = ["pending", "confirmed", "completed", "cancelled"];
+const VIEWS = ["coming", "pending", "completed", "no_show", "cancelled"] as const;
+type View = (typeof VIEWS)[number];
+const PAGE = 30;
 
-type AppointmentRow = {
-  id: string;
-  business_id: string;
-  customer_id: string | null;
-  service_id: string;
-  staff_id: string;
-  starts_at: string;
-  ends_at: string;
-  status: string;
-  total_price: number;
-  notes: string | null;
-  created_at: string;
-  serviceName: string;
-  duration: number;
-  staffName: string;
-  customerName: string;
-  customerPhone: string | null;
-};
-
+/** Every booking, to find one again. The day itself is on Today. */
 function AppointmentsPage() {
-  const queryClient = useQueryClient();
-  const { t } = useTranslation("booking");
-  const { t: td } = useTranslation("desk");
-  const addBooking = useAddBooking();
-  const [status, setStatus] = useState<"all" | BookingStatus>("all");
+  const { t } = useTranslation("desk");
+  const show = useDeskDate();
+  const statusLabel = useBookingStatusLabel(true);
+  const businesses = useManagedBusinesses();
+  const all = useMemo(() => businesses.data ?? [], [businesses.data]);
+  const [salon, setSalon] = useState<string | null>(null);
+  const current = salon ?? all[0]?.id ?? null;
+  const ids = useMemo(() => (current ? [current] : []), [current]);
+  const [view, setView] = useState<View>("coming");
   const [term, setTerm] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
-  const [busy, setBusy] = useState<string | null>(null);
-  const [pendingCancel, setPendingCancel] = useState<AppointmentRow | null>(null);
+  const [shown, setShown] = useState(PAGE);
 
-  const businessesQuery = useManagedBusinesses();
-  const allBusinesses = businessesQuery.data ?? [];
-  const [businessScope, setBusinessScope] = useState("all");
-  const businessIds = useMemo(
-    () =>
-      allBusinesses
-        .filter((s) => businessScope === "all" || s.id === businessScope)
-        .map((s) => s.id),
-    [allBusinesses, businessScope],
-  );
-  const staffQuery = useManagedStaff(businessIds);
-  const servicesQuery = useManagedServices(businessIds);
-
-  // Stable day-aligned range: a raw `new Date()` here changes every render,
-  // which changes the query key every render and keeps the list loading forever.
-  const { from, to } = useMemo(() => {
+  const range = useMemo(() => {
     const today = startOfDay(new Date());
     return {
+      today: +today,
       from: subDays(today, 60).toISOString(),
       to: addDays(today, 120).toISOString(),
     };
   }, []);
-  const bookingsQuery = useManagedBookings(businessIds, from, to);
+  const bookings = useManagedBookings(ids, range.from, range.to);
+  const contacts = useBookingContacts(ids, range.from, range.to).data;
+  const toItem = useBookingItem(ids);
 
-  const contacts = useBookingContacts(businessIds, from, to).data;
-
-  const rows = useMemo(() => {
-    const staff = staffQuery.data ?? [];
-    const services = servicesQuery.data ?? [];
-    const q = term.trim().toLowerCase();
-    return (bookingsQuery.data ?? [])
-      .map((b) => ({
-        ...b,
-        serviceName: services.find((s) => s.id === b.service_id)?.name ?? "Service",
-        duration: services.find((s) => s.id === b.service_id)?.duration_minutes ?? 0,
-        staffName: staff.find((s) => s.id === b.staff_id)?.full_name ?? "Specialist",
-        customerName: contacts?.[b.id]?.name ?? td("client"),
-        customerPhone: contacts?.[b.id]?.phone ?? null,
-      }))
-      .filter((b) => status === "all" || b.status === status)
-      .filter(
-        (b) =>
-          !q ||
-          b.serviceName.toLowerCase().includes(q) ||
-          b.staffName.toLowerCase().includes(q) ||
-          b.customerName.toLowerCase().includes(q),
-      )
-      .sort((a, b) => +new Date(b.starts_at) - +new Date(a.starts_at));
-  }, [bookingsQuery.data, staffQuery.data, servicesQuery.data, contacts, status, term, td]);
-
-  const counts = useMemo(() => {
-    const all = bookingsQuery.data ?? [];
-    return STATUSES.reduce<Record<string, number>>(
-      (acc, s) => ({ ...acc, [s]: all.filter((b) => b.status === s).length }),
-      { all: all.length },
-    );
-  }, [bookingsQuery.data]);
-
-  async function setStatusFor(id: string, next: BookingStatus) {
-    setBusy(id);
-    const { error } = await supabase.from("bookings").update({ status: next }).eq("id", id);
-    setBusy(null);
-    if (error) {
-      toast.error(error.message);
-      return;
-    }
-    toast.success(`Marked ${next}`);
-    queryClient.invalidateQueries({ queryKey: ["admin-bookings"] });
-  }
-
-  async function changeStaff(id: string, staffId: string) {
-    const { error } = await supabase.from("bookings").update({ staff_id: staffId }).eq("id", id);
-    if (error) {
-      toast.error(error.message);
-      return;
-    }
-    toast.success("Specialist updated");
-    queryClient.invalidateQueries({ queryKey: ["admin-bookings"] });
-  }
-
-  async function duplicate(id: string) {
-    const source = (bookingsQuery.data ?? []).find((b) => b.id === id);
-    if (!source) return;
-    const { error } = await supabase.from("bookings").insert({
-      customer_id: source.customer_id,
-      business_id: source.business_id,
-      branch_id: source.branch_id,
-      service_id: source.service_id,
-      staff_id: source.staff_id,
-      starts_at: addDays(new Date(source.starts_at), 7).toISOString(),
-      ends_at: addDays(new Date(source.ends_at), 7).toISOString(),
-      status: "pending",
-      total_price: source.total_price,
-      notes: source.notes,
-    });
-    if (error) {
-      toast.error(error.message);
-      return;
-    }
-    toast.success("Duplicated to next week as pending");
-    queryClient.invalidateQueries({ queryKey: ["admin-bookings"] });
-  }
-
-  async function sendReminder(row: (typeof rows)[number]) {
-    if (!row.customer_id) {
-      toast.error("Guest bookings have no account to notify");
-      return;
-    }
-    const { error } = await supabase.from("notifications").insert({
-      user_id: row.customer_id,
-      kind: "booking_reminder",
-      title: "Appointment reminder",
-      body: `${row.serviceName} with ${row.staffName} on ${format(
-        new Date(row.starts_at),
-        "EEE d MMM 'at' HH:mm",
-      )}.`,
-      booking_id: row.id,
-    });
-    if (error) {
-      toast.error(error.message);
-      return;
-    }
-    toast.success("Reminder sent");
-  }
-
-  const open = rows.find((r) => r.id === openId);
+  const items = (bookings.data ?? []).map((b) => toItem(b, contacts));
+  const q = term.trim().toLowerCase();
+  const digits = q.replace(/\D/g, "").replace(/^0/, "");
+  // A name typed in the box is looked for everywhere, whatever the tab.
+  const rows = q
+    ? items
+        .filter(
+          (x) =>
+            [x.client, x.service, x.staff ?? ""].some((v) => v.toLowerCase().includes(q)) ||
+            (digits.length > 2 && (x.phone ?? "").includes(digits)),
+        )
+        .reverse()
+    : view === "coming"
+      ? items.filter((x) => x.status === "confirmed" && +new Date(x.startsAt) >= range.today)
+      : items.filter((x) => x.status === view).reverse();
 
   return (
-    <div className="space-y-4">
-      <div className="rounded-3xl glass p-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <label className="field field-sm flex items-center gap-2 min-w-0 flex-1 sm:max-w-sm">
-            <Search className="size-4 shrink-0 text-muted-foreground" />
-            <input
-              value={term}
-              onChange={(e) => setTerm(e.target.value)}
-              placeholder="Search customer, service or specialist"
-              className="h-full min-w-0 flex-1 bg-transparent outline-none"
-            />
-          </label>
-          {allBusinesses.length > 1 ? (
-            <SearchableSelect
-              className="w-auto min-w-48 bg-card/70"
-              value={businessScope}
-              onChange={setBusinessScope}
-              searchPlaceholder="Search businesses…"
-              options={[
-                { value: "all", label: `All businesses (${allBusinesses.length})` },
-                ...allBusinesses.map((s) => ({ value: s.id, label: s.name, hint: s.city ?? null })),
-              ]}
-            />
-          ) : null}
-          <button
-            type="button"
-            onClick={addBooking}
-            className="press inline-flex min-h-11 items-center gap-1.5 rounded-2xl bg-primary px-4 text-sm font-bold text-primary-foreground"
-          >
-            <CalendarPlus className="size-4" /> {td("add")}
-          </button>
-        </div>
+    <div className="mx-auto max-w-2xl space-y-5">
+      <SalonSelect salons={all} value={current} onChange={setSalon} />
+      <label className="field flex h-14 items-center gap-3 text-lg">
+        <Search aria-hidden className="size-5 shrink-0" />
+        <input
+          type="search"
+          value={term}
+          onChange={(e) => {
+            setTerm(e.target.value);
+            setShown(PAGE);
+          }}
+          placeholder={t("search_client")}
+          aria-label={t("search_client")}
+          className="h-full min-w-0 flex-1 bg-transparent outline-none"
+        />
+      </label>
+      {!q && (
+        <Tabs
+          value={view}
+          onChange={(v) => {
+            setView(v);
+            setShown(PAGE);
+          }}
+          options={VIEWS.map((v) => ({
+            value: v,
+            label: v === "coming" ? t("pay_coming") : statusLabel(v),
+          }))}
+        />
+      )}
 
-        <div className="mt-3 flex flex-wrap gap-2">
-          {(["all", ...STATUSES] as const).map((s) => (
-            <button
-              key={s}
-              type="button"
-              onClick={() => setStatus(s)}
-              className={`min-h-9 rounded-2xl px-3 text-xs font-bold capitalize ${
-                status === s ? "bg-primary text-primary-foreground" : "bg-secondary"
-              }`}
-            >
-              {s} · {counts[s] ?? 0}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="overflow-hidden rounded-3xl glass">
-        {bookingsQuery.isLoading ? (
-          <p className="p-6 text-sm text-muted-foreground">Loading appointments…</p>
-        ) : rows.length === 0 ? (
-          <p className="p-6 text-sm text-muted-foreground">No appointments match these filters.</p>
-        ) : (
-          <ul className="divide-y divide-border/40">
-            {rows.map((row) => (
-              <li key={row.id} className="p-4">
-                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setOpenId(openId === row.id ? null : row.id)}
-                    className="min-w-0 text-start"
-                  >
-                    <p className="truncate text-sm font-extrabold">
-                      {row.customerName} · {row.serviceName}
-                    </p>
-                    <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                      {format(new Date(row.starts_at), "EEE d MMM, HH:mm")} · {row.staffName} ·{" "}
-                      {money(row.total_price)}
-                    </p>
-                  </button>
-                  <div className="flex shrink-0 items-center gap-2">
-                    <CallButton phone={row.customerPhone} name={row.customerName} />
-                    <span
-                      className={`rounded-full px-2.5 py-1 text-[11px] font-extrabold capitalize ${
-                        STATUS_STYLES[row.status as BookingStatus]
-                      }`}
-                    >
-                      {row.status}
-                    </span>
-                  </div>
-                </div>
-
-                {openId === row.id && open && (
-                  <div className="mt-3 space-y-3 rounded-2xl bg-secondary/50 p-3">
-                    <dl className="grid gap-2 text-xs sm:grid-cols-2">
-                      <div>
-                        <dt className="font-bold uppercase text-muted-foreground">Customer</dt>
-                        <dd className="flex flex-wrap items-center gap-2 font-semibold">
-                          <span>
-                            {open.customerName}
-                            {open.customerPhone
-                              ? ` · ${formatPhoneDisplay(open.customerPhone)}`
-                              : ""}
-                          </span>
-                          <CallButton phone={open.customerPhone} name={open.customerName} />
-                        </dd>
-                      </div>
-                      <div>
-                        <dt className="font-bold uppercase text-muted-foreground">Duration</dt>
-                        <dd className="font-semibold">{open.duration} min</dd>
-                      </div>
-                      <div>
-                        <dt className="font-bold uppercase text-muted-foreground">Price</dt>
-                        <dd className="font-semibold">{money(open.total_price)}</dd>
-                      </div>
-                      <div>
-                        <dt className="font-bold uppercase text-muted-foreground">Booked</dt>
-                        <dd className="font-semibold">
-                          {format(new Date(open.created_at), "d MMM yyyy")}
-                        </dd>
-                      </div>
-                      {open.notes ? (
-                        <div className="sm:col-span-2">
-                          <dt className="font-bold uppercase text-muted-foreground">Notes</dt>
-                          <dd className="font-semibold">{open.notes}</dd>
-                        </div>
-                      ) : null}
-                    </dl>
-
-                    <div className="flex flex-wrap gap-2">
-                      {open.status !== "confirmed" && (
-                        <button
-                          type="button"
-                          disabled={busy === open.id}
-                          onClick={() => setStatusFor(open.id, "confirmed")}
-                          className="press inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-primary px-3 text-xs font-bold text-primary-foreground"
-                        >
-                          <Check className="size-3.5" /> Confirm
-                        </button>
-                      )}
-                      {open.status !== "completed" && (
-                        <button
-                          type="button"
-                          onClick={() => setStatusFor(open.id, "completed")}
-                          className="press min-h-9 rounded-xl bg-secondary px-3 text-xs font-bold"
-                        >
-                          Mark completed
-                        </button>
-                      )}
-                      {open.status !== "cancelled" && (
-                        <button
-                          type="button"
-                          disabled={busy === open.id}
-                          onClick={() => setPendingCancel(open)}
-                          className="press inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-destructive/15 px-3 text-xs font-bold text-destructive disabled:opacity-60"
-                        >
-                          <X className="size-3.5" /> Cancel
-                        </button>
-                      )}
-
-                      <Link
-                        to="/reschedule/$bookingId"
-                        params={{ bookingId: open.id }}
-                        className="press min-h-9 rounded-xl bg-secondary px-3 text-xs font-bold"
-                      >
-                        Reschedule
-                      </Link>
-                      <button
-                        type="button"
-                        onClick={() => duplicate(open.id)}
-                        className="press inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-secondary px-3 text-xs font-bold"
-                      >
-                        <Copy className="size-3.5" /> Duplicate
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => sendReminder(open)}
-                        className="press inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-secondary px-3 text-xs font-bold"
-                      >
-                        <BellRing className="size-3.5" /> Send reminder
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => window.print()}
-                        className="press inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-secondary px-3 text-xs font-bold"
-                      >
-                        <Printer className="size-3.5" /> Print invoice
-                      </button>
-                      <div className="inline-flex min-w-52 items-center gap-1.5 rounded-xl bg-secondary px-2 py-1 text-xs font-bold">
-                        <UserCog className="size-3.5 shrink-0" />
-                        <SearchableSelect
-                          className="min-h-9 border-0 bg-transparent px-1 text-xs"
-                          value={open.staff_id}
-                          onChange={(next) => changeStaff(open.id, next)}
-                          searchPlaceholder="Search specialists…"
-                          options={(staffQuery.data ?? [])
-                            .filter((s) => s.business_id === open.business_id)
-                            .map((s) => ({ value: s.id, label: s.full_name }))}
-                        />
-                      </div>
-                    </div>
-                  </div>
+      {rows.length === 0 ? (
+        <ListState
+          query={{
+            isLoading: businesses.isLoading || bookings.isLoading,
+            isError: businesses.isError || bookings.isError,
+            refetch: () => (businesses.isError ? businesses.refetch() : bookings.refetch()),
+          }}
+          empty={t("empty")}
+          prop={q ? "no-results" : "no-bookings"}
+        />
+      ) : (
+        <ul className="space-y-3">
+          {rows.slice(0, shown).map((x, i, list) => {
+            const newDay =
+              i === 0 || dayKey(new Date(list[i - 1].startsAt)) !== dayKey(new Date(x.startsAt));
+            return (
+              <li key={x.id}>
+                {newDay && (
+                  <h2 className="mb-2 mt-5 text-lg font-semibold first-letter:uppercase">
+                    {show.day(x.startsAt)}
+                  </h2>
                 )}
+                <button
+                  type="button"
+                  onClick={() => setOpenId(x.id)}
+                  className="press flex w-full items-start gap-4 rounded-3xl border bg-card p-4 text-start"
+                >
+                  <span className="shrink-0 text-xl font-semibold tabular-nums">
+                    {show.time(x.startsAt)}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-lg font-semibold">{x.client}</span>
+                    <span className="block">
+                      {[x.service, x.staff].filter(Boolean).join(" · ")}
+                    </span>
+                    {q && (
+                      <span className="mt-2 block">
+                        <StatusPill status={x.status} forStaff />
+                      </span>
+                    )}
+                  </span>
+                </button>
               </li>
-            ))}
-          </ul>
-        )}
-
-        <AlertDialog
-          open={Boolean(pendingCancel)}
-          onOpenChange={(open) => !open && setPendingCancel(null)}
+            );
+          })}
+        </ul>
+      )}
+      {rows.length > shown && (
+        <Button
+          variant="outline"
+          size="lg"
+          className="w-full"
+          onClick={() => setShown(shown + PAGE)}
         >
-          <AlertDialogContent className="rounded-3xl border-0 bg-background p-0 sm:rounded-3xl">
-            <div className="p-6">
-              <AlertDialogHeader className="text-start">
-                <AlertDialogTitle className="text-xl font-extrabold">
-                  {t("admin.cancel_title")}
-                </AlertDialogTitle>
-                <AlertDialogDescription className="text-sm leading-relaxed">
-                  {t("cancel_confirm_body")}
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              {pendingCancel && (
-                <div className="mt-4 rounded-2xl bg-muted p-4 text-sm">
-                  <p className="font-extrabold">{pendingCancel.serviceName}</p>
-                  <p className="mt-0.5 text-muted-foreground">
-                    {pendingCancel.customerName} · {pendingCancel.staffName}
-                  </p>
-                  <p className="mt-2 font-semibold">
-                    {format(new Date(pendingCancel.starts_at), "EEE d MMM · HH:mm")}
-                  </p>
-                </div>
-              )}
-            </div>
-            <AlertDialogFooter className="flex-col-reverse gap-2 border-t p-4 sm:flex-col-reverse">
-              <AlertDialogCancel
-                onClick={() => setPendingCancel(null)}
-                className="min-h-12 w-full rounded-2xl border-0 bg-muted font-bold text-foreground hover:bg-muted/80"
-              >
-                {t("admin.keep")}
-              </AlertDialogCancel>
-              <AlertDialogAction
-                onClick={async () => {
-                  if (!pendingCancel) return;
-                  const id = pendingCancel.id;
-                  setPendingCancel(null);
-                  await setStatusFor(id, "cancelled");
-                }}
-                className="min-h-12 w-full rounded-2xl bg-destructive font-bold text-destructive-foreground hover:bg-destructive/90"
-              >
-                {t("admin.confirm")}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-      </div>
+          {t("show_more")}
+        </Button>
+      )}
+      <BookingSheet
+        item={items.find((x) => x.id === openId) ?? null}
+        onClose={() => setOpenId(null)}
+      />
     </div>
   );
 }

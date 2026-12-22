@@ -24,6 +24,25 @@ export const BUSINESS_TYPES = [
   "Other",
 ] as const;
 
+const TYPE_FOR_CATEGORY: Record<string, (typeof BUSINESS_TYPES)[number]> = {
+  "Hair Salon": "Hair studio",
+  Barbershop: "Barbershop",
+  "Beauty Salon": "Beauty salon",
+  "Nail Salon": "Nail studio",
+  Spa: "Spa & wellness",
+  Massage: "Spa & wellness",
+  "Wellness Center": "Spa & wellness",
+  "Makeup Studio": "Makeup studio",
+  "Permanent Makeup": "Makeup studio",
+  Skincare: "Skin clinic",
+  "Laser Hair Removal": "Skin clinic",
+};
+
+/** Owners only choose what they do; the search filter needs the kind of place. */
+export function businessTypeFor(category: string | undefined) {
+  return (category && TYPE_FOR_CATEGORY[category]) || "Beauty salon";
+}
+
 export const PLANS = [
   {
     id: "starter" as const,

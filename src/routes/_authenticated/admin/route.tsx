@@ -1,10 +1,13 @@
 import { useEffect } from "react";
 import { createFileRoute, Outlet, Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { ShieldAlert } from "lucide-react";
+import { Loader2 } from "lucide-react";
 
 import { AdminShell } from "@/components/admin/admin-shell";
+import { SimplePage } from "@/components/dallty/simple-page";
+import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { useManagedBusinesses, useMyStaffRecord } from "@/lib/admin";
+import { useTranslation } from "@/lib/i18n/hooks";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   component: AdminLayout,
@@ -16,13 +19,13 @@ const STAFF_ALLOWED = [
   "/admin/availability",
   "/admin/calendar",
   "/admin/reviews",
-  "/admin/settings",
 ];
 
 /** Owner-only pages a platform admin has no use for (they own no business). */
 const OWNER_ONLY = ["/admin/marketplace"];
 
 function AdminLayout() {
+  const { t } = useTranslation("desk");
   const { hasRole, loading, rolesLoading } = useAuth();
   const isPlatformAdmin = hasRole("super_admin") || hasRole("admin");
   const { isStaffOnly, isLoading: staffLoading } = useMyStaffRecord();
@@ -75,30 +78,25 @@ function AdminLayout() {
 
   if (loading || rolesLoading) {
     return (
-      <div className="grid min-h-dvh place-items-center text-sm text-muted-foreground">
-        Loading…
+      <div className="grid min-h-dvh place-items-center">
+        <Loader2 aria-hidden className="size-8 animate-spin text-muted-foreground" />
       </div>
     );
   }
 
   if (!allowed) {
     return (
-      <main className="mx-auto grid min-h-dvh max-w-md place-items-center px-4">
-        <div className="rounded-3xl glass p-8 text-center">
-          <ShieldAlert className="mx-auto size-8 text-destructive" />
-          <h1 className="mt-3 text-xl font-extrabold">Business area</h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            This dashboard is for business owners and specialists. Ask your business owner to invite
-            you.
-          </p>
-          <Link
-            to="/"
-            className="press mt-5 inline-flex min-h-11 items-center rounded-2xl bg-primary px-6 text-sm font-bold text-primary-foreground"
-          >
-            Back to Dallty
-          </Link>
+      <SimplePage prop="shop">
+        <h1 className="text-balance text-h1">{t("area_title")}</h1>
+        <div className="mt-6 space-y-3">
+          <Button variant="lime" size="lg" className="w-full" asChild>
+            <Link to="/business/signup">{t("new_create")}</Link>
+          </Button>
+          <Button variant="outline" size="lg" className="w-full" asChild>
+            <Link to="/staff/signup">{t("area_join")}</Link>
+          </Button>
         </div>
-      </main>
+      </SimplePage>
     );
   }
 

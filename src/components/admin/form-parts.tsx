@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
-import { Check, ChevronDown } from "lucide-react";
+import { Check, ChevronDown, Loader2 } from "lucide-react";
 
+import { PropImage, type PropName } from "@/components/dallty/prop-image";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "@/lib/i18n/hooks";
 import type { NamespaceKeyMap } from "@/lib/i18n/keys.gen";
@@ -77,7 +78,7 @@ export function TextInput({
   suffix?: string;
   multiline?: boolean;
   id?: string;
-  type?: "text" | "email" | "url";
+  type?: "text" | "email" | "url" | "tel";
   inputMode?: "numeric";
   maxLength?: number;
   autoComplete?: string;
@@ -114,6 +115,96 @@ export function TextInput({
         </span>
       )}
     </label>
+  );
+}
+
+/** Yes or no, said in one line. The whole line is the button. */
+export function OnOff({
+  label,
+  on,
+  onChange,
+}: {
+  label: string;
+  on: boolean;
+  onChange: (on: boolean) => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      onClick={() => onChange(!on)}
+      className="press flex min-h-16 w-full items-center gap-4 rounded-2xl border bg-card px-4 py-3 text-start text-lg font-semibold"
+    >
+      <span className="flex-1">{label}</span>
+      <span
+        aria-hidden
+        className={cn(
+          "flex h-8 w-14 shrink-0 items-center rounded-full p-1 transition-colors",
+          on ? "justify-end bg-primary text-primary" : "bg-muted-foreground/40",
+        )}
+      >
+        <span className="grid size-6 place-items-center rounded-full bg-white">
+          {on && <Check className="size-4" strokeWidth={3} />}
+        </span>
+      </span>
+    </button>
+  );
+}
+
+/** The few ways to look at a list. */
+export function Tabs<T extends string>({
+  options,
+  value,
+  onChange,
+}: {
+  options: { value: T; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  return (
+    <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
+      {options.map((o) => (
+        <Choice
+          key={o.value}
+          on={o.value === value}
+          onClick={() => onChange(o.value)}
+          className="shrink-0"
+        >
+          {o.label}
+        </Choice>
+      ))}
+    </div>
+  );
+}
+
+/** What a list shows while it loads, when it fails, and when there is nothing. */
+export function ListState({
+  query,
+  empty,
+  prop = "no-results",
+}: {
+  query: { isLoading: boolean; isError: boolean; refetch: () => unknown };
+  empty: string;
+  prop?: PropName;
+}) {
+  const { t } = useTranslation("desk");
+  if (query.isLoading)
+    return (
+      <div className="grid min-h-40 place-items-center">
+        <Loader2 className="size-7 animate-spin text-muted-foreground" />
+      </div>
+    );
+  return (
+    <div className="flex flex-col items-center py-4 text-center">
+      <PropImage name={query.isError ? "error" : prop} className="size-44" />
+      <p className="mt-2 text-h3">{query.isError ? t("load_error") : empty}</p>
+      {query.isError && (
+        <Button variant="outline" size="lg" className="mt-4" onClick={() => void query.refetch()}>
+          {t("retry")}
+        </Button>
+      )}
+    </div>
   );
 }
 

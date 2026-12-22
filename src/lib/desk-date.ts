@@ -22,6 +22,7 @@ export function useDeskDate() {
       show(d, { hour: "2-digit", minute: "2-digit", hourCycle: "h23", numberingSystem: "latn" }),
     day: (d: Date | string) => show(d, { weekday: "long", day: "numeric", month: "long" }),
     shortDay: (d: Date | string) => show(d, { weekday: "short", day: "numeric", month: "short" }),
+    month: (d: Date) => show(d, { month: "long", year: "numeric" }),
     weekday: (d: Date | string, width: "short" | "long" = "long") => show(d, { weekday: width }),
   };
 }

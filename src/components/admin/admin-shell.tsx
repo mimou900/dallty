@@ -121,11 +121,11 @@ export const ADMIN_SECTIONS: NavSection[] = [
     labelKey: "section_finance",
     items: [
       { to: "/admin/payments", namespace: "payments", labelKey: "nav_payments", icon: Wallet },
-      { to: "/admin/reports", namespace: "reports", labelKey: "nav_reports", icon: BarChart3 },
+      { to: "/admin/reports", namespace: "desk", labelKey: "nav_money", icon: BarChart3 },
       {
         to: "/admin/billing",
-        namespace: "payments",
-        labelKey: "nav_billing",
+        namespace: "desk",
+        labelKey: "nav_plan",
         icon: CreditCard,
       },
     ],
@@ -184,7 +184,20 @@ export const STAFF_SECTIONS: NavSection[] = [
 ];
 
 /** Pages laid out in one narrow column; their title lines up with it. */
-const NARROW = ["/admin/availability", "/admin/customers"];
+const NARROW = [
+  "/admin/availability",
+  "/admin/customers",
+  "/admin/payments",
+  "/admin/appointments",
+  "/admin/calendar",
+  "/admin/confirmations",
+  "/admin/reviews",
+  "/admin/notifications",
+  "/admin/reports",
+  "/admin/billing",
+  "/admin/marketplace",
+  "/admin/settings",
+];
 
 export const STAFF_NAV: NavItem[] = STAFF_SECTIONS.flatMap((s) => s.items);
 

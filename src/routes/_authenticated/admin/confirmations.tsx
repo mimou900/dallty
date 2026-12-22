@@ -1,350 +1,136 @@
 import { useMemo, useState } from "react";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { addDays, format, startOfDay } from "date-fns";
-import { PhoneOff, PhoneMissed, CheckCircle2, CalendarClock, Ban, History } from "lucide-react";
-import { useServerFn } from "@tanstack/react-start";
+import { createFileRoute } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
+import { addDays, startOfDay } from "date-fns";
+import { Check, Phone, PhoneMissed } from "lucide-react";
 import { toast } from "sonner";
 
-import { CallButton } from "@/components/dallty/phone-field";
+import { BookingSheet, useBookingItem } from "@/components/admin/booking-sheet";
+import { ListState, Tabs } from "@/components/admin/form-parts";
+import { Button } from "@/components/ui/button";
+import { useBookingContacts, useManagedBookings, useManagedBusinesses } from "@/lib/admin";
+import { recordConfirmationCall } from "@/lib/booking-ops.functions";
+import { useDeskDate } from "@/lib/desk-date";
 import { useTranslation } from "@/lib/i18n/hooks";
-import { supabase } from "@/integrations/supabase/client";
-import {
-  useBookingContacts,
-  useManagedBusinesses,
-  useManagedServices,
-  useManagedStaff,
-} from "@/lib/admin";
-import {
-  recordConfirmationCall,
-  listConfirmationCalls,
-  cancelBookingStaff,
-} from "@/lib/booking-ops.functions";
+import { telHref } from "@/lib/phone";
 
 export const Route = createFileRoute("/_authenticated/admin/confirmations")({
-  head: () => ({
-    meta: [
-      { title: "Confirmations — Dallty Business" },
-      {
-        name: "description",
-        content: "Call customers ahead of their appointment and track confirmation outcomes.",
-      },
-    ],
-  }),
-  component: ConfirmationCenterPage,
+  head: () => ({ meta: [{ title: "Dallty Business" }] }),
+  component: CallsPage,
 });
 
-type ConfirmationRow = {
-  id: string;
-  business_id: string;
-  branch_id: string | null;
-  customer_id: string | null;
-  customer_name: string | null;
-  customer_phone: string | null;
-  service_id: string;
-  staff_id: string;
-  starts_at: string;
-  total_price: number;
-  confirmation_status: "not_required" | "pending" | "confirmed" | "unreachable" | "declined";
-};
-
-type Outcome = "called" | "no_answer" | "confirmed" | "reschedule_requested" | "wrong_number";
-
-const OUTCOME_ICON: Record<Outcome, typeof PhoneOff> = {
-  called: History,
-  no_answer: PhoneMissed,
-  confirmed: CheckCircle2,
-  reschedule_requested: CalendarClock,
-  wrong_number: PhoneOff,
-};
-
-function ConfirmationCenterPage() {
-  const { t } = useTranslation("booking");
-  const navigate = useNavigate();
+/** Who to call before they come: call, then say what they answered. */
+function CallsPage() {
+  const { t } = useTranslation("desk");
+  const show = useDeskDate();
   const queryClient = useQueryClient();
-  const recordCall = useServerFn(recordConfirmationCall);
-  const cancelBooking = useServerFn(cancelBookingStaff);
-  const fetchCalls = useServerFn(listConfirmationCalls);
+  const businesses = useManagedBusinesses();
+  const ids = useMemo(() => (businesses.data ?? []).map((b) => b.id), [businesses.data]);
+  const [when, setWhen] = useState<"today" | "later">("today");
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
-  const businessesQuery = useManagedBusinesses();
-  const allBusinesses = useMemo(() => businessesQuery.data ?? [], [businessesQuery.data]);
-  const [businessScope, setBusinessScope] = useState("all");
-  const businessIds = useMemo(
-    () =>
-      allBusinesses
-        .filter((b) => businessScope === "all" || b.id === businessScope)
-        .map((b) => b.id),
-    [allBusinesses, businessScope],
-  );
-
-  const [range, setRange] = useState<"today" | "upcoming" | "all">("today");
-  const [statusFilter, setStatusFilter] = useState<"all" | "pending" | "unreachable" | "confirmed">(
-    "pending",
-  );
-  const [openHistoryFor, setOpenHistoryFor] = useState<string | null>(null);
-  const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({});
-  const [busyId, setBusyId] = useState<string | null>(null);
-
-  const { from, to } = useMemo(() => {
+  const range = useMemo(() => {
     const today = startOfDay(new Date());
-    if (range === "today")
-      return { from: today.toISOString(), to: addDays(today, 1).toISOString() };
-    if (range === "upcoming")
-      return { from: addDays(today, 1).toISOString(), to: addDays(today, 30).toISOString() };
-    return { from: addDays(today, -30).toISOString(), to: addDays(today, 60).toISOString() };
-  }, [range]);
+    return when === "today"
+      ? { from: today.toISOString(), to: addDays(today, 1).toISOString() }
+      : { from: addDays(today, 1).toISOString(), to: addDays(today, 30).toISOString() };
+  }, [when]);
+  const bookings = useManagedBookings(ids, range.from, range.to, "confirmed");
+  const contacts = useBookingContacts(ids, range.from, range.to).data;
+  const toItem = useBookingItem(ids);
+  const rows = (bookings.data ?? [])
+    .filter((b) => ["pending", "unreachable"].includes(b.confirmation_status))
+    .map((b) => ({ ...toItem(b, contacts), missed: b.confirmation_status === "unreachable" }));
 
-  const bookingsQuery = useQuery({
-    queryKey: ["admin-confirmations", businessIds, from, to],
-    enabled: businessIds.length > 0,
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("bookings")
-        .select(
-          "id, business_id, branch_id, customer_id, customer_name, customer_phone, service_id, staff_id, starts_at, total_price, confirmation_status",
-        )
-        .in("business_id", businessIds)
-        .eq("status", "confirmed")
-        .neq("confirmation_status", "not_required")
-        .gte("starts_at", from)
-        .lte("starts_at", to)
-        .order("starts_at");
-      if (error) throw error;
-      return data as ConfirmationRow[];
-    },
-  });
-
-  const contacts = useBookingContacts(businessIds, from, to).data;
-
-  const staffQuery = useManagedStaff(businessIds);
-  const servicesQuery = useManagedServices(businessIds);
-
-  const rows = useMemo(() => {
-    const staff = staffQuery.data ?? [];
-    const services = servicesQuery.data ?? [];
-    return (bookingsQuery.data ?? [])
-      .filter((b) => statusFilter === "all" || b.confirmation_status === statusFilter)
-      .map((b) => ({
-        ...b,
-        displayName: contacts?.[b.id]?.name ?? b.customer_name ?? "Client",
-        displayPhone: contacts?.[b.id]?.phone ?? b.customer_phone ?? null,
-        serviceName: services.find((s) => s.id === b.service_id)?.name ?? "Service",
-        staffName: staff.find((s) => s.id === b.staff_id)?.full_name ?? "Specialist",
-      }));
-  }, [bookingsQuery.data, contacts, staffQuery.data, servicesQuery.data, statusFilter]);
-
-  const historyQuery = useQuery({
-    queryKey: ["confirmation-calls", openHistoryFor],
-    enabled: Boolean(openHistoryFor),
-    queryFn: () => fetchCalls({ data: { bookingId: openHistoryFor! } }),
-  });
-
-  async function act(bookingId: string, outcome: Outcome) {
-    setBusyId(bookingId);
+  async function answer(bookingId: string, outcome: "confirmed" | "no_answer") {
+    setBusy(true);
     try {
-      await recordCall({
-        data: { bookingId, outcome, note: noteDrafts[bookingId]?.trim() || undefined },
-      });
-      toast.success(t("confirmation_center.recorded"));
-      setNoteDrafts((d) => ({ ...d, [bookingId]: "" }));
-      queryClient.invalidateQueries({ queryKey: ["admin-confirmations"] });
-      queryClient.invalidateQueries({ queryKey: ["confirmation-calls", bookingId] });
-      if (outcome === "reschedule_requested") {
-        navigate({ to: "/reschedule/$bookingId", params: { bookingId } });
-      }
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Something went wrong");
+      await recordConfirmationCall({ data: { bookingId, outcome } });
+      toast.success(t("saved"));
+    } catch {
+      toast.error(t("error"));
     } finally {
-      setBusyId(null);
-    }
-  }
-
-  async function cancel(bookingId: string) {
-    setBusyId(bookingId);
-    try {
-      await cancelBooking({ data: { bookingId } });
-      toast.success(t("confirmation_center.cancel"));
-      queryClient.invalidateQueries({ queryKey: ["admin-confirmations"] });
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Something went wrong");
-    } finally {
-      setBusyId(null);
+      setBusy(false);
+      void queryClient.invalidateQueries({ queryKey: ["admin-bookings"] });
     }
   }
 
   return (
-    <div className="space-y-6 p-4 sm:p-6">
-      {allBusinesses.length > 1 && (
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => setBusinessScope("all")}
-            className={`rounded-2xl px-3 py-1.5 text-xs font-bold ${businessScope === "all" ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground"}`}
-          >
-            All businesses
-          </button>
-          {allBusinesses.map((b) => (
-            <button
-              key={b.id}
-              type="button"
-              onClick={() => setBusinessScope(b.id)}
-              className={`rounded-2xl px-3 py-1.5 text-xs font-bold ${businessScope === b.id ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground"}`}
-            >
-              {b.name}
-            </button>
-          ))}
-        </div>
-      )}
-
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="flex gap-1 rounded-2xl bg-secondary p-1">
-          {(["today", "upcoming", "all"] as const).map((r) => (
-            <button
-              key={r}
-              type="button"
-              onClick={() => setRange(r)}
-              className={`rounded-xl px-3 py-1.5 text-xs font-bold ${range === r ? "bg-background shadow-soft" : "text-muted-foreground"}`}
-            >
-              {t(`confirmation_center.${r}` as never)}
-            </button>
-          ))}
-        </div>
-        <div className="flex flex-wrap gap-1">
-          {(["pending", "unreachable", "confirmed", "all"] as const).map((s) => (
-            <button
-              key={s}
-              type="button"
-              onClick={() => setStatusFilter(s)}
-              className={`rounded-2xl px-3 py-1.5 text-xs font-bold ${statusFilter === s ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground"}`}
-            >
-              {s === "all"
-                ? t("confirmation_center.all")
-                : t(`confirmation_center.filter_${s}` as never)}
-            </button>
-          ))}
-        </div>
-      </div>
-
+    <div className="mx-auto max-w-2xl space-y-5">
+      <Tabs
+        value={when}
+        onChange={setWhen}
+        options={[
+          { value: "today", label: t("today") },
+          { value: "later", label: t("calls_later") },
+        ]}
+      />
       {rows.length === 0 ? (
-        <div className="rounded-3xl border border-dashed p-10 text-center text-sm text-muted-foreground">
-          {t("confirmation_center.empty")}
-        </div>
+        <ListState
+          query={{
+            isLoading: businesses.isLoading || bookings.isLoading,
+            isError: businesses.isError || bookings.isError,
+            refetch: () => (businesses.isError ? businesses.refetch() : bookings.refetch()),
+          }}
+          empty={t("calls_empty")}
+          prop="celebrate"
+        />
       ) : (
-        <div className="space-y-3">
-          {rows.map((row) => (
-            <div key={row.id} className="rounded-3xl border bg-card p-4 shadow-soft sm:p-5">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold">
-                      {format(new Date(row.starts_at), "MMM d, HH:mm")}
-                    </span>
-                    <span className="text-sm text-muted-foreground">{row.displayName}</span>
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    {row.serviceName} · {row.staffName}
+        <ul className="space-y-3">
+          {rows.map((x) => {
+            const call = telHref(x.phone);
+            return (
+              <li key={x.id} className="rounded-3xl border bg-card p-4">
+                <button
+                  type="button"
+                  onClick={() => setOpenId(x.id)}
+                  className="block w-full text-start"
+                >
+                  <span className="block text-lg font-semibold">{x.client}</span>
+                  <span className="block">
+                    {show.shortDay(x.startsAt)} · {show.time(x.startsAt)} · {x.service}
+                  </span>
+                </button>
+                {x.missed && (
+                  <p className="mt-2 flex w-fit items-center gap-2 rounded-full bg-[#ffe08a] px-3 py-1 text-sm font-semibold text-[#3d2c00]">
+                    <PhoneMissed className="size-4" /> {t("calls_missed")}
                   </p>
-                  {row.confirmation_status !== "confirmed" && (
-                    <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-gold/15 px-2 py-0.5 text-[11px] font-bold text-gold-foreground">
-                      {t("confirmation_center.confirmation_required")}
-                    </span>
-                  )}
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <CallButton phone={row.displayPhone} name={row.displayName} />
-                  <button
-                    type="button"
-                    onClick={() => setOpenHistoryFor(openHistoryFor === row.id ? null : row.id)}
-                    className="press inline-flex min-h-9 items-center gap-1.5 rounded-2xl bg-secondary px-3 text-xs font-bold"
+                )}
+                {call && (
+                  <Button variant="lime" size="lg" className="mt-3 w-full" asChild>
+                    <a href={call}>
+                      <Phone /> {t("call")}
+                    </a>
+                  </Button>
+                )}
+                <div className="mt-2 grid grid-cols-2 gap-2">
+                  <Button
+                    variant="outline"
+                    size="lg"
+                    disabled={busy}
+                    onClick={() => void answer(x.id, "confirmed")}
                   >
-                    <History className="size-3.5" /> {t("confirmation_center.history")}
-                  </button>
+                    <Check /> {t("calls_yes")}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="lg"
+                    disabled={busy}
+                    onClick={() => void answer(x.id, "no_answer")}
+                  >
+                    {t("calls_missed")}
+                  </Button>
                 </div>
-              </div>
-
-              <div className="mt-3 flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  disabled={busyId === row.id}
-                  onClick={() => act(row.id, "confirmed")}
-                  className="press inline-flex min-h-9 items-center gap-1.5 rounded-2xl bg-primary px-3 text-xs font-bold text-primary-foreground disabled:opacity-60"
-                >
-                  <CheckCircle2 className="size-3.5" /> {t("confirmation_center.confirm")}
-                </button>
-                <button
-                  type="button"
-                  disabled={busyId === row.id}
-                  onClick={() => act(row.id, "no_answer")}
-                  className="press inline-flex min-h-9 items-center gap-1.5 rounded-2xl bg-secondary px-3 text-xs font-bold disabled:opacity-60"
-                >
-                  <PhoneMissed className="size-3.5" /> {t("confirmation_center.no_answer")}
-                </button>
-                <button
-                  type="button"
-                  disabled={busyId === row.id}
-                  onClick={() => act(row.id, "wrong_number")}
-                  className="press inline-flex min-h-9 items-center gap-1.5 rounded-2xl bg-secondary px-3 text-xs font-bold disabled:opacity-60"
-                >
-                  <PhoneOff className="size-3.5" /> {t("confirmation_center.wrong_number")}
-                </button>
-                <button
-                  type="button"
-                  disabled={busyId === row.id}
-                  onClick={() => act(row.id, "reschedule_requested")}
-                  className="press inline-flex min-h-9 items-center gap-1.5 rounded-2xl bg-secondary px-3 text-xs font-bold disabled:opacity-60"
-                >
-                  <CalendarClock className="size-3.5" /> {t("confirmation_center.reschedule")}
-                </button>
-                <button
-                  type="button"
-                  disabled={busyId === row.id}
-                  onClick={() => cancel(row.id)}
-                  className="press inline-flex min-h-9 items-center gap-1.5 rounded-2xl bg-destructive/10 px-3 text-xs font-bold text-destructive disabled:opacity-60"
-                >
-                  <Ban className="size-3.5" /> {t("confirmation_center.cancel")}
-                </button>
-              </div>
-
-              <input
-                value={noteDrafts[row.id] ?? ""}
-                onChange={(e) => setNoteDrafts((d) => ({ ...d, [row.id]: e.target.value }))}
-                placeholder={t("confirmation_center.note_placeholder")}
-                className="field field-sm mt-3"
-              />
-
-              {openHistoryFor === row.id && (
-                <div className="mt-3 space-y-2 rounded-2xl bg-secondary/40 p-3">
-                  {historyQuery.isLoading ? (
-                    <p className="text-xs text-muted-foreground">…</p>
-                  ) : (historyQuery.data ?? []).length === 0 ? (
-                    <p className="text-xs text-muted-foreground">
-                      {t("confirmation_center.no_history")}
-                    </p>
-                  ) : (
-                    (historyQuery.data ?? []).map((call) => {
-                      const Icon = OUTCOME_ICON[call.outcome as Outcome] ?? History;
-                      return (
-                        <div key={call.id} className="flex items-start gap-2 text-xs">
-                          <Icon className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
-                          <div>
-                            <span className="font-bold">
-                              {t(`confirmation_center.outcome_${call.outcome}` as never)}
-                            </span>{" "}
-                            <span className="text-muted-foreground">
-                              {format(new Date(call.created_at), "MMM d, HH:mm")}
-                            </span>
-                            {call.note && <p className="text-muted-foreground">{call.note}</p>}
-                          </div>
-                        </div>
-                      );
-                    })
-                  )}
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
+              </li>
+            );
+          })}
+        </ul>
       )}
+      <BookingSheet
+        item={rows.find((x) => x.id === openId) ?? null}
+        onClose={() => setOpenId(null)}
+      />
     </div>
   );
 }
