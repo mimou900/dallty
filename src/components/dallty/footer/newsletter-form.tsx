@@ -62,7 +62,7 @@ export function NewsletterForm({
       />
       <Button
         type="submit"
-        variant="ink"
+
         disabled={submitting}
         aria-busy={submitting}
         className="min-h-12"

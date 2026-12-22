@@ -205,7 +205,7 @@ export function NotificationCenter({
                 if (n.deep_link && (e.key === "Enter" || e.key === " ")) openNotification(n);
               }}
               className={`relative rounded-2xl border px-3 py-3 ${n.deep_link ? "cursor-pointer" : ""} ${
-                n.read_at ? "border-border/60 bg-card/40" : "border-pink/40 bg-primary-surface"
+                n.read_at ? "border-border/60 bg-card/40" : "border-pink/40 bg-pink/10"
               }`}
             >
               {!n.read_at && (

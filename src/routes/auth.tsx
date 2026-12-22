@@ -572,7 +572,7 @@ function AuthPage() {
               <button
                 type="submit"
                 disabled={busy}
-                className="press flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-pink text-base font-bold text-pink-foreground disabled:opacity-60"
+                className="press flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-lime text-base font-bold text-lime-foreground disabled:opacity-60"
               >
                 {busy && <Loader2 className="size-4 animate-spin" />}
                 {otpSent ? t("verify_code") : t("continue")}
@@ -699,7 +699,7 @@ function AuthPage() {
             <button
               type="submit"
               disabled={busy}
-              className="press flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-pink text-base font-bold text-pink-foreground disabled:opacity-60"
+              className="press flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-lime text-base font-bold text-lime-foreground disabled:opacity-60"
             >
               {busy && <Loader2 className="size-4 animate-spin" />}
               {otpSent ? t("verify_code") : t("send_code")}
@@ -818,7 +818,7 @@ function AuthPage() {
               <button
                 type="submit"
                 disabled={busy || (mode === "signup" && !isPasswordStrong(password, "client"))}
-                className="press flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-pink text-base font-bold text-pink-foreground disabled:opacity-60"
+                className="press flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-lime text-base font-bold text-lime-foreground disabled:opacity-60"
               >
                 {busy && <Loader2 className="size-4 animate-spin" />}
                 {mode === "signin" ? t("sign_in") : t("sign_up")}
@@ -890,7 +890,7 @@ function AuthPage() {
             <button
               type="submit"
               disabled={busy}
-              className="press flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-pink text-base font-bold text-pink-foreground disabled:opacity-60"
+              className="press flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-lime text-base font-bold text-lime-foreground disabled:opacity-60"
             >
               {busy && <Loader2 className="size-4 animate-spin" />}
               {t("finish_setup")}

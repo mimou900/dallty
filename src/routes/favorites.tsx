@@ -177,7 +177,7 @@ function FavoritesPage() {
           title={t("saved_empty_title")}
           subtitle={t("saved_empty_sub")}
           action={
-            <Button asChild variant="accent" size="lg">
+            <Button asChild variant="lime" size="lg">
               <Link to="/search" search={DEFAULT_SEARCH}>
                 {t("search_prompt")}
               </Link>

@@ -394,22 +394,23 @@
 
 :root {
   --radius: 14px;
-  --hero: #facde0; /* the backdrop colour of public/hero, so the photo has no seam */
+  --hero: #164d3c; /* the backdrop colour of public/hero, so the photo has no seam */
 
   /*
-   * DALLTY PALETTE. Neutrals are warm, never green-tinted.
-   *   pink   main action, and whatever the customer has selected
-   *   green  the logo, links, solid secondary buttons, "confirmed"
-   *   lime   small accents only
-   *   gold / sky / red   pending / completed / cancelled
-   * Pink is light, so text on it is always the dark ink, never white.
+   * DALLTY PALETTE. Keep the balance: no screen should be all one colour.
+   *   green  main colour: solid buttons, whatever is selected, brand areas
+   *   lime   the one button we want pressed (search, book, continue)
+   *   pink   accent that breaks up the green: badges, saved, verified,
+   *          the next-appointment card, one panel per page at most
+   *   text, backgrounds and borders are neutral, never tinted
+   * Lime and pink are light, so text on them is always dark.
    */
-  --background: #fffdfc;
-  --foreground: #2a1b25;
+  --background: #fefefc;
+  --foreground: #1b2620;
   --card: #ffffff;
-  --card-foreground: #2a1b25;
+  --card-foreground: #1b2620;
   --popover: #ffffff;
-  --popover-foreground: #2a1b25;
+  --popover-foreground: #1b2620;
 
   /* Forest Green — structure/identity. */
   --primary: #0e5a43; /* master system: Forest Green — Primary actions */
@@ -421,9 +422,9 @@
   --primary-hover: oklch(0.335 0.075 161);
   --primary-active: #083c2f; /* master system: Deep Forest */
   --primary-light: oklch(0.56 0.1 161);
-  --primary-surface: #fdebf5;
-  --secondary: #f8f1f4;
-  --secondary-foreground: #3a2833;
+  --primary-surface: #ebf4ef;
+  --secondary: #f4f4f0;
+  --secondary-foreground: #2b352f;
   /* New token, not a replacement for --secondary above (which stays the
      existing light background tint used everywhere today — badges,
      inactive tabs — swapping it for a solid mid-tone would turn all of
@@ -432,18 +433,18 @@
      name a direct successor, so it's left as-is rather than guessed at. */
   --secondary-accent: #557a6b; /* master system: SECONDARY */
   --secondary-accent-foreground: #ffffff;
-  --muted: #faf5f7;
-  --muted-foreground: #6b5a64;
-  --accent: #fdebf5;
-  --accent-foreground: #3a2833;
+  --muted: #f7f7f4;
+  --muted-foreground: #5d6560;
+  --accent: #f1f2ed;
+  --accent-foreground: #2b352f;
 
   /* Cream — now identical to --background above (explicit follow-up: the
      FULL site background, including pages that opt into `bg-cream`
      specifically like the homepage/Search/Bookings, is Near White). Kept as
      its own token rather than deleted since `bg-cream` is still a real
      class used in several places — it just now resolves to the same value. */
-  --cream: #fffdfc;
-  --cream-foreground: #2a1b25;
+  --cream: #fefefc;
+  --cream-foreground: #1b2620;
 
   --gold: oklch(0.78 0.115 85);
   --gold-foreground: oklch(0.28 0.05 85);
@@ -476,9 +477,9 @@
 
   --destructive: oklch(0.6 0.2 25);
   --destructive-foreground: oklch(0.99 0.005 150);
-  --border: #ece2e7;
-  --input: #94848c;
-  --ring: var(--pink-strong);
+  --border: #e5e6e0;
+  --input: #868e88;
+  --ring: #0e5a43;
 
   /* Glass — Level 2 (see the .glass utilities below). Base surface is a warm
      near-white rather than green-tinted, so translucent cards stay legible
@@ -632,7 +633,7 @@
  * hundred call sites use them; they are deliberately opaque.
  */
 @utility glass-chrome {
-  background: color-mix(in oklab, var(--card) 90%, transparent);
+  background: color-mix(in oklab, var(--card) 95%, transparent);
   border: 1px solid color-mix(in oklab, var(--foreground) 9%, transparent);
   backdrop-filter: blur(20px) saturate(160%);
   box-shadow: var(--shadow-glass);
@@ -996,12 +997,12 @@
   height: 2.25rem;
   place-items: center;
   padding: 0 0.5rem;
-  background: var(--foreground);
+  background: var(--primary);
   border: 2px solid var(--card);
   color: var(--primary-foreground);
 }
 .map-pin-group:hover > span {
-  background: color-mix(in oklab, var(--foreground) 85%, white);
+  background: var(--primary-hover);
 }
 .map-me {
   width: 18px;

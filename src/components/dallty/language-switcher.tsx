@@ -100,7 +100,7 @@ export function LanguageSwitcher({
             className={cn(
               "flex min-h-11 flex-1 items-center justify-center gap-2 rounded-2xl border px-3 text-sm font-semibold transition-colors",
               lang === l.code
-                ? "border-foreground bg-foreground text-background"
+                ? "border-primary bg-primary text-background"
                 : "border-border bg-card text-foreground hover:bg-muted",
             )}
           >
@@ -131,7 +131,7 @@ export function LanguageSwitcher({
           className={cn(
             "min-h-9 rounded-[0.9rem] px-2.5 text-xs font-bold transition-colors",
             lang === l.code
-              ? "bg-foreground text-background"
+              ? "bg-primary text-primary-foreground"
               : "text-muted-foreground hover:text-foreground",
           )}
         >

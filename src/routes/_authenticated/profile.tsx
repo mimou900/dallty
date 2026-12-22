@@ -316,7 +316,7 @@ function ProfilePage() {
                     {initials}
                   </div>
                 )}
-                <label className="press absolute -bottom-1 -end-1 grid size-8 cursor-pointer place-items-center rounded-2xl bg-foreground text-background shadow-elevation-low">
+                <label className="press absolute -bottom-1 -end-1 grid size-8 cursor-pointer place-items-center rounded-2xl bg-primary text-primary-foreground shadow-elevation-low">
                   {uploading ? (
                     <Loader2 className="size-3.5 animate-spin" />
                   ) : (
@@ -498,7 +498,7 @@ function ProfilePage() {
                       }
                       className={`press min-h-11 rounded-full px-4 text-sm font-semibold ${
                         active
-                          ? "bg-pink text-pink-foreground"
+                          ? "bg-primary text-primary-foreground"
                           : "border border-border bg-card text-foreground"
                       }`}
                     >
@@ -512,7 +512,7 @@ function ProfilePage() {
             <button
               type="submit"
               disabled={save.isPending}
-              className="press flex min-h-13 w-full items-center justify-center gap-2 rounded-2xl bg-pink text-base font-bold text-pink-foreground disabled:opacity-60"
+              className="press flex min-h-13 w-full items-center justify-center gap-2 rounded-2xl bg-lime text-base font-bold text-lime-foreground disabled:opacity-60"
             >
               {save.isPending ? (
                 <Loader2 className="size-4 animate-spin" />

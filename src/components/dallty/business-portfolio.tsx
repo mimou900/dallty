@@ -142,7 +142,7 @@ export function BusinessPortfolio({ businessId }: { businessId: string }) {
         open={lightboxIndex !== null}
         onOpenChange={(open) => !open && setLightboxIndex(null)}
       >
-        <DialogContent className="flex h-[92vh] w-[95vw] max-w-3xl items-center justify-center border-none bg-[#1b1118] p-0 text-white">
+        <DialogContent className="flex h-[92vh] w-[95vw] max-w-3xl items-center justify-center border-none bg-[#101613] p-0 text-white">
           <DialogTitle className="sr-only">{tc("photo_gallery")}</DialogTitle>
           {lightboxIndex !== null && (
             <LightboxImage item={gallery[lightboxIndex]} resolved={resolved} />

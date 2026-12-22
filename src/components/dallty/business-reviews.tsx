@@ -276,7 +276,7 @@ export function BusinessReviews({ businessId, isOwner }: { businessId: string; i
           <button
             type="button"
             onClick={() => setComposing(true)}
-            className="press mt-4 min-h-11 w-full rounded-2xl bg-foreground text-sm font-bold text-background"
+            className="press mt-4 min-h-11 w-full rounded-2xl bg-primary text-sm font-bold text-primary-foreground"
           >
             {tc("write_a_review")}
           </button>
@@ -340,7 +340,7 @@ export function BusinessReviews({ businessId, isOwner }: { businessId: string; i
           <button
             type="submit"
             disabled={saveReview.isPending}
-            className="press mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-foreground text-sm font-bold text-background disabled:opacity-60"
+            className="press mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-primary text-sm font-bold text-primary-foreground disabled:opacity-60"
           >
             {saveReview.isPending && <Loader2 className="size-4 animate-spin" />}
             {editingId ? tc("save_changes") : tc("publish_review")}
@@ -430,7 +430,7 @@ export function BusinessReviews({ businessId, isOwner }: { businessId: string; i
                         type="button"
                         onClick={() => saveReply.mutate(review.id)}
                         disabled={saveReply.isPending}
-                        className="press min-h-10 w-full rounded-2xl bg-foreground text-sm font-bold text-background disabled:opacity-60"
+                        className="press min-h-10 w-full rounded-2xl bg-primary text-sm font-bold text-primary-foreground disabled:opacity-60"
                       >
                         {tc("post_reply")}
                       </button>

@@ -38,12 +38,12 @@ export function BottomNav({ tabs }: { tabs: string[] }) {
                 to={item.to}
                 aria-current={active ? "page" : undefined}
                 className={`flex min-h-13 w-full flex-col items-center justify-center gap-0.5 rounded-3xl text-xs transition-colors ${
-                  active ? "font-bold text-foreground" : "font-medium text-muted-foreground"
+                  active ? "font-bold text-primary" : "font-medium text-muted-foreground"
                 }`}
               >
                 <Icon
                   aria-hidden
-                  className={`size-6 ${active ? "fill-pink" : ""}`}
+                  className={`size-6 ${active ? "fill-lime" : ""}`}
                   strokeWidth={active ? 2.2 : 1.8}
                 />
                 <span className="max-w-full truncate px-0.5">{tab}</span>

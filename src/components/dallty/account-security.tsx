@@ -434,7 +434,7 @@ export function AccountSecurity() {
                 <button
                   type="button"
                   onClick={() => setAddEmailStep("input")}
-                  className="press shrink-0 rounded-xl bg-foreground px-3 py-2 text-xs font-bold text-background"
+                  className="press shrink-0 rounded-xl bg-primary px-3 py-2 text-xs font-bold text-primary-foreground"
                 >
                   {tc("add_email")}
                 </button>
@@ -444,7 +444,7 @@ export function AccountSecurity() {
                   type="button"
                   onClick={resendEmailVerification}
                   disabled={busy === "verify-email"}
-                  className="press shrink-0 rounded-xl bg-foreground px-3 py-2 text-xs font-bold text-background disabled:opacity-60"
+                  className="press shrink-0 rounded-xl bg-primary px-3 py-2 text-xs font-bold text-primary-foreground disabled:opacity-60"
                 >
                   {tc("resend")}
                 </button>
@@ -465,7 +465,7 @@ export function AccountSecurity() {
                 <button
                   type="submit"
                   disabled={busy === "add-email"}
-                  className="press shrink-0 rounded-2xl bg-foreground px-4 text-sm font-bold text-background disabled:opacity-60"
+                  className="press shrink-0 rounded-2xl bg-primary px-4 text-sm font-bold text-primary-foreground disabled:opacity-60"
                 >
                   {busy === "add-email" ? <Loader2 className="size-4 animate-spin" /> : tc("send")}
                 </button>
@@ -498,7 +498,7 @@ export function AccountSecurity() {
                 type="button"
                 onClick={startPhoneChange}
                 disabled={busy === "phone-email"}
-                className="press mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-foreground text-sm font-bold text-background disabled:opacity-60"
+                className="press mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-primary text-sm font-bold text-primary-foreground disabled:opacity-60"
               >
                 {busy === "phone-email" && <Loader2 className="size-4 animate-spin" />}
                 {!savedPhone
@@ -523,7 +523,7 @@ export function AccountSecurity() {
                   type="button"
                   onClick={verifyPhoneEmailOtp}
                   disabled={busy === "phone-email" || phoneEmailCode.length !== 6}
-                  className="press flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-foreground text-sm font-bold text-background disabled:opacity-60"
+                  className="press flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-primary text-sm font-bold text-primary-foreground disabled:opacity-60"
                 >
                   {busy === "phone-email" && <Loader2 className="size-4 animate-spin" />}
                   {tc("verify_code")}
@@ -556,7 +556,7 @@ export function AccountSecurity() {
                   type="button"
                   onClick={sendPhoneCode}
                   disabled={busy === "phone"}
-                  className="press flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-foreground text-sm font-bold text-background disabled:opacity-60"
+                  className="press flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-primary text-sm font-bold text-primary-foreground disabled:opacity-60"
                 >
                   {busy === "phone" && <Loader2 className="size-4 animate-spin" />}
                   {tc("send_verification_code")}
@@ -581,7 +581,7 @@ export function AccountSecurity() {
                   type="button"
                   onClick={verifyPhoneCode}
                   disabled={busy === "phone" || otp.length !== 6}
-                  className="press flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-foreground text-sm font-bold text-background disabled:opacity-60"
+                  className="press flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-primary text-sm font-bold text-primary-foreground disabled:opacity-60"
                 >
                   {busy === "phone" && <Loader2 className="size-4 animate-spin" />}
                   {tc("verify_code")}
@@ -621,7 +621,7 @@ export function AccountSecurity() {
             <button
               type="submit"
               disabled={busy === "email-request"}
-              className="press flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-foreground text-sm font-bold text-background disabled:opacity-60"
+              className="press flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-primary text-sm font-bold text-primary-foreground disabled:opacity-60"
             >
               {busy === "email-request" && <Loader2 className="size-4 animate-spin" />}
               {tc("send_confirmation_code")}
@@ -644,7 +644,7 @@ export function AccountSecurity() {
               type="button"
               onClick={verifyOld}
               disabled={busy === "email-verify-old" || emailCode.length !== 6}
-              className="press flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-foreground text-sm font-bold text-background disabled:opacity-60"
+              className="press flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-primary text-sm font-bold text-primary-foreground disabled:opacity-60"
             >
               {busy === "email-verify-old" && <Loader2 className="size-4 animate-spin" />}
               {tc("verify")}
@@ -676,7 +676,7 @@ export function AccountSecurity() {
               type="button"
               onClick={confirmEmail}
               disabled={busy === "email-confirm" || emailCode.length !== 6}
-              className="press flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-foreground text-sm font-bold text-background disabled:opacity-60"
+              className="press flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-primary text-sm font-bold text-primary-foreground disabled:opacity-60"
             >
               {busy === "email-confirm" && <Loader2 className="size-4 animate-spin" />}
               {tc("confirm_new_email")}
@@ -719,7 +719,7 @@ export function AccountSecurity() {
                 type="button"
                 onClick={sendPasswordRecoveryEmail}
                 disabled={busy === "password-recovery"}
-                className="press flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-foreground text-sm font-bold text-background disabled:opacity-60"
+                className="press flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-primary text-sm font-bold text-primary-foreground disabled:opacity-60"
               >
                 {busy === "password-recovery" && <Loader2 className="size-4 animate-spin" />}
                 {tc("email_me_a_secure_link")}
@@ -738,7 +738,7 @@ export function AccountSecurity() {
               type="button"
               onClick={confirmPassword}
               disabled={busy === "password-confirm" || passwordCode.length !== 6}
-              className="press flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-foreground text-sm font-bold text-background disabled:opacity-60"
+              className="press flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-primary text-sm font-bold text-primary-foreground disabled:opacity-60"
             >
               {busy === "password-confirm" && <Loader2 className="size-4 animate-spin" />}
               {tc("confirm_password_change")}
@@ -808,7 +808,7 @@ export function AccountSecurity() {
                 !currentPassword ||
                 !isPasswordStrong(newPassword, passwordPolicy)
               }
-              className="press flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-foreground text-sm font-bold text-background disabled:opacity-60"
+              className="press flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-primary text-sm font-bold text-primary-foreground disabled:opacity-60"
             >
               {busy === "password-request" ? (
                 <Loader2 className="size-4 animate-spin" />

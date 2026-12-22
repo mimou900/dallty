@@ -180,7 +180,7 @@ function ReschedulePage() {
                   }}
                   aria-pressed={active}
                   className={`press rounded-3xl px-3 py-4 text-center ${
-                    active ? "bg-pink text-pink-foreground" : "glass"
+                    active ? "bg-primary text-primary-foreground" : "glass"
                   }`}
                 >
                   <span className="block text-xs font-semibold opacity-80">
@@ -224,7 +224,7 @@ function ReschedulePage() {
                     aria-pressed={active}
                     className={`min-h-12 rounded-2xl text-sm font-bold transition-colors ${
                       active
-                        ? "bg-pink text-pink-foreground"
+                        ? "bg-primary text-primary-foreground"
                         : selectable
                           ? "glass"
                           : "bg-muted text-muted-foreground line-through"
@@ -251,7 +251,7 @@ function ReschedulePage() {
             type="button"
             disabled={!slot || reschedule.isPending}
             onClick={() => reschedule.mutate()}
-            className="press flex min-h-12 flex-1 items-center justify-center gap-2 rounded-2xl bg-pink text-base font-bold text-pink-foreground disabled:opacity-50"
+            className="press flex min-h-12 flex-1 items-center justify-center gap-2 rounded-2xl bg-lime text-base font-bold text-lime-foreground disabled:opacity-50"
           >
             {reschedule.isPending ? (
               <Loader2 className="size-5 animate-spin" />

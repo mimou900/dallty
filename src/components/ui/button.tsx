@@ -15,9 +15,7 @@ const buttonVariants = cva(
            existing `variant="default"` call sites are dashboard/admin actions
            that should stay on the structural deep-green, not turn lime. */
         lime: "bg-lime text-lime-foreground hover:bg-lime/85",
-        /* Customer screens: the solid button that is not the main action. */
-        ink: "bg-foreground text-background hover:bg-foreground/85",
-        /* Customer screens: the main action (search, book, continue). */
+        /* Pink accent. Rare: pink is for highlights, lime for the main action. */
         accent: "bg-pink text-pink-foreground hover:bg-pink/90",
         destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90",
         outline:

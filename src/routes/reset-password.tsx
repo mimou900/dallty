@@ -151,7 +151,7 @@ function ResetPasswordPage() {
             </div>
             <Button
               type="submit"
-              variant="accent"
+              variant="lime"
               size="lg"
               className="w-full"
               disabled={busy || !isPasswordStrong(password, policy)}

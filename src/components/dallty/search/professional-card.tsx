@@ -62,7 +62,7 @@ export function ProfessionalCard({
     <Link
       to="/business/$businessSlug"
       params={{ businessSlug: professional.businessSlug }}
-      className="group block overflow-hidden rounded-3xl border bg-card p-4 transition-colors hover:border-foreground/40"
+      className="group block overflow-hidden rounded-3xl border bg-card p-4 transition-colors hover:border-primary/50"
     >
       <div className="flex items-start gap-3">
         <span className="relative shrink-0">

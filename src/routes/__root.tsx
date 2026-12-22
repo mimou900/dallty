@@ -77,7 +77,7 @@ function NotFoundComponent() {
         title={tc("page_not_found")}
         subtitle={tc("the_page_youre_looking_for_doesnt")}
         action={
-          <Button asChild variant="accent" size="lg">
+          <Button asChild variant="lime" size="lg">
             <Link to="/">{tc("go_home")}</Link>
           </Button>
         }
@@ -103,7 +103,7 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
         action={
           <div className="flex flex-wrap justify-center gap-2">
             <Button
-              variant="accent"
+              variant="lime"
               size="lg"
               onClick={() => {
                 void router.invalidate();

@@ -220,7 +220,7 @@ function StatusTabs({
             onClick={() => onChange(tab.key)}
             className={`press shrink-0 whitespace-nowrap rounded-full min-h-11 px-4 text-sm font-bold transition-colors ${
               isActive
-                ? "bg-foreground text-background"
+                ? "bg-primary text-primary-foreground"
                 : "bg-secondary text-muted-foreground hover:bg-secondary/80"
             }`}
           >
@@ -502,7 +502,7 @@ function BookingsPage() {
             prop="no-bookings"
             title={t("customer.no_bookings_title")}
             action={
-              <Button asChild variant="accent" size="lg">
+              <Button asChild variant="lime" size="lg">
                 <Link to="/">{t("customer.discover_cta")}</Link>
               </Button>
             }
@@ -567,7 +567,9 @@ function BookingsPage() {
                     </div>
                     <span
                       className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold ${
-                        w.status === "notified" ? "bg-foreground text-background" : "bg-secondary"
+                        w.status === "notified"
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-secondary"
                       }`}
                     >
                       {w.status === "notified" ? tc("slot_open") : tc("waiting")}
@@ -577,7 +579,7 @@ function BookingsPage() {
                     <Link
                       to="/business/$businessSlug"
                       params={{ businessSlug: w.businesses?.slug ?? "" }}
-                      className="press flex min-h-11 items-center rounded-2xl bg-foreground px-4 text-sm font-bold text-background"
+                      className="press flex min-h-11 items-center rounded-2xl bg-primary px-4 text-sm font-bold text-primary-foreground"
                     >
                       {w.status === "notified" ? tc("book_the_free_slot") : tc("view_availability")}
                     </Link>
@@ -702,7 +704,7 @@ function NextAppointmentCard({
             {phone && (
               <a
                 href={`tel:${phone}`}
-                className="press flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-foreground px-4 text-sm font-bold text-background"
+                className="press flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-primary px-4 text-sm font-bold text-primary-foreground"
               >
                 <Phone className="size-4" />
                 {t("customer.call_salon")}
@@ -823,7 +825,7 @@ function Section({
                     e.stopPropagation();
                     onUpdate(b.id, "confirmed");
                   }}
-                  className="press min-h-11 shrink-0 rounded-2xl bg-foreground px-4 text-sm font-bold text-background"
+                  className="press min-h-11 shrink-0 rounded-2xl bg-primary px-4 text-sm font-bold text-primary-foreground"
                 >
                   {tc("confirm")}
                 </button>
@@ -957,7 +959,7 @@ function BookingDetailDrawer({
             {booking.businesses?.phone && (
               <a
                 href={`tel:${booking.businesses.phone}`}
-                className="press flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-foreground px-4 text-sm font-extrabold text-background"
+                className="press flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-primary px-4 text-sm font-extrabold text-primary-foreground"
               >
                 <Phone className="size-4" />
                 {t("customer.call_salon")}

@@ -77,7 +77,9 @@ export function BusinessProfileNav({
             aria-selected={selected}
             onClick={() => scrollToSection(s.id)}
             className={`min-h-11 shrink-0 border-b-2 font-semibold transition-colors ${
-              selected ? "border-pink text-foreground" : "border-transparent text-muted-foreground"
+              selected
+                ? "border-primary text-foreground"
+                : "border-transparent text-muted-foreground"
             }`}
           >
             {tc(s.label)}
@@ -91,7 +93,7 @@ export function BusinessProfileNav({
         onClick={onOpenReviews}
         className={`min-h-11 shrink-0 border-b-2 font-semibold transition-colors ${
           activeTab === "reviews"
-            ? "border-pink text-foreground"
+            ? "border-primary text-foreground"
             : "border-transparent text-muted-foreground"
         }`}
       >

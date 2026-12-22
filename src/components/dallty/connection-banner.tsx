@@ -44,7 +44,7 @@ export function ConnectionBanner() {
     >
       <div
         className={`flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold shadow-lg backdrop-blur-xl transition-colors ${
-          online ? "bg-foreground text-background" : "bg-foreground text-background"
+          online ? "bg-primary text-primary-foreground" : "bg-primary text-primary-foreground"
         }`}
       >
         <WifiOff className="size-4 shrink-0" />

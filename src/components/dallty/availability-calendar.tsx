@@ -106,7 +106,7 @@ export function AvailabilityCalendar({
               aria-pressed={active}
               onClick={() => onSelect(key)}
               className={`press relative rounded-3xl px-2 py-3.5 text-center transition-colors ${
-                active ? "bg-pink text-pink-foreground" : "glass"
+                active ? "bg-primary text-primary-foreground" : "glass"
               } ${disabled ? "cursor-not-allowed opacity-45" : ""}`}
             >
               <span className="block text-xs font-semibold opacity-80">
@@ -118,7 +118,7 @@ export function AvailabilityCalendar({
                 {known ? (
                   <span
                     className={`size-2.5 rounded-full ${
-                      active ? "bg-pink-foreground" : DOT[status]
+                      active ? "bg-primary-foreground" : DOT[status]
                     }`}
                   />
                 ) : (
