@@ -5,6 +5,17 @@ import { useTranslation } from "@/lib/i18n/hooks";
 
 export type GalleryImage = { id: string; url: string };
 
+/** The stock category photos ship in three sizes; salons' own photos do not. */
+function sources(url: string) {
+  const stock = url.match(/^\/salons\/(hair|barber|nails|spa)\.jpg$/)?.[1];
+  if (!stock) return { src: url };
+  return {
+    src: `/salons/${stock}-640.webp`,
+    srcSet: [480, 640, 960].map((w) => `/salons/${stock}-${w}.webp ${w}w`).join(", "),
+    sizes: "(min-width: 1024px) 300px, (min-width: 640px) 46vw, 90vw",
+  };
+}
+
 /**
  * The search result card's swipeable image strip (Search redesign §11-12) —
  * a small discovery gallery, not a portfolio viewer: up to 5 images (the
@@ -87,15 +98,16 @@ export function ResultGallery({
       <div
         ref={trackRef}
         onClick={onImageClick}
-        className="scrollbar-hide flex size-full snap-x snap-mandatory overflow-x-auto"
+        className="scrollbar-hide flex size-full cursor-pointer snap-x snap-mandatory overflow-x-auto"
       >
         {images.map((img, i) => (
           <img
             key={img.id}
-            src={img.url}
+            {...sources(img.url)}
             alt={i === 0 ? alt : ""}
             loading={priority && i === 0 ? "eager" : "lazy"}
             fetchPriority={priority && i === 0 ? "high" : undefined}
+            draggable={false}
             className="size-full shrink-0 snap-start object-cover"
           />
         ))}
@@ -109,7 +121,7 @@ export function ResultGallery({
               onClick={(e) => go(-1, e)}
               disabled={!canPrev}
               aria-label={t("gallery_prev_aria")}
-              className="press pointer-events-auto grid size-8 place-items-center rounded-full bg-white/90 text-primary shadow-sm disabled:pointer-events-none disabled:opacity-0"
+              className="press pointer-events-auto grid size-9 place-items-center rounded-full bg-card text-primary shadow-sm disabled:pointer-events-none disabled:opacity-0"
             >
               <ChevronLeft className="size-4 rtl:rotate-180" />
             </button>
@@ -118,7 +130,7 @@ export function ResultGallery({
               onClick={(e) => go(1, e)}
               disabled={!canNext}
               aria-label={t("gallery_next_aria")}
-              className="press pointer-events-auto grid size-8 place-items-center rounded-full bg-white/90 text-primary shadow-sm disabled:pointer-events-none disabled:opacity-0"
+              className="press pointer-events-auto grid size-9 place-items-center rounded-full bg-card text-primary shadow-sm disabled:pointer-events-none disabled:opacity-0"
             >
               <ChevronRight className="size-4 rtl:rotate-180" />
             </button>

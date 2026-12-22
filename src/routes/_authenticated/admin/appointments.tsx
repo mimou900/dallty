@@ -232,13 +232,13 @@ function AppointmentsPage() {
     <div className="space-y-4">
       <div className="rounded-3xl glass p-4">
         <div className="flex flex-wrap items-center gap-2">
-          <label className="flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-2xl bg-card/70 px-3 sm:max-w-sm">
+          <label className="field field-sm flex items-center gap-2 min-w-0 flex-1 sm:max-w-sm">
             <Search className="size-4 shrink-0 text-muted-foreground" />
             <input
               value={term}
               onChange={(e) => setTerm(e.target.value)}
               placeholder="Search customer, service or specialist"
-              className="min-w-0 flex-1 bg-transparent text-sm outline-none"
+              className="h-full min-w-0 flex-1 bg-transparent outline-none"
             />
           </label>
           {allBusinesses.length > 1 ? (

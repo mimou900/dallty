@@ -1,7 +1,8 @@
 import { useId, useState, type FormEvent } from "react";
-import { ArrowRight, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { subscribeToNewsletter } from "@/lib/newsletter.functions";
 import type { Lang } from "@/lib/i18n";
@@ -45,7 +46,7 @@ export function NewsletterForm({
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-2" noValidate>
+    <form onSubmit={onSubmit} className="flex gap-2" noValidate>
       <label htmlFor={inputId} className="sr-only">
         {placeholder}
       </label>
@@ -57,22 +58,11 @@ export function NewsletterForm({
         placeholder={placeholder}
         value={email}
         onChange={(e) => setEmail(e.target.value)}
-        className="h-12 w-full rounded-2xl border-border bg-white px-4 text-sm"
+        className="min-w-0 flex-1"
       />
-      <button
-        type="submit"
-        disabled={submitting}
-        className="press flex min-h-12 w-full items-center justify-center gap-1.5 rounded-2xl bg-primary px-4 text-sm font-bold text-primary-foreground disabled:opacity-60"
-      >
-        {submitting ? (
-          <Loader2 className="size-4 animate-spin" />
-        ) : (
-          <>
-            {ctaLabel}
-            <ArrowRight className="size-4 rtl:rotate-180" />
-          </>
-        )}
-      </button>
+      <Button type="submit" disabled={submitting} aria-busy={submitting} className="min-h-12">
+        {submitting ? <Loader2 className="animate-spin" /> : ctaLabel}
+      </Button>
     </form>
   );
 }

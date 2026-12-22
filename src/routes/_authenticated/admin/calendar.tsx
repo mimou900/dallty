@@ -339,13 +339,13 @@ function CalendarPage() {
         </div>
 
         <div className="mt-3 flex flex-wrap gap-2">
-          <label className="flex min-h-9 min-w-0 flex-1 items-center gap-2 rounded-xl bg-card/70 px-3 sm:max-w-xs">
+          <label className="field field-sm flex items-center gap-2 min-w-0 flex-1 sm:max-w-xs">
             <Search className="size-4 shrink-0 text-muted-foreground" />
             <input
               value={term}
               onChange={(e) => setTerm(e.target.value)}
               placeholder="Search bookings"
-              className="min-w-0 flex-1 bg-transparent text-sm outline-none"
+              className="h-full min-w-0 flex-1 bg-transparent outline-none"
             />
           </label>
           {allBusinesses.length > 1 ? (
@@ -400,7 +400,7 @@ function CalendarPage() {
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="min-h-9 rounded-xl bg-card/70 px-3 text-sm font-semibold"
+            className="field field-sm font-semibold"
           >
             <option value="all">All statuses</option>
             {["pending", "confirmed", "completed", "cancelled", "no_show"].map((s) => (
@@ -412,7 +412,7 @@ function CalendarPage() {
           <select
             value={paymentFilter}
             onChange={(e) => setPaymentFilter(e.target.value)}
-            className="min-h-9 rounded-xl bg-card/70 px-3 text-sm font-semibold"
+            className="field field-sm font-semibold"
           >
             <option value="all">All payments</option>
             <option value="paid">Paid</option>
@@ -423,7 +423,7 @@ function CalendarPage() {
           <select
             value={colorBy}
             onChange={(e) => setColorBy(e.target.value as "status" | "employee")}
-            className="min-h-9 rounded-xl bg-card/70 px-3 text-sm font-semibold"
+            className="field field-sm font-semibold"
           >
             <option value="status">Colour by status</option>
             <option value="employee">Colour by specialist</option>

@@ -127,13 +127,13 @@ function DirectoryPage() {
           setPage(1);
         }}
       >
-        <div className="flex min-w-56 flex-1 items-center gap-2 rounded-2xl bg-background px-3">
+        <div className="field field-sm flex items-center gap-2 min-w-56 flex-1">
           <Search className="size-4 shrink-0 text-muted-foreground" />
           <input
             value={term}
             onChange={(e) => setTerm(e.target.value)}
             placeholder="Search by name…"
-            className="min-h-11 w-full bg-transparent text-sm font-medium outline-none"
+            className="h-full min-w-0 flex-1 bg-transparent outline-none"
           />
         </div>
         <select
@@ -142,7 +142,7 @@ function DirectoryPage() {
             setStatus(e.target.value);
             setPage(1);
           }}
-          className="min-h-11 rounded-2xl border border-border/70 bg-background px-3 text-sm font-semibold"
+          className="field font-semibold"
         >
           {STATUS_OPTIONS[entity].map((o) => (
             <option key={o.value} value={o.value}>

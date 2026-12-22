@@ -10,6 +10,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { changeMyPassword } from "@/lib/account.functions";
 import { policyForRoles } from "@/lib/password-policy";
 import { resolveLandingForSession } from "@/lib/post-login";
+import { useTranslation } from "@/lib/i18n/hooks";
 
 export const Route = createFileRoute("/reset-password")({
   ssr: false,
@@ -30,6 +31,7 @@ export const Route = createFileRoute("/reset-password")({
 });
 
 function ResetPasswordPage() {
+  const { t: tc } = useTranslation("client");
   const navigate = useNavigate();
   const { roles } = useAuth();
   const policy = policyForRoles(roles);
@@ -53,11 +55,11 @@ function ResetPasswordPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!isPasswordStrong(password, policy)) {
-      toast.error("Password does not meet the requirements");
+      toast.error(tc("password_does_not_meet_the_requirements"));
       return;
     }
     if (password !== confirm) {
-      toast.error("Passwords do not match");
+      toast.error(tc("passwords_do_not_match"));
       return;
     }
     setBusy(true);
@@ -70,11 +72,11 @@ function ResetPasswordPage() {
         const { error } = await supabase.auth.updateUser({ password });
         if (error) throw error;
       }
-      toast.success("Password updated");
+      toast.success(tc("password_updated"));
       const to = await resolveLandingForSession();
       navigate({ to, replace: true });
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not update password");
+      toast.error(err instanceof Error ? err.message : tc("could_not_update_password"));
     } finally {
       setBusy(false);
     }
@@ -82,9 +84,6 @@ function ResetPasswordPage() {
 
   return (
     <div className="relative flex min-h-dvh items-center justify-center overflow-hidden px-4 py-10">
-      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
-        <div className="glow-blob -top-40 start-[-10%] size-[34rem]" />
-      </div>
       <div className="w-full max-w-md rounded-4xl glass p-7 sm:p-9">
         <Link to="/" className="mb-7 flex items-center gap-3">
           <span className="grid size-11 place-items-center rounded-2xl bg-primary text-primary-foreground">
@@ -93,18 +92,17 @@ function ResetPasswordPage() {
           <span className="text-lg font-extrabold">Dallty</span>
         </Link>
 
-        <h1 className="text-3xl font-extrabold">Set a new password</h1>
+        <h1 className="text-3xl font-extrabold">{tc("set_a_new_password")}</h1>
 
         {!ready ? (
           <p className="mt-3 text-sm text-muted-foreground">
-            Open this page from the reset link in your email. If the link expired, request a new one
-            from the{" "}
+            {tc("open_this_page_from_the_reset")}{" "}
             <Link
               to="/auth"
               search={{ next: undefined }}
               className="font-semibold underline underline-offset-4"
             >
-              sign-in page
+              {tc("signin_page")}
             </Link>
             .
           </p>
@@ -123,7 +121,7 @@ function ResetPasswordPage() {
             />
             <div>
               <label htmlFor="new-password" className="mb-1.5 block text-sm font-semibold">
-                New password
+                {tc("new_password")}
               </label>
               <input
                 id="new-password"
@@ -133,13 +131,13 @@ function ResetPasswordPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 autoComplete="new-password"
-                className="min-h-12 w-full rounded-2xl bg-card/70 px-4 text-base outline-none ring-ring focus:ring-2"
+                className="field"
               />
             </div>
             <PasswordStrength value={password} policy={policy} />
             <div>
               <label htmlFor="confirm-password" className="mb-1.5 block text-sm font-semibold">
-                Confirm password
+                {tc("confirm_password")}
               </label>
               <input
                 id="confirm-password"
@@ -149,7 +147,7 @@ function ResetPasswordPage() {
                 value={confirm}
                 onChange={(e) => setConfirm(e.target.value)}
                 autoComplete="new-password"
-                className="min-h-12 w-full rounded-2xl bg-card/70 px-4 text-base outline-none ring-ring focus:ring-2"
+                className="field"
               />
             </div>
             <button
@@ -158,7 +156,7 @@ function ResetPasswordPage() {
               className="press flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-lime text-base font-bold text-lime-foreground disabled:opacity-60"
             >
               {busy ? <Loader2 className="size-4 animate-spin" /> : <Lock className="size-4" />}
-              Update password
+              {tc("update_password")}
             </button>
           </form>
         )}

@@ -74,8 +74,7 @@ function safeNext(next?: string) {
   return next;
 }
 
-const inputClass =
-  "min-h-12 w-full rounded-2xl bg-card/70 px-4 text-base outline-none ring-ring focus:ring-2";
+const inputClass = "field";
 
 /**
  * "choose" is the primary, default entry point (brief: "continue with phone/email/Google/
@@ -91,6 +90,7 @@ const inputClass =
 type Step = "choose" | "password" | "email" | "complete-profile";
 
 function AuthPage() {
+  const { t: tc } = useTranslation("client");
   const { next, mode: modeParam, email: emailParam } = Route.useSearch();
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
@@ -204,7 +204,7 @@ function AuthPage() {
     e.preventDefault();
     const parsed = otpCode.safeParse(otp);
     if (!parsed.success) {
-      toast.error("Enter the code we sent you");
+      toast.error(tc("enter_the_code_we_sent_you"));
       return;
     }
     setBusy(true);
@@ -251,7 +251,7 @@ function AuthPage() {
     e.preventDefault();
     const parsed = otpCode.safeParse(otp);
     if (!parsed.success) {
-      toast.error("Enter the code we sent you");
+      toast.error(tc("enter_the_code_we_sent_you"));
       return;
     }
     setBusy(true);
@@ -293,7 +293,7 @@ function AuthPage() {
         data: { password, accountType: "client" },
       });
       if (!check.valid) {
-        toast.error(check.errors[0] ?? "Password does not meet requirements");
+        toast.error(check.errors[0] ?? tc("password_does_not_meet_requirements"));
         return;
       }
     }
@@ -303,7 +303,7 @@ function AuthPage() {
         const dupe = await checkPhoneHasAccount({ data: { phone: phoneE164 } });
         if (dupe.exists) {
           setFieldErrors({ phone: "This phone number is already registered." });
-          toast.error("This phone number is already registered.");
+          toast.error(tc("this_phone_number_is_already_registered"));
           setBusy(false);
           return;
         }
@@ -353,7 +353,7 @@ function AuthPage() {
           data: { password: parsed.data.password, accountType: "client" },
         });
         if (!check.valid) {
-          toast.error(check.errors[0] ?? "Password does not meet requirements");
+          toast.error(check.errors[0] ?? tc("password_does_not_meet_requirements"));
           setBusy(false);
           return;
         }
@@ -420,7 +420,7 @@ function AuthPage() {
         if (throttleRow?.throttled) {
           const minutes = Math.ceil(throttleRow.retry_after_seconds / 60);
           toast.error(
-            `Too many attempts — try again in ${minutes} minute${minutes === 1 ? "" : "s"}`,
+            tc("too_many_attempts_try_again_in", { v1: minutes, v2: minutes === 1 ? "" : "s" }),
           );
           setBusy(false);
           return;
@@ -495,7 +495,7 @@ function AuthPage() {
         options: { redirectTo: `${window.location.origin}/auth` },
       });
       if (error) {
-        toast.error(`${provider === "google" ? "Google" : "Apple"} sign-in failed`);
+        toast.error(tc("signin_failed", { v1: provider === "google" ? "Google" : "Apple" }));
       }
     } finally {
       setBusy(false);
@@ -509,14 +509,6 @@ function AuthPage() {
       dir={dir}
       className="relative flex min-h-dvh items-center justify-center overflow-hidden px-4 py-10"
     >
-      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
-        <div className="glow-blob -top-40 start-[-10%] size-[34rem]" />
-        <div
-          className="glow-blob bottom-[-10%] end-[-10%] size-[30rem]"
-          style={{ animationDelay: "-8s" }}
-        />
-      </div>
-
       <main className="w-full max-w-md rounded-4xl glass p-7 sm:p-9">
         <div className="mb-7 flex items-center justify-between gap-3">
           {showBack ? (
@@ -527,13 +519,13 @@ function AuthPage() {
                 setOtp("");
                 setOtpSent(false);
               }}
-              aria-label="Back"
-              className="grid size-10 place-items-center rounded-2xl glass-soft"
+              aria-label={tc("back")}
+              className="grid size-11 place-items-center rounded-2xl glass-soft"
             >
               <ArrowLeft className="size-5 rtl:rotate-180" />
             </button>
           ) : (
-            <Link to="/" className="flex items-center">
+            <Link to="/" className="flex min-h-11 items-center">
               <img src={wordmarkUrl} alt="Dallty" className="h-8 w-auto object-contain" />
             </Link>
           )}
@@ -548,10 +540,7 @@ function AuthPage() {
                 below a separator, equal to each other but secondary to
                 phone. Never "Login" vs "Signup" — always "Continue", the
                 backend resolves existing vs. new. */}
-            <p className="text-sm font-bold uppercase tracking-wide text-muted-foreground">
-              {t("continue_to_book")}
-            </p>
-            <h1 className="text-h1 mt-1">{t("enter_phone_sub")}</h1>
+            <h1 className="text-h2">{t("enter_phone_sub")}</h1>
 
             <form onSubmit={otpSent ? verifyPhone : continuePhone} className="mt-5 space-y-3">
               <PhoneField
@@ -595,7 +584,7 @@ function AuthPage() {
                     setOtpSent(false);
                     setOtp("");
                   }}
-                  className="w-full text-center text-sm font-semibold text-muted-foreground underline underline-offset-4"
+                  className="w-full text-center text-sm font-semibold text-muted-foreground inline-flex min-h-11 items-center justify-center underline underline-offset-4"
                 >
                   {t("use_different_number")}
                 </button>
@@ -608,7 +597,7 @@ function AuthPage() {
                   <button
                     type="button"
                     onClick={() => setStep("email")}
-                    className="font-semibold text-muted-foreground underline underline-offset-4"
+                    className="font-semibold text-muted-foreground inline-flex min-h-11 items-center justify-center underline underline-offset-4"
                   >
                     {t("continue_with_email")}
                   </button>
@@ -662,7 +651,7 @@ function AuthPage() {
                   <button
                     type="button"
                     onClick={() => setStep("password")}
-                    className="font-semibold text-foreground underline underline-offset-4"
+                    className="font-semibold text-foreground inline-flex min-h-11 items-center justify-center underline underline-offset-4"
                   >
                     {t("use_password_instead")}
                   </button>
@@ -722,7 +711,7 @@ function AuthPage() {
                   setOtpSent(false);
                   setOtp("");
                 }}
-                className="w-full text-center text-sm font-semibold text-muted-foreground underline underline-offset-4"
+                className="w-full text-center text-sm font-semibold text-muted-foreground inline-flex min-h-11 items-center justify-center underline underline-offset-4"
               >
                 {t("use_different_email")}
               </button>
@@ -819,7 +808,7 @@ function AuthPage() {
                   <button
                     type="button"
                     onClick={handleForgotPassword}
-                    className="text-sm font-semibold underline underline-offset-4"
+                    className="text-sm font-semibold inline-flex min-h-11 items-center justify-center underline underline-offset-4"
                   >
                     {t("forgot")}
                   </button>
@@ -841,7 +830,7 @@ function AuthPage() {
               <button
                 type="button"
                 onClick={() => setMode(mode === "signin" ? "signup" : "signin")}
-                className="font-semibold text-foreground underline underline-offset-4"
+                className="font-semibold text-foreground inline-flex min-h-11 items-center justify-center underline underline-offset-4"
               >
                 {mode === "signin" ? t("switch_sign_up") : t("switch_sign_in")}
               </button>
@@ -885,7 +874,7 @@ function AuthPage() {
               <div>
                 <label htmlFor="complete-password" className="mb-1.5 block text-sm font-semibold">
                   {t("password")}{" "}
-                  <span className="font-medium text-muted-foreground">(optional)</span>
+                  <span className="font-medium text-muted-foreground">{tc("optional")}</span>
                 </label>
                 <input
                   id="complete-password"

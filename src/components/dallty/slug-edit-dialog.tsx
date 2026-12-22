@@ -97,7 +97,7 @@ export function SlugEditDialog({
                   value={value}
                   onChange={(e) => setValue(e.target.value.toLowerCase())}
                   disabled={blocked}
-                  className="mt-2 block w-full rounded-2xl border border-border/70 bg-background px-3 py-2 text-sm font-medium text-foreground outline-none disabled:opacity-60"
+                  className="field mt-2 font-medium text-foreground"
                 />
                 {!format.valid && value !== currentSlug ? (
                   <span className="mt-1 block text-xs text-destructive">

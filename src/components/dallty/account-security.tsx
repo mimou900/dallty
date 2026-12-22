@@ -32,15 +32,16 @@ import { PasswordStrength, isPasswordStrong } from "@/components/dallty/password
 import { OtpCodeInput } from "@/components/dallty/otp-code-input";
 import { policyForRoles } from "@/lib/password-policy";
 import { isValidE164 } from "@/lib/phone";
+import { useTranslation } from "@/lib/i18n/hooks";
 
-const inputClass =
-  "min-h-12 w-full rounded-2xl border border-border bg-card px-4 text-base outline-none ring-ring transition-shadow placeholder:text-muted-foreground focus:border-primary/30 focus:ring-2";
+const inputClass = "field";
 
 /**
  * Security & account controls rendered inline on the profile page so the
  * customer has a single place for everything about their account.
  */
 export function AccountSecurity() {
+  const { t: tc } = useTranslation("client");
   const { user, roles } = useAuth();
   const passwordPolicy = policyForRoles(roles);
   const navigate = useNavigate();
@@ -126,15 +127,15 @@ export function AccountSecurity() {
     e.preventDefault();
     const trimmed = newEmail.trim().toLowerCase();
     if (!trimmed || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
-      return toast.error("Enter a valid email address");
+      return toast.error(tc("enter_a_valid_email_address"));
     }
     setBusy("email-request");
     try {
       await startEmailChange({ data: { newEmail: trimmed } });
       setEmailStep("verify-old");
-      toast.success("Code sent to your current email");
+      toast.success(tc("code_sent_to_your_current_email"));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not start email change");
+      toast.error(err instanceof Error ? err.message : tc("could_not_start_email_change"));
     } finally {
       setBusy(null);
     }
@@ -147,9 +148,9 @@ export function AccountSecurity() {
       await verifyOldEmail({ data: { code: emailCode } });
       setEmailStep("verify-new");
       setEmailCode("");
-      toast.success("Code sent to your new email");
+      toast.success(tc("code_sent_to_your_new_email"));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not verify code");
+      toast.error(err instanceof Error ? err.message : tc("could_not_verify_code"));
       setEmailCode("");
     } finally {
       setBusy(null);
@@ -165,9 +166,9 @@ export function AccountSecurity() {
       setEmailStep("idle");
       setEmailCode("");
       setNewEmail("");
-      toast.success("Email address updated");
+      toast.success(tc("email_address_updated"));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not verify code");
+      toast.error(err instanceof Error ? err.message : tc("could_not_verify_code"));
       setEmailCode("");
     } finally {
       setBusy(null);
@@ -176,18 +177,18 @@ export function AccountSecurity() {
 
   async function requestPassword(e: React.FormEvent) {
     e.preventDefault();
-    if (!currentPassword) return toast.error("Enter your current password");
+    if (!currentPassword) return toast.error(tc("enter_your_current_password"));
     if (!isPasswordStrong(newPassword, passwordPolicy)) {
-      return toast.error("New password does not meet the requirements");
+      return toast.error(tc("new_password_does_not_meet_the"));
     }
-    if (newPassword !== confirmNewPassword) return toast.error("Passwords do not match");
+    if (newPassword !== confirmNewPassword) return toast.error(tc("passwords_do_not_match"));
     setBusy("password-request");
     try {
       await startPasswordChange({ data: { currentPassword, newPassword } });
       setPasswordOtpPending(true);
-      toast.success("Code sent to your email");
+      toast.success(tc("code_sent_to_your_email"));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not start password change");
+      toast.error(err instanceof Error ? err.message : tc("could_not_start_password_change"));
     } finally {
       setBusy(null);
     }
@@ -204,9 +205,9 @@ export function AccountSecurity() {
       setCurrentPassword("");
       setNewPassword("");
       setConfirmNewPassword("");
-      toast.success("Password changed — other devices signed out");
+      toast.success(tc("password_changed_other_devices_signed_out"));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not verify code");
+      toast.error(err instanceof Error ? err.message : tc("could_not_verify_code"));
       setPasswordCode("");
     } finally {
       setBusy(null);
@@ -225,9 +226,9 @@ export function AccountSecurity() {
       });
       if (error) throw error;
       setRecoveryEmailSent(true);
-      toast.success("Check your email for a secure link");
+      toast.success(tc("check_your_email_for_a_secure"));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not send email");
+      toast.error(err instanceof Error ? err.message : tc("could_not_send_email"));
     } finally {
       setBusy(null);
     }
@@ -243,9 +244,9 @@ export function AccountSecurity() {
         options: { emailRedirectTo: window.location.origin },
       });
       if (error) throw error;
-      toast.success("Verification email sent");
+      toast.success(tc("verification_email_sent"));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not send email");
+      toast.error(err instanceof Error ? err.message : tc("could_not_send_email"));
     } finally {
       setBusy(null);
     }
@@ -255,16 +256,16 @@ export function AccountSecurity() {
     e.preventDefault();
     const trimmed = addEmailValue.trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
-      return toast.error("Enter a valid email address");
+      return toast.error(tc("enter_a_valid_email_address"));
     }
     setBusy("add-email");
     try {
       const { error } = await supabase.auth.updateUser({ email: trimmed });
       if (error) throw error;
       setAddEmailStep("sent");
-      toast.success("Check your inbox to confirm this address");
+      toast.success(tc("check_your_inbox_to_confirm_this"));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not add email");
+      toast.error(err instanceof Error ? err.message : tc("could_not_add_email"));
     } finally {
       setBusy(null);
     }
@@ -288,9 +289,9 @@ export function AccountSecurity() {
     try {
       await requestOtp({ data: { purpose: "change_phone" } });
       setPhoneStep("email-otp");
-      toast.success("Code sent to your email");
+      toast.success(tc("code_sent_to_your_email"));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not send code");
+      toast.error(err instanceof Error ? err.message : tc("could_not_send_code"));
     } finally {
       setBusy(null);
     }
@@ -305,7 +306,7 @@ export function AccountSecurity() {
       setPhone("");
       setPhoneStep("phone-input");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not verify code");
+      toast.error(err instanceof Error ? err.message : tc("could_not_verify_code"));
       setPhoneEmailCode("");
     } finally {
       setBusy(null);
@@ -314,7 +315,7 @@ export function AccountSecurity() {
 
   async function sendPhoneCode() {
     if (!isValidE164(phone.trim())) {
-      return toast.error("Use international format, e.g. +9715xxxxxxx");
+      return toast.error(tc("use_international_format_eg_9715xxxxxxx"));
     }
     setBusy("phone");
     try {
@@ -326,9 +327,9 @@ export function AccountSecurity() {
       const { error } = await supabase.auth.updateUser({ phone: phone.trim() });
       if (error) throw error;
       setPhoneStep("phone-otp");
-      toast.success("Verification code sent by SMS");
+      toast.success(tc("verification_code_sent_by_sms"));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not send code");
+      toast.error(err instanceof Error ? err.message : tc("could_not_send_code"));
     } finally {
       setBusy(null);
     }
@@ -348,9 +349,9 @@ export function AccountSecurity() {
       announcePhoneChanged({ data: { newPhone: phone.trim() } }).catch(() => {});
       setPhoneStep("idle");
       setOtp("");
-      toast.success("Phone verified");
+      toast.success(tc("phone_verified"));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not verify code");
+      toast.error(err instanceof Error ? err.message : tc("could_not_verify_code"));
     } finally {
       setBusy(null);
     }
@@ -363,10 +364,10 @@ export function AccountSecurity() {
       queryClient.clear();
       const { error } = await supabase.auth.signOut({ scope: "global" });
       if (error) throw error;
-      toast.success("Signed out on every device");
+      toast.success(tc("signed_out_on_every_device"));
       navigate({ to: "/auth", search: { next: undefined }, replace: true });
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not sign out");
+      toast.error(err instanceof Error ? err.message : tc("could_not_sign_out"));
     } finally {
       setBusy(null);
     }
@@ -381,7 +382,7 @@ export function AccountSecurity() {
 
   async function handleDelete() {
     if (confirmDelete.trim().toUpperCase() !== "DELETE") {
-      return toast.error("Type DELETE to confirm");
+      return toast.error(tc("type_delete_to_confirm"));
     }
     setBusy("delete");
     try {
@@ -389,10 +390,10 @@ export function AccountSecurity() {
       await queryClient.cancelQueries();
       queryClient.clear();
       await supabase.auth.signOut();
-      toast.success("Your account has been deleted");
+      toast.success(tc("your_account_has_been_deleted"));
       navigate({ to: "/", replace: true });
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not delete the account");
+      toast.error(err instanceof Error ? err.message : tc("could_not_delete_the_account"));
     } finally {
       setBusy(null);
     }
@@ -402,9 +403,7 @@ export function AccountSecurity() {
     <div className="space-y-5">
       {/* Verification status */}
       <section className="rounded-4xl border border-border/60 bg-card p-5 shadow-elevation-low sm:p-6">
-        <h2 className="text-sm font-bold uppercase tracking-wide text-muted-foreground">
-          Verification
-        </h2>
+        <h2 className="text-sm font-semibold text-muted-foreground">{tc("verification")}</h2>
         <div className="mt-4 space-y-3">
           <div className="rounded-2xl bg-muted/60 p-4">
             <div className="flex items-center gap-3">
@@ -419,16 +418,16 @@ export function AccountSecurity() {
               )}
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-bold">
-                  {user?.email || (addEmailStep === "sent" ? addEmailValue : "No email")}
+                  {user?.email || (addEmailStep === "sent" ? addEmailValue : tc("no_email"))}
                 </p>
                 <p className="text-xs text-muted-foreground">
                   {user?.email
                     ? emailVerified
-                      ? "Email verified"
-                      : "Email not verified yet"
+                      ? tc("email_verified")
+                      : tc("email_not_verified_yet")
                     : addEmailStep === "sent"
-                      ? "Check your inbox to confirm"
-                      : "Add an email for account recovery and a password"}
+                      ? tc("check_your_inbox_to_confirm")
+                      : tc("add_an_email_for_account_recovery")}
                 </p>
               </div>
               {!user?.email && addEmailStep === "idle" && (
@@ -437,7 +436,7 @@ export function AccountSecurity() {
                   onClick={() => setAddEmailStep("input")}
                   className="press shrink-0 rounded-xl bg-primary px-3 py-2 text-xs font-bold text-primary-foreground"
                 >
-                  Add email
+                  {tc("add_email")}
                 </button>
               )}
               {!emailVerified && user?.email && (
@@ -447,7 +446,7 @@ export function AccountSecurity() {
                   disabled={busy === "verify-email"}
                   className="press shrink-0 rounded-xl bg-primary px-3 py-2 text-xs font-bold text-primary-foreground disabled:opacity-60"
                 >
-                  Resend
+                  {tc("resend")}
                 </button>
               )}
             </div>
@@ -458,7 +457,7 @@ export function AccountSecurity() {
                   value={addEmailValue}
                   onChange={(e) => setAddEmailValue(e.target.value)}
                   placeholder="you@example.com"
-                  aria-label="Email address"
+                  aria-label={tc("email_address")}
                   autoComplete="email"
                   autoFocus
                   className={`${inputClass} flex-1`}
@@ -468,7 +467,7 @@ export function AccountSecurity() {
                   disabled={busy === "add-email"}
                   className="press shrink-0 rounded-2xl bg-primary px-4 text-sm font-bold text-primary-foreground disabled:opacity-60"
                 >
-                  {busy === "add-email" ? <Loader2 className="size-4 animate-spin" /> : "Send"}
+                  {busy === "add-email" ? <Loader2 className="size-4 animate-spin" /> : tc("send")}
                 </button>
               </form>
             )}
@@ -486,10 +485,10 @@ export function AccountSecurity() {
                 </span>
               )}
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-bold">Phone</p>
+                <p className="text-sm font-bold">{tc("phone")}</p>
                 <p className="text-xs text-muted-foreground" dir="ltr">
-                  {savedPhone ? savedPhone : "Add a number for SMS alerts and OTP login"}
-                  {savedPhone && !phoneVerified && " · not verified yet"}
+                  {savedPhone ? savedPhone : tc("add_a_number_for_sms_alerts")}
+                  {savedPhone && !phoneVerified && tc("not_verified_yet")}
                 </p>
               </div>
             </div>
@@ -503,18 +502,17 @@ export function AccountSecurity() {
               >
                 {busy === "phone-email" && <Loader2 className="size-4 animate-spin" />}
                 {!savedPhone
-                  ? "Add phone number"
+                  ? tc("add_phone_number")
                   : phoneVerified
-                    ? "Change number"
-                    : "Verify this number"}
+                    ? tc("change_number")
+                    : tc("verify_this_number")}
               </button>
             )}
 
             {phoneStep === "email-otp" && (
               <div className="mt-3 space-y-2">
                 <p className="text-xs text-muted-foreground">
-                  For your security, changing a verified number starts with a code sent to your
-                  email ({user?.email}) — not the old phone, in case it's the one you lost.
+                  {tc("for_your_security_changing_a_verified", { v1: user?.email ?? "" })}
                 </p>
                 <OtpCodeInput
                   value={phoneEmailCode}
@@ -528,7 +526,7 @@ export function AccountSecurity() {
                   className="press flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-primary text-sm font-bold text-primary-foreground disabled:opacity-60"
                 >
                   {busy === "phone-email" && <Loader2 className="size-4 animate-spin" />}
-                  Verify code
+                  {tc("verify_code")}
                 </button>
                 <button
                   type="button"
@@ -538,7 +536,7 @@ export function AccountSecurity() {
                   }}
                   className="press w-full text-center text-xs font-semibold text-muted-foreground"
                 >
-                  Cancel
+                  {tc("cancel")}
                 </button>
               </div>
             )}
@@ -550,7 +548,7 @@ export function AccountSecurity() {
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="+9715xxxxxxx"
-                  aria-label="Phone number"
+                  aria-label={tc("phone_number")}
                   disabled={busy === "phone"}
                   className={`${inputClass} disabled:opacity-60`}
                 />
@@ -561,14 +559,14 @@ export function AccountSecurity() {
                   className="press flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-primary text-sm font-bold text-primary-foreground disabled:opacity-60"
                 >
                   {busy === "phone" && <Loader2 className="size-4 animate-spin" />}
-                  Send verification code
+                  {tc("send_verification_code")}
                 </button>
                 <button
                   type="button"
                   onClick={() => setPhoneStep("idle")}
                   className="press w-full text-center text-xs font-semibold text-muted-foreground"
                 >
-                  Cancel
+                  {tc("cancel")}
                 </button>
               </div>
             )}
@@ -576,7 +574,7 @@ export function AccountSecurity() {
             {phoneStep === "phone-otp" && (
               <div className="mt-3 space-y-2">
                 <p className="text-xs text-muted-foreground" dir="ltr">
-                  Code sent by SMS to {phone}
+                  {tc("code_sent_by_sms_to", { v1: phone })}
                 </p>
                 <OtpCodeInput value={otp} onChange={setOtp} disabled={busy === "phone"} />
                 <button
@@ -586,7 +584,7 @@ export function AccountSecurity() {
                   className="press flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-primary text-sm font-bold text-primary-foreground disabled:opacity-60"
                 >
                   {busy === "phone" && <Loader2 className="size-4 animate-spin" />}
-                  Verify code
+                  {tc("verify_code")}
                 </button>
                 <button
                   type="button"
@@ -596,7 +594,7 @@ export function AccountSecurity() {
                   }}
                   className="press w-full text-center text-xs font-semibold text-muted-foreground"
                 >
-                  Back
+                  {tc("back")}
                 </button>
               </div>
             )}
@@ -606,8 +604,8 @@ export function AccountSecurity() {
 
       {/* Change email */}
       <section className="rounded-4xl border border-border/60 bg-card p-5 shadow-elevation-low sm:p-6">
-        <h2 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-muted-foreground">
-          <Mail className="size-4" /> Change email
+        <h2 className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
+          <Mail className="size-4" /> {tc("change_email")}
         </h2>
         {emailStep === "idle" && (
           <form onSubmit={requestEmail} className="mt-4 space-y-3">
@@ -615,8 +613,8 @@ export function AccountSecurity() {
               type="email"
               value={newEmail}
               onChange={(e) => setNewEmail(e.target.value)}
-              placeholder="New email address"
-              aria-label="New email address"
+              placeholder={tc("new_email_address")}
+              aria-label={tc("new_email_address")}
               autoComplete="email"
               className={inputClass}
             />
@@ -626,7 +624,7 @@ export function AccountSecurity() {
               className="press flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-primary text-sm font-bold text-primary-foreground disabled:opacity-60"
             >
               {busy === "email-request" && <Loader2 className="size-4 animate-spin" />}
-              Send confirmation code
+              {tc("send_confirmation_code")}
             </button>
           </form>
         )}
@@ -634,7 +632,7 @@ export function AccountSecurity() {
         {emailStep === "verify-old" && (
           <div className="mt-4 space-y-3">
             <p className="text-sm text-muted-foreground">
-              First, confirm it's you — enter the code we sent to your current email,{" "}
+              {tc("first_confirm_its_you_enter_the")}{" "}
               <span className="font-semibold">{user?.email}</span>.
             </p>
             <OtpCodeInput
@@ -649,7 +647,7 @@ export function AccountSecurity() {
               className="press flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-primary text-sm font-bold text-primary-foreground disabled:opacity-60"
             >
               {busy === "email-verify-old" && <Loader2 className="size-4 animate-spin" />}
-              Verify
+              {tc("verify")}
             </button>
             <button
               type="button"
@@ -659,7 +657,7 @@ export function AccountSecurity() {
               }}
               className="w-full text-center text-sm font-semibold text-muted-foreground underline underline-offset-4"
             >
-              Cancel
+              {tc("cancel")}
             </button>
           </div>
         )}
@@ -667,7 +665,7 @@ export function AccountSecurity() {
         {emailStep === "verify-new" && (
           <div className="mt-4 space-y-3">
             <p className="text-sm text-muted-foreground">
-              Now enter the code we sent to <span className="font-semibold">{newEmail}</span>.
+              {tc("now_enter_the_code_we_sent")} <span className="font-semibold">{newEmail}</span>.
             </p>
             <OtpCodeInput
               value={emailCode}
@@ -681,7 +679,7 @@ export function AccountSecurity() {
               className="press flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-primary text-sm font-bold text-primary-foreground disabled:opacity-60"
             >
               {busy === "email-confirm" && <Loader2 className="size-4 animate-spin" />}
-              Confirm new email
+              {tc("confirm_new_email")}
             </button>
             <button
               type="button"
@@ -692,7 +690,7 @@ export function AccountSecurity() {
               }}
               className="w-full text-center text-sm font-semibold text-muted-foreground underline underline-offset-4"
             >
-              Start over
+              {tc("start_over")}
             </button>
           </div>
         )}
@@ -700,24 +698,21 @@ export function AccountSecurity() {
 
       {/* Password */}
       <section className="rounded-4xl border border-border/60 bg-card p-5 shadow-elevation-low sm:p-6">
-        <h2 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-muted-foreground">
+        <h2 className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
           <KeyRound className="size-4" />
-          {hasPassword ? "Change password" : "Set a password"}
+          {hasPassword ? tc("change_password") : tc("set_a_password")}
         </h2>
         {!user?.email ? (
           <p className="mt-4 text-sm text-muted-foreground">
-            Add and verify an email address above to set up a password for this account.
+            {tc("add_and_verify_an_email_address")}
           </p>
         ) : !hasPassword ? (
           <div className="mt-4 space-y-3">
-            <p className="text-sm text-muted-foreground">
-              This account has never had a password — you've always signed in with a code. We'll
-              email you a secure link to set one.
-            </p>
+            <p className="text-sm text-muted-foreground">{tc("this_account_has_never_had_a")}</p>
             {recoveryEmailSent ? (
               <p className="flex items-center gap-2 rounded-2xl bg-primary/10 px-4 py-3 text-sm font-semibold text-primary">
                 <ShieldCheck className="size-4 shrink-0" />
-                Check {user.email} for a link to set your password.
+                {tc("check")} {user.email} {tc("for_a_link_to_set_your")}
               </p>
             ) : (
               <button
@@ -727,15 +722,13 @@ export function AccountSecurity() {
                 className="press flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-primary text-sm font-bold text-primary-foreground disabled:opacity-60"
               >
                 {busy === "password-recovery" && <Loader2 className="size-4 animate-spin" />}
-                Email me a secure link
+                {tc("email_me_a_secure_link")}
               </button>
             )}
           </div>
         ) : passwordOtpPending ? (
           <div className="mt-4 space-y-3">
-            <p className="text-sm text-muted-foreground">
-              Enter the code we sent to your email to finish changing your password.
-            </p>
+            <p className="text-sm text-muted-foreground">{tc("enter_the_code_we_sent_to")}</p>
             <OtpCodeInput
               value={passwordCode}
               onChange={setPasswordCode}
@@ -748,7 +741,7 @@ export function AccountSecurity() {
               className="press flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-primary text-sm font-bold text-primary-foreground disabled:opacity-60"
             >
               {busy === "password-confirm" && <Loader2 className="size-4 animate-spin" />}
-              Confirm password change
+              {tc("confirm_password_change")}
             </button>
             <button
               type="button"
@@ -758,7 +751,7 @@ export function AccountSecurity() {
               }}
               className="w-full text-center text-sm font-semibold text-muted-foreground underline underline-offset-4"
             >
-              Cancel
+              {tc("cancel")}
             </button>
           </div>
         ) : (
@@ -780,8 +773,8 @@ export function AccountSecurity() {
               type="password"
               value={currentPassword}
               onChange={(e) => setCurrentPassword(e.target.value)}
-              placeholder="Current password"
-              aria-label="Current password"
+              placeholder={tc("current_password")}
+              aria-label={tc("current_password")}
               autoComplete="current-password"
               className={inputClass}
             />
@@ -791,8 +784,8 @@ export function AccountSecurity() {
               type="password"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
-              placeholder="New password"
-              aria-label="New password"
+              placeholder={tc("new_password")}
+              aria-label={tc("new_password")}
               autoComplete="new-password"
               className={inputClass}
             />
@@ -803,8 +796,8 @@ export function AccountSecurity() {
               type="password"
               value={confirmNewPassword}
               onChange={(e) => setConfirmNewPassword(e.target.value)}
-              placeholder="Confirm new password"
-              aria-label="Confirm new password"
+              placeholder={tc("confirm_new_password")}
+              aria-label={tc("confirm_new_password")}
               autoComplete="new-password"
               className={inputClass}
             />
@@ -822,7 +815,7 @@ export function AccountSecurity() {
               ) : (
                 <ShieldCheck className="size-4" />
               )}
-              Update password
+              {tc("update_password")}
             </button>
             <button
               type="button"
@@ -830,7 +823,9 @@ export function AccountSecurity() {
               disabled={busy === "password-recovery"}
               className="w-full text-center text-xs font-semibold text-muted-foreground underline underline-offset-4 disabled:opacity-60"
             >
-              {recoveryEmailSent ? `Link sent to ${user.email}` : "Forgot your password?"}
+              {recoveryEmailSent
+                ? tc("link_sent_to", { v1: user.email })
+                : tc("forgot_your_password")}
             </button>
           </form>
         )}
@@ -838,18 +833,17 @@ export function AccountSecurity() {
 
       {/* Sessions and devices */}
       <section className="rounded-4xl border border-border/60 bg-card p-5 shadow-elevation-low sm:p-6">
-        <h2 className="text-sm font-bold uppercase tracking-wide text-muted-foreground">
-          Sessions & devices
-        </h2>
+        <h2 className="text-sm font-semibold text-muted-foreground">{tc("sessions_devices")}</h2>
         <div className="mt-4 flex items-start gap-3 rounded-2xl bg-muted/60 p-4">
           <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
             <MonitorSmartphone className="size-5" />
           </span>
           <div className="min-w-0">
-            <p className="text-sm font-bold">This device</p>
+            <p className="text-sm font-bold">{tc("this_device")}</p>
             <p className="text-xs text-muted-foreground">
-              Signed in{providers.length ? ` via ${providers.join(", ")}` : ""}. Sessions refresh
-              automatically and expire when revoked.
+              {tc("signed_in_sessions_refresh_automatically_and", {
+                v1: providers.length ? ` via ${providers.join(", ")}` : "",
+              })}
             </p>
           </div>
         </div>
@@ -860,7 +854,7 @@ export function AccountSecurity() {
             className="press flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-border text-sm font-bold"
           >
             <LogOut className="size-4" />
-            Sign out here
+            {tc("sign_out_here")}
           </button>
           <button
             type="button"
@@ -869,28 +863,27 @@ export function AccountSecurity() {
             className="press flex min-h-11 items-center justify-center gap-2 rounded-2xl bg-secondary text-sm font-bold disabled:opacity-60"
           >
             {busy === "sessions" && <Loader2 className="size-4 animate-spin" />}
-            Sign out all devices
+            {tc("sign_out_all_devices")}
           </button>
         </div>
       </section>
 
       {/* Danger zone */}
       <section className="rounded-4xl border border-destructive/30 bg-destructive/5 p-5 sm:p-6">
-        <h2 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-destructive">
+        <h2 className="flex items-center gap-2 text-sm font-semibold text-destructive">
           <span className="grid size-8 shrink-0 place-items-center rounded-full bg-destructive/10">
             <Trash2 className="size-4" />
           </span>
-          Delete account
+          {tc("delete_account")}
         </h2>
         <p className="mt-3 text-sm text-muted-foreground">
-          This permanently removes your profile, bookings history and preferences. It cannot be
-          undone.
+          {tc("this_permanently_removes_your_profile_bookings")}
         </p>
         <input
           value={confirmDelete}
           onChange={(e) => setConfirmDelete(e.target.value)}
-          placeholder="Type DELETE to confirm"
-          aria-label="Type DELETE to confirm"
+          placeholder={tc("type_delete_to_confirm")}
+          aria-label={tc("type_delete_to_confirm")}
           className={`${inputClass} mt-3 border-destructive/30 focus:border-destructive/50`}
         />
         <button
@@ -900,7 +893,7 @@ export function AccountSecurity() {
           className="press mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-destructive text-sm font-bold text-destructive-foreground disabled:opacity-60"
         >
           {busy === "delete" && <Loader2 className="size-4 animate-spin" />}
-          Delete my account
+          {tc("delete_my_account")}
         </button>
       </section>
     </div>

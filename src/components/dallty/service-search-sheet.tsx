@@ -1,258 +1,161 @@
 import { useMemo } from "react";
-import {
-  ArrowLeft,
-  Search,
-  Grid2x2,
-  Sparkles,
-  Scissors,
-  Users,
-  Hand,
-  Waves,
-  HeartHandshake,
-  Droplet,
-  Paintbrush,
-  Eye,
-  Zap,
-  Flower2,
-  Gem,
-  Heart,
-  type LucideIcon,
-} from "lucide-react";
+import { History, Search } from "lucide-react";
 
-import { useCategories, translate, type Category } from "@/lib/reference-data";
+import { useCategories, translate } from "@/lib/reference-data";
 import { useLiveBusinesses } from "@/hooks/use-live-businesses";
 import { useLocale } from "@/lib/i18n";
 import { useTranslation } from "@/lib/i18n/hooks";
+import { PropImage, propForCategory } from "@/components/dallty/prop-image";
+import { foldText } from "@/lib/fold-text";
 
 export type ServiceSelection =
   { kind: "category"; value: string; label: string } | { kind: "query"; value: string };
 
-/** DB category icons are stored PascalCase (e.g. "HeartHandshake" — see
- *  supabase/migrations/20260813010300_seed_categories.sql), matching lucide's
- *  named-export style directly, so this is a flat lookup, not a name
- *  transform. Previously `DynamicIcon` (lucide-react/dynamic.mjs), which
- *  avoided bundling the whole ~1500-icon library — but it does that by
- *  shipping a ~1,950-entry import map (one `() => import(...)` per lucide
- *  icon) as its own chunk, most of it dead weight for a fixed, known set of
- *  13 category icons (confirmed against the seed migration — every icon this
- *  app's categories table can ever contain). Static imports let Rollup
- *  tree-shake to exactly these 13 modules instead. Add a new icon here (and
- *  to the seed migration) if a future category needs one outside this set —
- *  falls back to Sparkles in the meantime, same as DynamicIcon's fallback did. */
-const CATEGORY_ICONS: Record<string, LucideIcon> = {
-  Scissors,
-  Users,
-  Sparkles,
-  Hand,
-  Waves,
-  HeartHandshake,
-  Droplet,
-  Paintbrush,
-  Eye,
-  Zap,
-  Flower2,
-  Gem,
-  Heart,
-};
-
-function CategoryIcon({ name }: { name: string }) {
-  const Icon = CATEGORY_ICONS[name] ?? Sparkles;
-  return <Icon className="size-5" />;
-}
-
-type BodyProps = {
-  query: string;
-  onQueryChange: (q: string) => void;
-  onSelectCategory: (category: Category) => void;
-  onSelectBusiness: (businessSlug: string) => void;
-  onSubmitQuery: (q: string) => void;
-  autoFocus?: boolean;
-  /** Compact popover body caps its own list height and scrolls internally instead of
-   *  taking over the page — the full-screen sheet instead lets its parent scroll. */
-  maxListHeight?: string;
-};
-
 /**
- * Shared body for both the mobile full-screen sheet and the desktop popover — browse
- * Dallty's real, DB-backed category taxonomy (`categories` table, the same one
- * business owners pick from at signup) when the input is empty, or live-filter real
- * businesses by name once the visitor types. There is no per-individual-service
- * catalog in the backend (no "Haircut"/"Manicure" master list to search across
- * businesses), so this deliberately searches at the category + business-name level
- * rather than inventing a finer taxonomy.
+ * "What": pick a category in one tap, or type. Suggestions are real categories
+ * and real businesses only. The backend has no cross-business list of single
+ * services, so the panel never pretends to know one.
  */
-function ServiceSearchBody({
+export function ServiceSearchPanel({
   query,
   onQueryChange,
-  onSelectCategory,
+  onSelect,
   onSelectBusiness,
-  onSubmitQuery,
+  recents = [],
   autoFocus,
-  maxListHeight,
-}: BodyProps) {
+}: {
+  query: string;
+  onQueryChange: (q: string) => void;
+  onSelect: (selection: ServiceSelection) => void;
+  onSelectBusiness: (slug: string) => void;
+  recents?: string[];
+  autoFocus?: boolean;
+}) {
   const { lang } = useLocale();
   const { t } = useTranslation("marketplace");
   const categories = useCategories();
   const { data: liveBusinesses } = useLiveBusinesses();
+  const term = query.trim();
 
-  const matches = useMemo(() => {
-    const q = query.trim().toLowerCase();
+  const matchingCategories = useMemo(() => {
+    const all = categories.data ?? [];
+    const q = foldText(term);
+    if (!q) return all;
+    return all.filter((c) =>
+      [c.default_name, ...Object.values(c.translations)].some((n) => foldText(n).includes(q)),
+    );
+  }, [categories.data, term]);
+
+  const matchingBusinesses = useMemo(() => {
+    const q = foldText(term);
     if (!q) return [];
     return (liveBusinesses ?? [])
-      .filter((b) => b.en.name.toLowerCase().includes(q) || b.ar.name.toLowerCase().includes(q))
-      .slice(0, 8);
-  }, [liveBusinesses, query]);
+      .filter((b) => foldText(b.en.name).includes(q) || foldText(b.ar.name).includes(q))
+      .slice(0, 6);
+  }, [liveBusinesses, term]);
 
   return (
-    <>
-      <div className="shrink-0 p-4 pb-2">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (query.trim()) onSubmitQuery(query.trim());
-          }}
-        >
-          <label className="flex min-h-12 items-center gap-3 rounded-2xl border border-border bg-card px-4">
-            <Search className="size-4.5 shrink-0 text-muted-foreground" />
-            <input
-              value={query}
-              onChange={(e) => onQueryChange(e.target.value)}
-              placeholder={t("search_service_placeholder")}
-              autoFocus={autoFocus}
-              className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground"
-            />
-          </label>
-        </form>
-      </div>
-
-      <div
-        className="flex-1 overflow-y-auto px-2 pb-4"
-        style={maxListHeight ? { maxHeight: maxListHeight } : undefined}
+    <div>
+      <form
+        role="search"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (term) onSelect({ kind: "query", value: term });
+        }}
       >
-        {query.trim() ? (
-          <>
-            <p className="px-2 pb-1 pt-3 text-xs font-bold uppercase tracking-wide text-muted-foreground">
-              {t("service_sheet_businesses_label")}
-            </p>
-            {matches.length === 0 ? (
-              <p className="p-4 text-center text-sm text-muted-foreground">
-                {t("service_sheet_no_match", { query: query.trim() })}
-              </p>
-            ) : (
-              <ul>
-                {matches.map((b) => (
-                  <li key={b.id}>
-                    <button
-                      type="button"
-                      onClick={() => onSelectBusiness(b.slug)}
-                      className="press flex w-full items-center gap-3 rounded-2xl px-2 py-2.5 text-start hover:bg-muted/60"
-                    >
-                      <img
-                        src={b.image}
-                        alt=""
-                        className="size-12 shrink-0 rounded-xl object-cover"
-                      />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate font-bold">
-                          {lang === "ar" ? b.ar.name : b.en.name}
-                        </span>
-                        <span className="block truncate text-sm text-muted-foreground">
-                          {b.businessType} · {b.city}
-                        </span>
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </>
-        ) : (
-          <>
-            <p className="px-2 pb-1 pt-3 text-xs font-bold uppercase tracking-wide text-muted-foreground">
-              {t("service_sheet_categories_label")}
-            </p>
-            <ul>
-              {(categories.data ?? []).map((cat) => (
-                <li key={cat.id}>
-                  <button
-                    type="button"
-                    onClick={() => onSelectCategory(cat)}
-                    className="press flex w-full items-center gap-3 rounded-2xl px-2 py-2.5 text-start hover:bg-muted/60"
-                  >
-                    <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
-                      <CategoryIcon name={cat.icon} />
-                    </span>
-                    <span className="font-semibold">{translate(cat, lang)}</span>
-                  </button>
-                </li>
-              ))}
-              {(categories.data ?? []).length === 0 && (
-                <li className="flex items-center gap-3 rounded-2xl px-2 py-2.5">
-                  <span className="grid size-10 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground">
-                    <Grid2x2 className="size-5" />
-                  </span>
-                  <span className="text-sm text-muted-foreground">
-                    {t("service_sheet_loading_categories")}
-                  </span>
-                </li>
-              )}
-            </ul>
-          </>
-        )}
-      </div>
-    </>
-  );
-}
+        <div className="relative">
+          <Search
+            aria-hidden
+            className="pointer-events-none absolute start-3.5 top-1/2 size-5 -translate-y-1/2 text-muted-foreground"
+          />
+          <input
+            type="search"
+            enterKeyHint="search"
+            value={query}
+            maxLength={120}
+            onChange={(e) => onQueryChange(e.target.value)}
+            placeholder={t("search_service_placeholder")}
+            aria-label={t("search_service_placeholder")}
+            autoFocus={autoFocus}
+            className="field ps-11"
+          />
+        </div>
+      </form>
 
-type FlowProps = {
-  query: string;
-  onQueryChange: (q: string) => void;
-  onSelectCategory: (category: Category) => void;
-  onSelectBusiness: (businessSlug: string) => void;
-  onSubmitQuery: (q: string) => void;
-};
-
-/** Mobile/tablet — full-screen takeover, back arrow + title, page itself scrolls. */
-export function ServiceSearchSheet({
-  open,
-  onClose,
-  ...body
-}: FlowProps & { open: boolean; onClose: () => void }) {
-  const { t } = useTranslation("marketplace");
-  if (!open) return null;
-
-  return (
-    <div
-      className="fixed inset-0 z-(--z-overlay) flex flex-col bg-cream text-cream-foreground"
-      role="dialog"
-      aria-modal
-    >
-      <header
-        className="flex shrink-0 items-center gap-3 border-b border-border/60 px-4 pb-3"
-        style={{ paddingTop: "max(1rem, env(safe-area-inset-top))" }}
-      >
+      {term && (
         <button
           type="button"
-          onClick={onClose}
-          aria-label={t("back_aria")}
-          className="press grid size-10 shrink-0 place-items-center rounded-full bg-muted/60"
+          onClick={() => onSelect({ kind: "query", value: term })}
+          className="mt-2 flex min-h-12 w-full items-center gap-3 rounded-xl px-2 text-start font-semibold hover:bg-secondary"
         >
-          <ArrowLeft className="size-5 rtl:rotate-180" />
+          <Search aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+          <span className="min-w-0 truncate">{t("search_for_term", { term })}</span>
         </button>
-        <h1 className="text-h3 truncate">{t("service_sheet_title")}</h1>
-      </header>
+      )}
 
-      <ServiceSearchBody {...body} autoFocus />
-    </div>
-  );
-}
+      {matchingBusinesses.length > 0 && (
+        <ul className="mt-1">
+          {matchingBusinesses.map((b) => (
+            <li key={b.id}>
+              <button
+                type="button"
+                onClick={() => onSelectBusiness(b.slug)}
+                className="flex w-full items-center gap-3 rounded-xl p-2 text-start hover:bg-secondary"
+              >
+                <img src={b.image} alt="" className="size-12 shrink-0 rounded-lg object-cover" />
+                <span className="min-w-0">
+                  <span className="block truncate font-semibold">
+                    {lang === "ar" ? b.ar.name : b.en.name}
+                  </span>
+                  <span className="block truncate text-sm text-muted-foreground">
+                    {[b.businessType, b.city].filter(Boolean).join(" · ")}
+                  </span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
 
-/** Desktop — compact panel meant to sit inside a Popover anchored to the Service
- *  field, not a phone-sized screen. */
-export function ServiceSearchPanel(props: FlowProps) {
-  return (
-    <div className="flex max-h-[28rem] w-[26rem] flex-col overflow-hidden rounded-3xl">
-      <ServiceSearchBody {...props} maxListHeight="20rem" />
+      {!term && recents.length > 0 && (
+        <ul className="mt-3" aria-label={t("mobile_search_recents")}>
+          {recents.slice(0, 3).map((r) => (
+            <li key={r}>
+              <button
+                type="button"
+                onClick={() => onSelect({ kind: "query", value: r })}
+                className="flex min-h-11 w-full items-center gap-3 rounded-xl px-2 text-start hover:bg-secondary"
+              >
+                <History aria-hidden className="size-5 shrink-0 text-muted-foreground" />
+                <span className="truncate">{r}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {matchingCategories.length > 0 && (
+        <ul className="mt-3 grid grid-cols-2 gap-1 min-[400px]:grid-cols-3">
+          {matchingCategories.map((cat) => (
+            <li key={cat.id}>
+              <button
+                type="button"
+                onClick={() =>
+                  onSelect({
+                    kind: "category",
+                    value: cat.default_name,
+                    label: translate(cat, lang),
+                  })
+                }
+                className="flex h-full w-full flex-col items-center gap-1 rounded-2xl px-1 py-2.5 text-center text-sm font-semibold hover:bg-secondary"
+              >
+                <PropImage name={propForCategory(cat.default_name)} className="size-14" />
+                <span className="text-balance leading-tight">{translate(cat, lang)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

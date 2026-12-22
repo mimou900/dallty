@@ -77,8 +77,7 @@ export function emptyDraft(businessId: string): SpecialistDraft {
 
 const STEPS = ["Identity", "Working hours", "Services", "Profile"] as const;
 
-const input =
-  "mt-1 w-full rounded-2xl glass-soft px-4 py-2.5 text-sm font-medium outline-none focus:ring-2 focus:ring-primary/40";
+const input = "field mt-1 font-medium";
 
 type Props = {
   draft: SpecialistDraft;
@@ -247,7 +246,11 @@ export function SpecialistWizard({ draft, services, currency, onClose, onSaved }
             <div className="sm:col-span-2">
               <ImageDrop
                 label="Photo"
-                hint={form.avatarUrl && !photo ? "A photo is already saved." : "Square photo works best."}
+                hint={
+                  form.avatarUrl && !photo
+                    ? "A photo is already saved."
+                    : "Square photo works best."
+                }
                 file={photo}
                 onChange={setPhoto}
               />

@@ -91,7 +91,7 @@ export function CashPaymentDialog({
               min="0"
               value={received}
               onChange={(e) => setReceived(e.target.value)}
-              className="mt-1 min-h-11 w-full rounded-2xl bg-secondary/60 px-4 text-sm outline-none ring-ring focus:ring-2"
+              className="field mt-1"
             />
           </label>
           {needsReason && (
@@ -122,7 +122,7 @@ export function CashPaymentDialog({
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
                   placeholder="Explain the difference…"
-                  className="min-h-11 w-full rounded-2xl bg-secondary/60 px-4 text-sm outline-none ring-ring focus:ring-2"
+                  className="field"
                 />
               )}
             </>

@@ -223,7 +223,7 @@ function ReviewsPage() {
                       onChange={(e) => setReplyText(e.target.value)}
                       rows={3}
                       placeholder="Thank the customer and address their feedback…"
-                      className="w-full rounded-2xl bg-card/70 p-3 text-sm outline-none ring-ring focus:ring-2"
+                      className="field"
                     />
                     <button
                       type="button"

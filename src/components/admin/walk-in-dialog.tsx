@@ -148,20 +148,20 @@ export function WalkInDialog({
                 value={guestName}
                 onChange={(e) => setGuestName(e.target.value)}
                 placeholder="Name"
-                className="min-h-11 rounded-2xl bg-secondary/60 px-4 text-sm outline-none ring-ring focus:ring-2"
+                className="field"
               />
               <input
                 value={guestPhone}
                 onChange={(e) => setGuestPhone(e.target.value)}
                 placeholder="+213…"
-                className="min-h-11 rounded-2xl bg-secondary/60 px-4 text-sm outline-none ring-ring focus:ring-2"
+                className="field"
               />
             </div>
           ) : (
             <select
               value={customerId}
               onChange={(e) => setCustomerId(e.target.value)}
-              className="min-h-11 w-full rounded-2xl bg-secondary/60 px-4 text-sm"
+              className="field"
             >
               <option value="">Select a customer…</option>
               {customers.map((c) => (
@@ -177,7 +177,7 @@ export function WalkInDialog({
             <select
               value={branchId}
               onChange={(e) => setBranchId(e.target.value)}
-              className="min-h-11 w-full rounded-2xl bg-secondary/60 px-4 text-sm"
+              className="field"
             >
               <option value="">Main branch</option>
               {branches.map((b) => (
@@ -207,11 +207,7 @@ export function WalkInDialog({
             )}
           </div>
 
-          <select
-            value={staffId}
-            onChange={(e) => setStaffId(e.target.value)}
-            className="min-h-11 w-full rounded-2xl bg-secondary/60 px-4 text-sm"
-          >
+          <select value={staffId} onChange={(e) => setStaffId(e.target.value)} className="field">
             <option value="">Any available specialist</option>
             {staff.map((s) => (
               <option key={s.id} value={s.id}>
@@ -237,7 +233,7 @@ export function WalkInDialog({
               type="datetime-local"
               value={startsAt}
               onChange={(e) => setStartsAt(e.target.value)}
-              className="min-h-11 w-full rounded-2xl bg-secondary/60 px-4 text-sm"
+              className="field"
             />
           )}
 
@@ -245,7 +241,7 @@ export function WalkInDialog({
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder="Note (optional)"
-            className="min-h-11 w-full rounded-2xl bg-secondary/60 px-4 text-sm outline-none ring-ring focus:ring-2"
+            className="field"
           />
 
           <button

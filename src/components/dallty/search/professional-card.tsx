@@ -53,7 +53,8 @@ export function ProfessionalCard({
   currency: string;
 }) {
   const { t } = useTranslation("marketplace");
-  const name = lang === "ar" && professional.fullNameAr ? professional.fullNameAr : professional.fullName;
+  const name =
+    lang === "ar" && professional.fullNameAr ? professional.fullNameAr : professional.fullName;
   const title = lang === "ar" && professional.titleAr ? professional.titleAr : professional.title;
   const area = lang === "ar" && professional.areaAr ? professional.areaAr : professional.area;
 
@@ -61,13 +62,18 @@ export function ProfessionalCard({
     <Link
       to="/business/$businessSlug"
       params={{ businessSlug: professional.businessSlug }}
-      className="group block overflow-hidden rounded-3xl border border-border/50 bg-card p-4 transition-colors duration-150 hover:border-border sm:p-5"
+      className="group block overflow-hidden rounded-3xl border bg-card p-4 transition-colors hover:border-primary"
     >
       <div className="flex items-start gap-3">
         <span className="relative shrink-0">
           <span className="grid size-16 place-items-center overflow-hidden rounded-full bg-muted">
             {professional.avatarUrl ? (
-              <img src={professional.avatarUrl} alt="" loading="lazy" className="size-full object-cover" />
+              <img
+                src={professional.avatarUrl}
+                alt=""
+                loading="lazy"
+                className="size-full object-cover"
+              />
             ) : (
               <span className="grid size-full place-items-center bg-primary/15 text-lg font-bold text-primary">
                 {name.charAt(0).toUpperCase() || <User className="size-6" />}
@@ -75,8 +81,8 @@ export function ProfessionalCard({
             )}
           </span>
           {professional.rating != null && (
-            <span className="absolute -bottom-1 start-1/2 flex -translate-x-1/2 items-center gap-0.5 rounded-full border border-border/60 bg-card px-1.5 py-0.5 text-[11px] font-bold shadow-soft">
-              <Star className="size-2.5 shrink-0 fill-gold text-gold" />
+            <span className="absolute -bottom-1 start-1/2 flex -translate-x-1/2 items-center gap-0.5 rounded-full border border-border/60 bg-card px-1.5 py-0.5 text-xs font-bold shadow-soft">
+              <Star className="size-2.5 shrink-0 fill-current" />
               {professional.rating.toFixed(1)}
             </span>
           )}
@@ -84,8 +90,12 @@ export function ProfessionalCard({
         <div className="min-w-0 flex-1 pt-0.5">
           <h2 className="truncate text-base font-bold">{name}</h2>
           {title && <p className="truncate text-sm text-muted-foreground">{title}</p>}
-          <p className="mt-1 flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
-            {distanceKm != null && <span className="shrink-0">{distanceKm.toFixed(1)} {t("km")} ·</span>}
+          <p className="mt-1 flex min-w-0 items-center gap-1 text-sm text-muted-foreground">
+            {distanceKm != null && (
+              <span className="shrink-0">
+                {distanceKm.toFixed(1)} {t("km")} ·
+              </span>
+            )}
             <MapPin className="size-3 shrink-0" />
             <span className="truncate">{area}</span>
           </p>
@@ -93,12 +103,9 @@ export function ProfessionalCard({
       </div>
 
       {professional.topServices.length > 0 && (
-        <div className="mt-3 space-y-1">
+        <div className="mt-3 divide-y border-t">
           {professional.topServices.map((service) => (
-            <div
-              key={service.name}
-              className="flex items-center justify-between gap-3 rounded-xl bg-secondary/40 px-3 py-2"
-            >
+            <div key={service.name} className="flex items-center justify-between gap-3 py-2.5">
               <div className="min-w-0">
                 <p className="truncate text-sm font-medium text-foreground">{service.name}</p>
                 {service.durationMinutes != null && (

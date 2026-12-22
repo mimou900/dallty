@@ -176,9 +176,7 @@ export function BusinessOverview({
           <div className="mt-4 space-y-5">
             {Object.entries(byCategory).map(([category, list]) => (
               <div key={category}>
-                <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-                  {category}
-                </p>
+                <p className="text-sm font-semibold text-muted-foreground">{category}</p>
                 <ul className="mt-2 space-y-2">
                   {list.map((s) => {
                     const price = Number(s.discount_price ?? s.price);
@@ -246,7 +244,7 @@ export function BusinessOverview({
                   </div>
                 )}
                 <p className="mt-2 truncate text-xs font-bold">{m.full_name}</p>
-                <p className="truncate text-[11px] text-muted-foreground">{m.title}</p>
+                <p className="truncate text-xs text-muted-foreground">{m.title}</p>
               </button>
             ))}
           </div>
@@ -340,7 +338,7 @@ function Fact({
 }) {
   return (
     <div className="rounded-3xl glass px-4 py-4">
-      <p className="flex items-center gap-1.5 text-[0.7rem] font-bold uppercase tracking-wide text-muted-foreground">
+      <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-muted-foreground">
         {icon}
         {label}
       </p>

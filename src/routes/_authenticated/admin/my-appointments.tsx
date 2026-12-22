@@ -227,7 +227,7 @@ function MyAppointmentsPage() {
             <select
               value={draft.serviceId}
               onChange={(e) => setDraft({ ...draft, serviceId: e.target.value })}
-              className="mt-1 w-full rounded-2xl glass-soft px-4 py-2.5 text-sm font-medium"
+              className="field mt-1 font-medium"
             >
               <option value="">Select…</option>
               {services.map((s) => (
@@ -242,7 +242,7 @@ function MyAppointmentsPage() {
             <select
               value={draft.customerId}
               onChange={(e) => setDraft({ ...draft, customerId: e.target.value })}
-              className="mt-1 w-full rounded-2xl glass-soft px-4 py-2.5 text-sm font-medium"
+              className="field mt-1 font-medium"
             >
               <option value="">Select…</option>
               {customers.map((c) => (
@@ -259,7 +259,7 @@ function MyAppointmentsPage() {
               type="datetime-local"
               value={draft.startsAt}
               onChange={(e) => setDraft({ ...draft, startsAt: e.target.value })}
-              className="mt-1 w-full rounded-2xl glass-soft px-4 py-2.5 text-sm font-medium"
+              className="field mt-1 font-medium"
             />
           </label>
           <label className="text-sm font-bold">
@@ -268,7 +268,7 @@ function MyAppointmentsPage() {
               value={draft.notes}
               onChange={(e) => setDraft({ ...draft, notes: e.target.value })}
               placeholder="Allergy, preference, request…"
-              className="mt-1 w-full rounded-2xl glass-soft px-4 py-2.5 text-sm font-medium"
+              className="field mt-1 font-medium"
             />
           </label>
           {services.length === 0 && (
@@ -326,13 +326,13 @@ function MyAppointmentsPage() {
             {s}
           </button>
         ))}
-        <label className="ms-auto flex min-h-9 min-w-48 flex-1 items-center gap-2 rounded-2xl glass-soft px-3 text-sm sm:flex-none">
+        <label className="field field-sm flex items-center gap-2 ms-auto min-w-48 flex-1 sm:flex-none">
           <Search className="size-4 shrink-0 text-muted-foreground" />
           <input
             value={term}
             onChange={(e) => setTerm(e.target.value)}
             placeholder="Search client or service"
-            className="w-full bg-transparent outline-none"
+            className="h-full min-w-0 flex-1 bg-transparent outline-none"
           />
         </label>
       </div>
@@ -432,7 +432,7 @@ function MyAppointmentsPage() {
                     type="datetime-local"
                     value={moveDraft}
                     onChange={(e) => setMoveDraft(e.target.value)}
-                    className="min-h-10 rounded-2xl glass-soft px-3 text-sm font-medium"
+                    className="field field-sm font-medium"
                   />
                   <button
                     type="button"
@@ -456,7 +456,7 @@ function MyAppointmentsPage() {
                     value={noteDraft}
                     onChange={(e) => setNoteDraft(e.target.value)}
                     placeholder="Add a note for this visit"
-                    className="min-h-10 flex-1 rounded-2xl glass-soft px-3 text-sm font-medium"
+                    className="field field-sm flex-1 font-medium"
                   />
                   <button
                     type="button"

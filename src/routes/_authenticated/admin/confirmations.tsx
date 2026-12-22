@@ -330,7 +330,7 @@ function ConfirmationCenterPage() {
                 value={noteDrafts[row.id] ?? ""}
                 onChange={(e) => setNoteDrafts((d) => ({ ...d, [row.id]: e.target.value }))}
                 placeholder={t("confirmation_center.note_placeholder")}
-                className="mt-3 min-h-10 w-full rounded-2xl bg-secondary/60 px-3 text-sm outline-none ring-ring focus:ring-2"
+                className="field field-sm mt-3"
               />
 
               {openHistoryFor === row.id && (

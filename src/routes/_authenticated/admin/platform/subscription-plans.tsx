@@ -20,7 +20,8 @@ export const Route = createFileRoute("/_authenticated/admin/platform/subscriptio
       { title: "Subscription Plans — Dallty Platform" },
       {
         name: "description",
-        content: "Configure plan pricing, limits, trial and grace periods, and feature entitlements.",
+        content:
+          "Configure plan pricing, limits, trial and grace periods, and feature entitlements.",
       },
     ],
   }),
@@ -81,7 +82,7 @@ function PlanEditor({ plan, onSaved }: { plan: PlanRow; onSaved: () => void }) {
     onError: (e) => toast.error(e instanceof Error ? e.message : "Save failed"),
   });
 
-  const field = "min-h-9 w-full rounded-xl bg-card/70 px-2 text-sm";
+  const field = "field";
 
   return (
     <div className="rounded-3xl glass p-4">
@@ -285,13 +286,13 @@ function RecordPaymentPanel() {
       </div>
       <div className="grid gap-3 sm:grid-cols-4">
         <input
-          className="min-h-9 rounded-xl bg-card/70 px-2 text-sm sm:col-span-2"
+          className="field field-sm sm:col-span-2"
           placeholder="Business ID (uuid)"
           value={businessId}
           onChange={(e) => setBusinessId(e.target.value)}
         />
         <input
-          className="min-h-9 rounded-xl bg-card/70 px-2 text-sm"
+          className="field field-sm"
           type="number"
           min={0}
           placeholder="Amount"
@@ -299,13 +300,13 @@ function RecordPaymentPanel() {
           onChange={(e) => setAmount(e.target.value)}
         />
         <input
-          className="min-h-9 rounded-xl bg-card/70 px-2 text-sm"
+          className="field field-sm"
           maxLength={3}
           value={currency}
           onChange={(e) => setCurrency(e.target.value.toUpperCase())}
         />
         <input
-          className="min-h-9 rounded-xl bg-card/70 px-2 text-sm sm:col-span-3"
+          className="field field-sm sm:col-span-3"
           placeholder="Notes (optional)"
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
@@ -384,7 +385,9 @@ function SubscriptionPlansPage() {
             <PlanEditor
               key={p.plan_key}
               plan={p as PlanRow}
-              onSaved={() => queryClient.invalidateQueries({ queryKey: ["admin-subscription-plans"] })}
+              onSaved={() =>
+                queryClient.invalidateQueries({ queryKey: ["admin-subscription-plans"] })
+              }
             />
           ))}
         </div>
@@ -395,9 +398,8 @@ function SubscriptionPlansPage() {
       <div className="rounded-3xl glass p-4">
         <h2 className="text-base font-extrabold">Business referral reward</h2>
         <p className="text-xs text-muted-foreground">
-          Percentage of a referred business's first subscription payment credited to the
-          referring business's Dallty balance, when a business-to-business referral converts
-          automatically.
+          Percentage of a referred business's first subscription payment credited to the referring
+          business's Dallty balance, when a business-to-business referral converts automatically.
         </p>
         <div className="mt-3 flex items-center gap-2">
           <input
@@ -405,7 +407,7 @@ function SubscriptionPlansPage() {
             min={0}
             max={100}
             step="0.5"
-            className="min-h-9 w-32 rounded-xl bg-card/70 px-2 text-sm"
+            className="field field-sm w-32"
             placeholder={currentPercent !== undefined ? String(currentPercent) : "10"}
             value={rewardPercent}
             onChange={(e) => setRewardPercent(e.target.value)}

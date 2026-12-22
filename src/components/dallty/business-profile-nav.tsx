@@ -1,30 +1,14 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "@/lib/i18n/hooks";
 
-/**
- * Horizontal profile section nav — flat underline-tab style, matching the reference
- * screenshots exactly (a plain text row with a bottom rule and an underline on the active
- * item — not a rounded glass-pill segmented control, which is what this looked like before
- * user feedback that it was "still far from the target"). "About / Services / Team / Photos /
- * Other" scroll an anchor already on the `overview` page into view; "Reviews" is the one
- * genuinely separate route tab (own query, lazy-loaded only when opened — the "1000+ reviews"
- * case is exactly why it isn't rendered inline with everything else), so it calls the existing
- * `onOpenReviews` (== `setTab("reviews")`) instead of scrolling.
- *
- * No separate "Hours" item: the reference screenshots fold opening hours into the "Other"
- * section (alongside amenities and the map), not a standalone tab — business-hours-location.tsx
- * was merged into business-about.tsx's "other" section to match.
- *
- * English labels, matching the rest of this page's own existing convention (this whole page
- * is hardcoded English today, not routed through the i18n key system yet) — the reference app
- * itself happens to be French-locale, but that's its own locale choice, not part of the layout
- * spec to copy.
- */
+/** Section links for the salon page. Reviews is its own tab because it loads its
+ *  own data; the rest scroll the page. */
 const SECTIONS = [
-  { id: "about", label: "About" },
-  { id: "services", label: "Services" },
-  { id: "team", label: "Team" },
-  { id: "photos", label: "Photos" },
-  { id: "other", label: "Other" },
+  { id: "about", label: "about" },
+  { id: "services", label: "services" },
+  { id: "team", label: "meet_the_team" },
+  { id: "photos", label: "photos" },
+  { id: "other", label: "nav_other" },
 ] as const;
 
 export function BusinessProfileNav({
@@ -34,6 +18,7 @@ export function BusinessProfileNav({
   activeTab: "overview" | "reviews";
   onOpenReviews: () => void;
 }) {
+  const { t: tc } = useTranslation("client");
   const [activeSection, setActiveSection] = useState<string>("about");
 
   useEffect(() => {
@@ -79,8 +64,8 @@ export function BusinessProfileNav({
   return (
     <div
       role="tablist"
-      aria-label="Business profile sections"
-      className="mx-auto mt-3 flex max-w-3xl gap-6 overflow-x-auto border-b border-border bg-background px-4"
+      aria-label={tc("business_profile_sections")}
+      className="scrollbar-hide mx-auto mt-2 flex max-w-7xl gap-6 overflow-x-auto border-b px-4 sm:px-6"
     >
       {SECTIONS.map((s) => {
         const selected = activeTab === "overview" && activeSection === s.id;
@@ -91,13 +76,13 @@ export function BusinessProfileNav({
             role="tab"
             aria-selected={selected}
             onClick={() => scrollToSection(s.id)}
-            className={`press shrink-0 border-b-2 pb-3 pt-1 text-sm font-bold transition-colors ${
+            className={`min-h-11 shrink-0 border-b-2 font-semibold transition-colors ${
               selected
                 ? "border-primary text-foreground"
                 : "border-transparent text-muted-foreground"
             }`}
           >
-            {s.label}
+            {tc(s.label)}
           </button>
         );
       })}
@@ -106,13 +91,13 @@ export function BusinessProfileNav({
         role="tab"
         aria-selected={activeTab === "reviews"}
         onClick={onOpenReviews}
-        className={`press shrink-0 border-b-2 pb-3 pt-1 text-sm font-bold transition-colors ${
+        className={`min-h-11 shrink-0 border-b-2 font-semibold transition-colors ${
           activeTab === "reviews"
             ? "border-primary text-foreground"
             : "border-transparent text-muted-foreground"
         }`}
       >
-        Reviews
+        {tc("reviews")}
       </button>
     </div>
   );

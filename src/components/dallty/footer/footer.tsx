@@ -1,159 +1,89 @@
-import { Clock, Heart, ShieldCheck, Star } from "lucide-react";
+import { Link } from "@tanstack/react-router";
 
-import { Logo } from "@/components/dallty/logo";
 import { LanguageSwitcher } from "@/components/dallty/language-switcher";
-import { AppDownloadBadges } from "@/components/dallty/app-download-badges";
-import { Accordion } from "@/components/ui/accordion";
-import type { Lang } from "@/lib/i18n";
-import { FooterColumn, type FooterLinkItem } from "./footer-column";
-import { FooterAccordion } from "./footer-accordion";
+import { Logo } from "@/components/dallty/logo";
+import { useLocale } from "@/lib/i18n";
+import { useTranslation } from "@/lib/i18n/hooks";
 import { NewsletterForm } from "./newsletter-form";
-import { TrustFeature } from "./trust-feature";
-import { SocialLinks } from "./social-links";
 
-export type FooterColumnData = {
-  id: string;
-  title: string;
-  items: FooterLinkItem[];
-};
-
-/**
- * Final homepage section. Predominantly white/cream (per brand direction — the footer must
- * not read as a dark section), closing with a strong Deep Green legal bar. Desktop columns
- * and the mobile accordion both render from the same `columns` data so there's one source
- * of truth for footer links, not two hand-maintained markups.
- */
-export function Footer({
-  lang,
-  brandStatement,
-  columns,
-  newsletterTitle,
-  newsletterSub,
-  newsletterPlaceholder,
-  newsletterCta,
-  newsletterSuccess,
-  newsletterError,
-  newsletterInvalid,
-  trustItems,
-  appTitle,
-  appSub,
-  appStoreLabel,
-  appStoreName,
-  playStoreLabel,
-  playStoreName,
-  copyright,
-  madeWithLove,
-}: {
-  lang: Lang;
-  brandStatement: string;
-  columns: FooterColumnData[];
-  newsletterTitle: string;
-  newsletterSub: string;
-  newsletterPlaceholder: string;
-  newsletterCta: string;
-  newsletterSuccess: string;
-  newsletterError: string;
-  newsletterInvalid: string;
-  trustItems: { title: string; desc: string }[];
-  appTitle: string;
-  appSub: string;
-  appStoreLabel: string;
-  appStoreName: string;
-  playStoreLabel: string;
-  playStoreName: string;
-  copyright: string;
-  madeWithLove: string;
-}) {
-  const trustIcons = [ShieldCheck, Clock, Star];
+/** Only pages that exist are linked. Add a link when its page ships. */
+export function Footer() {
+  const { lang } = useLocale();
+  const { t } = useTranslation("common");
+  const groups = [
+    {
+      title: t("footer_customers_title"),
+      links: [
+        { to: "/search", label: t("footer_customers_find_salons") },
+        { to: "/bookings", label: t("nav.bookings") },
+        { to: "/favorites", label: t("nav.favorites") },
+      ],
+    },
+    {
+      title: t("footer_professionals_title"),
+      links: [
+        { to: "/business/signup", label: t("menu.list_business") },
+        { to: "/staff/signup", label: t("menu.staff_sign_in") },
+      ],
+    },
+    {
+      title: t("footer_legal_title"),
+      links: [
+        { to: "/terms", label: t("footer_legal_terms") },
+        { to: "/privacy", label: t("footer_legal_privacy") },
+      ],
+    },
+  ] as const;
 
   return (
-    <footer className="mt-12 sm:mt-16">
-      <div className="rounded-4xl border border-border/60 bg-white px-4 pb-8 pt-10 sm:px-8 sm:pb-10 sm:pt-14 lg:px-12">
-        <div className="grid gap-10 lg:grid-cols-[1.2fr_1fr_1fr_1fr_1fr_1.3fr] lg:gap-6">
-          <div className="lg:pr-4">
-            <Logo markClassName="size-9" />
-            <p className="mt-4 max-w-xs text-sm text-muted-foreground">{brandStatement}</p>
-            <SocialLinks className="mt-5" />
-          </div>
+    <footer className="border-t bg-card pb-nav-safe md:pb-0">
+      <div className="mx-auto grid max-w-7xl gap-x-8 gap-y-10 px-4 py-12 sm:px-6 lg:grid-cols-[1.3fr_2fr_1.3fr]">
+        <div>
+          <Logo markClassName="size-9" />
+          <p className="mt-4 max-w-xs text-pretty text-muted-foreground">
+            {t("footer_brand_statement")}
+          </p>
+          <p className="mt-3 max-w-xs font-semibold">{t("footer_app_soon")}</p>
+        </div>
 
-          {columns.map((c) => (
-            <div key={c.id} className="hidden lg:block">
-              <FooterColumn title={c.title} items={c.items} />
+        <nav aria-label={t("open_menu")} className="grid grid-cols-2 gap-8 sm:grid-cols-3">
+          {groups.map((group) => (
+            <div key={group.title}>
+              <h2 className="font-sans text-base font-semibold">{group.title}</h2>
+              <ul className="mt-1.5">
+                {group.links.map((link) => (
+                  <li key={link.to}>
+                    <Link
+                      to={link.to}
+                      className="flex min-h-11 items-center text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                    >
+                      {link.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
             </div>
           ))}
+        </nav>
 
-          <div className="hidden lg:block">
-            <h3 className="text-sm font-bold text-foreground">{newsletterTitle}</h3>
-            <p className="mt-2 text-sm text-muted-foreground">{newsletterSub}</p>
-            <div className="mt-4">
-              <NewsletterForm
-                lang={lang}
-                placeholder={newsletterPlaceholder}
-                ctaLabel={newsletterCta}
-                successMessage={newsletterSuccess}
-                errorMessage={newsletterError}
-                invalidMessage={newsletterInvalid}
-              />
-            </div>
-          </div>
-        </div>
-
-        <div className="mt-8 lg:hidden">
-          <Accordion type="multiple">
-            {columns.map((c) => (
-              <FooterAccordion key={c.id} value={c.id} title={c.title} items={c.items} />
-            ))}
-          </Accordion>
-
-          <div className="mt-6 rounded-3xl bg-cream p-5">
-            <h3 className="text-base font-bold text-foreground">{newsletterTitle}</h3>
-            <p className="mt-1.5 text-sm text-muted-foreground">{newsletterSub}</p>
-            <div className="mt-4">
-              <NewsletterForm
-                lang={lang}
-                placeholder={newsletterPlaceholder}
-                ctaLabel={newsletterCta}
-                successMessage={newsletterSuccess}
-                errorMessage={newsletterError}
-                invalidMessage={newsletterInvalid}
-              />
-            </div>
-          </div>
-        </div>
-
-        <div className="mt-10 grid gap-6 border-t border-border/60 pt-8 sm:mt-12 sm:grid-cols-3 sm:pt-10">
-          {trustItems.map((item, i) => (
-            <TrustFeature
-              key={item.title}
-              icon={trustIcons[i % trustIcons.length]}
-              title={item.title}
-              desc={item.desc}
+        <div>
+          <h2 className="font-sans text-base font-semibold">{t("footer_newsletter_title")}</h2>
+          <p className="mt-1.5 text-muted-foreground">{t("footer_newsletter_sub")}</p>
+          <div className="mt-4">
+            <NewsletterForm
+              lang={lang}
+              placeholder={t("footer_newsletter_placeholder")}
+              ctaLabel={t("footer_newsletter_cta")}
+              successMessage={t("footer_newsletter_success")}
+              errorMessage={t("footer_newsletter_error")}
+              invalidMessage={t("footer_newsletter_invalid")}
             />
-          ))}
-        </div>
-
-        <div className="mt-10 flex flex-col items-start justify-between gap-5 rounded-3xl bg-cream p-6 sm:mt-12 sm:flex-row sm:items-center sm:p-8">
-          <div>
-            <h3 className="text-lg font-extrabold text-primary sm:text-xl">{appTitle}</h3>
-            <p className="mt-1 text-sm text-muted-foreground">{appSub}</p>
           </div>
-          <AppDownloadBadges
-            appStoreLabel={appStoreLabel}
-            appStoreName={appStoreName}
-            playStoreLabel={playStoreLabel}
-            playStoreName={playStoreName}
-            size="sm"
-          />
         </div>
       </div>
-
-      <div className="mt-4 rounded-4xl bg-primary px-4 py-5 text-primary-foreground sm:px-8 sm:py-6 lg:px-12">
-        <div className="flex flex-col items-center gap-3 text-center sm:flex-row sm:justify-between sm:text-left">
-          <p className="text-xs sm:text-sm">{copyright}</p>
-          <p className="flex items-center gap-1.5 text-xs font-medium sm:text-sm">
-            <Heart className="size-3.5 fill-lime text-lime" />
-            {madeWithLove}
-          </p>
+      <div className="border-t">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-5 text-sm text-muted-foreground sm:px-6">
+          <p>{t("footer_copyright", { year: new Date().getFullYear() })}</p>
           <LanguageSwitcher variant="footer" />
         </div>
       </div>

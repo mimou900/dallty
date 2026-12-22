@@ -8,6 +8,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useTranslation } from "@/lib/i18n/hooks";
 
 export const SHORT_LABEL: Record<Lang, string> = { en: "EN", fr: "FR", ar: "ع" };
 
@@ -22,6 +23,7 @@ export function LanguageSwitcher({
   className?: string;
   variant?: "segmented" | "row" | "icon" | "footer";
 }) {
+  const { t: tc } = useTranslation("client");
   const { lang, setLang } = useLocale();
 
   if (variant === "footer") {
@@ -29,7 +31,7 @@ export function LanguageSwitcher({
     return (
       <DropdownMenu>
         <DropdownMenuTrigger
-          aria-label="Language"
+          aria-label={tc("language")}
           className={cn(
             "press flex min-h-11 items-center gap-2 rounded-2xl border border-current/25 px-3.5 text-sm font-semibold",
             className,
@@ -60,7 +62,7 @@ export function LanguageSwitcher({
     return (
       <DropdownMenu>
         <DropdownMenuTrigger
-          aria-label="Language"
+          aria-label={tc("language")}
           className={cn(
             "press flex size-11 shrink-0 items-center justify-center rounded-2xl glass-soft",
             className,
@@ -113,7 +115,7 @@ export function LanguageSwitcher({
   return (
     <div
       role="group"
-      aria-label="Language"
+      aria-label={tc("language")}
       className={cn(
         "flex items-center gap-0.5 rounded-2xl border border-border bg-card p-0.5",
         className,

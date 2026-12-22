@@ -8,6 +8,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { signedUrl, uploadTo } from "@/lib/storage";
 import { prepareImageForUpload } from "@/lib/image-upload";
+import { useTranslation } from "@/lib/i18n/hooks";
+import { useDateFormat } from "@/hooks/use-date-format";
 
 type Review = {
   id: string;
@@ -32,6 +34,7 @@ function Stars({
   onChange?: (v: number) => void;
   size?: string;
 }) {
+  const { t: tc } = useTranslation("client");
   return (
     <div className="flex items-center gap-0.5" role={onChange ? "radiogroup" : undefined}>
       {[1, 2, 3, 4, 5].map((n) => {
@@ -46,7 +49,7 @@ function Stars({
             type="button"
             role="radio"
             aria-checked={value === n}
-            aria-label={`${n} star${n > 1 ? "s" : ""}`}
+            aria-label={tc("star", { v1: n, v2: n > 1 ? "s" : "" })}
             onClick={() => onChange(n)}
             className="press p-0.5"
           >
@@ -59,6 +62,7 @@ function Stars({
 }
 
 function ReviewPhotos({ paths }: { paths: string[] }) {
+  const { t: tc } = useTranslation("client");
   const [urls, setUrls] = useState<string[]>([]);
   useEffect(() => {
     let cancelled = false;
@@ -77,7 +81,7 @@ function ReviewPhotos({ paths }: { paths: string[] }) {
         <img
           key={url}
           src={url}
-          alt="Customer photo from this review"
+          alt={tc("customer_photo_from_this_review")}
           loading="lazy"
           className="size-24 shrink-0 rounded-2xl object-cover"
         />
@@ -87,6 +91,8 @@ function ReviewPhotos({ paths }: { paths: string[] }) {
 }
 
 export function BusinessReviews({ businessId, isOwner }: { businessId: string; isOwner: boolean }) {
+  const { t: tc } = useTranslation("client");
+  const formatDate = useDateFormat();
   const { user } = useAuth();
   const queryClient = useQueryClient();
 
@@ -184,9 +190,9 @@ export function BusinessReviews({ businessId, isOwner }: { businessId: string; i
       queryClient.invalidateQueries({ queryKey: ["reviews", businessId] });
       queryClient.invalidateQueries({ queryKey: ["business", businessId] });
       resetForm();
-      toast.success("Thanks for your review");
+      toast.success(tc("thanks_for_your_review"));
     },
-    onError: (error) => toast.error(error instanceof Error ? error.message : "Could not save"),
+    onError: (error) => toast.error(error instanceof Error ? error.message : tc("could_not_save")),
   });
 
   const deleteReview = useMutation({
@@ -197,9 +203,10 @@ export function BusinessReviews({ businessId, isOwner }: { businessId: string; i
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["reviews", businessId] });
       queryClient.invalidateQueries({ queryKey: ["business", businessId] });
-      toast.success("Review deleted");
+      toast.success(tc("review_deleted"));
     },
-    onError: (error) => toast.error(error instanceof Error ? error.message : "Could not delete"),
+    onError: (error) =>
+      toast.error(error instanceof Error ? error.message : tc("could_not_delete")),
   });
 
   const saveReply = useMutation({
@@ -214,9 +221,9 @@ export function BusinessReviews({ businessId, isOwner }: { businessId: string; i
       queryClient.invalidateQueries({ queryKey: ["reviews", businessId] });
       setReplyFor(null);
       setReplyText("");
-      toast.success("Reply posted");
+      toast.success(tc("reply_posted"));
     },
-    onError: (error) => toast.error(error instanceof Error ? error.message : "Could not reply"),
+    onError: (error) => toast.error(error instanceof Error ? error.message : tc("could_not_reply")),
   });
 
   const reportReview = useMutation({
@@ -227,12 +234,12 @@ export function BusinessReviews({ businessId, isOwner }: { businessId: string; i
         .insert({ review_id: id, reporter_id: user.id, reason: "Reported from business page" });
       if (error) throw error;
     },
-    onSuccess: () => toast.success("Thanks — our team will take a look."),
+    onSuccess: () => toast.success(tc("thanks_our_team_will_take_a")),
     onError: (error) =>
       toast.error(
         error instanceof Error && error.message.includes("duplicate")
-          ? "You already reported this review"
-          : "Could not report this review",
+          ? tc("you_already_reported_this_review")
+          : tc("could_not_report_this_review"),
       ),
   });
 
@@ -244,7 +251,7 @@ export function BusinessReviews({ businessId, isOwner }: { businessId: string; i
             <p className="text-4xl font-extrabold">{average ? average.toFixed(1) : "—"}</p>
             <Stars value={Math.round(average)} size="size-4" />
             <p className="mt-1 text-xs text-muted-foreground">
-              {reviews.length} review{reviews.length === 1 ? "" : "s"}
+              {tc("review", { v1: reviews.length, v2: reviews.length === 1 ? "" : "s" })}
             </p>
           </div>
           <div className="min-w-0 flex-1 space-y-1">
@@ -271,17 +278,15 @@ export function BusinessReviews({ businessId, isOwner }: { businessId: string; i
             onClick={() => setComposing(true)}
             className="press mt-4 min-h-11 w-full rounded-2xl bg-primary text-sm font-bold text-primary-foreground"
           >
-            Write a review
+            {tc("write_a_review")}
           </button>
         )}
         {!user && (
-          <p className="mt-4 text-sm text-muted-foreground">
-            Sign in after your visit to leave a review.
-          </p>
+          <p className="mt-4 text-sm text-muted-foreground">{tc("sign_in_after_your_visit_to")}</p>
         )}
         {user && !eligibleBooking && !myReview && (
           <p className="mt-4 text-sm text-muted-foreground">
-            Reviews open up once you've booked here.
+            {tc("reviews_open_up_once_youve_booked")}
           </p>
         )}
       </div>
@@ -296,9 +301,14 @@ export function BusinessReviews({ businessId, isOwner }: { businessId: string; i
         >
           <div className="flex items-center justify-between">
             <h3 className="text-base font-extrabold">
-              {editingId ? "Edit your review" : "How was your visit?"}
+              {editingId ? tc("edit_your_review") : tc("how_was_your_visit")}
             </h3>
-            <button type="button" onClick={resetForm} aria-label="Cancel" className="press p-1">
+            <button
+              type="button"
+              onClick={resetForm}
+              aria-label={tc("cancel")}
+              className="press p-1"
+            >
               <X className="size-4" />
             </button>
           </div>
@@ -310,15 +320,15 @@ export function BusinessReviews({ businessId, isOwner }: { businessId: string; i
             onChange={(e) => setBody(e.target.value)}
             maxLength={1000}
             rows={4}
-            placeholder="Tell others about the service, the team and the space…"
-            aria-label="Your review"
-            className="mt-3 w-full rounded-2xl bg-card/70 p-4 text-base outline-none ring-ring focus:ring-2"
+            placeholder={tc("tell_others_about_the_service_the")}
+            aria-label={tc("your_review")}
+            className="field mt-3"
           />
           <label className="press mt-3 flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border border-border text-sm font-bold">
             <ImagePlus className="size-4" />
             {files.length
-              ? `${files.length} photo${files.length > 1 ? "s" : ""} selected`
-              : "Add photos"}
+              ? tc("photo_selected", { v1: files.length, v2: files.length > 1 ? "s" : "" })
+              : tc("add_photos")}
             <input
               type="file"
               accept="image/*"
@@ -333,7 +343,7 @@ export function BusinessReviews({ businessId, isOwner }: { businessId: string; i
             className="press mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-primary text-sm font-bold text-primary-foreground disabled:opacity-60"
           >
             {saveReview.isPending && <Loader2 className="size-4 animate-spin" />}
-            {editingId ? "Save changes" : "Publish review"}
+            {editingId ? tc("save_changes") : tc("publish_review")}
           </button>
         </form>
       )}
@@ -347,8 +357,8 @@ export function BusinessReviews({ businessId, isOwner }: { businessId: string; i
                 <div>
                   <Stars value={review.rating} size="size-4" />
                   <p className="mt-1 text-xs text-muted-foreground">
-                    {mine ? "Your review" : "Verified visit"} ·{" "}
-                    {format(new Date(review.created_at), "d MMM yyyy")}
+                    {mine ? tc("your_review") : tc("verified_visit")} ·{" "}
+                    {formatDate(new Date(review.created_at), "d MMM yyyy")}
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-1">
@@ -356,7 +366,7 @@ export function BusinessReviews({ businessId, isOwner }: { businessId: string; i
                     <>
                       <button
                         type="button"
-                        aria-label="Edit review"
+                        aria-label={tc("edit_review")}
                         onClick={() => {
                           setEditingId(review.id);
                           setComposing(false);
@@ -370,7 +380,7 @@ export function BusinessReviews({ businessId, isOwner }: { businessId: string; i
                       </button>
                       <button
                         type="button"
-                        aria-label="Delete review"
+                        aria-label={tc("delete_review")}
                         onClick={() => deleteReview.mutate(review.id)}
                         className="press grid size-9 place-items-center rounded-xl border border-border"
                       >
@@ -381,7 +391,7 @@ export function BusinessReviews({ businessId, isOwner }: { businessId: string; i
                   {!mine && user && (
                     <button
                       type="button"
-                      aria-label="Report review"
+                      aria-label={tc("report_review")}
                       onClick={() => reportReview.mutate(review.id)}
                       className="press grid size-9 place-items-center rounded-xl border border-border"
                     >
@@ -396,8 +406,8 @@ export function BusinessReviews({ businessId, isOwner }: { businessId: string; i
 
               {review.owner_reply && (
                 <div className="mt-4 rounded-2xl bg-muted p-4">
-                  <p className="text-xs font-bold uppercase tracking-wide text-primary">
-                    Reply from the business
+                  <p className="text-sm font-semibold text-primary">
+                    {tc("reply_from_the_business")}
                   </p>
                   <p className="mt-1 text-sm leading-relaxed">{review.owner_reply}</p>
                 </div>
@@ -412,9 +422,9 @@ export function BusinessReviews({ businessId, isOwner }: { businessId: string; i
                         onChange={(e) => setReplyText(e.target.value)}
                         rows={3}
                         maxLength={600}
-                        aria-label="Your reply"
-                        placeholder="Thank your guest or address their feedback…"
-                        className="w-full rounded-2xl bg-card/70 p-4 text-sm outline-none ring-ring focus:ring-2"
+                        aria-label={tc("your_reply")}
+                        placeholder={tc("thank_your_guest_or_address_their")}
+                        className="field"
                       />
                       <button
                         type="button"
@@ -422,7 +432,7 @@ export function BusinessReviews({ businessId, isOwner }: { businessId: string; i
                         disabled={saveReply.isPending}
                         className="press min-h-10 w-full rounded-2xl bg-primary text-sm font-bold text-primary-foreground disabled:opacity-60"
                       >
-                        Post reply
+                        {tc("post_reply")}
                       </button>
                     </div>
                   ) : (
@@ -431,7 +441,7 @@ export function BusinessReviews({ businessId, isOwner }: { businessId: string; i
                       onClick={() => setReplyFor(review.id)}
                       className="press min-h-10 w-full rounded-2xl border border-border text-sm font-bold"
                     >
-                      Reply as the business
+                      {tc("reply_as_the_business")}
                     </button>
                   )}
                 </div>
@@ -442,7 +452,7 @@ export function BusinessReviews({ businessId, isOwner }: { businessId: string; i
 
         {!reviews.length && !reviewsQuery.isLoading && (
           <p className="rounded-2xl border border-border bg-card p-6 text-center text-sm text-muted-foreground">
-            No reviews yet — be the first to share your experience.
+            {tc("no_reviews_yet_be_the_first")}
           </p>
         )}
       </div>

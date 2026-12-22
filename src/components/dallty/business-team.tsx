@@ -1,6 +1,7 @@
 import { useState } from "react";
 
-import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
+import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
+import { useTranslation } from "@/lib/i18n/hooks";
 
 type StaffRow = {
   id: string;
@@ -34,7 +35,7 @@ function StaffCard({ member, onOpen }: { member: StaffRow; onOpen: (id: string) 
         </div>
       )}
       <p className="mt-2 truncate text-xs font-bold">{member.full_name}</p>
-      <p className="truncate text-[11px] text-muted-foreground">{member.title}</p>
+      <p className="truncate text-xs text-muted-foreground">{member.title}</p>
     </button>
   );
 }
@@ -50,6 +51,7 @@ export function BusinessTeam({
   staff: StaffRow[];
   onOpenStaff: (staffId: string) => void;
 }) {
+  const { t: tc } = useTranslation("client");
   const [seeAllOpen, setSeeAllOpen] = useState(false);
   if (staff.length === 0) return null;
 
@@ -59,14 +61,14 @@ export function BusinessTeam({
   return (
     <section id="team" className="scroll-mt-32">
       <div className="flex items-end justify-between gap-3">
-        <h2 className="text-xl font-extrabold">Meet the team</h2>
+        <h2 className="text-xl font-extrabold">{tc("meet_the_team")}</h2>
         {hasMore && (
           <button
             type="button"
             onClick={() => setSeeAllOpen(true)}
-            className="press text-sm font-bold text-primary"
+            className="min-h-11 font-semibold text-primary"
           >
-            See all
+            {tc("see_all")}
           </button>
         )}
       </div>
@@ -76,25 +78,20 @@ export function BusinessTeam({
         ))}
       </div>
 
-      <Drawer open={seeAllOpen} onOpenChange={setSeeAllOpen}>
-        <DrawerContent className="max-h-[80vh]">
-          <DrawerTitle className="px-5 pt-2 text-lg font-extrabold">
-            The team ({staff.length})
-          </DrawerTitle>
-          <div className="grid grid-cols-4 gap-3 overflow-y-auto p-5 sm:grid-cols-5">
-            {staff.map((m) => (
-              <StaffCard
-                key={m.id}
-                member={m}
-                onOpen={(id) => {
-                  setSeeAllOpen(false);
-                  onOpenStaff(id);
-                }}
-              />
-            ))}
-          </div>
-        </DrawerContent>
-      </Drawer>
+      <ResponsiveSheet open={seeAllOpen} onOpenChange={setSeeAllOpen} title={tc("meet_the_team")}>
+        <div className="grid grid-cols-3 gap-4 pb-4 sm:grid-cols-4">
+          {staff.map((m) => (
+            <StaffCard
+              key={m.id}
+              member={m}
+              onOpen={(id) => {
+                setSeeAllOpen(false);
+                onOpenStaff(id);
+              }}
+            />
+          ))}
+        </div>
+      </ResponsiveSheet>
     </section>
   );
 }

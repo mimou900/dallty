@@ -69,8 +69,7 @@ const EMPTY = (businessId: string): ServiceInput => ({
   tag: "Standard",
 });
 
-const field =
-  "mt-1 w-full rounded-2xl glass-soft px-4 py-2.5 text-sm font-medium outline-none focus:ring-2 focus:ring-primary/40";
+const field = "field mt-1 font-medium";
 
 type Filters = {
   q: string;
@@ -260,14 +259,14 @@ function ServicesPage() {
             value={filters.q}
             onChange={(e) => setFilters({ ...filters, q: e.target.value })}
             placeholder="Search services"
-            className="w-full rounded-2xl glass-soft py-2.5 pl-10 pr-4 text-sm font-medium outline-none focus:ring-2 focus:ring-primary/40"
+            className="field pl-10 pr-4 font-medium"
           />
         </div>
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
           <select
             value={filters.category}
             onChange={(e) => setFilters({ ...filters, category: e.target.value })}
-            className="rounded-2xl glass-soft px-3 py-2.5 text-sm font-semibold capitalize"
+            className="field font-semibold capitalize"
           >
             <option value="all">All categories</option>
             {SERVICE_CATEGORIES.map((c) => (
@@ -279,7 +278,7 @@ function ServicesPage() {
           <select
             value={filters.duration}
             onChange={(e) => setFilters({ ...filters, duration: e.target.value })}
-            className="rounded-2xl glass-soft px-3 py-2.5 text-sm font-semibold"
+            className="field font-semibold"
           >
             <option value="all">Any duration</option>
             <option value="short">Up to 30 min</option>
@@ -293,14 +292,14 @@ function ServicesPage() {
             value={filters.maxPrice}
             onChange={(e) => setFilters({ ...filters, maxPrice: e.target.value })}
             placeholder="Max price"
-            className="rounded-2xl glass-soft px-3 py-2.5 text-sm font-semibold"
+            className="field font-semibold"
           />
           <select
             value={filters.status}
             onChange={(e) =>
               setFilters({ ...filters, status: e.target.value as Filters["status"] })
             }
-            className="rounded-2xl glass-soft px-3 py-2.5 text-sm font-semibold"
+            className="field font-semibold"
           >
             <option value="all">All statuses</option>
             <option value="active">Active</option>

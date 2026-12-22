@@ -1,3 +1,5 @@
+import { cn } from "@/lib/utils";
+
 /**
  * Universal skeleton primitive — the one shared building block every loading
  * placeholder in the app should compose from (see `BusinessCardSkeleton` for
@@ -54,7 +56,12 @@ export function Skeleton({
     <div
       aria-hidden
       style={style}
-      className={`animate-pulse bg-primary/10 ${VARIANT_SHAPE[variant]} ${hasExplicitSize ? "" : VARIANT_DEFAULT_SIZE[variant]} ${className}`}
+      className={cn(
+        "animate-pulse bg-primary/10",
+        VARIANT_SHAPE[variant],
+        !hasExplicitSize && VARIANT_DEFAULT_SIZE[variant],
+        className,
+      )}
     />
   );
 }

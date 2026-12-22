@@ -35,8 +35,9 @@
   font-weight: 400 800;
   font-display: swap;
   src: url("/fonts/Inter-variable-latin.woff2") format("woff2");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304,
-    U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
   font-family: "Inter";
@@ -44,9 +45,10 @@
   font-weight: 400 800;
   font-display: swap;
   src: url("/fonts/Inter-variable-latin-ext.woff2") format("woff2");
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308,
-    U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113,
-    U+2C60-2C7F, U+A720-A7FF;
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
 }
 @font-face {
   font-family: "IBM Plex Sans Arabic";
@@ -54,8 +56,9 @@
   font-weight: 400;
   font-display: swap;
   src: url("/fonts/IBM-Plex-Sans-Arabic-400-latin.woff2") format("woff2");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304,
-    U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
   font-family: "IBM Plex Sans Arabic";
@@ -63,8 +66,9 @@
   font-weight: 500;
   font-display: swap;
   src: url("/fonts/IBM-Plex-Sans-Arabic-500-latin.woff2") format("woff2");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304,
-    U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
   font-family: "IBM Plex Sans Arabic";
@@ -72,8 +76,9 @@
   font-weight: 600;
   font-display: swap;
   src: url("/fonts/IBM-Plex-Sans-Arabic-600-latin.woff2") format("woff2");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304,
-    U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
   font-family: "IBM Plex Sans Arabic";
@@ -81,8 +86,9 @@
   font-weight: 700;
   font-display: swap;
   src: url("/fonts/IBM-Plex-Sans-Arabic-700-latin.woff2") format("woff2");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304,
-    U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
   font-family: "IBM Plex Sans Arabic";
@@ -90,14 +96,14 @@
   font-weight: 400;
   font-display: swap;
   src: url("/fonts/IBM-Plex-Sans-Arabic-400-arabic.woff2") format("woff2");
-  unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF,
-    U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC,
-    U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC4, U+10EFC-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F,
-    U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42,
-    U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B,
-    U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77,
-    U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9,
-    U+1EEAB-1EEBB, U+1EEF0-1EEF1;
+  unicode-range:
+    U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E,
+    U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB,
+    U+10E60-10E7E, U+10EC2-10EC4, U+10EFC-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22,
+    U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49,
+    U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F,
+    U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E,
+    U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;
 }
 @font-face {
   font-family: "IBM Plex Sans Arabic";
@@ -105,14 +111,14 @@
   font-weight: 500;
   font-display: swap;
   src: url("/fonts/IBM-Plex-Sans-Arabic-500-arabic.woff2") format("woff2");
-  unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF,
-    U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC,
-    U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC4, U+10EFC-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F,
-    U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42,
-    U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B,
-    U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77,
-    U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9,
-    U+1EEAB-1EEBB, U+1EEF0-1EEF1;
+  unicode-range:
+    U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E,
+    U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB,
+    U+10E60-10E7E, U+10EC2-10EC4, U+10EFC-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22,
+    U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49,
+    U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F,
+    U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E,
+    U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;
 }
 @font-face {
   font-family: "IBM Plex Sans Arabic";
@@ -120,14 +126,14 @@
   font-weight: 600;
   font-display: swap;
   src: url("/fonts/IBM-Plex-Sans-Arabic-600-arabic.woff2") format("woff2");
-  unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF,
-    U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC,
-    U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC4, U+10EFC-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F,
-    U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42,
-    U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B,
-    U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77,
-    U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9,
-    U+1EEAB-1EEBB, U+1EEF0-1EEF1;
+  unicode-range:
+    U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E,
+    U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB,
+    U+10E60-10E7E, U+10EC2-10EC4, U+10EFC-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22,
+    U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49,
+    U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F,
+    U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E,
+    U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;
 }
 @font-face {
   font-family: "IBM Plex Sans Arabic";
@@ -135,14 +141,14 @@
   font-weight: 700;
   font-display: swap;
   src: url("/fonts/IBM-Plex-Sans-Arabic-700-arabic.woff2") format("woff2");
-  unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF,
-    U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC,
-    U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC4, U+10EFC-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F,
-    U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42,
-    U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B,
-    U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77,
-    U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9,
-    U+1EEAB-1EEBB, U+1EEF0-1EEF1;
+  unicode-range:
+    U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E,
+    U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB,
+    U+10E60-10E7E, U+10EC2-10EC4, U+10EFC-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22,
+    U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49,
+    U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F,
+    U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E,
+    U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;
 }
 /* No unicode-range on Clash Display — Fontshare serves it as one
    full-coverage file per weight, not subset. 700 dropped: requested by
@@ -198,13 +204,16 @@
      competing `font-family` declaration in a lower layer would be. */
   --font-heading: var(--font-display);
 
-  --radius-sm: calc(var(--radius) - 8px);
-  --radius-md: calc(var(--radius) - 4px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --radius-2xl: calc(var(--radius) + 10px);
-  --radius-3xl: calc(var(--radius) + 18px);
-  --radius-4xl: calc(var(--radius) + 26px);
+  /* Radius roles: sm-lg = small parts, xl/2xl = controls (fields, buttons),
+     3xl = cards, 4xl = sheets and page panels. `rounded-full` is for chips,
+     avatars and icon buttons only. */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+  --radius-2xl: var(--radius);
+  --radius-3xl: 18px;
+  --radius-4xl: 26px;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -230,6 +239,8 @@
   --color-lime-foreground: var(--lime-foreground);
   --color-lime-subtle: var(--lime-subtle);
   --color-pink: var(--pink);
+  /* Large areas only: the full pink is for small accents. */
+  --color-pink-soft: color-mix(in oklab, var(--pink) 30%, var(--card));
   --color-pink-foreground: var(--pink-foreground);
   --color-rose: var(--rose);
   --color-sky: var(--sky);
@@ -291,9 +302,11 @@
   --color-risk-4: var(--destructive);
   --color-risk-4-foreground: var(--destructive-foreground);
 
-  --shadow-soft: 0 2px 8px -2px oklch(0.25 0.05 161 / 0.08);
-  --shadow-glass: 0 18px 50px -18px oklch(0.25 0.06 161 / 0.28);
-  --shadow-float: 0 26px 70px -22px oklch(0.25 0.06 161 / 0.38);
+  --shadow-soft: 0 1px 2px oklch(0.25 0.05 161 / 0.06);
+  --shadow-glass:
+    0 2px 6px oklch(0.25 0.05 161 / 0.06), 0 12px 28px -12px oklch(0.25 0.06 161 / 0.2);
+  --shadow-float:
+    0 4px 12px oklch(0.25 0.05 161 / 0.08), 0 24px 56px -20px oklch(0.25 0.06 161 / 0.32);
   /* Semantic elevation aliases — same three values, named by purpose so a
      component picks an elevation level, not a raw shadow. */
   --shadow-elevation-low: var(--shadow-soft);
@@ -350,27 +363,6 @@
   }
 }
 
-/* Home hero backdrop: a slow, continuous rotation carrying 2-3 large blurred,
-   off-center color blobs in a soft orbit — the same technique behind Fresha's
-   homepage backdrop (confirmed by inspecting it: two nested divs rotating
-   90-95s per turn, each holding a heavily gaussian-blurred blob offset from
-   center, so the blob drifts across the canvas as the wrapper spins rather
-   than visibly "spinning" itself). Pure transform, GPU-cheap, frozen by the
-   global reduced-motion rule below like every other ambient animation here.
-   Usage: <div className="spotlight-orbit" style={{ animationDuration }}>
-            <div className="spotlight-blob" style={{ background, ... }} />
-          </div>
-   sized/positioned/colored per call site via inline style or utility classes
-   on the blob — this keyframe only owns the rotation. */
-@keyframes spotlight-rotate {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 /* App-boot splash: a slow breathing scale+fade on the mark, so it reads as
    "working" rather than frozen during the (usually sub-second) window before
    translations are ready. */
@@ -399,21 +391,8 @@
   }
 }
 
-/* Slow, large-radius, transform-only float for the ambient glow blob —
-   GPU-cheap (translate only), respects the global reduced-motion rule
-   below (freezes to a static position, never removed). */
-@keyframes float-glow {
-  0%,
-  100% {
-    transform: translate(-50%, -50%) scale(1);
-  }
-  50% {
-    transform: translate(-46%, -54%) scale(1.08);
-  }
-}
-
 :root {
-  --radius: 1.25rem;
+  --radius: 14px;
 
   /*
    * DALLTY MASTER SYSTEM — the authoritative token set (explicit user spec).
@@ -462,7 +441,7 @@
   --secondary-accent: #557a6b; /* master system: SECONDARY */
   --secondary-accent-foreground: #ffffff;
   --muted: #f2f8f3; /* master system: Pale Mint — Soft sections */
-  --muted-foreground: #65756d; /* master system: Muted Green-Gray — Secondary text */
+  --muted-foreground: #56675f; /* master system: Muted Green-Gray — Secondary text */
   --accent: #e8f3ea; /* master system: Soft Mint (same role as --primary-surface) */
   --accent-foreground: oklch(0.32 0.05 161);
 
@@ -505,7 +484,7 @@
   --destructive: oklch(0.6 0.2 25);
   --destructive-foreground: oklch(0.99 0.005 150);
   --border: #dce6e0; /* master system: Soft Border — Borders/dividers */
-  --input: oklch(0.92 0.014 161);
+  --input: #84988d; /* 3:1 against white, so a field edge is visible to everyone */
   --ring: #0e5a43;
 
   /* Glass — Level 2 (see the .glass utilities below). Base surface is a warm
@@ -531,20 +510,22 @@
    * glow blob. Everything else (secondary/danger/warning buttons, forms,
    * tables) stays flat per the explicit "buttons remain visually flat" rule.
    */
-  --gradient-primary: linear-gradient(135deg, var(--primary) 0%, var(--primary-active) 100%);
-  --gradient-lime: linear-gradient(135deg, var(--lime) 0%, oklch(0.78 0.19 118.84) 100%);
+  /* Flat on purpose: brand buttons are one solid colour. */
+  --gradient-primary: linear-gradient(var(--primary), var(--primary));
+  --gradient-lime: linear-gradient(var(--lime), var(--lime));
 
   /* Colored shadows — a soft tint of the surface's own color instead of
      flat gray, so primary/lime surfaces visibly "glow" rather than just
      sitting flat on the canvas. Kept low-opacity/large-blur so it reads as
      depth, not a neon halo. */
-  --shadow-glow-primary: 0 12px 32px -8px oklch(0.3811 0.0771 161.08 / 0.35);
-  --shadow-glow-lime: 0 12px 28px -8px oklch(0.8462 0.1986 118.84 / 0.45);
+  --shadow-glow-primary: 0 1px 2px oklch(0.2 0.02 160 / 0.12);
+  --shadow-glow-lime: 0 1px 2px oklch(0.2 0.02 160 / 0.12);
 
   /* Two-layer card shadow (brief §8) — a tight, near-black contact shadow
      for grounding + a soft primary-tinted glow for lift, so cards visibly
      separate from the now-glowing canvas instead of blending into it. */
-  --shadow-card: 0 1px 2px oklch(0.2 0.02 160 / 0.06), 0 16px 40px -20px oklch(0.3811 0.0771 161.08 / 0.22);
+  --shadow-card:
+    0 1px 2px oklch(0.2 0.02 160 / 0.06), 0 16px 40px -20px oklch(0.3811 0.0771 161.08 / 0.22);
 
   /* Ambient glow blob (the pass's one signature element) — large, soft,
      blurred radial gradient anchored behind hero/key moments. Strength
@@ -628,11 +609,11 @@
     oklch(0.185 0.03 166) 100%
   );
 
-  --gradient-primary: linear-gradient(135deg, var(--primary) 0%, var(--primary-hover) 100%);
-  --gradient-lime: linear-gradient(135deg, var(--lime) 0%, oklch(0.74 0.18 119) 100%);
+  --gradient-primary: linear-gradient(var(--primary), var(--primary));
+  --gradient-lime: linear-gradient(var(--lime), var(--lime));
 
-  --shadow-glow-primary: 0 12px 32px -8px oklch(0.72 0.13 161 / 0.3);
-  --shadow-glow-lime: 0 12px 28px -8px oklch(0.82 0.19 119 / 0.4);
+  --shadow-glow-primary: 0 1px 2px oklch(0.2 0.02 160 / 0.12);
+  --shadow-glow-lime: 0 1px 2px oklch(0.2 0.02 160 / 0.12);
 
   /* Dark mode: the contact shadow flips to a soft light-toned separator
      (a dark shadow is invisible on a dark canvas), lift stays a green glow. */
@@ -651,54 +632,93 @@
 }
 
 /*
- * GLASS LEVELS (brief §54) — use the lowest level that still communicates
- * hierarchy. Most content should be Level 0 (a plain bg-card surface, no
- * utility needed). Buttons never receive any glass level — they stay flat
- * and solid so they remain the most recognizable tappable thing on screen.
+ * SURFACES. Content sits on solid surfaces; only chrome that floats over
+ * moving content (header, bottom nav, map controls) is glass.
  *
- *   Level 0 — solid   : bg-card / bg-background (no utility)
- *   Level 1 — subtle   : .glass-soft — search bars, filters, secondary
- *                         surfaces, contextual controls
- *   Level 2 — elevated : .glass — cards, bottom/top navigation, modals,
- *                         sheets, floating panels, featured surfaces
+ *   .glass-chrome : the one translucent surface. Floating chrome only.
+ *   .glass        : raised solid surface (cards, panels, menus).
+ *   .glass-soft   : quiet solid surface (chips, secondary controls, rows).
+ *   .glass-warm   : same as .glass without the shadow.
+ *
+ * .glass/.glass-soft/.glass-warm keep their historical names because several
+ * hundred call sites use them; they are deliberately opaque.
  */
-@utility glass {
-  background: var(--glass);
-  border: 1px solid var(--glass-border);
-  /* Turned up from blur(20px)/saturate(150%) so Level 2 actually reads as
-     glass at a glance, not just "slightly transparent white" — still never
-     applied to buttons/forms/dense tables. */
-  backdrop-filter: blur(28px) saturate(175%);
+@utility glass-chrome {
+  background: color-mix(in oklab, var(--card) 90%, transparent);
+  border: 1px solid color-mix(in oklab, var(--foreground) 9%, transparent);
+  backdrop-filter: blur(20px) saturate(160%);
   box-shadow: var(--shadow-glass);
+  @media (prefers-reduced-transparency: reduce) {
+    background: var(--card);
+    backdrop-filter: none;
+  }
+}
+
+@utility glass {
+  background: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-soft);
 }
 
 @utility glass-soft {
-  background: color-mix(in oklab, var(--glass) 65%, transparent);
-  border: 1px solid var(--glass-border);
-  backdrop-filter: blur(14px) saturate(130%);
+  background: var(--card);
+  border: 1px solid var(--border);
+}
+
+@utility glass-warm {
+  background: var(--card);
+  border: 1px solid var(--border);
 }
 
 /*
- * Warm variant of .glass, built from --cream instead of --card/--glass.
- * .glass/.glass-soft are deliberately near-neutral so they can sit on top of
- * anything (including the hero's own colorful atmosphere) without fighting
- * it — but that same neutrality reads as plain gray once a surface is out on
- * the plain cream canvas below the hero, with no colorful backdrop bleeding
- * through to warm it up. .glass-warm carries its own warmth instead of
- * borrowing it from context: business cards, the desktop search bar, and
- * carousel arrows all use this so the whole page reads as one warm ivory +
- * glass + green system rather than the hero being warm and everything below
- * it going flat white.
+ * FIELD: the one look for every text input, textarea, native select and
+ * select trigger. 48px tall, 16px text (smaller makes iOS zoom the page),
+ * visible edge, green focus ring, red edge when aria-invalid.
  */
-@utility glass-warm {
-  background: color-mix(in oklab, var(--cream) 86%, white 14%);
-  border: 1px solid color-mix(in oklab, var(--primary) 10%, var(--cream) 90%);
-  backdrop-filter: blur(20px) saturate(140%);
+@utility field {
+  display: block;
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.6875rem 0.875rem;
+  border: 1px solid var(--input);
+  border-radius: var(--radius);
+  background-color: var(--card);
+  color: var(--foreground);
+  font-size: 1rem;
+  line-height: 1.5;
+  outline: none;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+  &::placeholder {
+    color: var(--muted-foreground);
+    opacity: 1;
+  }
+  &:hover:not(:disabled) {
+    border-color: var(--primary);
+  }
+  &:focus,
+  &:focus-within {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--primary) 18%, transparent);
+  }
+  &[aria-invalid="true"] {
+    border-color: var(--destructive);
+  }
+  &[aria-invalid="true"]:focus {
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--destructive) 18%, transparent);
+  }
+  &:disabled {
+    cursor: not-allowed;
+    background-color: var(--muted);
+    color: var(--muted-foreground);
+  }
 }
 
-.dark .glass-warm {
-  background: color-mix(in oklab, var(--cream) 80%, white 8%);
-  border: 1px solid color-mix(in oklab, white 12%, transparent);
+/* Dense variant for dashboard tables and toolbars. Still 16px on touch. */
+@utility field-sm {
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
 }
 
 /*
@@ -717,194 +737,6 @@
   color: oklch(0.99 0.005 150);
 }
 
-/* Faint top-edge light reflection for a glass surface (brief §39) — a single
-   soft inset highlight, never a "shiny plastic" gradient sweep. Opt-in,
-   layer onto .glass where a surface should feel like it's catching light
-   (hero cards, the bottom nav), not everywhere. */
-@utility glass-highlight {
-  box-shadow:
-    inset 0 1px 0 0 oklch(1 0 0 / 0.35),
-    var(--shadow-glass);
-}
-
-.dark .glass-highlight {
-  box-shadow:
-    inset 0 1px 0 0 oklch(1 0 0 / 0.08),
-    var(--shadow-glass);
-}
-
-/* Opt-in hero/premium-surface gradient — never applied to the page body
-   itself, only to specific large surfaces that want the "subtle depth"
-   brief §5 asks for. */
-@utility bg-gradient-canvas {
-  background-image: var(--gradient-canvas);
-}
-
-/*
- * Ambient glow blob — the one recurring signature element (visual-direction-c
- * §1, §3). Usage: an absolutely-positioned, aria-hidden div, sized via
- * width/height utilities by the caller, placed inside a `relative
- * overflow-hidden` container:
- *
- *   <div className="relative overflow-hidden ...">
- *     <div aria-hidden className="glow-blob size-[34rem] top-0 start-1/4" />
- *     ...real content, z-10...
- *   </div>
- *
- * Never given text/interactive content directly — it's a background effect
- * layered behind real content; pair with a z-index utility (e.g. -z-10) at
- * the call site matching its sibling background layers, since z-index is
- * intentionally not baked in here.
- */
-@utility glow-blob {
-  position: absolute;
-  border-radius: 9999px;
-  background-image: var(--gradient-glow);
-  filter: blur(48px);
-  animation: float-glow 16s var(--motion-ease) infinite;
-  pointer-events: none;
-}
-
-/* See the spotlight-rotate keyframe above for the technique this pair implements.
-   .spotlight-orbit is the rotating wrapper (size it to the visible backdrop area);
-   .spotlight-blob is the actual soft color shape inside it, offset from center via
-   inset/margin so the rotation reads as drift, not spin. */
-@utility spotlight-orbit {
-  position: absolute;
-  inset: 0;
-  animation: spotlight-rotate 100s linear infinite;
-  pointer-events: none;
-}
-
-@utility spotlight-blob {
-  position: absolute;
-  border-radius: 9999px;
-  filter: blur(70px);
-}
-
-/*
- * Homepage hero atmosphere (see src/components/dallty/hero-atmosphere.tsx).
- *
- * v16 — full replacement, Aleric-reference "moving mint atmosphere" (explicit
- * spec). Previous versions (v13/v14, kept only in history) were two
- * spatially-distinct Deep-Green/Lime "zones" — clearly visible individual
- * fields, by design. This brief wants the opposite: ONE continuous soft
- * field of light, near-white at top fading to a slightly richer pale mint
- * at the bottom, where no individual shape is ever visible. That means:
- * - A static 3-stop vertical base gradient (#FBFFFC -> #ECFFF1 -> #DEFFE5)
- *   painted directly in the component, not animated — it's the foundation
- *   every field blends into, not a field itself.
- * - Three large radial fields in colors already close to the base
- *   (near-white + the two mint stops), at LOW peak opacity (0.22-0.4, vs.
- *   v14's 0.4-0.68) specifically so they lighten/deepen regions of the
- *   base rather than reading as their own shape.
- *   `mint-field-lime` is a fourth, extremely faint field (opacity 0.05
- *   peak) — a "tiny atmospheric influence," per the brief's explicit "do
- *   NOT let lime become a visible yellow-green background."
- * - Same technical shape as v14 (translate3d + scale + opacity only, one
- *   keyframe per field, `atmosphere-blob` utility below) — proven
- *   GPU-cheap, and this file's own established motion vocabulary — just
- *   slower (24-30s vs. 13-24s, per the brief's "20-30s" ask) and much
- *   lower amplitude (opacity/scale drift only, ~6-10% translate vs.
- *   v14's ~9-20%) so the movement reads as "breathing," not "traveling."
- */
-@keyframes mint-field-white {
-  0% {
-    transform: translate3d(0%, 0%, 0) scale(1);
-    opacity: 0.28;
-  }
-  22% {
-    transform: translate3d(5%, -4%, 0) scale(1.04);
-    opacity: 0.36;
-  }
-  48% {
-    transform: translate3d(8%, 2%, 0) scale(0.97);
-    opacity: 0.4;
-  }
-  74% {
-    transform: translate3d(3%, 6%, 0) scale(1.03);
-    opacity: 0.32;
-  }
-  100% {
-    transform: translate3d(0%, 0%, 0) scale(1);
-    opacity: 0.28;
-  }
-}
-
-@keyframes mint-field-mid {
-  0% {
-    transform: translate3d(0%, 0%, 0) scale(1);
-    opacity: 0.24;
-  }
-  26% {
-    transform: translate3d(-6%, 4%, 0) scale(1.05);
-    opacity: 0.32;
-  }
-  55% {
-    transform: translate3d(-9%, -3%, 0) scale(0.96);
-    opacity: 0.36;
-  }
-  80% {
-    transform: translate3d(-3%, -6%, 0) scale(1.03);
-    opacity: 0.27;
-  }
-  100% {
-    transform: translate3d(0%, 0%, 0) scale(1);
-    opacity: 0.24;
-  }
-}
-
-@keyframes mint-field-deep {
-  0% {
-    transform: translate3d(0%, 0%, 0) scale(1);
-    opacity: 0.3;
-  }
-  30% {
-    transform: translate3d(4%, -5%, 0) scale(1.04);
-    opacity: 0.38;
-  }
-  58% {
-    transform: translate3d(7%, 3%, 0) scale(0.97);
-    opacity: 0.42;
-  }
-  82% {
-    transform: translate3d(2%, 5%, 0) scale(1.02);
-    opacity: 0.33;
-  }
-  100% {
-    transform: translate3d(0%, 0%, 0) scale(1);
-    opacity: 0.3;
-  }
-}
-
-@keyframes mint-field-lime {
-  0% {
-    transform: translate3d(0%, 0%, 0) scale(1);
-    opacity: 0.02;
-  }
-  35% {
-    transform: translate3d(-5%, 5%, 0) scale(1.06);
-    opacity: 0.05;
-  }
-  65% {
-    transform: translate3d(5%, -4%, 0) scale(0.95);
-    opacity: 0.04;
-  }
-  100% {
-    transform: translate3d(0%, 0%, 0) scale(1);
-    opacity: 0.02;
-  }
-}
-
-@utility atmosphere-blob {
-  position: absolute;
-  border-radius: 9999px;
-  animation-iteration-count: infinite;
-  animation-play-state: running;
-  pointer-events: none;
-  will-change: transform, opacity;
-}
-
 /*
  * Photo scrim — guarantees text legibility over a photo background
  * regardless of the photo's own content (explicit requirement: "make sure
@@ -921,32 +753,6 @@
     oklch(0.15 0.02 160 / 0.15) 45%,
     oklch(0.1 0.02 160 / 0.78) 100%
   );
-}
-
-@utility text-gradient-gold {
-  background: linear-gradient(
-    100deg,
-    var(--gold),
-    color-mix(in oklab, var(--gold) 55%, var(--primary))
-  );
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-/*
- * One shared, static (non-animated) atmospheric wash for everything below the
- * hero — a plain `background-image` on the page's `<main>`, not a per-section
- * gradient and not another animated/blurred DOM element, so it costs nothing
- * beyond the hero's own paint (no extra layout, no JS, no repaint triggers).
- * Deliberately much fainter than the hero's own atmosphere: it should read as
- * "this is still the same page" continuing past the hero, not a second hero.
- */
-@utility bg-atmosphere-whisper {
-  background-image:
-    radial-gradient(55% 38% at 12% 0%, oklch(0.3811 0.0771 161.08 / 0.05), transparent 70%),
-    radial-gradient(46% 32% at 88% 10%, oklch(0.8462 0.1986 118.84 / 0.07), transparent 70%);
-  background-repeat: no-repeat;
 }
 
 /* Bottom clearance for the floating `BottomNav` (fixed, safe-area-aware on
@@ -1108,6 +914,8 @@
     color: var(--color-foreground);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
   }
 
   [dir="rtl"] body {
@@ -1131,6 +939,17 @@
     font-family: var(--font-heading);
   }
 
+  /* One keyboard focus ring everywhere. Fields draw their own. */
+  :where(a, button, [role="button"], [role="tab"], summary, [tabindex="0"]):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
   ::selection {
     background: color-mix(in oklab, var(--primary) 25%, transparent);
   }
@@ -1148,5 +967,65 @@
       transition-duration: 0.01ms !important;
       scroll-behavior: auto !important;
     }
+  }
+}
+
+/* Map pins. Plain classes because Mapbox owns these DOM nodes. */
+.map-pin {
+  display: grid;
+  min-width: 44px;
+  min-height: 44px;
+  place-items: center;
+  font-family: var(--font-sans);
+}
+.map-pin > span {
+  max-width: 11rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0.375rem 0.625rem;
+  border: 1px solid color-mix(in oklab, var(--foreground) 14%, transparent);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.2;
+  box-shadow: 0 2px 6px oklch(0.25 0.05 161 / 0.22);
+}
+.map-pin:hover > span {
+  background: var(--secondary);
+}
+.map-pin-selected > span,
+.map-pin-selected:hover > span {
+  background: var(--primary-active);
+  border-color: var(--primary-active);
+  color: var(--lime);
+}
+.map-pin-group > span {
+  display: grid;
+  min-width: 2.25rem;
+  height: 2.25rem;
+  place-items: center;
+  padding: 0 0.5rem;
+  background: var(--primary);
+  border: 2px solid var(--card);
+  color: var(--primary-foreground);
+}
+.map-pin-group:hover > span {
+  background: var(--primary-active);
+}
+.map-me {
+  width: 18px;
+  height: 18px;
+  border: 3px solid white;
+  border-radius: 999px;
+  background: #1f6fe5;
+  box-shadow: 0 0 0 6px rgb(31 111 229 / 0.18);
+}
+/* Mapbox's own credit must stay visible: lift it clear of the phone strip. */
+@media (max-width: 1023px) {
+  .mapboxgl-ctrl-bottom-left {
+    bottom: calc(14.5rem + env(safe-area-inset-bottom)) !important;
   }
 }

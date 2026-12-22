@@ -1,43 +1,34 @@
-import { useEffect, useMemo, useRef, useState, lazy, Suspense } from "react";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useEffect, useMemo, useRef, useState, lazy, Suspense, type ReactNode } from "react";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import {
-  ArrowLeft,
-  CalendarDays,
-  List,
-  Loader2,
-  Map as MapIcon,
-  MapPin,
-  Search,
-  SlidersHorizontal,
-} from "lucide-react";
+import { List, Loader2, Map as MapIcon, SlidersHorizontal } from "lucide-react";
 
 import { BottomNav } from "@/components/dallty/bottom-nav";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import type { LiveBusiness } from "@/hooks/use-live-businesses";
-import { useSearchResults, type ViewportBounds } from "@/hooks/use-search-results";
-import { useBusinessGalleries } from "@/hooks/use-business-galleries";
-import { useBusinessFilterExtras } from "@/hooks/use-business-filter-extras";
-import { useUserLocation, haversineKm } from "@/hooks/use-user-location";
-import { useBreakpoint } from "@/hooks/use-breakpoint";
-import { getTravelTimes } from "@/lib/geo.functions";
-import { searchProfessionals } from "@/lib/professional-search.functions";
-import type { TravelInfo, BusinessBadge } from "@/components/dallty/business-card";
-import { dirFor, useLocale, dateFnsLocaleFor } from "@/lib/i18n";
-import { useTranslation } from "@/lib/i18n/hooks";
-import { getDefaultCountry, useCategories, translate } from "@/lib/reference-data";
-import { approximateLocationFor } from "@/lib/wilaya-coords";
-import { SearchResultCard } from "@/components/dallty/search/search-result-card";
-import { SearchResultSkeleton } from "@/components/dallty/search/search-result-skeleton";
-import { ProfessionalCard } from "@/components/dallty/search/professional-card";
-import { DateNav } from "@/components/dallty/search/date-nav";
+import {
+  BusinessCard,
+  BusinessCardSkeleton,
+  type TravelInfo,
+} from "@/components/dallty/business-card";
+import { EmptyState } from "@/components/dallty/empty-state";
 import { FilterDrawer, type FilterState } from "@/components/dallty/search/filter-drawer";
-import { MobileSearchSheet } from "@/components/dallty/search/mobile-search-sheet";
-import { ServiceSearchPanel, type ServiceSelection } from "@/components/dallty/service-search-sheet";
-import { LocationPickerPanel, type LocationSelection } from "@/components/dallty/location-picker-sheet";
-import { DateTimePickerPanel, DateTimePickerSheet, type Period } from "@/components/dallty/datetime-picker-sheet";
-import { format as formatDate } from "date-fns";
+import { ProfessionalCard } from "@/components/dallty/search/professional-card";
+import { SearchBar, type SearchSelection } from "@/components/dallty/search/search-bar";
+import { SiteHeader } from "@/components/dallty/site-nav";
+import { Button } from "@/components/ui/button";
+import { useBusinessFilterExtras } from "@/hooks/use-business-filter-extras";
+import { useBusinessGalleries } from "@/hooks/use-business-galleries";
+import { useBreakpoint } from "@/hooks/use-breakpoint";
+import { useSearchResults, type ViewportBounds } from "@/hooks/use-search-results";
+import { haversineKm, useUserLocation } from "@/hooks/use-user-location";
+import { provincesFor } from "@/lib/arab-cities";
+import { getTravelTimes } from "@/lib/geo.functions";
+import { dirFor, useLocale } from "@/lib/i18n";
+import { useTranslation } from "@/lib/i18n/hooks";
+import { searchProfessionals } from "@/lib/professional-search.functions";
+import { getDefaultCountry, translate, useCategories } from "@/lib/reference-data";
+import { DEFAULT_SEARCH, locationPatch, servicePatch } from "@/lib/search-params";
+import { approximateLocationFor } from "@/lib/wilaya-coords";
 
 const ResultsMap = lazy(() => import("@/components/dallty/search/results-map"));
 
@@ -51,7 +42,8 @@ type SearchParams = {
   type: string;
   mode: SearchMode;
   date: string;
-  period: "" | Period;
+  /** Only read from old links; no control writes it any more. */
+  period: "" | "morning" | "afternoon" | "evening";
   sort: "best-match" | "nearest" | "top-rated";
   price: "" | "$" | "$$" | "$$$";
   gender: "all" | "women" | "men";
@@ -60,8 +52,12 @@ type SearchParams = {
   map: boolean;
 };
 
-const SORT_TO_RPC = { "best-match": "relevance", nearest: "distance", "top-rated": "rating" } as const;
-const PRICE_RANK: Record<string, number> = { $: 1, "$$": 2, "$$$": 3, "$$$$": 4 };
+const SORT_TO_RPC = {
+  "best-match": "relevance",
+  nearest: "distance",
+  "top-rated": "rating",
+} as const;
+const PRICE_RANK: Record<string, number> = { $: 1, $$: 2, $$$: 3, $$$$: 4 };
 
 export const Route = createFileRoute("/search")({
   validateSearch: (search: Record<string, unknown>): SearchParams => ({
@@ -93,11 +89,11 @@ export const Route = createFileRoute("/search")({
   }),
   head: () => ({
     meta: [
-      { title: "Search salons & barbers — Dallty" },
+      { title: "Find a salon near you | Dallty" },
       {
         name: "description",
         content:
-          "Search Dallty for salons, barbers, nail studios and spas by country, province, city and shop type — with live availability and instant booking.",
+          "Browse salons, barbers, nail studios and spas in Algeria by service and wilaya, on a list or a map.",
       },
     ],
   }),
@@ -105,9 +101,10 @@ export const Route = createFileRoute("/search")({
 });
 
 function todayISO() {
+  // Local calendar day: toISOString() would give yesterday just after midnight.
   const d = new Date();
-  d.setHours(0, 0, 0, 0);
-  return d.toISOString().slice(0, 10);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
 function SearchPage() {
@@ -116,11 +113,7 @@ function SearchPage() {
   const { lang } = useLocale();
   const { t } = useTranslation(["marketplace", "common"]);
   const [filterOpen, setFilterOpen] = useState(false);
-  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
-  const [serviceSheetOpen, setServiceSheetOpen] = useState(false);
-  const [serviceQuery, setServiceQuery] = useState(params.service);
-  const [locationSheetOpen, setLocationSheetOpen] = useState(false);
-  const [dateTimeSheetOpen, setDateTimeSheetOpen] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   // Map's "Search this area" (brief §10-12) — the viewport actually
   // committed to the search query, distinct from the map's live/uncommitted
   // pan position (tracked inside ResultsMap itself). Cleared whenever the
@@ -128,25 +121,13 @@ function SearchPage() {
   // service, ...) so a stale viewport never silently overrides a fresh
   // search — that reset lives in the effect below.
   const [mapBounds, setMapBounds] = useState<ViewportBounds | undefined>(undefined);
-  const breakpoint = useBreakpoint();
+  const isDesktop = useBreakpoint() === "desktop";
   const country = getDefaultCountry().iso_code;
 
   const geo = useUserLocation();
   const fetchTravel = useServerFn(getTravelTimes);
   const searchProfessionalsFn = useServerFn(searchProfessionals);
   const categories = useCategories();
-  const dateFnsLocale = dateFnsLocaleFor(lang);
-
-  // Search results are inherently location-relevant (distance, "nearest"
-  // sort, the map's own position dot) — unlike `useUserLocation`'s default
-  // elsewhere in the app (never auto-prompt), this page requests it
-  // automatically on load rather than behind an explicit button. A prior
-  // grant/denial is still remembered by the hook itself (localStorage), so
-  // this only ever surfaces the real browser permission prompt once.
-  useEffect(() => {
-    void geo.request();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   // A committed map viewport only makes sense for the search context it was
   // drawn for — changing the city/service/category/sort/mode some other way
@@ -162,55 +143,53 @@ function SearchPage() {
     void navigate({ search: (prev: SearchParams) => ({ ...prev, ...patch }), replace: true });
   }
 
-  // Desktop 3-segment search bar + the mobile full-screen sheet both need to
-  // translate the same three picker components' selection payloads into
-  // this route's own URL param shape — one mapping, reused both places.
-  // These return a *patch* rather than calling `update()` themselves: the
-  // mobile sheet resolves all three fields at once and must merge them into
-  // a single `navigate()` call — three back-to-back `update()` calls would
-  // each read the same stale `prev` and the last one would silently clobber
-  // the other two (all three use `replace: true`).
-  function serviceSelectionPatch(selection: ServiceSelection): Partial<SearchParams> {
-    return selection.kind === "category"
-      ? { service: "", category: selection.value }
-      : { service: selection.value, category: "" };
-  }
-  function locationSelectionPatch(selection: LocationSelection): Partial<SearchParams> {
-    if (selection.kind === "current") {
-      void geo.request();
-      return { state: "", city: "" };
-    }
-    return { state: selection.wilaya, city: selection.commune };
-  }
-  function dateTimeSelectionPatch(selection: { date: Date; period: Period | null } | null): Partial<SearchParams> {
+  // The URL is the source of truth; the search bar just shows it.
+  const selection = useMemo<SearchSelection>(() => {
+    const category = categories.data?.find((c) => c.default_name === params.category);
+    const wilaya = provincesFor("DZ").find((w) => w.en === params.state);
+    const commune = wilaya?.cities.find((c) => c.en === params.city);
     return {
-      date: selection ? formatDate(selection.date, "yyyy-MM-dd") : "",
-      period: selection?.period ?? "",
+      service: params.service
+        ? { kind: "query", value: params.service }
+        : params.category
+          ? {
+              kind: "category",
+              value: params.category,
+              label: category ? translate(category, lang) : params.category,
+            }
+          : null,
+      location:
+        params.state || params.city
+          ? {
+              kind: "place",
+              wilaya: params.state,
+              wilayaAr: wilaya?.ar ?? params.state,
+              commune: params.city,
+              communeAr: commune?.ar ?? params.city,
+            }
+          : params.sort === "nearest" && geo.coords
+            ? { kind: "current" }
+            : null,
     };
-  }
-  function applyServiceSelection(selection: ServiceSelection) {
-    update(serviceSelectionPatch(selection));
-  }
-  function applyLocationSelection(selection: LocationSelection) {
-    update(locationSelectionPatch(selection));
-  }
-  function applyDateTimeSelection(selection: { date: Date; period: Period | null } | null) {
-    update(dateTimeSelectionPatch(selection));
-  }
+  }, [
+    params.service,
+    params.category,
+    params.state,
+    params.city,
+    params.sort,
+    categories.data,
+    geo.coords,
+    lang,
+  ]);
 
-  const serviceLabel =
-    params.service ||
-    (params.category
-      ? (categories.data?.find((c) => c.default_name === params.category) &&
-          translate(categories.data!.find((c) => c.default_name === params.category)!, lang)) ||
-        params.category
-      : null);
-  const locationLabel = params.city ? `${params.state} · ${params.city}` : params.state || null;
-  const dateTimeLabel = params.date
-    ? params.date === todayISO()
-      ? t("today")
-      : formatDate(new Date(params.date), "EEE d MMM", { locale: dateFnsLocale })
-    : null;
+  function applySearch(next: SearchSelection) {
+    const nearMe = next.location?.kind === "current";
+    update({
+      ...servicePatch(next.service),
+      ...locationPatch(next.location),
+      sort: nearMe ? "nearest" : params.sort === "nearest" ? "best-match" : params.sort,
+    });
+  }
 
   const amenitiesList = useMemo(
     () => (params.amenities ? params.amenities.split(",").filter(Boolean) : []),
@@ -238,11 +217,7 @@ function SearchPage() {
     setFilterOpen(false);
   }
 
-  // "Today, no specific period" honestly means "open right now" — the same
-  // mapping the homepage already uses when handing off to this route. Any
-  // other date/period combination isn't backed by a real cross-business
-  // slot inventory (see datetime-picker-sheet.tsx), so it's left alone
-  // rather than silently misapplying a filter that doesn't match the intent.
+  // The one date filter the data can honestly answer across salons: open now.
   const wantsOpenNow = params.date === todayISO() && params.period === "";
 
   const results = useSearchResults({
@@ -309,16 +284,6 @@ function SearchPage() {
     });
   }, [filteredBusinesses, extras.data, params.gender, amenitiesList, params.offers]);
 
-  function badgeFor(b: LiveBusiness): BusinessBadge | undefined {
-    if (extras.data?.hasOfferByBusiness.has(b.id)) {
-      return { label: t("badge_offer"), tone: "offer" };
-    }
-    if (b.rating >= 4.7 && b.reviews >= 15) {
-      return { label: t("badge_top_rated"), tone: "top-rated" };
-    }
-    return undefined;
-  }
-
   // Travel times only once the visitor granted location access — same
   // pattern as before this redesign.
   const nearestIds = useMemo(
@@ -332,7 +297,12 @@ function SearchPage() {
     [finalBusinesses, geo.coords],
   );
   const travelQuery = useQuery({
-    queryKey: ["travel-times", geo.coords?.lat.toFixed(3), geo.coords?.lng.toFixed(3), nearestIds.map((n) => n.id).join(",")],
+    queryKey: [
+      "travel-times",
+      geo.coords?.lat.toFixed(3),
+      geo.coords?.lng.toFixed(3),
+      nearestIds.map((n) => n.id).join(","),
+    ],
     enabled: Boolean(geo.coords) && nearestIds.length > 0,
     staleTime: 1000 * 60 * 10,
     retry: false,
@@ -344,7 +314,10 @@ function SearchPage() {
       if (!geo.coords || b.lat == null || b.lng == null) continue;
       const hit = (travelQuery.data ?? []).find((r) => r.id === b.id);
       map.set(b.id, {
-        km: hit?.distanceMeters != null ? hit.distanceMeters / 1000 : haversineKm(geo.coords, { lat: b.lat, lng: b.lng }),
+        km:
+          hit?.distanceMeters != null
+            ? hit.distanceMeters / 1000
+            : haversineKm(geo.coords, { lat: b.lat, lng: b.lng }),
         drivingMinutes: hit?.drivingSeconds != null ? Math.round(hit.drivingSeconds / 60) : null,
         walkingMinutes: hit?.walkingSeconds != null ? Math.round(hit.walkingSeconds / 60) : null,
       });
@@ -352,9 +325,14 @@ function SearchPage() {
     return map;
   }, [finalBusinesses, travelQuery.data, geo.coords]);
 
-  // Nearest sort for establishments needs real coordinates first.
+  // Sorting by distance needs a position. This only runs after someone chose it.
   useEffect(() => {
-    if (params.sort === "nearest" && !geo.coords && geo.status !== "prompting" && geo.status !== "denied") {
+    if (
+      params.sort === "nearest" &&
+      !geo.coords &&
+      geo.status !== "prompting" &&
+      geo.status !== "denied"
+    ) {
       void geo.request();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -385,7 +363,6 @@ function SearchPage() {
     amenitiesList.length +
     (params.offers ? 1 : 0);
 
-
   // Real geocodes are used as-is (every live business now has one — see
   // the country-scoping migration's backfill); a business with none still
   // gets a stable approximate point within its own wilaya rather than being
@@ -409,388 +386,306 @@ function SearchPage() {
       rating: b.rating,
       reviews: b.reviews,
       category: b.category,
-      verified: b.verified,
+      open: b.open,
       distanceKm: travelMap.get(b.id)?.km ?? null,
     };
   });
 
   const isMapView = params.mode === "establishments" && params.map;
-  // Brief §5 — a map with nothing to place (no located pins at all, and no
-  // GPS to at least center on) degenerates into `fitBounds()` on an empty,
-  // unextended `LngLatBounds()` — effectively a worldwide view. Guarded
-  // here instead of inside ResultsMap so the "choose a location" card can
-  // reuse this page's own location UI rather than duplicating it.
-  const hasMapContext = Boolean(geo.coords) || mapPins.some((p) => p.lat != null && p.lng != null);
+  const places = params.mode === "establishments";
+  const loading = places ? results.isLoading : professionalsQuery.isLoading;
+  const failed = places
+    ? results.isError && finalBusinesses.length === 0
+    : professionalsQuery.isError;
+  const professionals = professionalsQuery.data?.results ?? [];
+  const isEmpty = !loading && !failed && (places ? finalBusinesses : professionals).length === 0;
 
-  return (
-    <div dir={dirFor(lang)} className="relative min-h-dvh overflow-x-hidden bg-cream text-cream-foreground">
-      {isMapView && hasMapContext && (
-        <div className="fixed inset-0 z-0">
-          <Suspense fallback={<div className="grid size-full place-items-center bg-cream"><Loader2 className="size-6 animate-spin text-muted-foreground" /></div>}>
-            <ResultsMap
-              businesses={mapPins}
-              lang={lang}
-              userLocation={geo.coords}
-              onSearchThisArea={setMapBounds}
-            />
-          </Suspense>
+  function selectOnMap(id: string | null) {
+    setSelectedId(id);
+    if (id && isDesktop) {
+      document
+        .getElementById(`salon-${id}`)
+        ?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }
+  }
+
+  const map = (
+    <Suspense
+      fallback={
+        <div className="grid size-full place-items-center bg-primary-surface lg:rounded-4xl">
+          <Loader2 className="size-6 animate-spin text-primary" />
         </div>
-      )}
-      {isMapView && !hasMapContext && (
-        <div className="fixed inset-0 z-0 grid place-items-center bg-secondary/40 px-6">
-          <div className="flex max-w-xs flex-col items-center gap-4 text-center">
-            <div className="grid size-14 place-items-center rounded-full bg-card shadow-soft">
-              <MapPin className="size-6 text-muted-foreground" />
-            </div>
-            <p className="text-sm font-semibold text-foreground">{t("map_choose_location_title")}</p>
-            <div className="flex flex-col items-stretch gap-2">
-              <button
-                type="button"
-                onClick={() => setMobileSearchOpen(true)}
-                className="press rounded-2xl bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground"
-              >
-                {t("map_choose_location_cta")}
-              </button>
-              <button
-                type="button"
-                onClick={() => void geo.request()}
-                className="press rounded-2xl border border-border/60 bg-card px-5 py-2.5 text-sm font-bold text-foreground"
-              >
-                {t("location_use_current_label")}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      }
+    >
+      <ResultsMap
+        businesses={mapPins}
+        lang={lang}
+        userLocation={geo.coords}
+        selectedId={selectedId}
+        onSelect={selectOnMap}
+        onLocate={geo.request}
+        onSearchThisArea={setMapBounds}
+      />
+    </Suspense>
+  );
 
-      <header className={`${isMapView ? "fixed" : "sticky"} top-0 z-40 w-full px-4 pt-4`}>
-        <div className="mx-auto max-w-6xl rounded-3xl border border-border/60 bg-card p-4 shadow-soft sm:p-5">
-          {/* Row 1 — back, search bar, menu */}
-          <div className="flex items-center gap-3">
-            <Link to="/" aria-label={t("back_home")} className="grid size-11 shrink-0 place-items-center rounded-2xl border border-border/60 bg-card transition-colors duration-150 hover:bg-secondary/60">
-              <ArrowLeft className="size-5 rtl:rotate-180" />
-            </Link>
+  const grid = `grid gap-x-5 gap-y-8 sm:grid-cols-2 ${
+    isMapView ? "xl:grid-cols-2 lg:grid-cols-1" : "lg:grid-cols-3 xl:grid-cols-4"
+  }`;
 
-            {breakpoint === "desktop" ? (
-              <div className="flex min-h-14 min-w-0 flex-1 items-stretch rounded-full border border-border/60 bg-card">
-                <Popover open={serviceSheetOpen} onOpenChange={setServiceSheetOpen}>
-                  <PopoverTrigger asChild>
-                    <button
-                      type="button"
-                      className="flex min-w-0 flex-[4] items-center gap-2.5 rounded-s-full border-e border-border/60 px-5 text-start transition-colors duration-150 hover:bg-secondary/30"
-                    >
-                      <Search className="size-4 shrink-0 text-primary" />
-                      <span className={`min-w-0 flex-1 truncate text-[0.95rem] ${serviceLabel ? "font-semibold text-foreground" : "text-muted-foreground"}`}>
-                        {serviceLabel ?? t("search_service_placeholder")}
-                      </span>
-                    </button>
-                  </PopoverTrigger>
-                  <PopoverContent align="start" sideOffset={12} className="w-auto rounded-3xl border-border/60 bg-card p-0 shadow-elevation-medium">
-                    <ServiceSearchPanel
-                      query={serviceQuery}
-                      onQueryChange={setServiceQuery}
-                      onSelectCategory={(cat) => {
-                        applyServiceSelection({ kind: "category", value: cat.default_name, label: translate(cat, lang) });
-                        setServiceSheetOpen(false);
-                      }}
-                      onSelectBusiness={(slug) => {
-                        setServiceSheetOpen(false);
-                        void navigate({ to: "/business/$businessSlug", params: { businessSlug: slug } });
-                      }}
-                      onSubmitQuery={(q) => {
-                        applyServiceSelection({ kind: "query", value: q });
-                        setServiceSheetOpen(false);
-                      }}
-                    />
-                  </PopoverContent>
-                </Popover>
-
-                <Popover open={locationSheetOpen} onOpenChange={setLocationSheetOpen}>
-                  <PopoverTrigger asChild>
-                    <button
-                      type="button"
-                      className="flex min-w-0 flex-[3] items-center gap-2.5 border-e border-border/60 px-5 text-start transition-colors duration-150 hover:bg-secondary/30"
-                    >
-                      <MapPin className="size-4 shrink-0 text-primary" />
-                      <span className={`min-w-0 flex-1 truncate text-[0.95rem] ${locationLabel || geo.enabled ? "font-semibold text-foreground" : "text-muted-foreground"}`}>
-                        {geo.enabled ? t("location_use_current_label") : (locationLabel ?? t("search_location_placeholder"))}
-                      </span>
-                    </button>
-                  </PopoverTrigger>
-                  <PopoverContent align="start" sideOffset={12} className="w-auto rounded-3xl border-border/60 bg-card p-0 shadow-elevation-medium">
-                    <LocationPickerPanel
-                      geo={geo}
-                      onSelect={applyLocationSelection}
-                      onDone={() => setLocationSheetOpen(false)}
-                    />
-                  </PopoverContent>
-                </Popover>
-
-                <Popover open={dateTimeSheetOpen} onOpenChange={setDateTimeSheetOpen}>
-                  <PopoverTrigger asChild>
-                    <button
-                      type="button"
-                      className="flex min-w-0 flex-[3] items-center gap-2.5 rounded-e-full px-5 text-start transition-colors duration-150 hover:bg-secondary/30"
-                    >
-                      <CalendarDays className="size-[18px] shrink-0 text-primary" />
-                      <span className={`min-w-0 flex-1 truncate text-[0.95rem] ${dateTimeLabel ? "font-semibold text-foreground" : "text-muted-foreground"}`}>
-                        {dateTimeLabel ?? t("search_time_label")}
-                      </span>
-                    </button>
-                  </PopoverTrigger>
-                  <PopoverContent align="end" sideOffset={12} className="w-auto rounded-3xl border-border/60 bg-card p-0 shadow-elevation-medium">
-                    <DateTimePickerPanel
-                      initial={params.date ? { date: new Date(params.date), period: params.period || null } : null}
-                      onApply={applyDateTimeSelection}
-                      onDone={() => setDateTimeSheetOpen(false)}
-                    />
-                  </PopoverContent>
-                </Popover>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setMobileSearchOpen(true)}
-                className="flex min-h-14 min-w-0 flex-1 flex-col items-start justify-center overflow-hidden rounded-2xl border border-border/60 bg-card px-4 text-start"
-              >
-                <span className="block w-full truncate text-base font-bold">
-                  {serviceLabel || t("mobile_search_default_title")}
-                </span>
-                <span className="mt-0.5 block w-full truncate text-xs text-muted-foreground">
-                  {dateTimeLabel ?? t("search_time_label")} ·{" "}
-                  {geo.enabled ? t("location_use_current_label") : (locationLabel ?? t("search_targeted_area"))}
-                </span>
-              </button>
-            )}
-
-            {params.mode === "establishments" && (
-              <button
-                type="button"
-                onClick={() => update({ map: !params.map })}
-                aria-label={params.map ? t("show_list") : t("show_map")}
-                className={`grid size-11 shrink-0 place-items-center rounded-2xl border transition-colors duration-150 ${
-                  params.map
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border/60 bg-card hover:bg-secondary/60"
-                }`}
-              >
-                {params.map ? <List className="size-5" /> : <MapIcon className="size-5" />}
-              </button>
-            )}
-          </div>
-
-          {/* Row 2 — mode toggle, calendar, filters, all on one line
-              (kept from wrapping to a second row at narrow widths by
-              trimming the toggle down to text-only). */}
-          <div className="mt-4 flex flex-nowrap items-center gap-1">
-            <div className="scrollbar-hide flex min-w-0 shrink items-center gap-0.5 overflow-x-auto rounded-2xl border border-border/60 bg-secondary/40 p-0.5">
-              <button
-                type="button"
-                onClick={() => update({ mode: "establishments" })}
-                aria-pressed={params.mode === "establishments"}
-                className={`press min-h-9 shrink-0 whitespace-nowrap rounded-xl px-2.5 text-[13px] font-bold transition-colors ${
-                  params.mode === "establishments" ? "bg-primary text-primary-foreground" : "text-muted-foreground"
-                }`}
-              >
-                {t("mode_establishments")}
-              </button>
-              <button
-                type="button"
-                onClick={() => update({ mode: "professionals" })}
-                aria-pressed={params.mode === "professionals"}
-                className={`press min-h-9 shrink-0 whitespace-nowrap rounded-xl px-2.5 text-[13px] font-bold transition-colors ${
-                  params.mode === "professionals" ? "bg-primary text-primary-foreground" : "text-muted-foreground"
-                }`}
-              >
-                {t("mode_professionals")}
-              </button>
-            </div>
-
-            <div className="ms-auto flex shrink-0 items-center gap-1">
-              {params.mode === "establishments" ? (
-                breakpoint === "desktop" ? (
-                  <Popover open={dateTimeSheetOpen} onOpenChange={setDateTimeSheetOpen}>
-                    <PopoverTrigger asChild>
-                      <button
-                        type="button"
-                        aria-label={t("search_time_label")}
-                        className={`grid size-10 min-[430px]:size-11 shrink-0 place-items-center rounded-2xl border transition-colors duration-150 ${
-                          params.date
-                            ? "border-primary bg-primary text-primary-foreground"
-                            : "border-border/60 bg-card hover:bg-secondary/60"
-                        }`}
-                      >
-                        <CalendarDays className="size-[18px] min-[430px]:size-5" />
-                      </button>
-                    </PopoverTrigger>
-                    <PopoverContent align="end" sideOffset={12} className="w-auto rounded-3xl border-border/60 bg-card p-0 shadow-elevation-medium">
-                      <DateTimePickerPanel
-                        initial={params.date ? { date: new Date(params.date), period: params.period || null } : null}
-                        onApply={applyDateTimeSelection}
-                        onDone={() => setDateTimeSheetOpen(false)}
-                      />
-                    </PopoverContent>
-                  </Popover>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setDateTimeSheetOpen(true)}
-                    aria-label={t("search_time_label")}
-                    className={`grid size-10 min-[430px]:size-11 shrink-0 place-items-center rounded-2xl border transition-colors duration-150 ${
-                      params.date
-                        ? "border-primary bg-primary text-primary-foreground"
-                        : "border-border/60 bg-card hover:bg-secondary/60"
-                    }`}
-                  >
-                    <CalendarDays className="size-[18px] min-[430px]:size-5" />
-                  </button>
-                )
-              ) : null}
-              <button
-                type="button"
-                onClick={() => setFilterOpen(true)}
-                aria-label={t("filters_title")}
-                className={`relative grid size-10 min-[430px]:size-11 shrink-0 place-items-center rounded-2xl border transition-colors duration-150 ${
-                  activeFilterCount
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border/60 bg-card hover:bg-secondary/60"
-                }`}
-              >
-                <SlidersHorizontal className="size-[18px] min-[430px]:size-5" />
-                {activeFilterCount ? (
-                  <span className="absolute -end-1 -top-1 grid size-5 place-items-center rounded-full bg-gold text-[10px] font-extrabold text-gold-foreground">
-                    {activeFilterCount}
-                  </span>
-                ) : null}
-              </button>
-            </div>
-          </div>
-
-          {/* Row 3 — date navigation (list view only; map view condenses this
-              into the compact calendar-icon button in row 2 above, matching
-              the reference's map-mode header exactly). */}
-          {params.mode === "establishments" && !params.map && (
-            <div className="mt-4">
-              <DateNav date={params.date} onDateChange={(date) => update({ date })} />
-            </div>
-          )}
-        </div>
-      </header>
-
-      <main className={isMapView ? "hidden" : "mx-auto max-w-6xl px-4 pb-nav-safe pt-8 md:pb-12"}>
-        {params.mode === "professionals" ? (
-          professionalsQuery.isLoading ? (
-            <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
-              {Array.from({ length: 8 }, (_, i) => <SearchResultSkeleton key={i} />)}
-            </div>
-          ) : (professionalsQuery.data?.results.length ?? 0) === 0 ? (
-            <EmptyState
-              title={t("no_shops_match")}
-              subtitle={t("try_different_filters")}
-              buttonLabel={t("clear_all_filters")}
-              onClear={() => update({ service: "", city: "", state: "" })}
-            />
-          ) : (
-            <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
-              {professionalsQuery.data!.results.map((p) => (
-                <ProfessionalCard
-                  key={p.id}
-                  professional={p}
-                  lang={lang}
-                  currency={getDefaultCountry().currency_code}
-                  distanceKm={geo.coords && p.latitude != null && p.longitude != null ? haversineKm(geo.coords, { lat: p.latitude, lng: p.longitude }) : null}
-                />
-              ))}
-            </div>
-          )
-        ) : results.isLoading ? (
-          <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
-            {Array.from({ length: 8 }, (_, i) => <SearchResultSkeleton key={i} />)}
-          </div>
-        ) : finalBusinesses.length === 0 ? (
-          <EmptyState
-            title={t("no_shops_match")}
-            subtitle={t("try_different_filters")}
-            buttonLabel={t("clear_all_filters")}
-            onClear={() => update({ service: "", city: "", state: "", type: "" })}
-          />
-        ) : (
-          <>
-            <div className="grid gap-x-4 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
-              {finalBusinesses.map((b, i) => (
-                <SearchResultCard
-                  key={b.id}
+  const list = failed ? (
+    <EmptyState
+      prop="bell"
+      title={t("recommended_unavailable")}
+      action={
+        <Button onClick={() => void (places ? results.refetch() : professionalsQuery.refetch())}>
+          {t("try_again")}
+        </Button>
+      }
+    />
+  ) : isEmpty ? (
+    <EmptyState
+      prop="search"
+      title={t("no_shops_match")}
+      subtitle={t("try_different_filters")}
+      action={
+        <Button onClick={() => update({ ...DEFAULT_SEARCH, mode: params.mode, map: params.map })}>
+          {t("clear_all_filters")}
+        </Button>
+      }
+    />
+  ) : (
+    <div className={grid} aria-busy={loading}>
+      {loading
+        ? Array.from({ length: 8 }, (_, i) => <BusinessCardSkeleton key={i} />)
+        : places
+          ? finalBusinesses.map((b, i) => (
+              <div key={b.id} id={`salon-${b.id}`} className="scroll-mt-28">
+                <BusinessCard
                   business={b}
                   lang={lang}
                   images={(galleries.data?.get(b.id) ?? []).map((g) => ({ id: g.id, url: g.url }))}
-                  badge={badgeFor(b)}
+                  offer={extras.data?.hasOfferByBusiness.has(b.id)}
                   travel={travelMap.get(b.id)}
                   priority={i === 0}
+                  highlighted={isMapView && b.id === selectedId}
                 />
+              </div>
+            ))
+          : professionals.map((p) => (
+              <ProfessionalCard
+                key={p.id}
+                professional={p}
+                lang={lang}
+                currency={getDefaultCountry().currency_code}
+                distanceKm={
+                  geo.coords && p.latitude != null && p.longitude != null
+                    ? haversineKm(geo.coords, { lat: p.latitude, lng: p.longitude })
+                    : null
+                }
+              />
+            ))}
+    </div>
+  );
+
+  const phoneMap = isMapView && !isDesktop;
+
+  return (
+    <div dir={dirFor(lang)} className="min-h-dvh bg-background">
+      {phoneMap && <div className="fixed inset-0 z-0">{map}</div>}
+
+      <SiteHeader lang={lang}>
+        <div className="flex items-center gap-1.5">
+          <div className="min-w-0 flex-1">
+            <SearchBar variant="compact" value={selection} geo={geo} onSearch={applySearch} />
+          </div>
+          <button
+            type="button"
+            onClick={() => setFilterOpen(true)}
+            aria-label={
+              activeFilterCount
+                ? `${t("filters_title")} (${activeFilterCount})`
+                : t("filters_title")
+            }
+            className="relative grid size-12 shrink-0 place-items-center rounded-full border bg-card transition-colors hover:border-primary"
+          >
+            <SlidersHorizontal aria-hidden className="size-5" />
+            {activeFilterCount > 0 && (
+              <span
+                aria-hidden
+                className="absolute -end-0.5 -top-0.5 grid size-5 place-items-center rounded-full bg-primary text-xs font-bold text-primary-foreground"
+              >
+                {activeFilterCount}
+              </span>
+            )}
+          </button>
+        </div>
+      </SiteHeader>
+
+      <main className={`mx-auto max-w-7xl px-4 sm:px-6 ${phoneMap ? "" : "pb-nav-safe md:pb-12"}`}>
+        <h1 className="sr-only">{t("search_prompt")}</h1>
+        <div
+          className={`scrollbar-hide relative -mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-3 pt-3 sm:-mx-6 sm:px-6 lg:pt-5 ${
+            phoneMap ? "w-fit" : ""
+          }`}
+        >
+          {!phoneMap && (
+            <div
+              role="group"
+              aria-label={t("search_btn")}
+              className="flex shrink-0 rounded-full bg-secondary p-0.5"
+            >
+              {(["establishments", "professionals"] as const).map((mode) => (
+                <button
+                  key={mode}
+                  type="button"
+                  aria-pressed={params.mode === mode}
+                  onClick={() => update({ mode })}
+                  className={`min-h-11 rounded-full px-4 font-semibold transition-colors ${
+                    params.mode === mode ? "bg-card shadow-soft" : "text-muted-foreground"
+                  }`}
+                >
+                  {t(`mode_${mode}`)}
+                </button>
               ))}
             </div>
-            <div ref={sentinelRef} className="h-1" />
-            {results.isFetchingNextPage && (
-              <div className="mt-6 flex justify-center">
-                <Loader2 className="size-5 animate-spin text-muted-foreground" />
-              </div>
+          )}
+          {places && (
+            <>
+              <Chip
+                active={wantsOpenNow}
+                onClick={() => update({ date: wantsOpenNow ? "" : todayISO(), period: "" })}
+              >
+                {t("open")}
+              </Chip>
+              <Chip
+                active={params.sort === "nearest"}
+                onClick={() =>
+                  update({ sort: params.sort === "nearest" ? "best-match" : "nearest" })
+                }
+              >
+                {t("sort_nearest")}
+              </Chip>
+              <Chip
+                active={params.sort === "top-rated"}
+                onClick={() =>
+                  update({ sort: params.sort === "top-rated" ? "best-match" : "top-rated" })
+                }
+              >
+                {t("sort_top_rated")}
+              </Chip>
+              <Chip active={params.offers} onClick={() => update({ offers: !params.offers })}>
+                {t("filter_has_offers")}
+              </Chip>
+              <Button
+                variant="outline"
+                onClick={() => update({ map: !params.map })}
+                className="ms-auto hidden rounded-full lg:inline-flex"
+              >
+                {params.map ? <List /> : <MapIcon />}
+                {params.map ? t("show_list") : t("show_map")}
+              </Button>
+            </>
+          )}
+        </div>
+
+        {places && params.sort === "nearest" && geo.status === "denied" && (
+          <p role="status" className="pb-3 text-muted-foreground">
+            {t("location_blocked")}
+          </p>
+        )}
+
+        {!phoneMap && (
+          <div
+            className={
+              isMapView ? "grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]" : undefined
+            }
+          >
+            <div className="min-w-0 pt-1">
+              {list}
+              {places && (
+                <>
+                  <div ref={sentinelRef} className="h-1" />
+                  {results.isFetchingNextPage && (
+                    <div className="mt-6 flex justify-center">
+                      <Loader2 className="size-6 animate-spin text-primary" />
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+            {isMapView && (
+              <div className="sticky top-24 h-[calc(100dvh-7.5rem)] min-h-96">{map}</div>
             )}
-          </>
+          </div>
         )}
       </main>
 
-      <BottomNav tabs={[t("nav.home"), t("nav.search"), t("nav.bookings"), t("nav.favorites"), t("nav.profile")]} />
-
-      <FilterDrawer open={filterOpen} initial={filterState} onClose={() => setFilterOpen(false)} onApply={applyFilters} />
-      {breakpoint !== "desktop" && (
-        <DateTimePickerSheet
-          open={dateTimeSheetOpen}
-          initial={params.date ? { date: new Date(params.date), period: params.period || null } : null}
-          onClose={() => setDateTimeSheetOpen(false)}
-          onApply={applyDateTimeSelection}
-        />
+      {phoneMap && isEmpty && (
+        <p
+          role="status"
+          className="glass-chrome fixed inset-x-4 bottom-[calc(9.5rem+env(safe-area-inset-bottom))] z-10 mx-auto w-fit rounded-3xl px-5 py-3 text-center font-semibold"
+        >
+          {t("no_shops_match")}
+        </p>
       )}
-      <MobileSearchSheet
-        open={mobileSearchOpen}
-        onClose={() => setMobileSearchOpen(false)}
-        onSearch={({ service, location, dateTime }) => {
-          setMobileSearchOpen(false);
-          update({
-            ...(service ? serviceSelectionPatch(service) : { service: "", category: "" }),
-            ...(location ? locationSelectionPatch(location) : {}),
-            ...dateTimeSelectionPatch(dateTime),
-          });
-        }}
+
+      {places && (
+        <button
+          type="button"
+          onClick={() => update({ map: !params.map })}
+          className={`fixed z-20 flex min-h-12 items-center gap-2 rounded-full bg-primary-active px-5 font-semibold text-white shadow-elevation-medium lg:hidden ${
+            phoneMap
+              ? "end-3 top-[calc(9.125rem+env(safe-area-inset-top))] me-14"
+              : "bottom-[calc(5.75rem+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 md:bottom-6"
+          }`}
+        >
+          {params.map ? <List className="size-5" /> : <MapIcon className="size-5" />}
+          {params.map ? t("list_short") : t("map_short")}
+        </button>
+      )}
+
+      <BottomNav
+        tabs={[
+          t("nav.home"),
+          t("nav.search"),
+          t("nav.bookings"),
+          t("nav.favorites"),
+          t("nav.profile"),
+        ]}
+      />
+
+      <FilterDrawer
+        open={filterOpen}
+        initial={filterState}
+        onClose={() => setFilterOpen(false)}
+        onApply={applyFilters}
       />
     </div>
   );
 }
 
-function EmptyState({
-  title,
-  subtitle,
-  buttonLabel,
-  onClear,
+function Chip({
+  active,
+  onClick,
+  children,
 }: {
-  title: string;
-  subtitle: string;
-  buttonLabel: string;
-  onClear: () => void;
+  active: boolean;
+  onClick: () => void;
+  children: ReactNode;
 }) {
   return (
-    <div className="mt-8 rounded-3xl border border-border/60 bg-card p-10 text-center shadow-soft">
-      <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-accent text-accent-foreground">
-        <Search className="size-6" />
-      </span>
-      <p className="mt-4 font-bold">{title}</p>
-      <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>
-      <button
-        type="button"
-        onClick={onClear}
-        className="press mt-5 inline-flex min-h-11 items-center rounded-2xl bg-primary px-5 text-sm font-bold text-primary-foreground"
-      >
-        {buttonLabel}
-      </button>
-    </div>
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={`min-h-11 shrink-0 rounded-full border px-4 font-semibold transition-colors ${
+        active
+          ? "border-primary bg-primary text-primary-foreground"
+          : "bg-card hover:border-primary"
+      }`}
+    >
+      {children}
+    </button>
   );
 }

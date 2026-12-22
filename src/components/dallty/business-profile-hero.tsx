@@ -54,6 +54,7 @@ export function BusinessProfileHero({
   lang: string;
   todayHours: BranchHoursRow[];
 }) {
+  const { t: tc } = useTranslation("client");
   const { t } = useTranslation("marketplace");
 
   const galleryQuery = useQuery({
@@ -101,9 +102,7 @@ export function BusinessProfileHero({
   const weekday = todayWeekdayInTimezone(business.timezone);
   const todayRow = todayHours.find((h) => h.weekday === weekday);
   const status = todayOpenStatus(todayRow, business.timezone);
-  const address = [business.address, business.area, business.city]
-    .filter(Boolean)
-    .join(", ");
+  const address = [business.address, business.area, business.city].filter(Boolean).join(", ");
   const categoryLabel = businessCategoryLabel(
     categories,
     business.categories,
@@ -123,7 +122,11 @@ export function BusinessProfileHero({
             <img
               key={src + i}
               src={src}
-              alt={i === 0 ? `${business.name} — main photo` : `${business.name} — photo ${i + 1}`}
+              alt={
+                i === 0
+                  ? tc("main_photo", { v1: business.name })
+                  : tc("photo_2", { v1: business.name, v2: i + 1 })
+              }
               width={1200}
               height={800}
               loading={i === 0 ? "eager" : "lazy"}
@@ -145,7 +148,10 @@ export function BusinessProfileHero({
           <h1 className="flex items-center gap-1.5 text-2xl font-extrabold leading-tight">
             <span className="truncate">{business.name}</span>
             {business.is_verified && (
-              <BadgeCheck className="size-5 shrink-0 text-primary" aria-label="Verified by Dallty" />
+              <BadgeCheck
+                className="size-5 shrink-0 text-primary"
+                aria-label={tc("verified_by_dallty")}
+              />
             )}
           </h1>
           {categoryLabel ? (
@@ -160,10 +166,10 @@ export function BusinessProfileHero({
           <Clock className="size-4 text-muted-foreground" />
           <span className={status.open ? "text-primary" : "text-muted-foreground"}>
             {status.open
-              ? `Open until ${formatHourLabel(status.closesAt)}`
+              ? tc("open_until", { v1: formatHourLabel(status.closesAt) })
               : status.opensAt
-                ? `Opens ${formatHourLabel(status.opensAt)}`
-                : "Closed today"}
+                ? tc("opens", { v1: formatHourLabel(status.opensAt) })
+                : tc("closed_today")}
           </span>
         </p>
 

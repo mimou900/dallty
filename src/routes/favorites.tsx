@@ -1,14 +1,17 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Bookmark, Clock3, Scissors, Sparkles, Store } from "lucide-react";
 
 import { formatMoney } from "@/lib/countries";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { FavoriteButton, useFavorites } from "@/components/dallty/favorite-button";
 import { ClientShell } from "@/components/dallty/client-shell";
+import { EmptyState } from "@/components/dallty/empty-state";
 import { LoggedOutCard } from "@/components/dallty/logged-out-card";
 import { Skeleton } from "@/components/dallty/skeleton";
+import { Button } from "@/components/ui/button";
+import { useTranslation } from "@/lib/i18n/hooks";
+import { DEFAULT_SEARCH } from "@/lib/search-params";
 
 // Intentionally NOT nested under `_authenticated` — a signed-out visitor
 // sees this page's own logged-out state instead of being redirected
@@ -16,13 +19,13 @@ import { Skeleton } from "@/components/dallty/skeleton";
 export const Route = createFileRoute("/favorites")({
   head: () => ({
     meta: [
-      { title: "Saved salons & specialists — Dallty" },
+      { title: "Saved salons | Dallty" },
       {
         name: "description",
         content:
           "All the salons, specialists and services you've saved on Dallty, plus the places you viewed recently.",
       },
-      { property: "og:title", content: "Saved salons & specialists — Dallty" },
+      { property: "og:title", content: "Saved salons | Dallty" },
       {
         property: "og:description",
         content: "Your saved salons, specialists and services on Dallty.",
@@ -35,7 +38,9 @@ export const Route = createFileRoute("/favorites")({
 });
 
 function FavoritesPage() {
+  const { t: tc } = useTranslation("client");
   const { user, loading: authLoading } = useAuth();
+  const { t } = useTranslation("marketplace");
   const favorites = useFavorites();
   const rows = favorites.data ?? [];
 
@@ -120,10 +125,10 @@ function FavoritesPage() {
   // logged-out card.
   if (authLoading) {
     return (
-      <ClientShell title="Saved" subtitle="Salons, specialists and services you've saved.">
-        <div className="mt-6 grid gap-3 sm:grid-cols-2">
+      <ClientShell title={t("saved_title")}>
+        <div className="grid min-w-0 gap-3 sm:grid-cols-2">
           {Array.from({ length: 4 }, (_, i) => (
-            <div key={i} className="flex items-center gap-3 rounded-3xl glass p-3">
+            <div key={i} className="flex min-w-0 items-center gap-3 rounded-3xl glass p-3">
               <Skeleton variant="image" className="size-16 shrink-0 rounded-2xl" />
               <div className="min-w-0 flex-1 space-y-2">
                 <Skeleton variant="text" className="h-3.5 w-3/5" />
@@ -138,11 +143,11 @@ function FavoritesPage() {
   }
   if (!user) {
     return (
-      <ClientShell title="Saved" subtitle="Salons, specialists and services you've saved.">
+      <ClientShell title={t("saved_title")}>
         <LoggedOutCard
-          icon={Bookmark}
-          title="Log in to view your saved items"
-          subtitle="Save salons and specialists on Dallty and find them here once you've logged in."
+          prop="saved"
+          title={t("saved_signed_out_title")}
+          subtitle={t("saved_signed_out_sub")}
           nextPath="/favorites"
         />
       </ClientShell>
@@ -150,11 +155,11 @@ function FavoritesPage() {
   }
 
   return (
-    <ClientShell title="Favorites" subtitle="Salons, specialists and services you saved.">
+    <ClientShell title={t("saved_title")}>
       {loading && !empty && (
-        <div className="mt-6 grid gap-3 sm:grid-cols-2">
+        <div className="grid min-w-0 gap-3 sm:grid-cols-2">
           {Array.from({ length: 4 }, (_, i) => (
-            <div key={i} className="flex items-center gap-3 rounded-3xl glass p-3">
+            <div key={i} className="flex min-w-0 items-center gap-3 rounded-3xl glass p-3">
               <Skeleton variant="image" className="size-16 shrink-0 rounded-2xl" />
               <div className="min-w-0 flex-1 space-y-2">
                 <Skeleton variant="text" className="h-3.5 w-3/5" />
@@ -167,29 +172,29 @@ function FavoritesPage() {
       )}
 
       {empty && (
-        <div className="mt-8 rounded-3xl glass p-8 text-center">
-          <Bookmark className="mx-auto size-8 text-primary" />
-          <p className="mt-3 text-base font-bold">Nothing saved yet</p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Tap the bookmark on a salon, specialist or service to keep it here.
-          </p>
-          <Link
-            to="/"
-            className="press mt-5 inline-flex min-h-11 items-center rounded-2xl bg-primary px-6 text-sm font-bold text-primary-foreground"
-          >
-            Explore salons
-          </Link>
-        </div>
+        <EmptyState
+          prop="saved"
+          title={t("saved_empty_title")}
+          subtitle={t("saved_empty_sub")}
+          action={
+            <Button asChild size="lg">
+              <Link to="/search" search={DEFAULT_SEARCH}>
+                {t("search_prompt")}
+              </Link>
+            </Button>
+          }
+        />
       )}
 
       {businessesQuery.data?.length ? (
-        <section className="mt-6">
-          <h2 className="flex items-center gap-2 text-lg font-extrabold">
-            <Store className="size-4 text-primary" /> Salons
-          </h2>
+        <section className="mb-8">
+          <h2 className="text-h3">{t("saved_salons")}</h2>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             {businessesQuery.data.map((business) => (
-              <div key={business.id} className="flex items-center gap-3 rounded-3xl glass p-3">
+              <div
+                key={business.id}
+                className="flex min-w-0 items-center gap-3 rounded-3xl glass p-3"
+              >
                 <Link
                   to="/business/$businessSlug"
                   params={{ businessSlug: business.slug }}
@@ -202,8 +207,8 @@ function FavoritesPage() {
                     className="size-16 rounded-2xl object-cover"
                   />
                   <span className="min-w-0">
-                    <span className="block truncate text-sm font-extrabold">{business.name}</span>
-                    <span className="block truncate text-xs text-muted-foreground">
+                    <span className="block truncate font-semibold">{business.name}</span>
+                    <span className="block truncate text-sm text-muted-foreground">
                       {business.area}
                       {business.city ? `, ${business.city}` : ""} · ★{" "}
                       {Number(business.rating).toFixed(1)}
@@ -218,20 +223,21 @@ function FavoritesPage() {
       ) : null}
 
       {staffQuery.data?.length ? (
-        <section className="mt-6">
-          <h2 className="flex items-center gap-2 text-lg font-extrabold">
-            <Scissors className="size-4 text-primary" /> Specialists
-          </h2>
+        <section className="mb-8">
+          <h2 className="text-h3">{t("saved_specialists")}</h2>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             {staffQuery.data.map((member) => (
-              <div key={member.id} className="flex items-center gap-3 rounded-3xl glass p-4">
+              <div
+                key={member.id}
+                className="flex min-w-0 items-center gap-3 rounded-3xl glass p-4"
+              >
                 <Link
                   to="/business/$businessSlug"
                   params={{ businessSlug: member.businesses?.slug ?? "" }}
                   className="min-w-0 flex-1"
                 >
-                  <span className="block truncate text-sm font-extrabold">{member.full_name}</span>
-                  <span className="block truncate text-xs text-muted-foreground">
+                  <span className="block truncate font-semibold">{member.full_name}</span>
+                  <span className="block truncate text-sm text-muted-foreground">
                     {member.title}
                   </span>
                 </Link>
@@ -243,13 +249,14 @@ function FavoritesPage() {
       ) : null}
 
       {servicesQuery.data?.length ? (
-        <section className="mt-6">
-          <h2 className="flex items-center gap-2 text-lg font-extrabold">
-            <Sparkles className="size-4 text-primary" /> Services
-          </h2>
+        <section className="mb-8">
+          <h2 className="text-h3">{t("saved_services")}</h2>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             {servicesQuery.data.map((service) => (
-              <div key={service.id} className="flex items-center gap-3 rounded-3xl glass p-4">
+              <div
+                key={service.id}
+                className="flex min-w-0 items-center gap-3 rounded-3xl glass p-4"
+              >
                 <Link
                   to="/business/$businessSlug"
                   params={{
@@ -258,13 +265,15 @@ function FavoritesPage() {
                   }}
                   className="min-w-0 flex-1"
                 >
-                  <span className="block truncate text-sm font-extrabold">{service.name}</span>
-                  <span className="block truncate text-xs text-muted-foreground">
-                    {service.duration_minutes} min ·{" "}
-                    {formatMoney(
-                      service.discount_price ?? service.price,
-                      (service as { businesses?: { currency?: string } }).businesses?.currency,
-                    )}
+                  <span className="block truncate font-semibold">{service.name}</span>
+                  <span className="block truncate text-sm text-muted-foreground">
+                    {tc("min_3", {
+                      v1: service.duration_minutes,
+                      v2: formatMoney(
+                        service.discount_price ?? service.price,
+                        (service as { businesses?: { currency?: string } }).businesses?.currency,
+                      ),
+                    })}
                   </span>
                 </Link>
                 <FavoriteButton kind="service" targetId={service.id} label={service.name} />
@@ -275,10 +284,8 @@ function FavoritesPage() {
       ) : null}
 
       {recentQuery.data?.length ? (
-        <section className="mt-8">
-          <h2 className="flex items-center gap-2 text-lg font-extrabold">
-            <Clock3 className="size-4 text-primary" /> Recently viewed
-          </h2>
+        <section className="mb-8">
+          <h2 className="text-h3">{t("saved_recent")}</h2>
           <div className="mt-3 flex gap-3 overflow-x-auto pb-2">
             {recentQuery.data.map((row) => {
               const business = row.businesses as {
@@ -302,8 +309,8 @@ function FavoritesPage() {
                     loading="lazy"
                     className="h-24 w-full rounded-2xl object-cover"
                   />
-                  <p className="mt-2 truncate text-sm font-bold">{business.name}</p>
-                  <p className="truncate text-xs text-muted-foreground">{business.area}</p>
+                  <p className="mt-2 truncate font-semibold">{business.name}</p>
+                  <p className="truncate text-sm text-muted-foreground">{business.area}</p>
                 </Link>
               );
             })}

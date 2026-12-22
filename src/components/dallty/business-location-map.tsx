@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
+import { useTranslation } from "@/lib/i18n/hooks";
 
 mapboxgl.accessToken = import.meta.env.VITE_MAPBOX_TOKEN ?? "";
 
@@ -25,6 +26,7 @@ export function BusinessLocationMap({
   lng: number;
   name: string;
 }) {
+  const { t: tc } = useTranslation("client");
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
 
@@ -65,7 +67,7 @@ export function BusinessLocationMap({
     <div
       ref={containerRef}
       role="img"
-      aria-label={`Map showing ${name}'s location`}
+      aria-label={tc("map_showing_s_location", { v1: name })}
       className="h-40 w-full overflow-hidden rounded-2xl"
     />
   );

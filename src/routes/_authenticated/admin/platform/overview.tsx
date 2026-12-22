@@ -159,7 +159,7 @@ function PlatformOverviewPage() {
           value={term}
           onChange={(e) => setTerm(e.target.value)}
           placeholder="Filter shops by name or city…"
-          className="min-h-11 min-w-56 flex-1 rounded-2xl bg-background px-3 text-sm font-medium outline-none"
+          className="field min-w-56 flex-1 font-medium"
         />
         <Link
           to="/admin/platform/directory"

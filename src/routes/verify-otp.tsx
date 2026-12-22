@@ -11,6 +11,7 @@ import { clearOtpPending } from "@/lib/session";
 import { resolveLandingForSession } from "@/lib/post-login";
 import wordmarkUrl from "@/assets/dallty-wordmark.webp";
 import { OtpCodeInput } from "@/components/dallty/otp-code-input";
+import { useTranslation } from "@/lib/i18n/hooks";
 
 const searchSchema = z.object({
   next: z.string().optional(),
@@ -50,6 +51,7 @@ function safeNext(next?: string) {
 }
 
 function VerifyOtpPage() {
+  const { t: tc } = useTranslation("client");
   const { next, expiryMinutes, cooldownSeconds } = Route.useSearch();
   const navigate = useNavigate();
   const requestCode = useServerFn(requestOtp);
@@ -79,7 +81,7 @@ function VerifyOtpPage() {
         setResendReadyAt(Date.now() + sent.cooldownSeconds * 1000);
       })
       .catch((err) => {
-        toast.error(err instanceof Error ? err.message : "Couldn't send a verification code");
+        toast.error(err instanceof Error ? err.message : tc("couldnt_send_a_verification_code"));
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -101,11 +103,11 @@ function VerifyOtpPage() {
     try {
       await verifyCode({ data: { purpose: "login_step_up", code } });
       clearOtpPending();
-      toast.success("Verified");
+      toast.success(tc("verified"));
       const destination = safeNext(next) ?? (await resolveLandingForSession());
       navigate({ to: destination, replace: true });
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not verify code");
+      toast.error(err instanceof Error ? err.message : tc("could_not_verify_code"));
       setCode("");
     } finally {
       setBusy(false);
@@ -132,9 +134,9 @@ function VerifyOtpPage() {
       setExpiresAt(Date.now() + sent.expiryMinutes * 60_000);
       setResendReadyAt(Date.now() + sent.cooldownSeconds * 1000);
       setCode("");
-      toast.success("New code sent");
+      toast.success(tc("new_code_sent"));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not resend code");
+      toast.error(err instanceof Error ? err.message : tc("could_not_resend_code"));
     } finally {
       setResendBusy(false);
     }
@@ -142,19 +144,16 @@ function VerifyOtpPage() {
 
   return (
     <div className="relative flex min-h-dvh items-center justify-center overflow-hidden px-4 py-10">
-      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
-        <div className="glow-blob -top-40 start-[-10%] size-[34rem]" />
-      </div>
       <main className="w-full max-w-md rounded-4xl glass p-7 sm:p-9">
         <Link to="/" className="mb-7 flex items-center">
           <img src={wordmarkUrl} alt="Dallty" className="h-8 w-auto object-contain" />
         </Link>
 
         <h1 className="flex items-center gap-2 text-3xl font-extrabold">
-          <KeyRound className="size-7" /> Confirm it's you
+          <KeyRound className="size-7" /> {tc("confirm_its_you")}
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Enter the 6-digit code we emailed you to finish signing in.
+          {tc("enter_the_6digit_code_we_emailed")}
         </p>
 
         <div className="mt-8">
@@ -162,7 +161,7 @@ function VerifyOtpPage() {
         </div>
 
         <p className="mt-4 text-center text-sm text-muted-foreground">
-          {expired ? "Code expired — request a new one." : `Expires in ${mm}:${ss}`}
+          {expired ? tc("code_expired_request_a_new_one") : tc("expires_in", { v1: mm, v2: ss })}
         </p>
 
         <button
@@ -172,7 +171,7 @@ function VerifyOtpPage() {
           className="press mt-6 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-lime text-base font-bold text-lime-foreground disabled:opacity-60"
         >
           {busy && <Loader2 className="size-4 animate-spin" />}
-          Verify
+          {tc("verify")}
         </button>
 
         <button
@@ -182,10 +181,12 @@ function VerifyOtpPage() {
           className="mt-4 w-full text-center text-sm font-semibold text-muted-foreground underline underline-offset-4 disabled:no-underline disabled:opacity-60"
         >
           {resendBusy
-            ? "Sending…"
+            ? tc("sending")
             : resendReady
-              ? "Resend code"
-              : `Resend available in ${Math.max(0, Math.round((resendReadyAt - now) / 1000))}s`}
+              ? tc("resend_code")
+              : tc("resend_available_in_s", {
+                  v1: Math.max(0, Math.round((resendReadyAt - now) / 1000)),
+                })}
         </button>
       </main>
     </div>

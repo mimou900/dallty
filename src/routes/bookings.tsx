@@ -37,7 +37,10 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
+import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/dallty/empty-state";
+import { useDateFormat } from "@/hooks/use-date-format";
 
 // Real, customer-facing booking states this page can show — the DB enum also has
 // `held`/`expired` (internal checkout-hold mechanics, see the query below) which
@@ -120,22 +123,22 @@ type WaitlistRow = {
   staff: { full_name: string } | null;
 };
 
-const PAYMENT_LABEL: Record<string, string> = {
-  unpaid: "Pay at salon",
-  payment_pending: "Payment pending",
-  paid: "Paid",
-  refunded: "Refunded",
-  deposit_required: "Deposit required",
-  deposit_pending: "Deposit pending",
-  deposit_paid: "Deposit paid",
+const PAYMENT_KEY: Record<string, NamespaceKeyMap["client"]> = {
+  unpaid: "pay_unpaid",
+  payment_pending: "pay_payment_pending",
+  paid: "pay_paid",
+  refunded: "pay_refunded",
+  deposit_required: "pay_deposit_required",
+  deposit_pending: "pay_deposit_pending",
+  deposit_paid: "pay_deposit_paid",
 };
 
 const PAYMENT_TONE: Record<string, string> = {
   paid: "bg-primary/10 text-primary",
   deposit_paid: "bg-primary/10 text-primary",
   refunded: "bg-muted text-muted-foreground",
-  payment_pending: "bg-gold/15 text-gold",
-  deposit_pending: "bg-gold/15 text-gold",
+  payment_pending: "bg-gold/25 text-foreground",
+  deposit_pending: "bg-gold/25 text-foreground",
   deposit_required: "bg-gold/15 text-gold",
   unpaid: "bg-secondary text-foreground",
 };
@@ -155,7 +158,7 @@ const STATUS_LABEL_KEY: Record<string, NamespaceKeyMap["booking"]> = {
 
 const STATUS_TONE: Record<string, string> = {
   confirmed: "bg-primary/10 text-primary",
-  pending: "bg-gold/15 text-gold",
+  pending: "bg-gold/25 text-foreground",
   cancelled: "bg-destructive/10 text-destructive",
   no_show: "bg-destructive/10 text-destructive",
   completed: "bg-muted text-muted-foreground",
@@ -185,7 +188,13 @@ function StatusPill({ status, inverted }: { status: string; inverted?: boolean }
 /** Horizontally-scrollable status nav (brief §1/§2/§16/§26) — replaces the old
  *  role pill. Never shrinks its own text to fit; on narrow phones it scrolls
  *  instead (same pattern as the search page's date-nav row). */
-function StatusTabs({ active, onChange }: { active: StatusFilter; onChange: (next: StatusFilter) => void }) {
+function StatusTabs({
+  active,
+  onChange,
+}: {
+  active: StatusFilter;
+  onChange: (next: StatusFilter) => void;
+}) {
   const { t } = useTranslation("booking");
   const tabs: { key: StatusFilter; label: string }[] = [
     { key: "all", label: t("customer.filter_all") },
@@ -223,15 +232,6 @@ function StatusTabs({ active, onChange }: { active: StatusFilter; onChange: (nex
   );
 }
 
-function EmptyState({ message }: { message: string }) {
-  return (
-    <div className="mt-6 rounded-3xl border border-border/60 bg-card p-8 text-center">
-      <CalendarDays className="mx-auto size-8 text-muted-foreground" />
-      <p className="mt-3 text-sm font-semibold text-muted-foreground">{message}</p>
-    </div>
-  );
-}
-
 function mapsHref(business: BookingRow["businesses"]) {
   if (!business) return null;
   if (business.maps_url) return business.maps_url;
@@ -248,6 +248,8 @@ function mapsHref(business: BookingRow["businesses"]) {
 }
 
 function BookingsPage() {
+  const { t: tc } = useTranslation("client");
+  const formatDate = useDateFormat();
   const { user, primaryRole, roles, loading: authLoading } = useAuth();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -262,7 +264,12 @@ function BookingsPage() {
 
   function closeDetail() {
     setDetailId(null);
-    if (openParam) navigate({ to: "/bookings", search: (prev) => ({ ...prev, open: undefined }), replace: true });
+    if (openParam)
+      navigate({
+        to: "/bookings",
+        search: (prev) => ({ ...prev, open: undefined }),
+        replace: true,
+      });
   }
 
   function setStatusFilter(next: StatusFilter) {
@@ -307,8 +314,8 @@ function BookingsPage() {
           queryClient.invalidateQueries({ queryKey: ["my-bookings"] });
           toast.success(
             claimed === 1
-              ? "Linked a previous booking to your account"
-              : `Linked ${claimed} previous bookings to your account`,
+              ? tc("linked_a_previous_booking_to_your")
+              : tc("linked_previous_bookings_to_your_account", { v1: claimed }),
           );
         }
       })
@@ -364,7 +371,7 @@ function BookingsPage() {
           queryClient.invalidateQueries({ queryKey: ["my-waitlist"] });
           const next = payload.new as { status?: string } | null;
           if (next?.status === "notified") {
-            toast.success("A slot just opened up — a spot on your waitlist is free!");
+            toast.success(tc("a_slot_just_opened_up_a"));
           }
         },
       )
@@ -380,7 +387,9 @@ function BookingsPage() {
       toast.error(error.message);
       return;
     }
-    toast.success(status === "cancelled" ? "Booking cancelled" : `Marked as ${status}`);
+    toast.success(
+      status === "cancelled" ? tc("booking_cancelled") : tc("marked_as", { v1: status }),
+    );
     queryClient.invalidateQueries({ queryKey: ["my-bookings"] });
   }
 
@@ -441,7 +450,11 @@ function BookingsPage() {
   // session is still resolving on first load.
   if (authLoading) {
     return (
-      <ClientShell title={t("customer.page_title")} subtitle={t("customer.page_subtitle")} surface="cream">
+      <ClientShell
+        title={t("customer.page_title")}
+        subtitle={t("customer.page_subtitle")}
+        surface="cream"
+      >
         <div className="mt-6 space-y-3">
           {Array.from({ length: 3 }).map((_, i) => (
             <div key={i} className="h-28 animate-pulse rounded-3xl bg-muted" />
@@ -452,9 +465,13 @@ function BookingsPage() {
   }
   if (!user) {
     return (
-      <ClientShell title={t("customer.page_title")} subtitle={t("customer.page_subtitle")} surface="cream">
+      <ClientShell
+        title={t("customer.page_title")}
+        subtitle={t("customer.page_subtitle")}
+        surface="cream"
+      >
         <LoggedOutCard
-          icon={CalendarDays}
+          prop="calendar"
           title={t("customer.logged_out_title")}
           subtitle={t("customer.logged_out_subtitle")}
           nextPath="/bookings"
@@ -465,14 +482,11 @@ function BookingsPage() {
 
   return (
     <ClientShell
-      title={isManager ? "Business calendar" : t("customer.page_title")}
+      title={isManager ? tc("business_calendar") : t("customer.page_title")}
       subtitle={
-        isManager
-          ? "Every appointment you can manage, updating live."
-          : t("customer.page_subtitle")
+        isManager ? tc("every_appointment_you_can_manage_updating") : t("customer.page_subtitle")
       }
       surface={isManager ? "default" : "cream"}
-      atmosphere={isManager}
     >
       <div>
         <StatusTabs active={statusFilter} onChange={setStatusFilter} />
@@ -484,16 +498,15 @@ function BookingsPage() {
             ))}
           </div>
         ) : !hasAnyBookings ? (
-          <div className="mt-6 rounded-3xl border border-border/60 bg-card p-8 text-center">
-            <CalendarDays className="mx-auto size-8 text-primary" />
-            <p className="mt-3 font-bold">{t("customer.no_bookings_title")}</p>
-            <Link
-              to="/"
-              className="press mt-5 inline-flex min-h-12 items-center rounded-2xl bg-primary px-6 font-bold text-primary-foreground"
-            >
-              {t("customer.discover_cta")}
-            </Link>
-          </div>
+          <EmptyState
+            prop="calendar"
+            title={t("customer.no_bookings_title")}
+            action={
+              <Button asChild size="lg">
+                <Link to="/">{t("customer.discover_cta")}</Link>
+              </Button>
+            }
+          />
         ) : statusFilter === "all" ? (
           nextUp ? (
             <>
@@ -513,7 +526,7 @@ function BookingsPage() {
               )}
             </>
           ) : (
-            <EmptyState message={t("customer.empty_all")} />
+            <EmptyState prop="calendar" title={t("customer.empty_all")} />
           )
         ) : filteredBookings.length > 0 ? (
           <Section
@@ -525,7 +538,8 @@ function BookingsPage() {
           />
         ) : (
           <EmptyState
-            message={t(
+            prop="calendar"
+            title={t(
               statusFilter === "confirmed"
                 ? "customer.empty_confirmed"
                 : statusFilter === "pending"
@@ -539,10 +553,7 @@ function BookingsPage() {
 
         {(waitlistQuery.data?.length ?? 0) > 0 && (
           <section className="mt-10">
-            <h2 className="mb-3 flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-muted-foreground">
-              <BellRing className="size-4 text-primary" />
-              Waitlist
-            </h2>
+            <h2 className="text-h3 mb-3">{tc("waitlist")}</h2>
             <div className="space-y-3">
               {waitlistQuery.data?.map((w) => (
                 <article key={w.id} className="rounded-3xl glass p-5">
@@ -551,7 +562,7 @@ function BookingsPage() {
                       <h3 className="truncate text-base font-extrabold">{w.services?.name}</h3>
                       <p className="truncate text-sm text-muted-foreground">
                         {w.businesses?.name} · {w.staff?.full_name} ·{" "}
-                        {format(new Date(w.day), "EEE d MMM")}
+                        {formatDate(new Date(w.day), "EEE d MMM")}
                       </p>
                     </div>
                     <span
@@ -561,24 +572,24 @@ function BookingsPage() {
                           : "bg-secondary"
                       }`}
                     >
-                      {w.status === "notified" ? "Slot open" : "Waiting"}
+                      {w.status === "notified" ? tc("slot_open") : tc("waiting")}
                     </span>
                   </div>
                   <div className="mt-4 flex items-center gap-2">
                     <Link
                       to="/business/$businessSlug"
                       params={{ businessSlug: w.businesses?.slug ?? "" }}
-                      className="press flex min-h-10 items-center rounded-2xl bg-primary px-4 text-sm font-bold text-primary-foreground"
+                      className="press flex min-h-11 items-center rounded-2xl bg-primary px-4 text-sm font-bold text-primary-foreground"
                     >
-                      {w.status === "notified" ? "Book the free slot" : "View availability"}
+                      {w.status === "notified" ? tc("book_the_free_slot") : tc("view_availability")}
                     </Link>
                     <button
                       type="button"
                       onClick={() => leaveWaitlist(w.id)}
-                      className="flex min-h-10 items-center gap-1.5 rounded-2xl glass-soft px-4 text-sm font-semibold"
+                      className="flex min-h-11 items-center gap-1.5 rounded-2xl glass-soft px-4 text-sm font-semibold"
                     >
                       <X className="size-4" />
-                      Leave
+                      {tc("leave")}
                     </button>
                   </div>
                 </article>
@@ -605,7 +616,7 @@ function BookingsPage() {
                     {pendingCancel.businesses?.name} · {pendingCancel.staff?.full_name}
                   </p>
                   <p className="mt-2 font-semibold">
-                    {format(new Date(pendingCancel.starts_at), "EEE d MMM · HH:mm")}
+                    {formatDate(new Date(pendingCancel.starts_at), "EEE d MMM · HH:mm")}
                   </p>
                 </div>
               )}
@@ -655,6 +666,7 @@ function NextAppointmentCard({
   onRequestCancel: (booking: BookingRow) => void;
   onOpenDetail: (id: string) => void;
 }) {
+  const formatDate = useDateFormat();
   const { t } = useTranslation("booking");
   const directionsHref = mapsHref(booking.businesses);
   const phone = booking.businesses?.phone;
@@ -671,9 +683,7 @@ function NextAppointmentCard({
         }}
         className="cursor-pointer p-5 pb-0"
       >
-        <p className="text-[0.7rem] font-bold uppercase tracking-wide opacity-80">
-          {t("customer.next_appointment")}
-        </p>
+        <p className="font-semibold opacity-80">{t("customer.next_appointment")}</p>
         <h2 className="mt-2 truncate text-lg font-extrabold">{booking.services?.name}</h2>
         <div className="mt-1.5">
           <StatusPill status={booking.status} inverted />
@@ -684,7 +694,7 @@ function NextAppointmentCard({
         </p>
         <p className="mt-2 flex items-center gap-2 text-sm font-bold">
           <CalendarDays className="size-4" />
-          {format(new Date(booking.starts_at), "EEE d MMM · HH:mm")}
+          {formatDate(new Date(booking.starts_at), "EEE d MMM · HH:mm")}
         </p>
       </div>
 
@@ -715,18 +725,18 @@ function NextAppointmentCard({
         )}
 
         {showSecondaryActions && (
-          <div className="mt-3 flex items-center gap-5 text-sm font-semibold opacity-90">
+          <div className="mt-2 flex items-center gap-6 font-semibold">
             <Link
               to="/reschedule/$bookingId"
               params={{ bookingId: booking.id }}
-              className="press underline-offset-4 hover:underline"
+              className="inline-flex min-h-11 items-center underline underline-offset-4"
             >
               {t("customer.reschedule")}
             </Link>
             <button
               type="button"
               onClick={() => onRequestCancel(booking)}
-              className="press underline-offset-4 hover:underline"
+              className="inline-flex min-h-11 items-center underline underline-offset-4"
             >
               {t("customer.cancel")}
             </button>
@@ -750,15 +760,13 @@ function Section({
   onOpenDetail: (id: string) => void;
   isManager: boolean;
 }) {
+  const { t: tc } = useTranslation("client");
+  const formatDate = useDateFormat();
   const { t } = useTranslation("booking");
   if (items.length === 0) return null;
   return (
     <section className={title ? "mt-8" : "mt-6"}>
-      {title && (
-        <h2 className="mb-3 text-sm font-bold uppercase tracking-wide text-muted-foreground">
-          {title}
-        </h2>
-      )}
+      {title && <h2 className="text-h3 mb-3">{title}</h2>}
       <div className="space-y-3">
         {items.map((b) => (
           <article
@@ -788,8 +796,8 @@ function Section({
             </div>
             <p className="mt-3 flex items-center gap-2 text-sm font-semibold">
               <CalendarDays className="size-4 text-primary" />
-              {format(new Date(b.starts_at), "EEE d MMM · HH:mm")} –{" "}
-              {format(new Date(b.ends_at), "HH:mm")}
+              {formatDate(new Date(b.starts_at), "EEE d MMM · HH:mm")} –{" "}
+              {formatDate(new Date(b.ends_at), "HH:mm")}
             </p>
             <div className="mt-4 flex items-center justify-between gap-3">
               <div className="flex flex-wrap items-baseline gap-2">
@@ -801,11 +809,11 @@ function Section({
                 <span className="text-lg font-extrabold">
                   {formatMoney(b.total_price, b.businesses?.currency ?? undefined)}
                 </span>
-                {!isTerminalNegative(b.status) && PAYMENT_LABEL[b.payment_status] && (
+                {!isTerminalNegative(b.status) && PAYMENT_KEY[b.payment_status] && (
                   <span
-                    className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${PAYMENT_TONE[b.payment_status] ?? "bg-secondary text-foreground"}`}
+                    className={`rounded-full px-2.5 py-1 text-xs font-bold ${PAYMENT_TONE[b.payment_status] ?? "bg-secondary text-foreground"}`}
                   >
-                    {PAYMENT_LABEL[b.payment_status]}
+                    {tc(PAYMENT_KEY[b.payment_status])}
                   </span>
                 )}
               </div>
@@ -816,9 +824,9 @@ function Section({
                     e.stopPropagation();
                     onUpdate(b.id, "confirmed");
                   }}
-                  className="press min-h-10 shrink-0 rounded-2xl bg-primary px-4 text-sm font-bold text-primary-foreground"
+                  className="press min-h-11 shrink-0 rounded-2xl bg-primary px-4 text-sm font-bold text-primary-foreground"
                 >
-                  {isManager ? "Confirm" : t("customer.confirm_slot")}
+                  {isManager ? tc("confirm") : t("customer.confirm_slot")}
                 </button>
               )}
             </div>
@@ -843,202 +851,191 @@ function BookingDetailDrawer({
   onClose: () => void;
   onRequestCancel: (booking: BookingRow) => void;
 }) {
+  const { t: tc } = useTranslation("client");
+  const formatDate = useDateFormat();
   const { t } = useTranslation("booking");
   return (
-    <Drawer open={open} onOpenChange={(next) => !next && onClose()}>
-      <DrawerContent className="mt-6 h-[92dvh] rounded-t-3xl border-border bg-background p-0">
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close"
-          className="press absolute end-3 top-3 z-10 grid size-10 place-items-center rounded-full bg-secondary text-foreground"
-        >
-          <X className="size-5" />
-        </button>
-        <DrawerTitle className="sr-only">Booking details</DrawerTitle>
-        {booking && (
-          <div className="flex h-full flex-col overflow-y-auto">
-            <div className="relative h-40 shrink-0 overflow-hidden bg-muted">
-              <img
-                src={booking.businesses?.image_url || "/salons/hair.jpg"}
-                alt={booking.businesses?.name ?? ""}
-                className="size-full object-cover"
-              />
-              <div aria-hidden className="photo-scrim absolute inset-0" />
-              <div className="absolute inset-x-0 bottom-0 p-4">
-                <StatusPill status={booking.status} />
-              </div>
+    <ResponsiveSheet
+      open={open}
+      onOpenChange={(next) => !next && onClose()}
+      title={tc("booking_details")}
+    >
+      {booking && (
+        <div>
+          <div className="relative h-40 overflow-hidden rounded-2xl bg-muted">
+            <img
+              src={booking.businesses?.image_url || "/salons/hair.jpg"}
+              alt={booking.businesses?.name ?? ""}
+              className="size-full object-cover"
+            />
+            <div aria-hidden className="photo-scrim absolute inset-0" />
+            <div className="absolute inset-x-0 bottom-0 p-4">
+              <StatusPill status={booking.status} />
+            </div>
+          </div>
+
+          <div className="space-y-5 pb-4 pt-5">
+            <div>
+              <h2 className="flex items-center gap-1.5 text-xl font-extrabold">
+                {booking.services?.name}
+                {booking.businesses?.is_verified && (
+                  <BadgeCheck
+                    className="size-4 shrink-0 text-primary"
+                    aria-label={tc("verified_by_dallty")}
+                  />
+                )}
+              </h2>
+              <p className="mt-0.5 text-sm text-muted-foreground">
+                {booking.businesses?.name} · {booking.staff?.full_name}
+              </p>
+              {booking.reference && (
+                <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <Receipt className="size-3.5" />
+                  {t("customer.reference_label")} #{booking.reference}
+                </p>
+              )}
             </div>
 
-            <div className="flex-1 space-y-5 p-5 pb-8">
-              <div>
-                <h2 className="flex items-center gap-1.5 text-xl font-extrabold">
-                  {booking.services?.name}
-                  {booking.businesses?.is_verified && (
-                    <BadgeCheck
-                      className="size-4 shrink-0 text-primary"
-                      aria-label="Verified by Dallty"
-                    />
-                  )}
-                </h2>
-                <p className="mt-0.5 text-sm text-muted-foreground">
-                  {booking.businesses?.name} · {booking.staff?.full_name}
+            <div className="rounded-2xl bg-muted/60 p-4">
+              <p className="flex items-center gap-2 text-sm font-bold">
+                <CalendarDays className="size-4 text-primary" />
+                {formatDate(new Date(booking.starts_at), "EEEE d MMMM · HH:mm")} –{" "}
+                {formatDate(new Date(booking.ends_at), "HH:mm")}
+              </p>
+              {(booking.businesses?.address || booking.businesses?.area) && (
+                <p className="mt-1.5 flex items-start gap-2 text-sm text-muted-foreground">
+                  <MapPin className="mt-0.5 size-4 shrink-0" />
+                  {[booking.businesses?.address, booking.businesses?.area, booking.businesses?.city]
+                    .filter(Boolean)
+                    .join(", ")}
                 </p>
-                {booking.reference && (
-                  <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <Receipt className="size-3.5" />
-                    {t("customer.reference_label")} #{booking.reference}
-                  </p>
-                )}
-              </div>
+              )}
+            </div>
 
-              <div className="rounded-2xl bg-muted/60 p-4">
-                <p className="flex items-center gap-2 text-sm font-bold">
-                  <CalendarDays className="size-4 text-primary" />
-                  {format(new Date(booking.starts_at), "EEEE d MMMM · HH:mm")} –{" "}
-                  {format(new Date(booking.ends_at), "HH:mm")}
-                </p>
-                {(booking.businesses?.address || booking.businesses?.area) && (
-                  <p className="mt-1.5 flex items-start gap-2 text-sm text-muted-foreground">
-                    <MapPin className="mt-0.5 size-4 shrink-0" />
-                    {[
-                      booking.businesses?.address,
-                      booking.businesses?.area,
-                      booking.businesses?.city,
-                    ]
-                      .filter(Boolean)
-                      .join(", ")}
-                  </p>
-                )}
-              </div>
-
-              <div className="rounded-2xl border border-border/60 p-4">
-                <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-                  Invoice
-                </p>
-                <div className="mt-3 space-y-2 text-sm">
-                  <div className="flex items-center justify-between">
-                    <span className="text-muted-foreground">{booking.services?.name}</span>
+            <div className="rounded-2xl border border-border/60 p-4">
+              <p className="font-semibold">{tc("invoice")}</p>
+              <div className="mt-3 space-y-2 text-sm">
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground">{booking.services?.name}</span>
+                  <span className="font-semibold">
+                    {formatMoney(
+                      booking.original_price ?? booking.total_price,
+                      booking.businesses?.currency ?? undefined,
+                    )}
+                  </span>
+                </div>
+                {booking.discount_amount > 0 && (
+                  <div className="flex items-center justify-between text-primary">
+                    <span>{tc("discount")}</span>
                     <span className="font-semibold">
+                      -
                       {formatMoney(
-                        booking.original_price ?? booking.total_price,
+                        booking.discount_amount,
                         booking.businesses?.currency ?? undefined,
                       )}
                     </span>
                   </div>
-                  {booking.discount_amount > 0 && (
-                    <div className="flex items-center justify-between text-primary">
-                      <span>Discount</span>
-                      <span className="font-semibold">
-                        -
-                        {formatMoney(
-                          booking.discount_amount,
-                          booking.businesses?.currency ?? undefined,
-                        )}
-                      </span>
-                    </div>
-                  )}
-                  <div className="flex items-center justify-between border-t border-border/60 pt-2 text-base font-extrabold">
-                    <span>Total</span>
-                    <span>
-                      {formatMoney(booking.total_price, booking.businesses?.currency ?? undefined)}
+                )}
+                <div className="flex items-center justify-between border-t border-border/60 pt-2 text-base font-extrabold">
+                  <span>{tc("total")}</span>
+                  <span>
+                    {formatMoney(booking.total_price, booking.businesses?.currency ?? undefined)}
+                  </span>
+                </div>
+                {PAYMENT_KEY[booking.payment_status] && (
+                  <div className="flex items-center justify-between pt-1">
+                    <span className="text-muted-foreground">{tc("payment")}</span>
+                    <span
+                      className={`rounded-full px-2.5 py-1 text-xs font-bold ${PAYMENT_TONE[booking.payment_status] ?? "bg-secondary text-foreground"}`}
+                    >
+                      {tc(PAYMENT_KEY[booking.payment_status])}
                     </span>
                   </div>
-                  {PAYMENT_LABEL[booking.payment_status] && (
-                    <div className="flex items-center justify-between pt-1">
-                      <span className="text-muted-foreground">Payment</span>
-                      <span
-                        className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${PAYMENT_TONE[booking.payment_status] ?? "bg-secondary text-foreground"}`}
-                      >
-                        {PAYMENT_LABEL[booking.payment_status]}
-                      </span>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {booking.businesses?.phone && (
-                <a
-                  href={`tel:${booking.businesses.phone}`}
-                  className="press flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-primary px-4 text-sm font-extrabold text-primary-foreground"
-                >
-                  <Phone className="size-4" />
-                  {t("customer.call_salon")}
-                </a>
-              )}
-
-              <div className="grid grid-cols-2 gap-2">
-                {mapsHref(booking.businesses) && (
-                  <a
-                    href={mapsHref(booking.businesses)!}
-                    target="_blank"
-                    rel="noreferrer"
-                    className={DRAWER_ACTION}
-                  >
-                    <MapPin className="size-4" />
-                    {t("customer.get_directions")}
-                  </a>
-                )}
-                <Link
-                  to="/business/$businessSlug"
-                  params={{ businessSlug: booking.businesses?.slug ?? "" }}
-                  className={DRAWER_ACTION}
-                >
-                  <Info className="size-4" />
-                  {t("customer.business_details")}
-                </Link>
-                {!isTerminalNegative(booking.status) && booking.status !== "completed" && (
-                  <>
-                    <Link
-                      to="/reschedule/$bookingId"
-                      params={{ bookingId: booking.id }}
-                      className={DRAWER_ACTION}
-                    >
-                      <CalendarClock className="size-4" />
-                      {t("customer.reschedule")}
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={() => onRequestCancel(booking)}
-                      className={`${DRAWER_ACTION} text-destructive`}
-                    >
-                      <X className="size-4" />
-                      {t("customer.cancel")}
-                    </button>
-                  </>
-                )}
-                {(booking.status === "completed" || isTerminalNegative(booking.status)) &&
-                  booking.services && (
-                    <Link
-                      to="/business/$businessSlug"
-                      params={{ businessSlug: booking.businesses?.slug ?? "" }}
-                      search={{
-                        book: true,
-                        service: booking.services.id,
-                        staff: booking.staff?.id,
-                      }}
-                      className={DRAWER_ACTION}
-                    >
-                      <RotateCcw className="size-4" />
-                      {t("customer.book_again")}
-                    </Link>
-                  )}
-                {booking.status === "completed" && (
-                  <Link
-                    to="/business/$businessSlug"
-                    params={{ businessSlug: booking.businesses?.slug ?? "" }}
-                    search={{ tab: "reviews" }}
-                    className={DRAWER_ACTION}
-                  >
-                    <Star className="size-4" />
-                    {t("customer.leave_review")}
-                  </Link>
                 )}
               </div>
             </div>
+
+            {booking.businesses?.phone && (
+              <a
+                href={`tel:${booking.businesses.phone}`}
+                className="press flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-primary px-4 text-sm font-extrabold text-primary-foreground"
+              >
+                <Phone className="size-4" />
+                {t("customer.call_salon")}
+              </a>
+            )}
+
+            <div className="grid grid-cols-2 gap-2">
+              {mapsHref(booking.businesses) && (
+                <a
+                  href={mapsHref(booking.businesses)!}
+                  target="_blank"
+                  rel="noreferrer"
+                  className={DRAWER_ACTION}
+                >
+                  <MapPin className="size-4" />
+                  {t("customer.get_directions")}
+                </a>
+              )}
+              <Link
+                to="/business/$businessSlug"
+                params={{ businessSlug: booking.businesses?.slug ?? "" }}
+                className={DRAWER_ACTION}
+              >
+                <Info className="size-4" />
+                {t("customer.business_details")}
+              </Link>
+              {!isTerminalNegative(booking.status) && booking.status !== "completed" && (
+                <>
+                  <Link
+                    to="/reschedule/$bookingId"
+                    params={{ bookingId: booking.id }}
+                    className={DRAWER_ACTION}
+                  >
+                    <CalendarClock className="size-4" />
+                    {t("customer.reschedule")}
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => onRequestCancel(booking)}
+                    className={`${DRAWER_ACTION} text-destructive`}
+                  >
+                    <X className="size-4" />
+                    {t("customer.cancel")}
+                  </button>
+                </>
+              )}
+              {(booking.status === "completed" || isTerminalNegative(booking.status)) &&
+                booking.services && (
+                  <Link
+                    to="/business/$businessSlug"
+                    params={{ businessSlug: booking.businesses?.slug ?? "" }}
+                    search={{
+                      book: true,
+                      service: booking.services.id,
+                      staff: booking.staff?.id,
+                    }}
+                    className={DRAWER_ACTION}
+                  >
+                    <RotateCcw className="size-4" />
+                    {t("customer.book_again")}
+                  </Link>
+                )}
+              {booking.status === "completed" && (
+                <Link
+                  to="/business/$businessSlug"
+                  params={{ businessSlug: booking.businesses?.slug ?? "" }}
+                  search={{ tab: "reviews" }}
+                  className={DRAWER_ACTION}
+                >
+                  <Star className="size-4" />
+                  {t("customer.leave_review")}
+                </Link>
+              )}
+            </div>
           </div>
-        )}
-      </DrawerContent>
-    </Drawer>
+        </div>
+      )}
+    </ResponsiveSheet>
   );
 }

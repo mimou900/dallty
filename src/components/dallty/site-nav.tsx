@@ -1,12 +1,13 @@
+import type { ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
   Bookmark,
   Briefcase,
   Calendar,
   ChevronDown,
+  Home,
   LayoutDashboard,
   Search,
-  Sparkles,
   Store,
   User,
   Users,
@@ -38,6 +39,9 @@ import { supabase } from "@/integrations/supabase/client";
 type NavProps = {
   /** Optional override — by default the shared site language is used. */
   lang?: Lang;
+  /** Takes the place of the links on desktop and of the whole bar on phones
+   *  (the results page puts its search here). */
+  children?: ReactNode;
 };
 
 function buildLegacyM(t: (key: NamespaceKeyMap["common"]) => string) {
@@ -72,7 +76,7 @@ function useNavLinks(lang: Lang) {
   const isManager = home !== "/bookings";
 
   const customer = [
-    { to: "/" as const, label: m.explore, icon: Sparkles },
+    { to: "/" as const, label: m.explore, icon: Home },
     { to: "/search" as const, label: m.search, icon: Search },
     { to: "/bookings" as const, label: m.bookings, icon: Calendar },
     { to: "/favorites" as const, label: m.favorites, icon: Bookmark },
@@ -100,7 +104,8 @@ function useReturnPath() {
 }
 
 /** Full public header: logo, customer links, demoted business menu, account action. */
-export function SiteHeader({ lang: langProp }: NavProps) {
+export function SiteHeader({ lang: langProp, children }: NavProps) {
+  const { t: tc } = useTranslation("client");
   const { lang: activeLang } = useLocale();
   const lang = langProp ?? activeLang;
   const returnPath = useReturnPath();
@@ -116,8 +121,12 @@ export function SiteHeader({ lang: langProp }: NavProps) {
       className="sticky top-0 z-(--z-nav) px-3 sm:px-4"
       style={{ paddingTop: "max(0.75rem, env(safe-area-inset-top))" }}
     >
-      <div className="glass glass-highlight mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-3xl py-2 ps-4 pe-2.5 sm:gap-4 sm:py-2.5 sm:ps-5 sm:pe-3">
-        <Link to="/" className="flex min-w-0 items-center">
+      <div className="glass-chrome mx-auto flex max-w-7xl items-center gap-3 rounded-4xl py-1.5 ps-4 pe-1.5 sm:gap-4">
+        {children && <div className="-ms-2.5 min-w-0 flex-1 lg:hidden">{children}</div>}
+        <Link
+          to="/"
+          className={`min-h-11 shrink-0 items-center ${children ? "hidden lg:flex" : "flex"}`}
+        >
           <picture>
             <source
               type="image/avif"
@@ -134,21 +143,29 @@ export function SiteHeader({ lang: langProp }: NavProps) {
               alt={t("brand")}
               width={360}
               height={121}
-              className="h-8 w-auto object-contain sm:h-9"
+              className="h-8 w-auto object-contain"
             />
           </picture>
         </Link>
 
-        <div className="flex items-center gap-1.5 sm:gap-2">
+        {children && (
+          <div className="mx-auto hidden w-full min-w-0 max-w-2xl lg:block">{children}</div>
+        )}
+
+        <div className={`ms-auto items-center gap-1 ${children ? "hidden lg:flex" : "flex"}`}>
           {/* Customer links first */}
-          <nav aria-label="Primary" className="hidden items-center gap-1 pe-1 md:flex">
+          <nav
+            aria-label={tc("primary")}
+            className={`hidden items-center pe-1 ${children ? "" : "md:flex"}`}
+          >
             {customer.slice(0, 4).map(({ to, label }) => (
               <Link
                 key={to}
                 to={to}
                 activeOptions={{ exact: to === "/" }}
-                activeProps={{ className: "text-foreground bg-primary/10" }}
-                className="rounded-2xl px-3 py-2 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground"
+                activeProps={{ className: "text-foreground" }}
+                inactiveProps={{ className: "text-muted-foreground" }}
+                className="flex min-h-11 items-center rounded-xl px-3 font-semibold transition-colors hover:bg-secondary hover:text-foreground"
               >
                 {label}
               </Link>
@@ -157,7 +174,11 @@ export function SiteHeader({ lang: langProp }: NavProps) {
 
           {/* Business links tucked into a secondary menu */}
           <DropdownMenu>
-            <DropdownMenuTrigger className="hidden items-center gap-1 rounded-2xl px-3 py-2 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground md:flex">
+            <DropdownMenuTrigger
+              className={`hidden min-h-11 items-center gap-1 rounded-xl px-3 font-semibold text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground ${
+                children ? "" : "md:flex"
+              }`}
+            >
               {m.business}
               <ChevronDown className="size-4" />
             </DropdownMenuTrigger>
@@ -181,7 +202,7 @@ export function SiteHeader({ lang: langProp }: NavProps) {
 
           {user ? (
             <DropdownMenu>
-              <DropdownMenuTrigger className="press hidden min-h-11 shrink-0 items-center gap-2 rounded-2xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary-hover md:flex">
+              <DropdownMenuTrigger className="hidden min-h-11 shrink-0 items-center gap-2 rounded-full bg-primary px-4 font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary-hover md:flex">
                 <User className="size-4" />
                 {isManager ? m.dashboard : m.account}
                 <ChevronDown className="size-4" />
@@ -215,7 +236,7 @@ export function SiteHeader({ lang: langProp }: NavProps) {
             <Link
               to="/auth"
               search={{ next: returnPath }}
-              className="press flex min-h-11 shrink-0 items-center rounded-2xl bg-lime px-4 text-sm font-semibold text-lime-foreground transition-[filter] duration-150 hover:brightness-95 sm:px-5"
+              className="flex min-h-11 shrink-0 items-center rounded-full bg-primary px-4 font-semibold text-primary-foreground transition-colors hover:bg-primary-hover sm:px-5"
             >
               {t("sign_in")}
             </Link>

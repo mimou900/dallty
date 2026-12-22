@@ -4,6 +4,7 @@ import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
+import { useTranslation } from "@/lib/i18n/hooks";
 
 export type FavoriteKind = "business" | "staff" | "service";
 
@@ -34,13 +35,14 @@ export function FavoriteButton({
   className?: string;
 }) {
   const { user } = useAuth();
+  const { t } = useTranslation("marketplace");
   const queryClient = useQueryClient();
   const favorites = useFavorites(kind);
   const existing = favorites.data?.find((f) => f.target_id === targetId) ?? null;
 
   const toggle = useMutation({
     mutationFn: async () => {
-      if (!user) throw new Error("Sign in to save");
+      if (!user) throw new Error(t("favorite_sign_in"));
       if (existing) {
         const { error } = await supabase.from("favorites").delete().eq("id", existing.id);
         if (error) throw error;
@@ -54,9 +56,11 @@ export function FavoriteButton({
     },
     onSuccess: (added) => {
       queryClient.invalidateQueries({ queryKey: ["favorites"] });
-      toast.success(added ? `Saved ${label}` : `Removed ${label}`);
+      toast.success(
+        added ? t("favorite_saved", { name: label }) : t("favorite_removed", { name: label }),
+      );
     },
-    onError: (error) => toast.error(error instanceof Error ? error.message : "Could not update"),
+    onError: (error) => toast.error(user && error ? t("favorite_error") : error.message),
   });
 
   const active = Boolean(existing);
@@ -72,13 +76,17 @@ export function FavoriteButton({
       disabled={toggle.isPending}
       aria-pressed={active}
       aria-busy={toggle.isPending}
-      aria-label={active ? `Remove ${label} from saved` : `Save ${label}`}
-      className={`press grid size-10 shrink-0 place-items-center rounded-2xl glass-warm transition-colors hover:bg-primary/10 disabled:opacity-60 ${className}`}
+      aria-label={
+        active
+          ? t("favorite_remove_aria", { name: label })
+          : t("favorite_add_aria", { name: label })
+      }
+      className={`grid size-11 shrink-0 place-items-center rounded-full bg-card/90 text-primary transition-colors hover:bg-card disabled:opacity-60 ${className}`}
     >
       {toggle.isPending ? (
         <Loader2 className="size-5 animate-spin text-primary" />
       ) : (
-        <Bookmark className={`size-5 ${active ? "fill-primary text-primary" : "text-primary"}`} />
+        <Bookmark className={`size-5 ${active ? "fill-current" : ""}`} />
       )}
     </button>
   );

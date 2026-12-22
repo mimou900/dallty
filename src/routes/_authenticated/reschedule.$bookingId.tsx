@@ -7,6 +7,8 @@ import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
 import { getAvailableSlots } from "@/lib/business-detail.functions";
+import { useTranslation } from "@/lib/i18n/hooks";
+import { useDateFormat } from "@/hooks/use-date-format";
 
 export const Route = createFileRoute("/_authenticated/reschedule/$bookingId")({
   head: () => ({
@@ -43,6 +45,8 @@ type BookingDetail = {
 };
 
 function ReschedulePage() {
+  const { t: tc } = useTranslation("client");
+  const formatDate = useDateFormat();
   const { bookingId } = Route.useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -122,11 +126,11 @@ function ReschedulePage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["slots"] });
       queryClient.invalidateQueries({ queryKey: ["my-bookings"] });
-      toast.success("Appointment moved");
+      toast.success(tc("appointment_moved"));
       navigate({ to: "/bookings" });
     },
     onError: (e) => {
-      toast.error(e instanceof Error ? e.message : "Could not reschedule");
+      toast.error(e instanceof Error ? e.message : tc("could_not_reschedule"));
       queryClient.invalidateQueries({ queryKey: ["slots"] });
     },
   });
@@ -135,22 +139,18 @@ function ReschedulePage() {
 
   return (
     <div className="relative min-h-dvh px-4 pb-32 pt-4">
-      <div aria-hidden className="pointer-events-none fixed inset-0 -z-10">
-        <div className="glow-blob -top-32 start-[-10%] size-[34rem]" />
-      </div>
-
       <header className="mx-auto flex max-w-3xl items-center gap-3 rounded-3xl glass px-4 py-3">
         <Link
           to="/bookings"
-          aria-label="Back to bookings"
+          aria-label={tc("back_to_bookings")}
           className="grid size-11 shrink-0 place-items-center rounded-2xl glass-soft"
         >
           <ArrowLeft className="size-5 rtl:rotate-180" />
         </Link>
         <div className="min-w-0">
-          <h1 className="truncate text-base font-extrabold">Reschedule</h1>
+          <h1 className="truncate text-base font-extrabold">{tc("reschedule")}</h1>
           <p className="truncate text-xs text-muted-foreground">
-            {booking ? `${booking.services?.name} · ${booking.staff?.full_name}` : "Loading…"}
+            {booking ? `${booking.services?.name} · ${booking.staff?.full_name}` : tc("loading")}
           </p>
         </div>
       </header>
@@ -158,14 +158,14 @@ function ReschedulePage() {
       <main className="mx-auto mt-7 max-w-3xl">
         {booking && (
           <p className="rounded-3xl glass-soft p-4 text-sm">
-            Keeping <strong>{booking.services?.name}</strong> with{" "}
-            <strong>{booking.staff?.full_name}</strong> at {booking.businesses?.name}. Currently{" "}
-            {format(new Date(booking.starts_at), "EEE d MMM · HH:mm")}.
+            {tc("keeping")} <strong>{booking.services?.name}</strong> {tc("with")}{" "}
+            <strong>{booking.staff?.full_name}</strong> {tc("at")} {booking.businesses?.name}
+            {tc("currently")} {formatDate(new Date(booking.starts_at), "EEE d MMM · HH:mm")}.
           </p>
         )}
 
         <section className="mt-7">
-          <h2 className="text-2xl font-extrabold">Pick a new date</h2>
+          <h2 className="text-2xl font-extrabold">{tc("pick_a_new_date")}</h2>
           <div className="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-5">
             {days.map((d) => {
               const value = format(d, "yyyy-MM-dd");
@@ -183,11 +183,11 @@ function ReschedulePage() {
                     active ? "bg-primary text-primary-foreground" : "glass"
                   }`}
                 >
-                  <span className="block text-xs font-semibold uppercase opacity-80">
-                    {format(d, "EEE")}
+                  <span className="block text-xs font-semibold opacity-80">
+                    {formatDate(d, "EEE")}
                   </span>
                   <span className="mt-1 block text-xl font-extrabold">{format(d, "d")}</span>
-                  <span className="block text-xs opacity-80">{format(d, "MMM")}</span>
+                  <span className="block text-xs opacity-80">{formatDate(d, "MMM")}</span>
                 </button>
               );
             })}
@@ -196,10 +196,10 @@ function ReschedulePage() {
 
         <section className="mt-8">
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
-            <h2 className="text-2xl font-extrabold">Pick a new time</h2>
+            <h2 className="text-2xl font-extrabold">{tc("pick_a_new_time")}</h2>
             <span className="flex shrink-0 items-center gap-1.5 rounded-full glass-soft px-3 py-1.5 text-xs font-semibold">
               <Wifi className="size-3.5 text-primary" />
-              Live availability
+              {tc("live_availability")}
             </span>
           </div>
 
@@ -211,7 +211,7 @@ function ReschedulePage() {
             </div>
           ) : (slotsQuery.data?.filter((s) => s.available).length ?? 0) === 0 ? (
             <p className="mt-6 rounded-3xl glass p-6 text-sm text-muted-foreground">
-              No free times on this day. Try another date.
+              {tc("no_free_times_on_this_day")}
             </p>
           ) : (
             <div className="mt-5 grid grid-cols-3 gap-3 sm:grid-cols-4">
@@ -234,7 +234,7 @@ function ReschedulePage() {
                           : "bg-muted text-muted-foreground line-through"
                     }`}
                   >
-                    {format(new Date(s.slot), "HH:mm")}
+                    {formatDate(new Date(s.slot), "HH:mm")}
                   </button>
                 );
               })}
@@ -249,7 +249,7 @@ function ReschedulePage() {
             to="/bookings"
             className="min-h-12 shrink-0 rounded-2xl glass-soft px-5 text-sm font-semibold leading-[3rem]"
           >
-            Keep current
+            {tc("keep_current")}
           </Link>
           <button
             type="button"
@@ -262,7 +262,7 @@ function ReschedulePage() {
             ) : (
               <Check className="size-5" />
             )}
-            Confirm new time
+            {tc("confirm_new_time")}
           </button>
         </div>
       </div>

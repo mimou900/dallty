@@ -8,19 +8,18 @@ import {
   CalendarCheck,
   CalendarClock,
   CalendarX,
-  Check,
   CheckCircle2,
   CircleX,
   Clock3,
   Loader2,
   Sparkles,
-  X,
   type LucideIcon,
 } from "lucide-react";
 import { toast } from "sonner";
 
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Drawer, DrawerContent, DrawerTitle, DrawerTrigger } from "@/components/ui/drawer";
+import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
+import { useBreakpoint } from "@/hooks/use-breakpoint";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { dateFnsLocaleFor, useLocale } from "@/lib/i18n";
@@ -158,40 +157,30 @@ export function NotificationCenter({
     }
   }
 
+  const phone = useBreakpoint() === "mobile";
+
   if (!user) return null;
 
+  // Opening the list marks everything as read, so there is no separate button for it.
   const trigger = (
     <button
       type="button"
-      onClick={markAllRead}
+      onClick={() => {
+        void markAllRead();
+        if (phone) setOpen(true);
+      }}
       aria-label={unread > 0 ? `${t("title")}: ${unread} ${t("unread")}` : t("title")}
       className={`press relative grid shrink-0 place-items-center rounded-2xl text-foreground ${
-        variant === "glass" ? "size-11 glass-soft" : "size-10 border border-border bg-card"
+        variant === "glass" ? "size-11 glass-soft" : "size-11 border border-border bg-card"
       } ${className}`}
     >
       <Bell className="size-[1.05rem]" />
       {unread > 0 && (
-        <span className="absolute -end-1 -top-1 grid min-w-5 place-items-center rounded-full bg-primary px-1 text-[10px] font-extrabold leading-5 text-primary-foreground">
+        <span className="absolute -end-1 -top-1 grid min-w-5 place-items-center rounded-full bg-primary px-1 text-xs font-bold leading-5 text-primary-foreground">
           {unread > 9 ? "9+" : unread}
         </span>
       )}
     </button>
-  );
-
-  const header = (
-    <div className="flex items-center justify-between gap-3 px-1 pb-2">
-      <p className="text-base font-extrabold">{t("title")}</p>
-      {unread > 0 && (
-        <button
-          type="button"
-          onClick={markAllRead}
-          className="press flex min-h-9 items-center gap-1 rounded-full bg-secondary px-3 text-xs font-bold text-foreground"
-        >
-          <Check className="size-3.5" />
-          {t("mark_all_read")}
-        </button>
-      )}
-    </div>
   );
 
   const list = (
@@ -235,7 +224,7 @@ export function NotificationCenter({
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-bold leading-snug">{n.title}</p>
                   <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{n.body}</p>
-                  <p className="mt-1 text-[11px] text-muted-foreground">
+                  <p className="mt-1 text-xs text-muted-foreground">
                     {formatDistanceToNow(new Date(n.created_at), {
                       addSuffix: true,
                       locale: dateFnsLocaleFor(lang),
@@ -250,38 +239,24 @@ export function NotificationCenter({
     </div>
   );
 
-  return (
-    <>
-      {/* Mobile: near-fullscreen drawer, drag-to-dismiss (vaul) or the close button */}
-      <div className="md:hidden">
-        <Drawer open={open} onOpenChange={setOpen}>
-          <DrawerTrigger asChild>{trigger}</DrawerTrigger>
-          <DrawerContent className="mt-6 h-[92dvh] rounded-t-3xl border-border bg-background px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-2">
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              aria-label="Close"
-              className="press absolute end-3 top-3 grid size-10 place-items-center rounded-full bg-secondary text-foreground"
-            >
-              <X className="size-5" />
-            </button>
-            <DrawerTitle className="sr-only">{t("title")}</DrawerTitle>
-            <div className="mt-2 pe-12">{header}</div>
-            <div className="flex-1 overflow-y-auto pb-2">{list}</div>
-          </DrawerContent>
-        </Drawer>
-      </div>
+  if (phone) {
+    return (
+      <>
+        {trigger}
+        <ResponsiveSheet open={open} onOpenChange={setOpen} title={t("title")} tall>
+          {list}
+        </ResponsiveSheet>
+      </>
+    );
+  }
 
-      {/* Desktop: popover anchored to the bell */}
-      <div className="hidden md:block">
-        <Popover>
-          <PopoverTrigger asChild>{trigger}</PopoverTrigger>
-          <PopoverContent align="end" className="w-96 rounded-3xl border-border bg-popover p-3">
-            {header}
-            <div className="max-h-96 overflow-y-auto">{list}</div>
-          </PopoverContent>
-        </Popover>
-      </div>
-    </>
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>{trigger}</PopoverTrigger>
+      <PopoverContent align="end" className="w-96 p-3">
+        <p className="text-h3 px-1 pb-2">{t("title")}</p>
+        <div className="max-h-96 overflow-y-auto">{list}</div>
+      </PopoverContent>
+    </Popover>
   );
 }

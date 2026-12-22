@@ -401,7 +401,7 @@ function ReportsPage() {
                 value={customFrom}
                 max={customTo}
                 onChange={(e) => setCustomFrom(e.target.value)}
-                className="min-h-9 rounded-xl bg-card/70 px-3 text-sm font-semibold"
+                className="field field-sm font-semibold"
               />
             </label>
             <label className="flex items-center gap-2 text-xs font-bold">
@@ -411,7 +411,7 @@ function ReportsPage() {
                 value={customTo}
                 min={customFrom}
                 onChange={(e) => setCustomTo(e.target.value)}
-                className="min-h-9 rounded-xl bg-card/70 px-3 text-sm font-semibold"
+                className="field field-sm font-semibold"
               />
             </label>
           </div>
@@ -422,7 +422,7 @@ function ReportsPage() {
             <select
               value={branchId}
               onChange={(e) => setBranchId(e.target.value)}
-              className="min-h-9 rounded-xl bg-card/70 px-3 text-xs font-semibold"
+              className="field field-sm font-semibold"
             >
               <option value="all">All branches</option>
               {branchesQuery.data?.map((b) => (
@@ -435,7 +435,7 @@ function ReportsPage() {
           <select
             value={staffId}
             onChange={(e) => setStaffId(e.target.value)}
-            className="min-h-9 rounded-xl bg-card/70 px-3 text-xs font-semibold"
+            className="field field-sm font-semibold"
           >
             <option value="all">All specialists</option>
             {(staffQuery.data ?? []).map((s) => (
@@ -447,7 +447,7 @@ function ReportsPage() {
           <select
             value={serviceId}
             onChange={(e) => setServiceId(e.target.value)}
-            className="min-h-9 rounded-xl bg-card/70 px-3 text-xs font-semibold"
+            className="field field-sm font-semibold"
           >
             <option value="all">All services</option>
             {(servicesQuery.data ?? []).map((s) => (
@@ -459,7 +459,7 @@ function ReportsPage() {
           <select
             value={paymentStatus}
             onChange={(e) => setPaymentStatus(e.target.value)}
-            className="min-h-9 rounded-xl bg-card/70 px-3 text-xs font-semibold"
+            className="field field-sm font-semibold"
           >
             <option value="all">All payment statuses</option>
             <option value="unpaid">Unpaid</option>

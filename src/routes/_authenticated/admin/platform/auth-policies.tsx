@@ -148,7 +148,7 @@ function AuthPoliciesAdminPage() {
                 onChange={(e) =>
                   setForm((f) => ({ ...f, otpExpiryMinutes: Number(e.target.value) }))
                 }
-                className="w-20 rounded-lg glass-soft px-2 py-1 text-right text-sm"
+                className="field w-20 text-right"
               />
             </label>
             <label className="flex items-center justify-between gap-3">
@@ -161,7 +161,7 @@ function AuthPoliciesAdminPage() {
                 onChange={(e) =>
                   setForm((f) => ({ ...f, otpResendCooldownSeconds: Number(e.target.value) }))
                 }
-                className="w-20 rounded-lg glass-soft px-2 py-1 text-right text-sm"
+                className="field w-20 text-right"
               />
             </label>
             <label className="flex items-center justify-between gap-3">
@@ -172,7 +172,7 @@ function AuthPoliciesAdminPage() {
                 max={20}
                 value={form.otpMaxAttempts}
                 onChange={(e) => setForm((f) => ({ ...f, otpMaxAttempts: Number(e.target.value) }))}
-                className="w-20 rounded-lg glass-soft px-2 py-1 text-right text-sm"
+                className="field w-20 text-right"
               />
             </label>
             <button

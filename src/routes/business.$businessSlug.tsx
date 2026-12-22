@@ -28,8 +28,20 @@ import { formatMoney, formatInTimezone } from "@/lib/countries";
 import { savePendingBooking, readPendingBooking, clearPendingBooking } from "@/lib/pending-booking";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
+import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { EmptyState } from "@/components/dallty/empty-state";
+import { DEFAULT_SEARCH } from "@/lib/search-params";
 import { BottomNav } from "@/components/dallty/bottom-nav";
-import { useScrollDirection } from "@/hooks/use-scroll-direction";
 import { LanguageSwitcher } from "@/components/dallty/language-switcher";
 import { useTranslation } from "@/lib/i18n/hooks";
 import type { NamespaceKeyMap } from "@/lib/i18n/keys.gen";
@@ -65,6 +77,7 @@ import {
   confirmBookingHold,
   cancelBookingHold,
 } from "@/lib/booking-engine.functions";
+import { useDateFormat } from "@/hooks/use-date-format";
 
 export const Route = createFileRoute("/business/$businessSlug")({
   beforeLoad: async ({ params }) => {
@@ -120,8 +133,8 @@ export const Route = createFileRoute("/business/$businessSlug")({
     service: typeof search.service === "string" ? search.service : undefined,
     staff: typeof search.staff === "string" ? search.staff : undefined,
   }),
-  errorComponent: () => <BusinessProblem title="We couldn't load this shop" />,
-  notFoundComponent: () => <BusinessProblem title="This shop is no longer available" />,
+  errorComponent: () => <BusinessProblem reason="error" />,
+  notFoundComponent: () => <BusinessProblem reason="gone" />,
   head: () => ({
     meta: [
       { title: "Shop details & booking — Dallty" },
@@ -142,7 +155,15 @@ export const Route = createFileRoute("/business/$businessSlug")({
   component: BookingFlow,
 });
 
-const STEPS = ["Service", "Specialist", "Date", "Time", "Your Info", "Payment", "Confirm"] as const;
+const STEP_KEYS = [
+  "step_service",
+  "step_specialist",
+  "step_date",
+  "step_time",
+  "step_info",
+  "step_payment",
+  "step_confirm",
+] as const;
 
 /**
  * Maps the server's machine-readable booking error codes (booking-engine.functions.ts
@@ -227,42 +248,32 @@ const TABS = [
 type TabId = (typeof TABS)[number]["id"];
 
 /** Shown instead of a blank page when a shop can't be loaded. */
-function BusinessProblem({ title }: { title: string }) {
+function BusinessProblem({ reason }: { reason: "error" | "gone" }) {
+  const { t: tc } = useTranslation("client");
   return (
-    <div className="mx-auto grid min-h-dvh max-w-lg place-items-center px-6 text-center">
-      <div className="rounded-3xl glass p-8">
-        <h1 className="text-xl font-extrabold">{title}</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          The link may be out of date, or the shop is not listed right now.
-        </p>
-        <Link
-          to="/search"
-          search={{
-            service: "",
-            category: "",
-            state: "",
-            city: "",
-            type: "",
-            mode: "establishments",
-            date: "",
-            period: "",
-            sort: "best-match",
-            price: "",
-            gender: "all",
-            amenities: "",
-            offers: false,
-            map: false,
-          }}
-          className="press mt-5 inline-flex min-h-12 items-center rounded-2xl bg-primary px-6 text-sm font-bold text-primary-foreground"
-        >
-          Browse shops
-        </Link>
-      </div>
-    </div>
+    <main className="grid min-h-dvh place-items-center">
+      <EmptyState
+        prop="shop"
+        title={tc(
+          reason === "gone" ? "this_shop_is_no_longer_available" : "we_couldnt_load_this_shop",
+        )}
+        subtitle={tc("the_link_may_be_out_of")}
+        action={
+          <Button asChild size="lg">
+            <Link to="/search" search={DEFAULT_SEARCH}>
+              {tc("browse_shops")}
+            </Link>
+          </Button>
+        }
+      />
+    </main>
   );
 }
 
 function BookingFlow() {
+  const { t: tc } = useTranslation("client");
+  const formatDate = useDateFormat();
+  const steps = STEP_KEYS.map((key) => tc(key));
   const { businessSlug } = Route.useParams();
   const navigate = useNavigate();
   const router = useRouter();
@@ -277,7 +288,6 @@ function BookingFlow() {
   const { lang } = useLocale();
   const { t } = useTranslation("common");
   const { t: tb } = useTranslation("booking");
-  const scrollDirection = useScrollDirection();
 
   const {
     book: bookIntent,
@@ -340,7 +350,7 @@ function BookingFlow() {
       // lands, so a refresh during confirmation resumes instead of losing the slot.
       setStep(4);
       setAutoConfirm(true);
-      toast.info("Signed in — confirming your booking…");
+      toast.info(tc("signed_in_confirming_your_booking"));
     } else if (user) {
       // Already signed in — this is a plain refresh/reconnect, not a sign-in detour. Never
       // silently confirm on their behalf; just land as close as possible to where they were.
@@ -358,7 +368,7 @@ function BookingFlow() {
       // which is exactly what step 4 itself asks for.
       setStep(Math.min(pending.step, 4));
       clearPendingBooking();
-      toast.info("Picked up where you left off — review and confirm.");
+      toast.info(tc("picked_up_where_you_left_off"));
     }
   }, [businessSlug, authLoading, user, rebookServiceId, rebookStaffId]);
 
@@ -457,6 +467,12 @@ function BookingFlow() {
   });
   const branchHours = branchHoursQuery.data ?? [];
 
+  function startBooking() {
+    setStep(0);
+    setTab("book");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
   const servicesQuery = useQuery({
     queryKey: ["services", business?.id],
     enabled: Boolean(business?.id),
@@ -471,6 +487,9 @@ function BookingFlow() {
       return data;
     },
   });
+
+  const prices = (servicesQuery.data ?? []).map((x) => Number(x.discount_price ?? x.price));
+  const fromPrice = prices.length > 0 ? Math.min(...prices) : null;
 
   const staffQuery = useQuery({
     queryKey: ["staff", business?.id],
@@ -591,7 +610,8 @@ function BookingFlow() {
     resetHold();
     setServiceId(id);
     const staffStillEligible =
-      staffId && (staffQuery.data ?? []).some((m) => m.id === staffId && (m.service_ids ?? []).includes(id));
+      staffId &&
+      (staffQuery.data ?? []).some((m) => m.id === staffId && (m.service_ids ?? []).includes(id));
     setSlot(null);
     if (staffStillEligible) {
       setStep(2);
@@ -773,7 +793,7 @@ function BookingFlow() {
 
   async function sendInlineAuthOtp() {
     if (!isValidE164(customerDraftPhoneE164)) {
-      toast.error("Enter a valid phone number");
+      toast.error(tc("enter_a_valid_phone_number"));
       return;
     }
     setInlineAuthBusy(true);
@@ -782,7 +802,7 @@ function BookingFlow() {
       if (error) throw error;
       setInlineAuthOtpSent(true);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Couldn't send the code. Try again.");
+      toast.error(err instanceof Error ? err.message : tc("couldnt_send_the_code_try_again"));
     } finally {
       setInlineAuthBusy(false);
     }
@@ -790,7 +810,7 @@ function BookingFlow() {
 
   async function verifyInlineAuthOtp() {
     if (inlineAuthOtp.trim().length < 4) {
-      toast.error("Enter the code we sent you");
+      toast.error(tc("enter_the_code_we_sent_you"));
       return;
     }
     setInlineAuthBusy(true);
@@ -804,7 +824,7 @@ function BookingFlow() {
       // `user` updates via the app-wide auth listener once the session lands; nothing else to
       // do here — the step-4 render below reacts to it automatically.
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "That code didn't work. Try again.");
+      toast.error(err instanceof Error ? err.message : tc("that_code_didnt_work_try_again"));
     } finally {
       setInlineAuthBusy(false);
     }
@@ -813,7 +833,7 @@ function BookingFlow() {
   async function sendInlineAuthEmailOtp() {
     const parsed = z.string().trim().email().safeParse(inlineAuthEmail);
     if (!parsed.success) {
-      toast.error("Enter a valid email address");
+      toast.error(tc("enter_a_valid_email_address"));
       return;
     }
     setInlineAuthBusy(true);
@@ -825,7 +845,7 @@ function BookingFlow() {
       if (error) throw error;
       setInlineAuthEmailOtpSent(true);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Couldn't send the code. Try again.");
+      toast.error(err instanceof Error ? err.message : tc("couldnt_send_the_code_try_again"));
     } finally {
       setInlineAuthBusy(false);
     }
@@ -833,7 +853,7 @@ function BookingFlow() {
 
   async function verifyInlineAuthEmailOtp() {
     if (inlineAuthOtp.trim().length < 4) {
-      toast.error("Enter the code we sent you");
+      toast.error(tc("enter_the_code_we_sent_you"));
       return;
     }
     setInlineAuthBusy(true);
@@ -845,7 +865,7 @@ function BookingFlow() {
       });
       if (error) throw error;
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "That code didn't work. Try again.");
+      toast.error(err instanceof Error ? err.message : tc("that_code_didnt_work_try_again"));
     } finally {
       setInlineAuthBusy(false);
     }
@@ -860,12 +880,12 @@ function BookingFlow() {
         options: { redirectTo: window.location.href },
       });
       if (error) {
-        toast.error(`${provider === "google" ? "Google" : "Apple"} sign-in failed`);
+        toast.error(tc("signin_failed", { v1: provider === "google" ? "Google" : "Apple" }));
         setInlineAuthBusy(false);
       }
       // On success the browser navigates away immediately — no need to reset busy here.
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Sign-in failed. Try again.");
+      toast.error(err instanceof Error ? err.message : tc("signin_failed_try_again"));
       setInlineAuthBusy(false);
     }
   }
@@ -924,11 +944,11 @@ function BookingFlow() {
     onSuccess: (value) => {
       setPromo(value);
       setCouponError(null);
-      toast.success("Coupon applied");
+      toast.success(tc("coupon_applied"));
     },
     onError: (error) => {
       setPromo(null);
-      setCouponError(error instanceof Error ? error.message : "Coupon check failed");
+      setCouponError(error instanceof Error ? error.message : tc("coupon_check_failed"));
     },
   });
 
@@ -1205,7 +1225,7 @@ function BookingFlow() {
       setAutoConfirm(false);
       clearPendingBooking();
       setStep(4);
-      toast.info("Add your phone number to finish the booking.");
+      toast.info(tc("add_your_phone_number_to_finish"));
       return;
     }
     if (bookingPhase === "idle" && !createHold.isPending) {
@@ -1262,13 +1282,13 @@ function BookingFlow() {
       toast.success(
         autoBook
           ? requireConfirmation
-            ? "You're on the waitlist — we'll hold a freed slot for you to confirm."
-            : "You're on the waitlist — a freed slot will be booked automatically."
-          : "You're on the waitlist — we'll alert you if a slot frees up.",
+            ? tc("youre_on_the_waitlist_well_hold")
+            : tc("youre_on_the_waitlist_a_freed")
+          : tc("youre_on_the_waitlist_well_alert"),
       );
     },
     onError: (error) =>
-      toast.error(error instanceof Error ? error.message : "Could not join the waitlist"),
+      toast.error(error instanceof Error ? error.message : tc("could_not_join_the_waitlist")),
   });
 
   const canContinue = [
@@ -1299,19 +1319,17 @@ function BookingFlow() {
 
   // Never leave a blank page: a missing or failed shop gets its own screen.
   if (businessQuery.isError) {
-    return <BusinessProblem title="We couldn't load this shop" />;
+    return <BusinessProblem reason="error" />;
   }
   if (businessQuery.isSuccess && !business) {
-    return <BusinessProblem title="This shop is no longer available" />;
+    return <BusinessProblem reason="gone" />;
   }
 
   return (
     <div className="relative min-h-dvh pb-nav-safe md:pb-12">
       <StaffDetailDrawer
         staffId={staffDrawerId}
-        serviceIds={
-          (staffQuery.data ?? []).find((s) => s.id === staffDrawerId)?.service_ids ?? []
-        }
+        serviceIds={(staffQuery.data ?? []).find((s) => s.id === staffDrawerId)?.service_ids ?? []}
         services={(servicesQuery.data ?? []) as never}
         currency={business?.currency ?? "DZD"}
         location={business ? `${business.area}, ${business.city}` : ""}
@@ -1326,68 +1344,38 @@ function BookingFlow() {
           window.scrollTo({ top: 0, behavior: "smooth" });
         }}
       />
-      {exitBlocker.status === "blocked" && (
-        <div
-          className="fixed inset-0 z-[100] grid place-items-center bg-foreground/50 px-6 backdrop-blur-sm animate-fade-up"
-          onClick={() => exitBlocker.reset?.()}
-        >
-          <div
-            className="relative w-full max-w-sm rounded-4xl bg-card p-7 text-center shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              type="button"
-              onClick={() => exitBlocker.reset?.()}
-              aria-label="Close"
-              className="press absolute end-4 top-4 grid size-9 place-items-center rounded-full text-muted-foreground hover:bg-muted"
-            >
-              <X className="size-4" />
-            </button>
-            <div className="mx-auto grid size-16 place-items-center rounded-full bg-gold/15 text-gold">
-              <TriangleAlert className="size-8" />
-            </div>
-            <h2 className="mt-5 text-xl font-extrabold text-foreground">
-              Leave without finishing?
-            </h2>
-            <p className="mt-2 text-sm text-foreground/70">
-              Your appointment isn't confirmed yet. If you leave now, you'll lose your progress and
-              need to start over.
-            </p>
-            <div className="mt-6 flex flex-col gap-2">
-              <button
-                type="button"
-                onClick={() => exitBlocker.reset?.()}
-                className="press min-h-12 rounded-2xl bg-lime text-base font-bold text-lime-foreground"
-              >
-                Continue booking
-              </button>
-              <button
-                type="button"
-                onClick={() => exitBlocker.proceed?.()}
-                className="press min-h-11 rounded-2xl text-sm font-semibold text-foreground/60"
-              >
-                Leave anyway
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <AlertDialog
+        open={exitBlocker.status === "blocked"}
+        onOpenChange={(open) => !open && exitBlocker.reset?.()}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{tc("leave_without_finishing")}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {tc("your_appointment_isnt_confirmed_yet_if")}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => exitBlocker.proceed?.()}>
+              {tc("leave")}
+            </AlertDialogCancel>
+            <AlertDialogAction onClick={() => exitBlocker.reset?.()}>
+              {tc("continue_booking")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       {bookingPhase === "success" && user && (
-        <div className="fixed inset-0 z-[100] grid place-items-center overflow-hidden bg-background px-6 animate-fade-up">
-          <div
-            aria-hidden
-            className="glow-blob -z-10 size-[36rem]"
-            style={{ top: "50%", left: "50%" }}
-          />
+        <div className="fixed inset-0 z-[100] grid place-items-center overflow-hidden bg-background px-6">
           <div className="text-center">
-            <div className="mx-auto grid size-20 place-items-center rounded-full bg-(image:--gradient-primary) text-primary-foreground shadow-(--shadow-glow-primary)">
+            <div className="mx-auto grid size-20 place-items-center rounded-full bg-lime text-lime-foreground">
               <Check className="size-10" />
             </div>
-            <h1 className="mt-6 text-2xl font-extrabold">Booking confirmed</h1>
+            <h1 className="mt-6 text-h2">{tc("booking_confirmed")}</h1>
             {service && (
               <p className="mt-2 text-sm text-muted-foreground">
                 {service.name}
-                {staffMember ? ` with ${staffMember.full_name}` : ""}
+                {staffMember ? tc("with_2", { v1: staffMember.full_name }) : ""}
               </p>
             )}
             {slot && (
@@ -1416,29 +1404,31 @@ function BookingFlow() {
         </div>
       )}
 
-      {/* No page-wide atmospheric glow-blob here (unlike the homepage/ClientShell default) —
-          explicit feedback was that the profile page read as "everything floating on a green
-          glass background." The page canvas is just the plain --background token; glass stays
-          reserved for the header, the sticky booking bar and BottomNav below. */}
-
-      <header className="sticky top-0 z-40 px-4 pt-4">
-        <div className="mx-auto flex max-w-3xl items-center gap-3 rounded-3xl glass px-4 py-3">
+      <header className="sticky top-0 z-40 px-3 pt-3 sm:px-4">
+        <div
+          className={`glass-chrome mx-auto flex items-center gap-2 rounded-4xl p-1.5 ${
+            tab === "book" ? "max-w-3xl" : "max-w-7xl"
+          }`}
+        >
           <button
             type="button"
             onClick={() =>
               router.history.canGoBack() ? router.history.back() : navigate({ to: "/" })
             }
-            aria-label="Back"
-            className="grid size-11 shrink-0 place-items-center rounded-2xl glass-soft"
+            aria-label={tc("back")}
+            className="grid size-11 shrink-0 place-items-center rounded-full transition-colors hover:bg-secondary"
           >
             <ArrowLeft className="size-5 rtl:rotate-180" />
           </button>
-          <h1 className="flex min-w-0 items-center gap-1.5 truncate text-base font-extrabold">
-            <span className="truncate">{business?.name ?? "Loading…"}</span>
+          <p className="flex min-w-0 items-center gap-1.5 truncate font-semibold">
+            <span className="truncate">{business?.name ?? tc("loading")}</span>
             {business?.is_verified ? (
-              <BadgeCheck className="size-4 shrink-0 text-primary" aria-label="Verified by Dallty" />
+              <BadgeCheck
+                className="size-4 shrink-0 text-primary"
+                aria-label={tc("verified_by_dallty")}
+              />
             ) : null}
-          </h1>
+          </p>
 
           {business && (
             <button
@@ -1455,13 +1445,13 @@ function BookingFlow() {
                 }
                 try {
                   await navigator.clipboard.writeText(url);
-                  toast.success("Link copied");
+                  toast.success(tc("link_copied"));
                 } catch {
-                  toast.error("Couldn't copy the link");
+                  toast.error(tc("couldnt_copy_the_link"));
                 }
               }}
-              aria-label="Share this shop"
-              className="press ms-auto grid size-11 shrink-0 place-items-center rounded-2xl glass-soft"
+              aria-label={tc("share_this_shop")}
+              className="ms-auto grid size-11 shrink-0 place-items-center rounded-full transition-colors hover:bg-secondary"
             >
               <Share2 className="size-4" />
             </button>
@@ -1482,7 +1472,7 @@ function BookingFlow() {
         />
       )}
 
-      <main className="mx-auto max-w-3xl px-4">
+      <main className={`mx-auto px-4 sm:px-6 ${tab === "book" ? "max-w-3xl" : "max-w-7xl"}`}>
         {businessQuery.isLoading && (
           <div className="mt-6" aria-busy="true">
             <BusinessPageSkeleton />
@@ -1496,29 +1486,50 @@ function BookingFlow() {
               lang={lang}
               todayHours={branchHours}
             />
-            <div className="mt-5 space-y-6 pb-40">
-              <BusinessDescription description={business.description} />
-              <BusinessServices
-                services={(servicesQuery.data ?? []) as never}
-                priceRange={business.price_range}
-                currency={business.currency}
-                onBook={(id) => {
-                  setServiceId(id);
-                  setStaffId(null);
-                  setSlot(null);
-                  setStep(1);
-                  setTab("book");
-                  window.scrollTo({ top: 0, behavior: "smooth" });
-                }}
-              />
-              <BusinessTeam staff={(staffQuery.data ?? []) as never} onOpenStaff={setStaffDrawerId} />
-              <BusinessPortfolio businessId={business.id} />
-              <BusinessOtherInfo
-                business={business as never}
-                hours={branchHours}
-                branchLat={activeBranch?.latitude}
-                branchLng={activeBranch?.longitude}
-              />
+            <div className="mt-6 grid items-start gap-10 pb-40 md:pb-16 lg:grid-cols-[minmax(0,1fr)_21rem]">
+              <div className="min-w-0 space-y-10">
+                <BusinessDescription description={business.description} />
+                <BusinessServices
+                  services={(servicesQuery.data ?? []) as never}
+                  priceRange={business.price_range}
+                  currency={business.currency}
+                  onBook={(id) => {
+                    setServiceId(id);
+                    setStaffId(null);
+                    setSlot(null);
+                    setStep(1);
+                    setTab("book");
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  }}
+                />
+                <BusinessTeam
+                  staff={(staffQuery.data ?? []) as never}
+                  onOpenStaff={setStaffDrawerId}
+                />
+                <BusinessPortfolio businessId={business.id} />
+                <BusinessOtherInfo
+                  business={business as never}
+                  hours={branchHours}
+                  branchLat={activeBranch?.latitude}
+                  branchLng={activeBranch?.longitude}
+                />
+              </div>
+              {(servicesQuery.data?.length ?? 0) > 0 && (
+                <aside className="sticky top-24 hidden rounded-4xl border bg-card p-6 lg:block">
+                  <p className="text-h3">{business.name}</p>
+                  {fromPrice != null && (
+                    <p className="mt-1 text-muted-foreground">
+                      {tc("from", { v1: formatMoney(fromPrice, business.currency, lang) })}
+                    </p>
+                  )}
+                  <Button variant="lime" size="lg" className="mt-5 w-full" onClick={startBooking}>
+                    {tc("book_now")}
+                  </Button>
+                  <p className="mt-4 text-pretty text-sm text-muted-foreground">
+                    {tc("choose_a_service_a_specialist_and")}
+                  </p>
+                </aside>
+              )}
             </div>
           </>
         )}
@@ -1528,9 +1539,12 @@ function BookingFlow() {
 
         {tab === "book" && needsBranchChoice && !selectedBranchId && (
           <section className="mt-7 animate-fade-up">
-            <h2 className="text-2xl font-extrabold">Choose a location</h2>
+            <h2 className="text-h2">{tc("choose_a_location")}</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              {business?.name} has {branches.length} locations — pick the one that works for you.
+              {tc("has_locations_pick_the_one_that", {
+                v1: business?.name ?? "",
+                v2: branches.length,
+              })}
             </p>
             <div className="mt-4 grid gap-3">
               {branches.map((b) => (
@@ -1564,40 +1578,45 @@ function BookingFlow() {
 
         {tab === "book" && (branchId || !needsBranchChoice) && (
           <>
-            {/* Progress */}
-            <ol className="mt-6 grid grid-cols-7 gap-1.5">
-              {STEPS.map((label, i) => (
-                <li key={label}>
-                  <button
-                    type="button"
-                    disabled={i > step}
-                    onClick={() => setStep(i)}
-                    aria-current={i === step ? "step" : undefined}
-                    className="w-full text-center disabled:cursor-default"
-                  >
-                    <span
-                      className={`block h-1.5 rounded-full transition-colors ${
-                        i <= step ? "bg-primary" : "bg-border"
-                      }`}
-                    />
-                    <span
-                      className={`mt-2 block text-[0.7rem] font-semibold sm:text-xs ${
-                        i <= step ? "text-foreground" : "text-muted-foreground"
-                      }`}
+            <nav aria-label={tc("booking_steps")} className="mt-6">
+              <p className="mb-2 font-semibold sm:hidden" aria-live="polite">
+                {step + 1}/{steps.length} · {steps[step]}
+              </p>
+              <ol className="grid grid-cols-7 gap-1.5">
+                {steps.map((label, i) => (
+                  <li key={label}>
+                    <button
+                      type="button"
+                      disabled={i > step}
+                      onClick={() => setStep(i)}
+                      aria-current={i === step ? "step" : undefined}
+                      aria-label={label}
+                      className="flex min-h-11 w-full flex-col items-center justify-center gap-2 disabled:cursor-default sm:justify-start"
                     >
-                      {label}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ol>
+                      <span
+                        className={`block h-1.5 w-full rounded-full transition-colors ${
+                          i <= step ? "bg-primary" : "bg-border"
+                        }`}
+                      />
+                      <span
+                        className={`hidden text-sm sm:block ${
+                          i === step ? "font-semibold" : "text-muted-foreground"
+                        }`}
+                      >
+                        {label}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            </nav>
 
             {/* Step 1 — service */}
             {step === 0 && (
               <section className="mt-7 animate-fade-up">
-                <h2 className="text-2xl font-extrabold">Choose your service</h2>
+                <h2 className="text-h2">{tc("choose_your_service")}</h2>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Pick one service — we&apos;ll show the specialists who offer it next.
+                  {tc("pick_one_service_well_show_the")}
                 </p>
                 <div className="mt-4 grid gap-3">
                   {servicesQuery.data?.map((s) => {
@@ -1627,10 +1646,13 @@ function BookingFlow() {
                           <span
                             className={`block text-sm ${selected ? "opacity-80" : "text-muted-foreground"}`}
                           >
-                            {s.duration_minutes} min
-                            {bookable && !loadingAvailability
-                              ? ` · ${info.openSlots} slots open`
-                              : ""}
+                            {tc("min", {
+                              v1: s.duration_minutes,
+                              v2:
+                                bookable && !loadingAvailability
+                                  ? ` · ${info.openSlots} slots open`
+                                  : "",
+                            })}
                           </span>
                           {s.description ? (
                             <span
@@ -1658,29 +1680,31 @@ function BookingFlow() {
             {/* Step 2 — specialist */}
             {step === 1 && (
               <section className="mt-7 animate-fade-up">
-                <h2 className="text-2xl font-extrabold">Choose your specialist</h2>
+                <h2 className="text-h2">{tc("choose_your_specialist")}</h2>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  {service ? `Specialists who perform ${service.name}` : "Pick a service first"}
+                  {service
+                    ? tc("specialists_who_perform", { v1: service.name })
+                    : tc("pick_a_service_first")}
                 </p>
 
                 {eligibleStaff.length === 0 ? (
                   <div className="mt-5 space-y-4 rounded-3xl glass p-6 text-center">
                     <p className="text-sm text-muted-foreground">
-                      No specialists are currently available for this service.
+                      {tc("no_specialists_are_currently_available_for")}
                     </p>
                     <button
                       type="button"
                       onClick={() => setStep(0)}
                       className="press min-h-12 rounded-2xl bg-primary px-6 text-sm font-bold text-primary-foreground"
                     >
-                      Choose another service
+                      {tc("choose_another_service")}
                     </button>
                   </div>
                 ) : (
                   <>
                     {eligibleStaff.length === 1 && (
                       <p className="mt-3 rounded-2xl bg-primary/10 px-4 py-2.5 text-sm font-semibold text-primary">
-                        {eligibleStaff[0].full_name} is the only specialist for this service.
+                        {tc("is_the_only_specialist_for_this", { v1: eligibleStaff[0].full_name })}
                       </p>
                     )}
                     <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -1755,8 +1779,9 @@ function BookingFlow() {
                                 <span
                                   className={`mt-1 block text-xs font-semibold ${selected ? "opacity-80" : "text-muted-foreground"}`}
                                 >
-                                  Next available{" "}
-                                  {format(new Date(`${nextDay}T00:00:00`), "EEE d MMM")}
+                                  {tc("next_available", {
+                                    v1: formatDate(new Date(`${nextDay}T00:00:00`), "EEE d MMM"),
+                                  })}
                                 </span>
                               ) : null}
                             </span>
@@ -1772,9 +1797,9 @@ function BookingFlow() {
             {/* Step 3 — date */}
             {step === 2 && (
               <section className="mt-7 animate-fade-up">
-                <h2 className="text-2xl font-extrabold">Pick a date</h2>
+                <h2 className="text-h2">{tc("pick_a_date")}</h2>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  {staffMember ? `With ${staffMember.full_name}` : "Choose a day"}
+                  {staffMember ? tc("with_3", { v1: staffMember.full_name }) : tc("choose_a_day")}
                 </p>
                 <div className="mt-4">
                   <AvailabilityCalendar
@@ -1801,14 +1826,17 @@ function BookingFlow() {
             {step === 3 && (
               <section className="mt-7 animate-fade-up">
                 <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
-                  <h2 className="text-2xl font-extrabold">Pick a time</h2>
+                  <h2 className="text-h2">{tc("pick_a_time")}</h2>
                   <span className="flex shrink-0 items-center gap-1.5 rounded-full glass-soft px-3 py-1.5 text-xs font-semibold">
                     <Wifi className="size-3.5 text-primary" />
-                    Live availability
+                    {tc("live_availability")}
                   </span>
                 </div>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  {format(new Date(day), "EEEE d MMMM")} with {staffMember?.full_name}
+                  {tc("with_4", {
+                    v1: formatDate(new Date(day), "EEEE d MMMM"),
+                    v2: staffMember?.full_name ?? "",
+                  })}
                 </p>
 
                 {slotsQuery.isLoading ? (
@@ -1820,23 +1848,22 @@ function BookingFlow() {
                 ) : (slotsQuery.data?.filter((s) => s.available).length ?? 0) === 0 ? (
                   <div className="mt-6 space-y-4 rounded-3xl glass p-6">
                     <p className="text-sm text-muted-foreground">
-                      No times left on this day. Join the waitlist and we&apos;ll let you know the
-                      moment a slot opens up.
+                      {tc("no_times_left_on_this_day")}
                     </p>
                     {waitlistEntry ? (
                       <p className="flex items-center gap-2 text-sm font-bold text-primary">
                         <BellRing className="size-4" />
-                        You&apos;re on the waitlist for this day.
+                        {tc("youre_on_the_waitlist_for_this")}
                       </p>
                     ) : user ? (
                       <>
                         <label className="flex cursor-pointer items-center gap-3 rounded-2xl glass-soft px-4 py-3">
                           <span className="min-w-0">
                             <span className="block text-sm font-bold">
-                              Book it for me automatically
+                              {tc("book_it_for_me_automatically")}
                             </span>
                             <span className="block text-xs text-muted-foreground">
-                              The first freed slot on this day becomes yours.
+                              {tc("the_first_freed_slot_on_this")}
                             </span>
                           </span>
                           <input
@@ -1850,10 +1877,10 @@ function BookingFlow() {
                           <label className="flex cursor-pointer items-center gap-3 rounded-2xl glass-soft px-4 py-3">
                             <span className="min-w-0">
                               <span className="block text-sm font-bold">
-                                Ask me to confirm first
+                                {tc("ask_me_to_confirm_first")}
                               </span>
                               <span className="block text-xs text-muted-foreground">
-                                We hold the slot as pending until you confirm it.
+                                {tc("we_hold_the_slot_as_pending")}
                               </span>
                             </span>
                             <input
@@ -1875,7 +1902,7 @@ function BookingFlow() {
                           ) : (
                             <BellRing className="size-4" />
                           )}
-                          Join the waitlist
+                          {tc("join_the_waitlist")}
                         </button>
                       </>
                     ) : (
@@ -1885,7 +1912,7 @@ function BookingFlow() {
                         search={{ next: `/business/${businessSlug}` }}
                         className="press inline-flex min-h-12 items-center rounded-2xl bg-primary px-5 text-sm font-bold text-primary-foreground"
                       >
-                        Sign in to join the waitlist
+                        {tc("sign_in_to_join_the_waitlist")}
                       </Link>
                     )}
                   </div>
@@ -1967,13 +1994,13 @@ function BookingFlow() {
               <section className="mt-7 animate-fade-up">
                 <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
                   <div>
-                    <h2 className="text-2xl font-extrabold">
-                      {user ? "Your information" : "Continue to book"}
+                    <h2 className="text-h2">
+                      {user ? tc("your_information") : tc("continue_to_book")}
                     </h2>
                     <p className="mt-1 text-sm text-muted-foreground">
                       {user
-                        ? "Just need a bit more to confirm your appointment."
-                        : "Sign in to confirm this appointment."}
+                        ? tc("just_need_a_bit_more_to")
+                        : tc("sign_in_to_confirm_this_appointment")}
                     </p>
                   </div>
                   <HoldCountdown phase={bookingPhase} secondsLeft={holdSecondsLeft} tb={tb} />
@@ -2009,7 +2036,8 @@ function BookingFlow() {
                             htmlFor="customer-name"
                             className="mb-1.5 block text-sm font-semibold"
                           >
-                            Full name<span className="text-destructive"> *</span>
+                            {tc("full_name")}
+                            <span className="text-destructive"> *</span>
                           </label>
                           <input
                             id="customer-name"
@@ -2018,7 +2046,7 @@ function BookingFlow() {
                               setCustomerDraft((c) => ({ ...c, name: e.target.value }))
                             }
                             autoComplete="name"
-                            className="min-h-12 w-full rounded-2xl bg-card/70 px-4 text-base outline-none ring-ring focus:ring-2"
+                            className="field"
                           />
                         </div>
                       )}
@@ -2027,7 +2055,7 @@ function BookingFlow() {
                           id="booking-phone"
                           value={phone}
                           onChange={setPhone}
-                          label="Phone number"
+                          label={tc("phone_number")}
                           required
                         />
                       )}
@@ -2046,7 +2074,7 @@ function BookingFlow() {
                           id="auth-phone"
                           value={customerDraft.phone}
                           onChange={(next) => setCustomerDraft((c) => ({ ...c, phone: next }))}
-                          label="Phone number"
+                          label={tc("phone_number")}
                           required
                           disabled={inlineAuthOtpSent || inlineAuthBusy}
                         />
@@ -2056,7 +2084,7 @@ function BookingFlow() {
                               htmlFor="booking-auth-otp"
                               className="mb-1.5 block text-sm font-semibold"
                             >
-                              Verification code
+                              {tc("verification_code")}
                             </label>
                             <input
                               id="booking-auth-otp"
@@ -2065,7 +2093,7 @@ function BookingFlow() {
                               value={inlineAuthOtp}
                               onChange={(e) => setInlineAuthOtp(e.target.value)}
                               autoComplete="one-time-code"
-                              className="min-h-12 w-full rounded-2xl bg-card/70 px-4 text-base tracking-[0.4em] outline-none ring-ring focus:ring-2"
+                              className="field tracking-[0.4em]"
                             />
                           </div>
                         )}
@@ -2076,7 +2104,7 @@ function BookingFlow() {
                           className="press flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-lime text-base font-bold text-lime-foreground disabled:opacity-60"
                         >
                           {inlineAuthBusy && <Loader2 className="size-4 animate-spin" />}
-                          {inlineAuthOtpSent ? "Verify and continue" : "Continue"}
+                          {inlineAuthOtpSent ? tc("verify_and_continue") : tc("continue")}
                         </button>
                         {inlineAuthOtpSent && (
                           <button
@@ -2087,7 +2115,7 @@ function BookingFlow() {
                             }}
                             className="w-full text-center text-sm font-semibold text-muted-foreground underline underline-offset-4"
                           >
-                            Use a different number
+                            {tc("use_a_different_number")}
                           </button>
                         )}
                       </>
@@ -2098,7 +2126,7 @@ function BookingFlow() {
                             htmlFor="booking-auth-email"
                             className="mb-1.5 block text-sm font-semibold"
                           >
-                            Email address
+                            {tc("email_address")}
                           </label>
                           <input
                             id="booking-auth-email"
@@ -2107,7 +2135,7 @@ function BookingFlow() {
                             onChange={(e) => setInlineAuthEmail(e.target.value)}
                             autoComplete="email"
                             disabled={inlineAuthEmailOtpSent || inlineAuthBusy}
-                            className="min-h-12 w-full rounded-2xl bg-card/70 px-4 text-base outline-none ring-ring focus:ring-2 disabled:opacity-60"
+                            className="field"
                           />
                         </div>
                         {inlineAuthEmailOtpSent && (
@@ -2116,7 +2144,7 @@ function BookingFlow() {
                               htmlFor="booking-auth-email-otp"
                               className="mb-1.5 block text-sm font-semibold"
                             >
-                              Verification code
+                              {tc("verification_code")}
                             </label>
                             <input
                               id="booking-auth-email-otp"
@@ -2125,7 +2153,7 @@ function BookingFlow() {
                               value={inlineAuthOtp}
                               onChange={(e) => setInlineAuthOtp(e.target.value)}
                               autoComplete="one-time-code"
-                              className="min-h-12 w-full rounded-2xl bg-card/70 px-4 text-base tracking-[0.4em] outline-none ring-ring focus:ring-2"
+                              className="field tracking-[0.4em]"
                             />
                           </div>
                         )}
@@ -2140,7 +2168,7 @@ function BookingFlow() {
                           className="press flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-lime text-base font-bold text-lime-foreground disabled:opacity-60"
                         >
                           {inlineAuthBusy && <Loader2 className="size-4 animate-spin" />}
-                          {inlineAuthEmailOtpSent ? "Verify and continue" : "Continue"}
+                          {inlineAuthEmailOtpSent ? tc("verify_and_continue") : tc("continue")}
                         </button>
                         {inlineAuthEmailOtpSent && (
                           <button
@@ -2151,7 +2179,7 @@ function BookingFlow() {
                             }}
                             className="w-full text-center text-sm font-semibold text-muted-foreground underline underline-offset-4"
                           >
-                            Use a different email
+                            {tc("use_a_different_email")}
                           </button>
                         )}
                       </>
@@ -2168,14 +2196,14 @@ function BookingFlow() {
                             className="font-semibold text-muted-foreground underline underline-offset-4"
                           >
                             {inlineAuthMethod === "phone"
-                              ? "Continue with email"
-                              : "Continue with phone"}
+                              ? tc("continue_with_email")
+                              : tc("continue_with_phone")}
                           </button>
                         </p>
 
                         <div className="flex items-center gap-3 text-xs font-semibold text-muted-foreground">
                           <span className="h-px flex-1 bg-border" />
-                          or
+                          {tc("or")}
                           <span className="h-px flex-1 bg-border" />
                         </div>
 
@@ -2204,7 +2232,7 @@ function BookingFlow() {
                                 d="M43.611 20.083H42V20H24v8h11.303a12.04 12.04 0 0 1-4.087 5.571l.003-.002 6.19 5.238C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917z"
                               />
                             </svg>
-                            Continue with Google
+                            {tc("continue_with_google")}
                           </button>
                           <button
                             type="button"
@@ -2213,7 +2241,7 @@ function BookingFlow() {
                             className="press flex min-h-12 w-full items-center gap-3 rounded-2xl glass-soft px-4 text-base font-semibold disabled:opacity-60"
                           >
                             <Apple className="size-4 shrink-0" />
-                            Continue with Apple
+                            {tc("continue_with_apple")}
                           </button>
                         </div>
                       </>
@@ -2232,9 +2260,9 @@ function BookingFlow() {
               <section className="mt-7 animate-fade-up">
                 <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
                   <div>
-                    <h2 className="text-2xl font-extrabold">Payment</h2>
+                    <h2 className="text-h2">{tc("payment")}</h2>
                     <p className="mt-1 text-sm text-muted-foreground">
-                      How you'll pay for this appointment.
+                      {tc("how_youll_pay_for_this_appointment")}
                     </p>
                   </div>
                   <HoldCountdown phase={bookingPhase} secondsLeft={holdSecondsLeft} tb={tb} />
@@ -2262,16 +2290,18 @@ function BookingFlow() {
                 <div
                   className={`mt-5 rounded-3xl glass p-6 ${bookingPhase === "hold_expired" ? "hidden" : ""}`}
                 >
-                  <p className="text-sm font-bold text-muted-foreground">Payment method</p>
+                  <p className="text-sm font-bold text-muted-foreground">{tc("payment_method")}</p>
                   <div className="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-(image:--gradient-lime) p-4 shadow-(--shadow-glow-lime)">
                     <div className="flex min-w-0 items-center gap-3">
                       <div className="grid size-11 shrink-0 place-items-center rounded-xl bg-lime-foreground/15 text-lime-foreground">
                         <Wallet className="size-5" />
                       </div>
                       <div className="min-w-0">
-                        <p className="text-sm font-bold text-lime-foreground">Pay at salon</p>
+                        <p className="text-sm font-bold text-lime-foreground">
+                          {tc("pay_at_salon")}
+                        </p>
                         <p className="text-xs font-semibold text-lime-foreground/80">
-                          Nothing to pay right now
+                          {tc("nothing_to_pay_right_now")}
                         </p>
                       </div>
                     </div>
@@ -2280,29 +2310,9 @@ function BookingFlow() {
                     </div>
                   </div>
 
-                  <div className="mt-3 space-y-2">
-                    {[
-                      { icon: CreditCard, label: "Edahabia / CIB" },
-                      { icon: CreditCard, label: "Debit / credit card" },
-                      { icon: Smartphone, label: "Apple Pay / Google Pay" },
-                    ].map(({ icon: Icon, label }) => (
-                      <span
-                        key={label}
-                        aria-disabled="true"
-                        className="flex min-h-14 cursor-not-allowed items-center gap-3 rounded-2xl bg-muted/50 px-4 text-foreground/50"
-                      >
-                        <Icon className="size-5 shrink-0" />
-                        <span className="text-sm font-bold">{label}</span>
-                        <span className="ms-auto shrink-0 rounded-full bg-secondary px-2 py-0.5 text-[10px] font-extrabold uppercase text-muted-foreground">
-                          Soon
-                        </span>
-                      </span>
-                    ))}
-                  </div>
-
                   <div className="mt-4 flex items-center justify-between border-t border-border/60 pt-4">
                     <span className="text-sm font-semibold text-muted-foreground">
-                      Total due at salon
+                      {tc("total_due_at_salon")}
                     </span>
                     <span className="text-lg font-extrabold">
                       {formatMoney(promo ? promo.final : basePrice, currency, lang)}
@@ -2313,14 +2323,15 @@ function BookingFlow() {
                     <div className="mt-4 flex items-start gap-2.5 rounded-2xl bg-gold/10 p-3.5">
                       <ShieldAlert className="mt-0.5 size-4 shrink-0 text-gold" />
                       <p className="text-xs font-semibold text-foreground/80">
-                        This shop requires a {business.deposit_percent}% deposit (about{" "}
-                        {formatMoney(
-                          ((promo ? promo.final : basePrice) * Number(business.deposit_percent)) /
-                            100,
-                          currency,
-                          lang,
-                        )}
-                        ), collected in person. The exact amount is confirmed at the salon.
+                        {tc("this_shop_requires_a_deposit_about", {
+                          v1: business.deposit_percent,
+                          v2: formatMoney(
+                            ((promo ? promo.final : basePrice) * Number(business.deposit_percent)) /
+                              100,
+                            currency,
+                            lang,
+                          ),
+                        })}
                       </p>
                     </div>
                   )}
@@ -2334,7 +2345,7 @@ function BookingFlow() {
                 {!bookingResult ? (
                   <>
                     <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
-                      <h2 className="text-2xl font-extrabold">Confirm your booking</h2>
+                      <h2 className="text-h2">{tc("confirm_your_booking")}</h2>
                       <HoldCountdown phase={bookingPhase} secondsLeft={holdSecondsLeft} tb={tb} />
                     </div>
                     {bookingPhase === "hold_expired" && (
@@ -2394,14 +2405,14 @@ function BookingFlow() {
                       </div>
                     )}
                     <div className="mt-5 space-y-3 rounded-3xl glass p-6">
-                      <Row label="Business" value={business?.name ?? ""} />
+                      <Row label={tc("business")} value={business?.name ?? ""} />
                       <Row
-                        label="Service"
+                        label={tc("service")}
                         value={service ? `${service.name} · ${service.duration_minutes} min` : ""}
                       />
-                      <Row label="Specialist" value={staffMember?.full_name ?? ""} />
+                      <Row label={tc("specialist")} value={staffMember?.full_name ?? ""} />
                       <Row
-                        label="When"
+                        label={tc("when")}
                         value={
                           slot
                             ? formatInTimezone(
@@ -2425,20 +2436,20 @@ function BookingFlow() {
                         {promo && (
                           <>
                             <div className="flex items-center justify-between text-sm font-semibold text-muted-foreground">
-                              <span>Original price</span>
+                              <span>{tc("original_price")}</span>
                               <span>{formatMoney(basePrice, currency, lang)}</span>
                             </div>
                             <div className="flex items-center justify-between text-sm font-bold text-primary">
-                              <span>Discount ({promo.code})</span>
+                              <span>{tc("discount_2", { v1: promo.code })}</span>
                               <span>-{formatMoney(promo.discount, currency, lang)}</span>
                             </div>
                           </>
                         )}
                         <div className="flex items-center justify-between">
                           <span className="text-sm font-semibold text-muted-foreground">
-                            {promo ? "Final price" : "Total"}
+                            {promo ? tc("final_price") : tc("total")}
                           </span>
-                          <span className="text-2xl font-extrabold">
+                          <span className="text-h2">
                             {formatMoney(promo ? promo.final : basePrice, currency, lang)}
                           </span>
                         </div>
@@ -2447,8 +2458,10 @@ function BookingFlow() {
 
                     <div className="mt-4 rounded-3xl glass-soft p-4">
                       <label htmlFor="coupon" className="text-sm font-bold">
-                        Coupon code{" "}
-                        <span className="font-semibold text-muted-foreground">(optional)</span>
+                        {tc("coupon_code")}{" "}
+                        <span className="font-semibold text-muted-foreground">
+                          {tc("optional")}
+                        </span>
                       </label>
                       <div className="mt-2 flex gap-2">
                         <input
@@ -2459,9 +2472,9 @@ function BookingFlow() {
                             setPromo(null);
                             setCouponError(null);
                           }}
-                          placeholder="Enter code"
+                          placeholder={tc("enter_code")}
                           autoComplete="off"
-                          className="min-h-12 min-w-0 flex-1 rounded-2xl bg-card/70 px-4 text-sm font-semibold uppercase outline-none"
+                          className="field min-w-0 flex-1 font-semibold uppercase"
                         />
                         <button
                           type="button"
@@ -2469,7 +2482,11 @@ function BookingFlow() {
                           onClick={() => applyCoupon.mutate()}
                           className="press min-h-12 shrink-0 rounded-2xl bg-secondary px-5 text-sm font-bold disabled:opacity-50"
                         >
-                          {applyCoupon.isPending ? "Checking…" : promo ? "Applied" : "Apply"}
+                          {applyCoupon.isPending
+                            ? tc("checking")
+                            : promo
+                              ? tc("applied")
+                              : tc("apply")}
                         </button>
                       </div>
                       {couponError && (
@@ -2477,8 +2494,10 @@ function BookingFlow() {
                       )}
                       {promo && (
                         <p className="mt-2 text-xs font-semibold text-primary">
-                          {promo.code} applied — you save{" "}
-                          {formatMoney(promo.discount, currency, lang)}.
+                          {tc("applied_you_save", {
+                            v1: promo.code,
+                            v2: formatMoney(promo.discount, currency, lang),
+                          })}
                         </p>
                       )}
                     </div>
@@ -2500,7 +2519,7 @@ function BookingFlow() {
                 onClick={() => setStep(step - 1)}
                 className="min-h-12 shrink-0 rounded-2xl glass-soft px-5 text-sm font-semibold"
               >
-                Back
+                {tc("back")}
               </button>
             )}
             {step < 6 ? (
@@ -2510,7 +2529,7 @@ function BookingFlow() {
                 onClick={next}
                 className="press min-h-12 flex-1 rounded-2xl bg-lime text-base font-bold text-lime-foreground disabled:opacity-50"
               >
-                Continue
+                {tc("continue")}
               </button>
             ) : (
               <button
@@ -2526,42 +2545,24 @@ function BookingFlow() {
                 ) : (
                   <Check className="size-5" />
                 )}
-                Confirm booking
+                {tc("confirm_booking")}
               </button>
             )}
           </div>
         </div>
       )}
 
-      {/* Persistent booking CTA (brief §15) — mobile only, sits directly above BottomNav
-          rather than replacing it (brief §42: never a second competing bottom nav). Only
-          appears when there's actually something bookable (brief §15: "do not show a booking
-          CTA if there are no bookable services"). Hides on scroll-down and reappears on
-          scroll-up/near the top — same shared `useScrollDirection` signal BottomNav uses, so
-          both collapse together rather than one lagging the other. */}
+      {/* Phones and tablets: the one main action, always in reach above the nav. */}
       {tab === "overview" && business && (servicesQuery.data?.length ?? 0) > 0 && (
-        <div
-          className={`fixed inset-x-0 bottom-20 z-40 px-4 transition-transform duration-200 md:hidden ${
-            scrollDirection === "down" ? "translate-y-40" : "translate-y-0"
-          }`}
-        >
-          <div className="mx-auto flex max-w-md items-center justify-between gap-3 rounded-3xl glass glass-highlight px-4 py-3">
-            <span className="text-sm font-semibold text-muted-foreground">
-              {servicesQuery.data!.length} service{servicesQuery.data!.length === 1 ? "" : "s"}{" "}
-              available
-            </span>
-            <button
-              type="button"
-              onClick={() => {
-                setStep(0);
-                setTab("book");
-                window.scrollTo({ top: 0, behavior: "smooth" });
-              }}
-              className="press min-h-10 shrink-0 rounded-2xl bg-lime px-5 text-sm font-bold text-lime-foreground"
-            >
-              Book now
-            </button>
-          </div>
+        <div className="pointer-events-none fixed inset-x-0 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-40 px-3 md:bottom-4 lg:hidden">
+          <Button
+            variant="lime"
+            size="lg"
+            className="pointer-events-auto mx-auto flex w-full max-w-md rounded-full shadow-elevation-medium"
+            onClick={startBooking}
+          >
+            {tc("book_now")}
+          </Button>
         </div>
       )}
 

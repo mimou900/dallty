@@ -53,7 +53,10 @@ function PlatformUsersPage() {
   }
 
   const action = useMutation({
-    mutationFn: async (vars: { type: "suspend" | "restore" | "verify" | "delete"; userId: string }) => {
+    mutationFn: async (vars: {
+      type: "suspend" | "restore" | "verify" | "delete";
+      userId: string;
+    }) => {
       if (vars.type === "verify") return verify({ data: { userId: vars.userId } });
       if (vars.type === "delete") return remove({ data: { userId: vars.userId } });
       return suspend({ data: { userId: vars.userId, suspended: vars.type === "suspend" } });
@@ -94,7 +97,7 @@ function PlatformUsersPage() {
         value={term}
         onChange={(e) => setTerm(e.target.value)}
         placeholder="Search by name, email or role…"
-        className="min-h-12 w-full rounded-2xl bg-card/70 px-4 text-base outline-none ring-ring focus:ring-2 sm:max-w-md"
+        className="field"
       />
 
       {users.isLoading ? (

@@ -29,10 +29,8 @@ export type BranchHoursRow = { weekday: number; opens_at: string; closes_at: str
 /** "14:30:00" -> "2:30 PM". Tolerant of the "14:30" (no seconds) shape too. */
 export function formatHourLabel(value: string): string {
   const [h, m] = value.split(":");
-  const hour = Number(h);
-  const suffix = hour >= 12 ? "PM" : "AM";
-  const h12 = hour % 12 === 0 ? 12 : hour % 12;
-  return `${h12}:${(m ?? "00").padStart(2, "0")} ${suffix}`;
+  // 24-hour clock, as used in Algeria.
+  return `${h.padStart(2, "0")}:${(m ?? "00").padStart(2, "0")}`;
 }
 
 /** JS `Date.getDay()` (0=Sunday) equivalent, computed in the business's own timezone rather
@@ -71,9 +69,7 @@ function currentTimeInTimezone(timezone: string | null | undefined): string {
   }
 }
 
-export type OpenStatus =
-  | { open: true; closesAt: string }
-  | { open: false; opensAt: string | null };
+export type OpenStatus = { open: true; closesAt: string } | { open: false; opensAt: string | null };
 
 /** Today's open/closed status, purely informational (same spirit as the booking wizard's own
  *  HoldCountdown — the server is the real source of truth for what's actually bookable). Only

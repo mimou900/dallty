@@ -1,5 +1,6 @@
 export const NAMESPACES = {
   common: { status: "active" },
+  client: { status: "active" },
   auth: { status: "active" },
   validation: { status: "active" },
   errors: { status: "active" },

@@ -1,6 +1,8 @@
 import { useMemo } from "react";
 import { addDays, format, isSameDay } from "date-fns";
 import { ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
+import { useTranslation } from "@/lib/i18n/hooks";
+import { useDateFormat } from "@/hooks/use-date-format";
 
 export type DayStatus = "open" | "limited" | "full" | "closed" | "timeoff";
 
@@ -11,21 +13,13 @@ export type DayAvailability = {
   status: DayStatus;
 };
 
-const STATUS_LABEL: Record<DayStatus, string> = {
-  open: "Available",
-  limited: "Limited availability",
-  full: "Fully booked",
-  closed: "Closed / not working",
-  timeoff: "Holiday / day off",
-};
-
-const STATUS_HINT: Record<DayStatus, string> = {
-  open: "Slots available — pick this day",
-  limited: "Only a few slots left",
-  full: "Fully booked — join the waitlist",
-  closed: "No working hours on this day",
-  timeoff: "Specialist is off on this day",
-};
+const STATUS_KEY = {
+  open: "day_open",
+  limited: "day_limited",
+  full: "day_full",
+  closed: "day_closed",
+  timeoff: "day_timeoff",
+} as const satisfies Record<DayStatus, string>;
 
 const DOT: Record<DayStatus, string> = {
   open: "bg-emerald-500",
@@ -62,6 +56,8 @@ export function AvailabilityCalendar({
   /** False while service/specialist are still missing. */
   ready: boolean;
 }) {
+  const { t: tc } = useTranslation("client");
+  const formatDate = useDateFormat();
   const dates = useMemo(
     () => Array.from({ length: days }, (_, i) => addDays(new Date(), windowOffset + i)),
     [days, windowOffset],
@@ -81,12 +77,12 @@ export function AvailabilityCalendar({
         {(["open", "limited", "full", "closed"] as DayStatus[]).map((s) => (
           <span key={s} className="flex items-center gap-1.5">
             <span className={`size-2.5 rounded-full ${DOT[s]}`} />
-            {STATUS_LABEL[s]}
+            {tc(STATUS_KEY[s])}
           </span>
         ))}
         {loading && ready && (
           <span className="flex items-center gap-1.5">
-            <Loader2 className="size-3.5 animate-spin" /> Checking availability…
+            <Loader2 className="size-3.5 animate-spin" /> {tc("checking_availability")}
           </span>
         )}
       </div>
@@ -105,19 +101,19 @@ export function AvailabilityCalendar({
               key={key}
               type="button"
               disabled={disabled}
-              title={known ? STATUS_HINT[status] : undefined}
-              aria-label={`${format(d, "EEEE d MMMM")}${known ? ` — ${STATUS_LABEL[status]}` : ""}`}
+              title={known ? tc(STATUS_KEY[status]) : undefined}
+              aria-label={`${formatDate(d, "EEEE d MMMM")}${known ? ` — ${tc(STATUS_KEY[status])}` : ""}`}
               aria-pressed={active}
               onClick={() => onSelect(key)}
               className={`press relative rounded-3xl px-2 py-3.5 text-center transition-colors ${
                 active ? "bg-primary text-primary-foreground" : "glass"
               } ${disabled ? "cursor-not-allowed opacity-45" : ""}`}
             >
-              <span className="block text-[11px] font-semibold uppercase opacity-80">
-                {today ? "Today" : format(d, "EEE")}
+              <span className="block text-xs font-semibold opacity-80">
+                {today ? tc("today") : formatDate(d, "EEE")}
               </span>
               <span className="mt-0.5 block text-xl font-extrabold">{format(d, "d")}</span>
-              <span className="block text-[11px] opacity-80">{format(d, "MMM")}</span>
+              <span className="block text-xs opacity-80">{formatDate(d, "MMM")}</span>
               <span className="mt-1.5 flex h-3 items-center justify-center">
                 {known ? (
                   <span
@@ -143,14 +139,14 @@ export function AvailabilityCalendar({
             className="press flex min-h-10 items-center gap-1 rounded-2xl glass-soft px-3.5 text-xs font-bold disabled:cursor-not-allowed disabled:opacity-40"
           >
             <ChevronLeft className="size-4 rtl:rotate-180" />
-            Back
+            {tc("back")}
           </button>
           <button
             type="button"
             onClick={onNextWindow}
             className="press flex min-h-10 items-center gap-1 rounded-2xl glass-soft px-3.5 text-xs font-bold"
           >
-            Next {days} days
+            {tc("next")} {days} {tc("days")}
             <ChevronRight className="size-4 rtl:rotate-180" />
           </button>
         </div>
@@ -164,10 +160,13 @@ export function AvailabilityCalendar({
               : "bg-gold/15 text-foreground"
           }`}
         >
-          {format(new Date(`${selected.day}T00:00:00`), "EEEE d MMMM")} ·{" "}
+          {formatDate(new Date(`${selected.day}T00:00:00`), "EEEE d MMMM")} ·{" "}
           {selected.status === "open" || selected.status === "limited"
-            ? `${selected.open_slots} slot${selected.open_slots === 1 ? "" : "s"} available`
-            : STATUS_HINT[selected.status]}
+            ? tc("slot_available", {
+                v1: selected.open_slots,
+                v2: selected.open_slots === 1 ? "" : "s",
+              })
+            : tc(STATUS_KEY[selected.status])}
         </p>
       )}
     </div>

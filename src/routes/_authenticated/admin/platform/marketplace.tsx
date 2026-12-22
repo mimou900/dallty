@@ -186,7 +186,7 @@ function PlatformMarketplacePage() {
                   onChange={(e) => setNotes((n) => ({ ...n, [s.id]: e.target.value }))}
                   placeholder="Review note for the owner (shown on their marketplace page)"
                   rows={2}
-                  className="mt-3 w-full rounded-2xl bg-secondary/60 p-3 text-sm outline-none"
+                  className="field mt-3"
                 />
 
                 <div className="mt-3 flex flex-wrap gap-2">

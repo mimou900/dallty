@@ -59,7 +59,7 @@ export function ImageDrop({ label, hint, file, onChange, aspect = "square", busy
           >
             {busy ? <Loader2 className="size-5 animate-spin" /> : <ImagePlus className="size-5" />}
             <span className="text-xs font-semibold">Tap to upload</span>
-            <span className="text-[11px]">PNG or JPG · max {MAX_MB}MB</span>
+            <span className="text-xs">PNG or JPG · max {MAX_MB}MB</span>
           </button>
         )}
 

@@ -227,7 +227,7 @@ function PaymentsPage() {
                         value={depositAmount}
                         onChange={(e) => setDepositAmount(e.target.value)}
                         placeholder="Amount received"
-                        className="min-h-9 flex-1 rounded-xl bg-secondary/60 px-3 text-xs outline-none ring-ring focus:ring-2"
+                        className="field field-sm flex-1"
                       />
                       <button
                         type="button"
@@ -250,7 +250,7 @@ function PaymentsPage() {
                       <select
                         value={extraServiceId}
                         onChange={(e) => setExtraServiceId(e.target.value)}
-                        className="min-h-9 flex-1 rounded-xl bg-secondary/60 px-3 text-xs"
+                        className="field field-sm flex-1"
                       >
                         <option value="">Add a service…</option>
                         {(servicesQuery.data ?? [])

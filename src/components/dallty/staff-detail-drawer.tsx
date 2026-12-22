@@ -1,23 +1,11 @@
-import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import {
-  Award,
-  Clock,
-  Facebook,
-  Globe,
-  Instagram,
-  Languages,
-  Loader2,
-  Share2,
-  Sparkles,
-  Star,
-  Twitter,
-  X,
-} from "lucide-react";
+import { Facebook, Globe, Instagram, Loader2, Star, Twitter } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
-import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
+import { Button } from "@/components/ui/button";
+import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { formatMoney } from "@/lib/countries";
+import { useTranslation } from "@/lib/i18n/hooks";
 
 type StaffProfile = {
   id: string;
@@ -52,13 +40,6 @@ const SOCIAL_ICON: Record<string, typeof Instagram> = {
   facebook: Facebook,
   twitter: Twitter,
 };
-
-const SECTIONS = [
-  { id: "profile", label: "Profile" },
-  { id: "services", label: "Services" },
-  { id: "portfolio", label: "Portfolio" },
-  { id: "reviews", label: "Reviews" },
-] as const;
 
 /**
  * Specialist profile drawer. Second pass after direct feedback on the first tabbed version:
@@ -101,17 +82,7 @@ export function StaffDetailDrawer({
   onClose: () => void;
   onBook: (serviceId: string | null) => void;
 }) {
-  const [activeSection, setActiveSection] = useState<string>("profile");
-  const [expanded, setExpanded] = useState(false);
-  const scrollRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (staffId) {
-      setActiveSection("profile");
-      setExpanded(false);
-    }
-  }, [staffId]);
-
+  const { t: tc } = useTranslation("client");
   const profileQuery = useQuery({
     queryKey: ["staff-profile", staffId],
     enabled: Boolean(staffId),
@@ -149,361 +120,159 @@ export function StaffDetailDrawer({
   const reviews = reviewsQuery.data ?? [];
   const avgRating = reviews.length ? reviews.reduce((s, r) => s + r.rating, 0) / reviews.length : 0;
 
-  function handleScroll() {
-    const el = scrollRef.current;
-    if (!el) return;
-    if (!expanded && el.scrollTop > 4) setExpanded(true);
-
-    const ACTIVATION_LINE = 120;
-    let current = SECTIONS[0].id as string;
-    for (const s of SECTIONS) {
-      const sectionEl = document.getElementById(`staff-${s.id}`);
-      if (sectionEl && sectionEl.getBoundingClientRect().top - el.getBoundingClientRect().top <= ACTIVATION_LINE) {
-        current = s.id;
-      }
-    }
-    setActiveSection(current);
-  }
-
-  function scrollToSection(id: string) {
-    const target = document.getElementById(`staff-${id}`);
-    const container = scrollRef.current;
-    if (!target || !container) return;
-    const offset = target.getBoundingClientRect().top - container.getBoundingClientRect().top;
-    container.scrollBy({ top: offset - 12, behavior: "smooth" });
-  }
-
-  async function share() {
-    if (!profile) return;
-    const url = window.location.href;
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: profile.full_name, url });
-      } catch {
-        /* cancelled — not an error */
-      }
-      return;
-    }
-    try {
-      await navigator.clipboard.writeText(url);
-    } catch {
-      /* clipboard unavailable — silently ignore, share is a nice-to-have here */
-    }
-  }
-
   return (
-    <Drawer open={Boolean(staffId)} onOpenChange={(next) => !next && onClose()}>
-      <DrawerContent
-        className={`flex flex-col overflow-hidden border-border bg-card p-0 transition-[height,margin-top,border-radius] duration-200 ${
-          expanded ? "mt-0 h-dvh rounded-t-none" : "mt-6 h-[92dvh] rounded-t-[2rem]"
-        }`}
-      >
-        <DrawerTitle className="sr-only">{profile?.full_name ?? "Specialist"} profile</DrawerTitle>
-
-        {profileQuery.isLoading || !profile ? (
-          <div className="grid h-full place-items-center">
-            {profileQuery.isLoading && <Loader2 className="size-6 animate-spin text-primary" />}
-          </div>
-        ) : (
-          <>
-            {/* Collapsing header: the big centered photo is what opens first ("the first
-                one"); the moment the customer scrolls, it morphs into the compact avatar-left
-                bar — the same scroll threshold that also expands the drawer to full-screen
-                below, so both happen together as one "you're now browsing" transition. */}
-            {expanded ? (
-              <div className="flex shrink-0 items-center gap-3 border-b border-border bg-card px-5 py-3">
-                {profile.avatar_url ? (
-                  <img
-                    src={profile.avatar_url}
-                    alt={profile.full_name}
-                    className="size-12 shrink-0 rounded-full object-cover"
-                  />
-                ) : (
-                  <div className="grid size-12 shrink-0 place-items-center rounded-full bg-primary/10 text-base font-extrabold text-primary">
-                    {profile.full_name.slice(0, 1)}
-                  </div>
-                )}
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-lg font-extrabold">{profile.full_name}</p>
-                  <p className="truncate text-xs font-semibold text-muted-foreground">
-                    {profile.title}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={share}
-                  aria-label="Share this specialist"
-                  className="press grid size-9 shrink-0 place-items-center rounded-full bg-muted"
-                >
-                  <Share2 className="size-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={onClose}
-                  aria-label="Close"
-                  className="press grid size-9 shrink-0 place-items-center rounded-full bg-muted"
-                >
-                  <X className="size-4" />
-                </button>
-              </div>
+    <ResponsiveSheet
+      open={Boolean(staffId)}
+      onOpenChange={(next) => !next && onClose()}
+      title={profile?.full_name ?? tc("loading")}
+      tall
+      footer={
+        profile && (
+          <Button variant="lime" size="lg" className="w-full" onClick={() => onBook(null)}>
+            {tc("book_with", { v1: profile.full_name.split(" ")[0] })}
+          </Button>
+        )
+      }
+    >
+      {!profile ? (
+        <div className="grid min-h-60 place-items-center">
+          {profileQuery.isLoading ? (
+            <Loader2 className="size-6 animate-spin text-primary" />
+          ) : (
+            <p className="text-muted-foreground">{tc("this_page_didnt_load")}</p>
+          )}
+        </div>
+      ) : (
+        <div className="space-y-8 pb-6">
+          <div className="flex items-center gap-4">
+            {profile.avatar_url ? (
+              <img
+                src={profile.avatar_url}
+                alt=""
+                className="size-20 shrink-0 rounded-full object-cover"
+              />
             ) : (
-              <div className="shrink-0 bg-muted px-5 pb-5 pt-4">
-                <div className="flex items-center justify-between">
-                  <button
-                    type="button"
-                    onClick={share}
-                    aria-label="Share this specialist"
-                    className="press grid size-10 place-items-center rounded-full bg-card"
-                  >
-                    <Share2 className="size-4.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={onClose}
-                    aria-label="Close"
-                    className="press grid size-10 place-items-center rounded-full bg-card"
-                  >
-                    <X className="size-4.5" />
-                  </button>
-                </div>
-                <div className="mt-2 flex flex-col items-center text-center">
-                  {profile.avatar_url ? (
-                    <img
-                      src={profile.avatar_url}
-                      alt={profile.full_name}
-                      className="size-32 rounded-full object-cover"
-                    />
-                  ) : (
-                    <div className="grid size-32 place-items-center rounded-full bg-(image:--gradient-primary) text-4xl font-extrabold text-primary-foreground">
-                      {profile.full_name.slice(0, 1)}
-                    </div>
-                  )}
-                  <h2 className="mt-3 text-2xl font-extrabold">{profile.full_name}</h2>
-                  <p className="mt-0.5 text-sm font-semibold text-muted-foreground">
-                    {profile.title}
-                  </p>
-                  {location && <p className="mt-0.5 text-sm text-muted-foreground">{location}</p>}
-                  {profile.experience_years != null && (
-                    <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-lime px-3 py-1 text-xs font-extrabold text-lime-foreground">
-                      <Sparkles className="size-3.5" />
-                      {profile.experience_years}+{" "}
-                      {profile.experience_years === 1 ? "year" : "years"} experience
-                    </span>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {/* Scroll-spy nav — jumps to a section already on the page below, never hides
-                the other three (brief: "scrollable... shouldn't have to click on tabs"). */}
-            <div
-              role="tablist"
-              aria-label="Specialist sections"
-              className="flex shrink-0 gap-2 overflow-x-auto border-b border-border bg-card px-5 py-3"
-            >
-              {SECTIONS.map((s) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={activeSection === s.id}
-                  onClick={() => scrollToSection(s.id)}
-                  className={`press shrink-0 rounded-full px-4 py-2 text-sm font-bold transition-colors ${
-                    activeSection === s.id
-                      ? "bg-primary text-primary-foreground"
-                      : "border border-border text-foreground"
-                  }`}
-                >
-                  {s.label}
-                </button>
-              ))}
-            </div>
-
-            <div ref={scrollRef} onScroll={handleScroll} className="flex-1 overflow-y-auto bg-card">
-              <div id="staff-profile" className="space-y-6 px-5 py-5">
-
-                {profile.languages?.length > 0 && (
-                  <section>
-                    <h3 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-                      Languages
-                    </h3>
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      {profile.languages.map((l) => (
-                        <span
-                          key={l}
-                          className="flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs font-bold"
-                        >
-                          <Languages className="size-3.5 text-primary" />
-                          {l}
-                        </span>
-                      ))}
-                    </div>
-                  </section>
-                )}
-
-                {profile.bio && (
-                  <section>
-                    <h3 className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
-                      About
-                    </h3>
-                    <p className="mt-2 text-sm leading-relaxed text-foreground/90">{profile.bio}</p>
-                  </section>
-                )}
-
-                {profile.certificates?.length > 0 && (
-                  <section>
-                    <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-muted-foreground">
-                      <Award className="size-3.5" />
-                      Certifications
-                    </h3>
-                    <ul className="mt-2 space-y-2">
-                      {profile.certificates.map((c) => (
-                        <li
-                          key={c}
-                          className="flex items-center gap-3 rounded-xl border border-border px-4 py-3 text-sm font-semibold"
-                        >
-                          <Award className="size-4 shrink-0 text-primary" />
-                          {c}
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                )}
-
-                {social.length > 0 && (
-                  <div className="flex flex-wrap gap-2">
-                    {social.map(([key, url]) => {
-                      const Icon = SOCIAL_ICON[key.toLowerCase()] ?? Globe;
-                      return (
-                        <a
-                          key={key}
-                          href={url}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="flex items-center gap-2 rounded-full border border-border px-4 py-2 text-sm font-bold capitalize"
-                        >
-                          <Icon className="size-4" />
-                          {key}
-                        </a>
-                      );
-                    })}
-                  </div>
-                )}
-
-                {profile.experience_years == null &&
-                  !profile.languages?.length &&
-                  !profile.bio &&
-                  !profile.certificates?.length &&
-                  !social.length && (
-                    <p className="text-sm text-muted-foreground">
-                      {profile.full_name} hasn't added more details yet.
-                    </p>
-                  )}
-              </div>
-
-              <div id="staff-services" className="scroll-mt-28 border-t border-border px-5 py-5">
-                <h3 className="text-lg font-extrabold">Services</h3>
-                {myServices.length === 0 ? (
-                  <p className="mt-4 text-sm text-muted-foreground">
-                    {profile.full_name} doesn't have any services assigned yet.
-                  </p>
-                ) : (
-                  <ul className="mt-3 space-y-2">
-                    {myServices.map((s) => {
-                      const price = Number(s.discount_price ?? s.price);
-                      return (
-                        <li key={s.id} className="rounded-2xl border border-border p-4">
-                          <div className="flex items-start justify-between gap-3">
-                            <p className="min-w-0 truncate font-bold">{s.name}</p>
-                            <button
-                              type="button"
-                              onClick={() => onBook(s.id)}
-                              className="press shrink-0 rounded-full border border-primary px-4 py-1.5 text-xs font-bold text-primary"
-                            >
-                              Book
-                            </button>
-                          </div>
-                          <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
-                            <Clock className="size-3.5" />
-                            {s.duration_minutes} min
-                          </p>
-                          <p className="mt-2 font-extrabold">from {formatMoney(price, currency)}</p>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </div>
-
-              <div id="staff-portfolio" className="scroll-mt-28 border-t border-border px-5 py-5">
-                <h3 className="text-lg font-extrabold">Portfolio</h3>
-                {profile.portfolio?.length > 0 ? (
-                  <div className="mt-3 grid grid-cols-3 gap-2">
-                    {profile.portfolio.map((url) => (
-                      <img
-                        key={url}
-                        src={url}
-                        alt=""
-                        loading="lazy"
-                        className="aspect-square w-full rounded-xl object-cover"
-                      />
-                    ))}
-                  </div>
-                ) : (
-                  <p className="mt-4 text-sm text-muted-foreground">
-                    {profile.full_name} doesn't have a portfolio yet.
-                  </p>
-                )}
-              </div>
-
-              <div id="staff-reviews" className="scroll-mt-28 border-t border-border px-5 py-5 pb-28">
-                <div className="flex items-center gap-2">
-                  <h3 className="text-lg font-extrabold">Reviews</h3>
-                  {reviews.length > 0 && (
-                    <span className="flex items-center gap-1 text-sm font-bold">
-                      <Star className="size-4 fill-gold text-gold" />
-                      {avgRating.toFixed(1)} ({reviews.length})
-                    </span>
-                  )}
-                </div>
-                {reviews.length === 0 ? (
-                  <p className="mt-4 text-sm text-muted-foreground">
-                    {profile.full_name} doesn't have any reviews yet.
-                  </p>
-                ) : (
-                  <ul className="mt-3 space-y-3">
-                    {reviews.map((r) => (
-                      <li key={r.id} className="rounded-2xl border border-border p-4">
-                        <div className="flex items-center gap-0.5">
-                          {[1, 2, 3, 4, 5].map((n) => (
-                            <Star
-                              key={n}
-                              className={`size-3.5 ${
-                                n <= r.rating ? "fill-gold text-gold" : "text-border"
-                              }`}
-                            />
-                          ))}
-                        </div>
-                        {r.body && <p className="mt-2 text-sm leading-relaxed">{r.body}</p>}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            </div>
-
-            <div className="shrink-0 border-t border-border bg-card p-4">
-              <button
-                type="button"
-                onClick={() => onBook(null)}
-                className="press flex min-h-12 w-full items-center justify-center rounded-2xl bg-primary text-base font-bold text-primary-foreground"
+              <span
+                aria-hidden
+                className="grid size-20 shrink-0 place-items-center rounded-full bg-primary-surface text-3xl font-semibold text-primary"
               >
-                Book with {profile.full_name.split(" ")[0]}
-              </button>
+                {profile.full_name.slice(0, 1)}
+              </span>
+            )}
+            <div className="min-w-0">
+              {profile.title && <p className="font-semibold">{profile.title}</p>}
+              {profile.experience_years != null && (
+                <p className="text-muted-foreground">
+                  {profile.experience_years}{" "}
+                  {profile.experience_years === 1 ? tc("year") : tc("years")} {tc("experience")}
+                </p>
+              )}
+              {location && <p className="text-muted-foreground">{location}</p>}
             </div>
-          </>
-        )}
-      </DrawerContent>
-    </Drawer>
+          </div>
+
+          {profile.bio && <p className="max-w-prose text-pretty">{profile.bio}</p>}
+
+          <section>
+            <h3 className="text-h3">{tc("services")}</h3>
+            {myServices.length === 0 ? (
+              <p className="mt-2 text-muted-foreground">
+                {tc("doesnt_have_any_services_assigned_yet", { v1: profile.full_name })}
+              </p>
+            ) : (
+              <ul className="divide-y">
+                {myServices.map((s) => (
+                  <li key={s.id} className="flex items-center justify-between gap-4 py-3">
+                    <div className="min-w-0">
+                      <p className="font-semibold">{s.name}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {s.duration_minutes} {tc("min_2")} ·{" "}
+                        {formatMoney(Number(s.discount_price ?? s.price), currency)}
+                      </p>
+                    </div>
+                    <Button variant="outline" onClick={() => onBook(s.id)}>
+                      {tc("book")}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          {profile.portfolio?.length > 0 && (
+            <section>
+              <h3 className="text-h3">{tc("portfolio")}</h3>
+              <div className="mt-3 grid grid-cols-3 gap-2">
+                {profile.portfolio.map((url) => (
+                  <img
+                    key={url}
+                    src={url}
+                    alt=""
+                    loading="lazy"
+                    className="aspect-square w-full rounded-xl object-cover"
+                  />
+                ))}
+              </div>
+            </section>
+          )}
+
+          {profile.languages?.length > 0 && (
+            <section>
+              <h3 className="text-h3">{tc("languages")}</h3>
+              <p className="mt-2">{profile.languages.join(", ")}</p>
+            </section>
+          )}
+
+          {profile.certificates?.length > 0 && (
+            <section>
+              <h3 className="text-h3">{tc("certifications")}</h3>
+              <ul className="mt-2 list-disc space-y-1 ps-5">
+                {profile.certificates.map((c) => (
+                  <li key={c}>{c}</li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {social.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {social.map(([key, url]) => {
+                const Icon = SOCIAL_ICON[key.toLowerCase()] ?? Globe;
+                return (
+                  <Button key={key} asChild variant="outline">
+                    <a href={url} target="_blank" rel="noreferrer" className="capitalize">
+                      <Icon />
+                      {key}
+                    </a>
+                  </Button>
+                );
+              })}
+            </div>
+          )}
+
+          {reviews.length > 0 && (
+            <section>
+              <div className="flex items-center gap-3">
+                <h3 className="text-h3">{tc("reviews")}</h3>
+                <span className="flex items-center gap-1">
+                  <Star aria-hidden className="size-4 fill-current" />
+                  {avgRating.toFixed(1)} ({reviews.length})
+                </span>
+              </div>
+              <ul className="divide-y">
+                {reviews.map((r) => (
+                  <li key={r.id} className="py-3">
+                    <span className="flex items-center gap-1 font-semibold">
+                      <Star aria-hidden className="size-4 fill-current" /> {r.rating}
+                    </span>
+                    {r.body && <p className="mt-1">{r.body}</p>}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
+      )}
+    </ResponsiveSheet>
   );
 }

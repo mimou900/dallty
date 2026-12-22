@@ -23,6 +23,7 @@ import {
   todayWeekdayInTimezone,
   type BranchHoursRow,
 } from "@/lib/business-hours";
+import { useTranslation } from "@/lib/i18n/hooks";
 
 const AMENITY_ICONS: Record<string, typeof Wifi> = {
   wifi: Wifi,
@@ -143,12 +144,19 @@ export function BusinessOtherInfo({
   branchLat: number | null | undefined;
   branchLng: number | null | undefined;
 }) {
+  const { t: tc } = useTranslation("client");
   const faq = Array.isArray(business.faq)
     ? (business.faq as { q?: string; a?: string }[]).filter((f) => f.q && f.a)
     : [];
 
   const today = todayWeekdayInTimezone(business.timezone);
-  const location = [business.address, business.area, business.city, business.district, business.country]
+  const location = [
+    business.address,
+    business.area,
+    business.city,
+    business.district,
+    business.country,
+  ]
     .filter(Boolean)
     .join(" · ");
   const mapsHref =
@@ -166,12 +174,12 @@ export function BusinessOtherInfo({
   // one only when present, never a placeholder for missing data.
   return (
     <section id="other" className="scroll-mt-32 space-y-5">
-      <h2 className="text-xl font-extrabold">Other information</h2>
+      <h2 className="text-xl font-extrabold">{tc("other_information")}</h2>
 
       <Card>
         <h3 className="flex items-center gap-2 text-base font-extrabold">
           <Clock className="size-4.5" />
-          Opening hours
+          {tc("opening_hours")}
         </h3>
         <ul className="mt-3 space-y-1.5 text-sm">
           {WEEKDAY_NAMES.map((dayName, weekday) => {
@@ -190,21 +198,22 @@ export function BusinessOtherInfo({
                   {dayName}
                 </span>
                 <span className={isToday ? "text-foreground" : "font-semibold"}>
-                  {row ? `${formatHourLabel(row.opens_at)} – ${formatHourLabel(row.closes_at)}` : "Closed"}
+                  {row
+                    ? `${formatHourLabel(row.opens_at)} – ${formatHourLabel(row.closes_at)}`
+                    : tc("closed")}
                 </span>
               </li>
             );
           })}
         </ul>
         <p className="mt-3 text-xs text-muted-foreground">
-          Exact availability depends on each specialist's schedule — pick a time in the booking
-          step to see live slots.
+          {tc("exact_availability_depends_on_each_specialists")}
         </p>
       </Card>
 
       {business.amenities.length > 0 && (
         <Card>
-          <h3 className="text-base font-extrabold">Additional information</h3>
+          <h3 className="text-base font-extrabold">{tc("additional_information")}</h3>
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
             {business.amenities.map((key) => (
               <AmenityRow
@@ -220,7 +229,7 @@ export function BusinessOtherInfo({
       <Card>
         <h3 className="flex items-center gap-2 text-base font-extrabold">
           <MapPin className="size-4.5" />
-          Location
+          {tc("location")}
         </h3>
         {branchLat != null && branchLng != null && (
           <div className="mt-3">
@@ -232,14 +241,14 @@ export function BusinessOtherInfo({
         </p>
         <div className="mt-3">
           <OutlineLink href={mapsHref} icon={Navigation}>
-            Get directions
+            {tc("get_directions")}
           </OutlineLink>
         </div>
       </Card>
 
       {business.owner_story && (
         <Card>
-          <h3 className="text-base font-extrabold">Owner's story</h3>
+          <h3 className="text-base font-extrabold">{tc("owners_story")}</h3>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
             {business.owner_story}
           </p>
@@ -248,7 +257,7 @@ export function BusinessOtherInfo({
 
       {(business.video_tour_url || business.instagram_url || business.tiktok_url) && (
         <Card>
-          <h3 className="text-base font-extrabold">Take a look inside</h3>
+          <h3 className="text-base font-extrabold">{tc("take_a_look_inside")}</h3>
           <div className="mt-3 flex flex-wrap gap-2">
             {business.video_tour_url && (
               <a
@@ -258,7 +267,7 @@ export function BusinessOtherInfo({
                 className="press flex min-h-10 items-center gap-2 rounded-full bg-primary px-4 text-sm font-bold text-primary-foreground"
               >
                 <PlayCircle className="size-4" />
-                Video tour
+                {tc("video_tour")}
               </a>
             )}
             {business.instagram_url && (
@@ -283,32 +292,30 @@ export function BusinessOtherInfo({
           <div className="space-y-4">
             {business.languages.length > 0 && (
               <div>
-                <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
-                  Languages spoken
+                <h3 className="mb-2 text-sm font-semibold text-muted-foreground">
+                  {tc("languages_spoken")}
                 </h3>
                 <Chips items={business.languages} icon={Languages} />
               </div>
             )}
             {business.awards.length > 0 && (
               <div>
-                <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
-                  Awards
-                </h3>
+                <h3 className="mb-2 text-sm font-semibold text-muted-foreground">{tc("awards")}</h3>
                 <Chips items={business.awards} icon={Award} />
               </div>
             )}
             {business.certifications.length > 0 && (
               <div>
-                <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
-                  Certifications
+                <h3 className="mb-2 text-sm font-semibold text-muted-foreground">
+                  {tc("certifications")}
                 </h3>
                 <Chips items={business.certifications} icon={GraduationCap} />
               </div>
             )}
             {business.brands.length > 0 && (
               <div>
-                <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">
-                  Products used
+                <h3 className="mb-2 text-sm font-semibold text-muted-foreground">
+                  {tc("products_used")}
                 </h3>
                 <Chips items={business.brands} icon={ScrollText} />
               </div>
@@ -322,7 +329,7 @@ export function BusinessOtherInfo({
           <div className="space-y-4">
             {business.cancellation_policy && (
               <div>
-                <h3 className="text-base font-extrabold">Cancellation policy</h3>
+                <h3 className="text-base font-extrabold">{tc("cancellation_policy")}</h3>
                 <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
                   {business.cancellation_policy}
                 </p>
@@ -330,7 +337,7 @@ export function BusinessOtherInfo({
             )}
             {business.house_rules && (
               <div>
-                <h3 className="text-base font-extrabold">House rules</h3>
+                <h3 className="text-base font-extrabold">{tc("house_rules")}</h3>
                 <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
                   {business.house_rules}
                 </p>
@@ -342,7 +349,7 @@ export function BusinessOtherInfo({
 
       {faq.length > 0 && (
         <Card>
-          <h3 className="text-base font-extrabold">FAQ</h3>
+          <h3 className="text-base font-extrabold">{tc("faq")}</h3>
           <div className="mt-3 space-y-2">
             {faq.map((item, i) => (
               <details key={i} className="rounded-xl border border-border p-4">

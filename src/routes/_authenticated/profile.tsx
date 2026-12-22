@@ -18,6 +18,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/dallty/select";
+import { useTranslation } from "@/lib/i18n/hooks";
+import type { NamespaceKeyMap } from "@/lib/i18n/keys.gen";
 
 const HAIR_TYPES = ["Straight", "Wavy", "Curly", "Coily"];
 const SKIN_TYPES = ["Normal", "Dry", "Oily", "Combination", "Sensitive"];
@@ -26,16 +28,14 @@ const GENDERS = ["Female", "Male", "Prefer not to say"];
 // else by typing it — allergies stays the same free-text `profiles.allergies` column
 // (comma-joined here), no schema change needed for the nicer chip UI.
 const COMMON_ALLERGENS = ["Fragrance", "Latex", "Nickel", "Sulfates", "Parabens", "Essential oils"];
+type AllergenKey = Extract<NamespaceKeyMap["client"], `allergen_${string}`>;
+/** The saved value stays English; only the label is translated. */
+const allergenKey = (a: string) => `allergen_${a.toLowerCase().replace(" ", "_")}` as AllergenKey;
 /** Radix Select can't take an empty-string item value, so "no selection" needs a sentinel. */
 const UNSET = "__unset__";
 
-const fieldInputClass =
-  "min-h-12 w-full rounded-2xl border border-border bg-card px-4 text-base text-foreground outline-none ring-ring transition-shadow placeholder:text-muted-foreground focus:border-primary/30 focus:ring-2";
+const fieldInputClass = "field text-foreground";
 const selectTriggerClass = "border border-border bg-card";
-
-function numberFormat(n: number) {
-  return new Intl.NumberFormat("en").format(n);
-}
 
 export const Route = createFileRoute("/_authenticated/profile")({
   head: () => ({
@@ -58,105 +58,6 @@ export const Route = createFileRoute("/_authenticated/profile")({
   component: ProfilePage,
 });
 
-/** Single tapered ray, pointing up from the origin — echoes the pin mark's flick accent. */
-const RAY_PATH = "M0,0 C-16,-22 -19,-62 -5,-88 Q0,-96 5,-88 C19,-62 16,-22 0,0 Z";
-
-/** Large ambient glow behind the wallet card content — blurred into a soft backdrop
- *  rather than shown as crisp shapes. */
-function BrandBurst({ className }: { className?: string }) {
-  return (
-    <svg viewBox="-100 -100 200 200" className={className} aria-hidden>
-      <defs>
-        <linearGradient
-          id="wallet-burst"
-          x1="0"
-          y1="0"
-          x2="0"
-          y2="-100"
-          gradientUnits="userSpaceOnUse"
-        >
-          <stop offset="0%" stopColor="var(--lime)" stopOpacity="0" />
-          <stop offset="100%" stopColor="var(--lime)" stopOpacity="0.85" />
-        </linearGradient>
-      </defs>
-      {[-52, -22, 3, 28, 58].map((angle, i) => (
-        <path
-          key={angle}
-          transform={`rotate(${angle}) scale(${[0.78, 1, 0.88, 0.7, 0.92][i]})`}
-          d={RAY_PATH}
-          fill="url(#wallet-burst)"
-        />
-      ))}
-    </svg>
-  );
-}
-
-/** Balance + loyalty — the page's flagship card. Sized off its own container width
- *  (not the viewport) via @container, since it renders full-width on mobile but in a
- *  narrow sidebar column on desktop: at @xs+ (~320px available) the two stats sit
- *  side by side with a divider; below that they stack full-width, never squeezed. */
-function WalletCard() {
-  return (
-    <section className="@container relative overflow-hidden rounded-4xl bg-(image:--gradient-primary) p-5 text-primary-foreground shadow-elevation-high @sm:p-7">
-      <BrandBurst className="pointer-events-none absolute -start-14 -bottom-16 size-64 opacity-70 blur-2xl @sm:size-72" />
-      <BrandBurst className="pointer-events-none absolute -end-20 top-0 size-48 rotate-[42deg] opacity-50 blur-2xl" />
-
-      <div className="relative grid grid-cols-1 gap-4 @xs:grid-cols-2 @xs:gap-0">
-        <div className="flex items-start gap-2.5 border-b border-primary-foreground/15 pb-4 @xs:border-b-0 @xs:border-e @xs:pb-0 @xs:pe-4 @sm:gap-3">
-          <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-primary-foreground/10 @sm:size-11">
-            <Wallet className="size-4.5 text-lime @sm:size-5" />
-          </span>
-          <div className="min-w-0">
-            <p className="text-[0.65rem] font-bold uppercase tracking-wider text-primary-foreground/80">
-              Balance
-            </p>
-            <p className="mt-0.5 flex items-baseline gap-1">
-              <span className="text-xl font-extrabold text-background @sm:text-2xl">
-                {numberFormat(0)}
-              </span>
-              <span className="text-[0.65rem] font-extrabold text-lime">DZD</span>
-            </p>
-            <p className="mt-1 text-[0.65rem] leading-snug text-primary-foreground/70">
-              Available balance
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-start gap-2.5 @xs:ps-4 @sm:gap-3">
-          <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-primary-foreground/10 @sm:size-11">
-            <Star className="size-4.5 text-pink @sm:size-5" />
-          </span>
-          <div className="min-w-0">
-            <p className="text-[0.65rem] font-bold uppercase tracking-wider text-primary-foreground/80">
-              Loyalty points
-            </p>
-            <p className="mt-0.5 flex items-baseline gap-1">
-              <span className="text-xl font-extrabold text-background @sm:text-2xl">
-                {numberFormat(0)}
-              </span>
-              <span className="text-[0.65rem] font-extrabold text-pink">PTS</span>
-            </p>
-            <p className="mt-1 text-[0.65rem] leading-snug text-primary-foreground/70">
-              Keep booking, get rewarded!
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <div className="relative mt-4 flex justify-center">
-        <button
-          type="button"
-          onClick={() => toast.info("Rewards are coming soon.")}
-          className="press flex items-center gap-1.5 rounded-full border border-lime/40 px-4 py-2 text-xs font-bold text-lime"
-        >
-          View rewards
-          <ArrowRight className="size-3.5 rtl:rotate-180" />
-        </button>
-      </div>
-    </section>
-  );
-}
-
 function Field({ children, title }: { title: string; children: React.ReactNode }) {
   return (
     <div>
@@ -169,15 +70,14 @@ function Field({ children, title }: { title: string; children: React.ReactNode }
 /** Section eyebrow shared by Personal information and every AccountSecurity block, so the
  *  settings half of the page reads as one consistent list rather than mismatched cards. */
 function SectionLabel({ children }: { children: React.ReactNode }) {
-  return (
-    <h2 className="text-sm font-bold uppercase tracking-wide text-muted-foreground">{children}</h2>
-  );
+  return <h2 className="text-h3">{children}</h2>;
 }
 
 /** Multi-select chips over the existing free-text `allergies` column (comma-joined) — keeps
  *  the current data model (no migration) while presenting the "pick or type, then remove
  *  with ×" interaction the redesign calls for. */
 function AllergiesField({ value, onChange }: { value: string; onChange: (next: string) => void }) {
+  const { t: tc } = useTranslation("client");
   const selected = useMemo(
     () =>
       value
@@ -206,16 +106,16 @@ function AllergiesField({ value, onChange }: { value: string; onChange: (next: s
           {selected.map((item) => (
             <span
               key={item}
-              className="flex items-center gap-1.5 rounded-full border border-rose/25 bg-rose/15 py-1.5 pe-2 ps-3 text-xs font-bold text-rose-foreground"
+              className="flex items-center gap-1.5 rounded-full border border-rose/25 bg-rose/15 ps-4 text-sm font-semibold text-rose-foreground"
             >
-              {item}
+              {COMMON_ALLERGENS.includes(item) ? tc(allergenKey(item)) : item}
               <button
                 type="button"
                 onClick={() => commit(selected.filter((s) => s !== item))}
-                aria-label={`Remove ${item}`}
-                className="grid size-4 place-items-center rounded-full hover:bg-rose/20"
+                aria-label={tc("remove", { v1: item })}
+                className="grid size-11 place-items-center rounded-full hover:bg-rose/20"
               >
-                <X className="size-3" />
+                <X className="size-4" />
               </button>
             </span>
           ))}
@@ -228,10 +128,10 @@ function AllergiesField({ value, onChange }: { value: string; onChange: (next: s
             key={a}
             type="button"
             onClick={() => commit([...selected, a])}
-            className="press flex items-center gap-1 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-semibold text-muted-foreground"
+            className="flex min-h-11 items-center gap-1 rounded-full border bg-card px-4 text-sm font-semibold"
           >
-            <Plus className="size-3" />
-            {a}
+            <Plus className="size-4" />
+            {tc(allergenKey(a))}
           </button>
         ))}
       </div>
@@ -246,8 +146,8 @@ function AllergiesField({ value, onChange }: { value: string; onChange: (next: s
               addCustom();
             }
           }}
-          placeholder="Add another — e.g. a specific dye"
-          aria-label="Add another allergy"
+          placeholder={tc("add_another_eg_a_specific_dye")}
+          aria-label={tc("add_another_allergy")}
           maxLength={60}
           className={fieldInputClass}
         />
@@ -257,7 +157,7 @@ function AllergiesField({ value, onChange }: { value: string; onChange: (next: s
           disabled={!draft.trim()}
           className="press shrink-0 rounded-2xl border border-border bg-card px-4 text-sm font-bold disabled:opacity-50"
         >
-          Add
+          {tc("add")}
         </button>
       </div>
     </div>
@@ -265,6 +165,7 @@ function AllergiesField({ value, onChange }: { value: string; onChange: (next: s
 }
 
 function ProfilePage() {
+  const { t: tc } = useTranslation("client");
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
@@ -330,19 +231,19 @@ function ProfilePage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["profile"] });
-      toast.success("Profile saved");
+      toast.success(tc("profile_saved"));
     },
-    onError: (error) => toast.error(error instanceof Error ? error.message : "Could not save"),
+    onError: (error) => toast.error(error instanceof Error ? error.message : tc("could_not_save")),
   });
 
   async function handleAvatar(file: File) {
     if (!user) return;
     if (!file.type.startsWith("image/")) {
-      toast.error("Please choose a photo");
+      toast.error(tc("please_choose_a_photo"));
       return;
     }
     if (file.size > 30 * 1024 * 1024) {
-      toast.error("That photo is too large — try one under 30MB");
+      toast.error(tc("that_photo_is_too_large_try"));
       return;
     }
     setUploading(true);
@@ -356,9 +257,9 @@ function ProfilePage() {
       if (error) throw error;
       setAvatarUrl(await signedUrl("avatars", path));
       queryClient.invalidateQueries({ queryKey: ["profile"] });
-      toast.success("Photo updated");
+      toast.success(tc("photo_updated"));
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Upload failed");
+      toast.error(error instanceof Error ? error.message : tc("upload_failed"));
     } finally {
       setUploading(false);
     }
@@ -391,23 +292,21 @@ function ProfilePage() {
 
   return (
     <ClientShell
-      title="Your profile"
-      subtitle="Keep your details and preferences up to date."
+      title={tc("your_profile")}
+      subtitle={tc("keep_your_details_and_preferences_up")}
       width="max-w-5xl"
       surface="cream"
     >
       <div className="grid gap-6 lg:grid-cols-[22rem_1fr] lg:items-start lg:gap-8">
         {/* Left column (desktop): identity, rewards. Stacks above everything on mobile. */}
         <div className="space-y-6 lg:sticky lg:top-24">
-          <WalletCard />
-
           <section className="rounded-4xl border border-border/60 bg-card p-5 shadow-elevation-low sm:p-6">
             <div className="flex items-start gap-4">
               <div className="relative shrink-0">
                 {avatarUrl ? (
                   <img
                     src={avatarUrl}
-                    alt="Your profile photo"
+                    alt={tc("your_profile_photo")}
                     className="size-16 rounded-3xl object-cover sm:size-[4.5rem]"
                   />
                 ) : (
@@ -421,7 +320,7 @@ function ProfilePage() {
                   ) : (
                     <Camera className="size-3.5" />
                   )}
-                  <span className="sr-only">Upload a profile photo</span>
+                  <span className="sr-only">{tc("upload_a_profile_photo")}</span>
                   <input
                     type="file"
                     accept="image/*"
@@ -435,10 +334,12 @@ function ProfilePage() {
               </div>
               <div className="min-w-0 flex-1 pt-0.5">
                 <p className="text-h3 truncate">
-                  {completedCount === totalFields ? "Your profile" : "Complete your profile"}
+                  {completedCount === totalFields
+                    ? tc("your_profile")
+                    : tc("complete_your_profile")}
                 </p>
                 <p className="mt-0.5 text-sm text-muted-foreground">
-                  {completedCount} of {totalFields} details completed
+                  {tc("of_details_completed", { v1: completedCount, v2: totalFields })}
                 </p>
                 <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-muted">
                   <div
@@ -459,7 +360,7 @@ function ProfilePage() {
                 }
                 className="press mt-4 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-2xl bg-primary/8 text-sm font-bold text-primary"
               >
-                Complete profile
+                {tc("complete_profile")}
                 <ArrowRight className="size-4 rtl:rotate-180" />
               </button>
             )}
@@ -476,20 +377,20 @@ function ProfilePage() {
             }}
             className="scroll-mt-24 space-y-5 rounded-4xl border border-border/60 bg-card p-5 shadow-elevation-low sm:p-6"
           >
-            <SectionLabel>Personal information</SectionLabel>
+            <SectionLabel>{tc("personal_information")}</SectionLabel>
 
-            <Field title="Full name">
+            <Field title={tc("full_name")}>
               <input
                 value={form.full_name}
                 onChange={(e) => setForm({ ...form, full_name: e.target.value })}
                 maxLength={100}
-                placeholder="Your name"
+                placeholder={tc("your_name")}
                 className={fieldInputClass}
               />
             </Field>
 
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field title="Birthday">
+              <Field title={tc("birthday")}>
                 <div className="relative">
                   <input
                     type="date"
@@ -500,7 +401,7 @@ function ProfilePage() {
                   />
                 </div>
               </Field>
-              <Field title="Gender">
+              <Field title={tc("gender")}>
                 <Select
                   value={form.gender || UNSET}
                   onValueChange={(v) => setForm({ ...form, gender: v === UNSET ? "" : v })}
@@ -509,7 +410,7 @@ function ProfilePage() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value={UNSET}>Not set</SelectItem>
+                    <SelectItem value={UNSET}>{tc("not_set")}</SelectItem>
                     {GENDERS.map((g) => (
                       <SelectItem key={g} value={g}>
                         {g}
@@ -521,7 +422,7 @@ function ProfilePage() {
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field title="Hair type">
+              <Field title={tc("hair_type")}>
                 <Select
                   value={form.hair_type || UNSET}
                   onValueChange={(v) => setForm({ ...form, hair_type: v === UNSET ? "" : v })}
@@ -530,7 +431,7 @@ function ProfilePage() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value={UNSET}>Not set</SelectItem>
+                    <SelectItem value={UNSET}>{tc("not_set")}</SelectItem>
                     {HAIR_TYPES.map((h) => (
                       <SelectItem key={h} value={h}>
                         {h}
@@ -539,7 +440,7 @@ function ProfilePage() {
                   </SelectContent>
                 </Select>
               </Field>
-              <Field title="Skin type">
+              <Field title={tc("skin_type")}>
                 <Select
                   value={form.skin_type || UNSET}
                   onValueChange={(v) => setForm({ ...form, skin_type: v === UNSET ? "" : v })}
@@ -548,7 +449,7 @@ function ProfilePage() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value={UNSET}>Not set</SelectItem>
+                    <SelectItem value={UNSET}>{tc("not_set")}</SelectItem>
                     {SKIN_TYPES.map((s) => (
                       <SelectItem key={s} value={s}>
                         {s}
@@ -559,25 +460,25 @@ function ProfilePage() {
               </Field>
             </div>
 
-            <Field title="Allergies">
+            <Field title={tc("allergies")}>
               <AllergiesField
                 value={form.allergies}
                 onChange={(v) => setForm({ ...form, allergies: v })}
               />
             </Field>
 
-            <Field title="Beauty notes">
+            <Field title={tc("beauty_notes")}>
               <textarea
                 value={form.beauty_notes}
                 onChange={(e) => setForm({ ...form, beauty_notes: e.target.value })}
                 maxLength={300}
                 rows={2}
-                placeholder="Anything a specialist should know before your visit"
+                placeholder={tc("anything_a_specialist_should_know_before")}
                 className={`${fieldInputClass} resize-none py-3`}
               />
             </Field>
 
-            <Field title="I'm usually looking for">
+            <Field title={tc("im_usually_looking_for")}>
               <div className="flex flex-wrap gap-2">
                 {SERVICE_CATEGORIES.map((cat) => {
                   const active = form.favorite_categories.includes(cat);
@@ -616,7 +517,7 @@ function ProfilePage() {
               ) : (
                 <Save className="size-4" />
               )}
-              Save profile
+              {tc("save_profile")}
             </button>
           </form>
 

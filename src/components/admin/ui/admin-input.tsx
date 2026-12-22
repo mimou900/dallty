@@ -14,8 +14,7 @@ export interface AdminInputProps extends React.InputHTMLAttributes<HTMLInputElem
   loading?: boolean;
 }
 
-const baseInputClass =
-  "min-h-11 w-full rounded-2xl border border-input bg-card px-4 text-base text-foreground outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-not-allowed disabled:opacity-50";
+const baseInputClass = "field text-foreground";
 
 const AdminInput = React.forwardRef<HTMLInputElement, AdminInputProps>(
   ({ className, error, loading, disabled, ...props }, ref) => (

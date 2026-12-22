@@ -118,7 +118,9 @@ function SpecialistsPage() {
     mutationFn: (vars: { staffId: string; email: string }) =>
       invite({ data: { ...vars, origin: window.location.origin } }),
     onSuccess: (r) => {
-      toast.success(r.sent ? `Login email sent to ${r.email}` : `${r.email} is not accepting email`);
+      toast.success(
+        r.sent ? `Login email sent to ${r.email}` : `${r.email} is not accepting email`,
+      );
       void access.refetch();
     },
     onError: (e) => toast.error(e instanceof Error ? e.message : "Could not send invite"),
@@ -127,7 +129,9 @@ function SpecialistsPage() {
   const recoverMutation = useMutation({
     mutationFn: (staffId: string) => recover({ data: { staffId, origin: window.location.origin } }),
     onSuccess: (r) =>
-      toast.success(r.sent ? `Recovery link sent to ${r.email}` : "Recipient is not accepting email"),
+      toast.success(
+        r.sent ? `Recovery link sent to ${r.email}` : "Recipient is not accepting email",
+      ),
     onError: (e) => toast.error(e instanceof Error ? e.message : "Could not send recovery link"),
   });
 
@@ -170,9 +174,7 @@ function SpecialistsPage() {
       weekly.set(row.staff_id, set);
     }
     const off = new Set((dayRules.data?.timeOff ?? []).map((r) => `${r.staff_id}|${r.day}`));
-    const overrides = new Set(
-      (dayRules.data?.dayHours ?? []).map((r) => `${r.staff_id}|${r.day}`),
-    );
+    const overrides = new Set((dayRules.data?.dayHours ?? []).map((r) => `${r.staff_id}|${r.day}`));
 
     const result = new Map<string, { workingToday: boolean; nextAvailable: string | null }>();
     const now = new Date();
@@ -192,7 +194,11 @@ function SpecialistsPage() {
               ? "Today"
               : i === 1
                 ? "Tomorrow"
-                : date.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" });
+                : date.toLocaleDateString(undefined, {
+                    weekday: "short",
+                    day: "numeric",
+                    month: "short",
+                  });
         }
         if (workingToday) break;
       }
@@ -214,7 +220,11 @@ function SpecialistsPage() {
   const visible = useMemo(() => {
     const term = search.trim().toLowerCase();
     return (staff.data ?? []).filter((m) => {
-      if (term && !m.full_name.toLowerCase().includes(term) && !m.title.toLowerCase().includes(term))
+      if (
+        term &&
+        !m.full_name.toLowerCase().includes(term) &&
+        !m.title.toLowerCase().includes(term)
+      )
         return false;
       if (roleFilter !== "all" && m.title !== roleFilter) return false;
       if (statusFilter === "active" && !m.is_active) return false;
@@ -230,7 +240,16 @@ function SpecialistsPage() {
         return false;
       return true;
     });
-  }, [staff.data, search, roleFilter, statusFilter, availabilityFilter, serviceFilter, availability, links.data]);
+  }, [
+    staff.data,
+    search,
+    roleFilter,
+    statusFilter,
+    availabilityFilter,
+    serviceFilter,
+    availability,
+    links.data,
+  ]);
 
   if (businessesQuery.isLoading) return <ListSkeleton />;
   if (!activeBusinessId)
@@ -274,8 +293,7 @@ function SpecialistsPage() {
     });
   };
 
-  const selectClass =
-    "min-h-10 rounded-2xl glass-soft px-3 text-sm font-bold outline-none focus:ring-2 focus:ring-primary/40";
+  const selectClass = "field font-bold";
 
   return (
     <div className="space-y-5">
@@ -316,9 +334,7 @@ function SpecialistsPage() {
 
       {(access.data?.requests ?? []).length > 0 && (
         <section className="rounded-3xl glass p-5">
-          <h2 className="text-lg font-extrabold">
-            Join requests ({access.data?.requests.length})
-          </h2>
+          <h2 className="text-lg font-extrabold">Join requests ({access.data?.requests.length})</h2>
           <p className="mt-1 text-sm text-muted-foreground">
             Specialists who signed up and asked to join your team.
           </p>
@@ -393,11 +409,15 @@ function SpecialistsPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search specialists by name or role"
-            className="min-h-11 w-full rounded-2xl glass-soft pl-10 pr-4 text-sm font-medium outline-none focus:ring-2 focus:ring-primary/40"
+            className="field pl-10 pr-4 font-medium"
           />
         </label>
         <div className="mt-3 flex flex-wrap gap-2">
-          <select value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)} className={selectClass}>
+          <select
+            value={roleFilter}
+            onChange={(e) => setRoleFilter(e.target.value)}
+            className={selectClass}
+          >
             <option value="all">All roles</option>
             {roles.map((r) => (
               <option key={r} value={r}>
@@ -415,7 +435,11 @@ function SpecialistsPage() {
             <option value="off">Off today</option>
             <option value="none">No hours set</option>
           </select>
-          <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className={selectClass}>
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className={selectClass}
+          >
             <option value="all">All statuses</option>
             <option value="active">Active</option>
             <option value="paused">Paused</option>
@@ -478,7 +502,9 @@ function SpecialistsPage() {
                   </div>
                   <span
                     className={`rounded-xl px-2.5 py-1 text-[11px] font-bold ${
-                      m.is_active ? "bg-primary/15 text-primary" : "bg-secondary text-muted-foreground"
+                      m.is_active
+                        ? "bg-primary/15 text-primary"
+                        : "bg-secondary text-muted-foreground"
                     }`}
                   >
                     {m.is_active ? "Active" : "Paused"}
@@ -564,7 +590,11 @@ function SpecialistsPage() {
                     <div className="space-y-1 text-xs">
                       <p className="flex items-center gap-2">
                         <Mail className="size-3.5" /> {acc?.email ?? "No email"}
-                        {acc?.hasLogin ? (acc.acceptedAt ? " · active login" : " · invited") : " · no login"}
+                        {acc?.hasLogin
+                          ? acc.acceptedAt
+                            ? " · active login"
+                            : " · invited"
+                          : " · no login"}
                       </p>
                       <p className="flex items-center gap-2">
                         <Phone className="size-3.5" /> {acc?.phone ?? "No phone"}
@@ -622,7 +652,9 @@ function SpecialistsPage() {
                       remove
                         .mutateAsync(m.id)
                         .then(() => toast.success("Specialist removed"))
-                        .catch((e) => toast.error(e instanceof Error ? e.message : "Delete failed"));
+                        .catch((e) =>
+                          toast.error(e instanceof Error ? e.message : "Delete failed"),
+                        );
                     }}
                     className="press grid size-9 place-items-center rounded-2xl glass-soft text-destructive"
                   >

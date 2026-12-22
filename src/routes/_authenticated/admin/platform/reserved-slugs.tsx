@@ -100,7 +100,7 @@ function ReservedSlugsAdminPage() {
           <input
             value={newSlug}
             onChange={(e) => setNewSlug(e.target.value.toLowerCase())}
-            className="mt-1 block w-full rounded-xl border border-border/70 bg-background px-3 py-2 text-sm font-medium text-foreground"
+            className="field mt-1 font-medium text-foreground"
           />
         </label>
         <label className="min-w-0 flex-1 text-xs font-bold uppercase text-muted-foreground">
@@ -108,7 +108,7 @@ function ReservedSlugsAdminPage() {
           <input
             value={newReason}
             onChange={(e) => setNewReason(e.target.value)}
-            className="mt-1 block w-full rounded-xl border border-border/70 bg-background px-3 py-2 text-sm font-medium text-foreground"
+            className="field mt-1 font-medium text-foreground"
           />
         </label>
         <button

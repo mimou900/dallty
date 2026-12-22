@@ -77,8 +77,7 @@ function usePlatformAdminRedirect() {
   return isPlatformAdmin;
 }
 
-const inputClass =
-  "min-h-12 w-full rounded-2xl bg-card/70 px-4 text-base outline-none ring-ring focus:ring-2";
+const inputClass = "field";
 const labelClass = "mb-1.5 block text-sm font-semibold";
 
 /** DB category icons are stored PascalCase (e.g. "HeartHandshake" — see
@@ -569,13 +568,7 @@ function BusinessSignupPage() {
 
   return (
     <main className="relative min-h-dvh overflow-hidden px-4 py-8">
-      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
-        <div className="glow-blob -top-40 start-[-10%] size-[34rem]" />
-        <div
-          className="glow-blob bottom-[-10%] end-[-10%] size-[30rem]"
-          style={{ animationDelay: "-8s" }}
-        />
-      </div>
+      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10"></div>
 
       <div className="mx-auto w-full max-w-3xl">
         <div className="mb-6 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
@@ -857,7 +850,7 @@ function BusinessSignupPage() {
                     <Field label="Business description" optional>
                       <textarea
                         rows={4}
-                        className="w-full rounded-2xl bg-card/70 p-4 text-base outline-none ring-ring focus:ring-2"
+                        className="field"
                         value={b.description}
                         onChange={(e) => set("description", e.target.value)}
                       />

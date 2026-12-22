@@ -134,7 +134,7 @@ function AccountPanel() {
           autoComplete="name"
           value={fullName}
           onChange={(e) => setFullName(e.target.value)}
-          className="mt-1 w-full rounded-2xl glass-soft px-4 py-2.5 text-sm font-medium"
+          className="field mt-1 font-medium"
           placeholder="Layla Hassan"
         />
       </label>
@@ -148,7 +148,7 @@ function AccountPanel() {
           required
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          className="mt-1 w-full rounded-2xl glass-soft px-4 py-2.5 text-sm font-medium"
+          className="field mt-1 font-medium"
           placeholder="you@salon.com"
         />
       </label>
@@ -162,7 +162,7 @@ function AccountPanel() {
           required
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          className="mt-1 w-full rounded-2xl glass-soft px-4 py-2.5 text-sm font-medium"
+          className="field mt-1 font-medium"
           placeholder="At least 8 characters"
         />
       </label>
@@ -328,7 +328,7 @@ function JoinPanel() {
             <input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="mt-1 w-full rounded-2xl glass-soft px-4 py-2.5 text-sm font-medium"
+              className="field mt-1 font-medium"
               placeholder="Senior colourist"
             />
           </label>
@@ -337,7 +337,7 @@ function JoinPanel() {
             <input
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              className="mt-1 w-full rounded-2xl glass-soft px-4 py-2.5 text-sm font-medium"
+              className="field mt-1 font-medium"
               placeholder="+212…"
             />
           </label>
@@ -347,7 +347,7 @@ function JoinPanel() {
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               rows={3}
-              className="mt-1 w-full rounded-2xl glass-soft px-4 py-2.5 text-sm font-medium"
+              className="field mt-1 font-medium"
               placeholder="I work Tuesdays to Saturdays on colour and styling."
             />
           </label>

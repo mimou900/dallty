@@ -112,8 +112,7 @@ const DEFAULT_HOURS: Hours[] = DAYS.map((_, weekday) => ({
   closes_at: "21:00",
 }));
 
-const inputClass =
-  "min-h-11 w-full rounded-2xl border border-border/70 bg-background px-3 text-sm font-medium outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20";
+const inputClass = "field font-medium";
 
 function Field({
   label,

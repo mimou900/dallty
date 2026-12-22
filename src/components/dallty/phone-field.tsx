@@ -11,6 +11,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/dallty/select";
+import { useTranslation } from "@/lib/i18n/hooks";
 
 export type PhoneFieldValue = { countryCode: string; national: string };
 
@@ -34,6 +35,7 @@ export function PhoneField({
   dir?: "ltr" | "rtl";
   disabled?: boolean;
 }) {
+  const { t: tc } = useTranslation("client");
   const countries = useCountries();
   const country = getCountryByCode(value.countryCode) ?? getDefaultCountry();
   const e164 = useMemo(
@@ -56,7 +58,10 @@ export function PhoneField({
           onValueChange={(v) => onChange({ ...value, countryCode: v })}
           disabled={disabled}
         >
-          <SelectTrigger aria-label="Country code" className="w-auto shrink-0 px-3 font-semibold">
+          <SelectTrigger
+            aria-label={tc("country_code")}
+            className="w-auto shrink-0 px-3 font-semibold"
+          >
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -79,7 +84,7 @@ export function PhoneField({
             onChange({ ...value, national: digitsOnly(e.target.value).slice(0, 15) })
           }
           disabled={disabled}
-          className="min-h-12 w-full rounded-2xl bg-card/70 px-4 text-base outline-none ring-ring focus:ring-2 disabled:opacity-60"
+          className="field"
         />
       </div>
       <p
@@ -87,8 +92,8 @@ export function PhoneField({
         dir={dir}
       >
         {invalid
-          ? (errorMessage ?? "Enter a valid number for the selected country.")
-          : (hint ?? (e164 ? `Saved as ${e164}` : "We only use this to confirm your appointment."))}
+          ? (errorMessage ?? tc("enter_a_valid_number_for_the"))
+          : (hint ?? (e164 ? tc("saved_as", { v1: e164 }) : tc("we_only_use_this_to_confirm")))}
       </p>
     </div>
   );
@@ -104,16 +109,17 @@ export function CallButton({
   name?: string | null;
   className?: string;
 }) {
+  const { t: tc } = useTranslation("client");
   const href = telHref(phone);
   if (!href) return null;
   return (
     <a
       href={href}
       onClick={(e) => e.stopPropagation()}
-      aria-label={name ? `Call ${name}` : "Call client"}
+      aria-label={name ? tc("call_2", { v1: name }) : tc("call_client")}
       className={`press inline-flex min-h-9 items-center gap-1.5 rounded-2xl bg-primary px-3 text-xs font-bold text-primary-foreground ${className}`}
     >
-      <Phone className="size-3.5" /> Call
+      <Phone className="size-3.5" /> {tc("call")}
     </a>
   );
 }

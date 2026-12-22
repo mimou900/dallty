@@ -44,7 +44,7 @@ export function ClosedDates({ rows, error, onAdd, onRemove }: Props) {
         value={reason}
         onChange={(e) => setReason(e.target.value)}
         placeholder="Reason (optional) — holiday, travel…"
-        className="mt-3 min-h-11 w-full rounded-xl glass-soft px-3 text-sm font-semibold"
+        className="field mt-3 font-semibold"
       />
 
       <div className="mt-3 flex justify-center">
@@ -62,7 +62,10 @@ export function ClosedDates({ rows, error, onAdd, onRemove }: Props) {
       </div>
 
       {error && (
-        <p role="alert" className="mt-2 flex items-start gap-1.5 text-xs font-semibold text-destructive">
+        <p
+          role="alert"
+          className="mt-2 flex items-start gap-1.5 text-xs font-semibold text-destructive"
+        >
           <AlertCircle className="mt-0.5 size-3.5 shrink-0" />
           {error}
         </p>
