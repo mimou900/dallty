@@ -98,7 +98,7 @@ function Index() {
               width={1720}
               height={720}
               fetchPriority="high"
-              className="absolute inset-x-0 bottom-0 -z-10 h-64 w-full object-cover object-bottom sm:h-80 lg:h-full lg:object-right rtl:-scale-x-100"
+              className="absolute inset-x-0 bottom-0 -z-10 h-64 w-full object-cover object-bottom sm:h-80 sm:object-right-bottom lg:h-full lg:object-right rtl:-scale-x-100"
             />
           </picture>
 
