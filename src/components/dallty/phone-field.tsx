@@ -1,8 +1,8 @@
-import { useMemo } from "react";
+import { useState } from "react";
 import { Phone } from "lucide-react";
 
 import { useCountries, getCountryByCode, getDefaultCountry } from "@/lib/reference-data";
-import { digitsOnly, isValidNational, nationalPhoneError, toE164 } from "@/lib/phone";
+import { digitsOnly, isValidNational } from "@/lib/phone";
 import { telHref } from "@/lib/phone";
 import {
   Select,
@@ -12,6 +12,7 @@ import {
   SelectValue,
 } from "@/components/dallty/select";
 import { useTranslation } from "@/lib/i18n/hooks";
+import { cn } from "@/lib/utils";
 
 export type PhoneFieldValue = { countryCode: string; national: string };
 
@@ -25,6 +26,7 @@ export function PhoneField({
   hint,
   dir,
   disabled,
+  large,
 }: {
   value: PhoneFieldValue;
   onChange: (next: PhoneFieldValue) => void;
@@ -34,21 +36,20 @@ export function PhoneField({
   hint?: string;
   dir?: "ltr" | "rtl";
   disabled?: boolean;
+  /** Sign-in: bigger digits and keys. */
+  large?: boolean;
 }) {
   const { t: tc } = useTranslation("client");
   const countries = useCountries();
   const country = getCountryByCode(value.countryCode) ?? getDefaultCountry();
-  const e164 = useMemo(
-    () => toE164(country.calling_code, value.national),
-    [country.calling_code, value.national],
-  );
+  // Only once they have left the field: nobody likes an error while still typing.
+  const [left, setLeft] = useState(false);
   const invalid =
-    value.national.length > 0 && !isValidNational(country.calling_code, value.national);
-  const errorMessage = invalid ? nationalPhoneError(country.calling_code, value.national) : null;
+    left && value.national.length > 0 && !isValidNational(country.calling_code, value.national);
 
   return (
     <div>
-      <label htmlFor={id} className="mb-1.5 block text-sm font-semibold">
+      <label htmlFor={id} className={cn("mb-1.5 block font-semibold", !large && "text-sm")}>
         {label}
         {required ? <span className="text-destructive"> *</span> : null}
       </label>
@@ -60,7 +61,10 @@ export function PhoneField({
         >
           <SelectTrigger
             aria-label={tc("country_code")}
-            className="w-auto shrink-0 px-3 font-semibold whitespace-nowrap"
+            className={cn(
+              "w-auto shrink-0 whitespace-nowrap px-3 font-semibold",
+              large && "h-14 text-lg",
+            )}
           >
             <SelectValue>
               {country.flag} {country.calling_code}
@@ -80,22 +84,27 @@ export function PhoneField({
           inputMode="tel"
           required={required}
           autoComplete="tel-national"
-          placeholder="541 678 551"
+          placeholder="0541 678 551"
           value={value.national}
           onChange={(e) =>
             onChange({ ...value, national: digitsOnly(e.target.value).slice(0, 15) })
           }
+          onFocus={() => setLeft(false)}
+          onBlur={() => setLeft(true)}
+          aria-invalid={invalid}
           disabled={disabled}
-          className="field"
+          className={cn("field", large && "h-14 text-xl font-semibold tracking-wide")}
         />
       </div>
       <p
-        className={`mt-1.5 text-xs ${invalid ? "text-destructive" : "text-muted-foreground"}`}
+        className={cn(
+          "mt-1.5",
+          !large && "text-xs",
+          invalid ? "text-destructive" : "text-muted-foreground",
+        )}
         dir={dir}
       >
-        {invalid
-          ? (errorMessage ?? tc("enter_a_valid_number_for_the"))
-          : (hint ?? (e164 ? tc("saved_as", { v1: e164 }) : tc("we_only_use_this_to_confirm")))}
+        {invalid ? tc("enter_a_valid_number_for_the") : (hint ?? tc("we_only_use_this_to_confirm"))}
       </p>
     </div>
   );

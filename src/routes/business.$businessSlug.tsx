@@ -75,6 +75,7 @@ import {
   type ProfileService,
 } from "@/components/dallty/profile-kit";
 import { BookingDone } from "@/components/dallty/booking-done";
+import { FinishProfile, QuickSignIn } from "@/components/dallty/quick-sign-in";
 import { propForConfirmed } from "@/components/dallty/prop-image";
 import { useBusinessGallery } from "@/hooks/use-business-gallery";
 import { profileHead } from "@/lib/public-profile";
@@ -333,6 +334,7 @@ function BookingFlow() {
   const { lang } = useLocale();
   const { t } = useTranslation("common");
   const { t: tb } = useTranslation("booking");
+  const { t: ta } = useTranslation("auth");
 
   const {
     book: bookIntent,
@@ -821,136 +823,9 @@ function BookingFlow() {
     (getCountryByCode(phone.countryCode) ?? getDefaultCountry()).calling_code,
     phone.national,
   );
-  // Every booking is a customer account now -- no guest checkout. `name` is collected once
-  // authenticated (step 4, if the profile doesn't already have one); `phone` is the number
-  // typed pre-auth to receive the inline sign-in SMS OTP -- a *different* phone concern than
-  // the top-level `phone` state above, which is the post-auth "profile is missing a phone"
-  // case and is what actually gets saved once signed in.
-  const [customerDraft, setCustomerDraft] = useState<{ name: string; phone: PhoneFieldValue }>({
-    name: "",
-    phone: { countryCode: guessCountryCode(), national: "" },
-  });
-  const customerDraftPhoneE164 = toE164(
-    (getCountryByCode(customerDraft.phone.countryCode) ?? getDefaultCountry()).calling_code,
-    customerDraft.phone.national,
-  );
-
-  // Inline phone-first authentication for step 4 — every booking requires a signed-in
-  // customer account, so a time slot picked while signed out advances straight here instead
-  // of creating any hold; the hold itself is only ever created afterward, once `user` exists
-  // (see the auto-create-hold effect below), always through the same authenticated path a
-  // returning customer uses. Reuses `customerDraft.phone` as the number to verify.
-  // Full sign-in, not just phone — mirrors the standalone /auth "choose" step's hierarchy
-  // (phone primary, email secondary, Google/Apple below a divider) so a customer isn't
-  // limited to a number they can't receive SMS on. Email OTP and OAuth both land back on
-  // this exact page: OAuth via `redirectTo`, and the booking selections survive the round
-  // trip via the pre-existing pending-booking stash/restore effects above (`stashBooking`).
-  const [inlineAuthMethod, setInlineAuthMethod] = useState<"phone" | "email">("phone");
-  const [inlineAuthOtp, setInlineAuthOtp] = useState("");
-  const [inlineAuthOtpSent, setInlineAuthOtpSent] = useState(false);
-  const [inlineAuthEmail, setInlineAuthEmail] = useState("");
-  const [inlineAuthEmailOtpSent, setInlineAuthEmailOtpSent] = useState(false);
-  const [inlineAuthBusy, setInlineAuthBusy] = useState(false);
-
-  async function sendInlineAuthOtp() {
-    if (!isValidE164(customerDraftPhoneE164)) {
-      toast.error(tc("enter_a_valid_phone_number"));
-      return;
-    }
-    setInlineAuthBusy(true);
-    try {
-      const { error } = await supabase.auth.signInWithOtp({ phone: customerDraftPhoneE164 });
-      if (error) throw error;
-      setInlineAuthOtpSent(true);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : tc("couldnt_send_the_code_try_again"));
-    } finally {
-      setInlineAuthBusy(false);
-    }
-  }
-
-  async function verifyInlineAuthOtp() {
-    if (inlineAuthOtp.trim().length < 4) {
-      toast.error(tc("enter_the_code_we_sent_you"));
-      return;
-    }
-    setInlineAuthBusy(true);
-    try {
-      const { error } = await supabase.auth.verifyOtp({
-        phone: customerDraftPhoneE164,
-        token: inlineAuthOtp.trim(),
-        type: "sms",
-      });
-      if (error) throw error;
-      // `user` updates via the app-wide auth listener once the session lands; nothing else to
-      // do here — the step-4 render below reacts to it automatically.
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : tc("that_code_didnt_work_try_again"));
-    } finally {
-      setInlineAuthBusy(false);
-    }
-  }
-
-  async function sendInlineAuthEmailOtp() {
-    const parsed = z.string().trim().email().safeParse(inlineAuthEmail);
-    if (!parsed.success) {
-      toast.error(tc("enter_a_valid_email_address"));
-      return;
-    }
-    setInlineAuthBusy(true);
-    try {
-      const { error } = await supabase.auth.signInWithOtp({
-        email: parsed.data,
-        options: { shouldCreateUser: true },
-      });
-      if (error) throw error;
-      setInlineAuthEmailOtpSent(true);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : tc("couldnt_send_the_code_try_again"));
-    } finally {
-      setInlineAuthBusy(false);
-    }
-  }
-
-  async function verifyInlineAuthEmailOtp() {
-    if (inlineAuthOtp.trim().length < 4) {
-      toast.error(tc("enter_the_code_we_sent_you"));
-      return;
-    }
-    setInlineAuthBusy(true);
-    try {
-      const { error } = await supabase.auth.verifyOtp({
-        email: inlineAuthEmail.trim(),
-        token: inlineAuthOtp.trim(),
-        type: "email",
-      });
-      if (error) throw error;
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : tc("that_code_didnt_work_try_again"));
-    } finally {
-      setInlineAuthBusy(false);
-    }
-  }
-
-  async function inlineOAuth(provider: "google" | "apple") {
-    setInlineAuthBusy(true);
-    try {
-      stashBooking();
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider,
-        options: { redirectTo: window.location.href },
-      });
-      if (error) {
-        toast.error(tc("signin_failed", { v1: provider === "google" ? "Google" : "Apple" }));
-        setInlineAuthBusy(false);
-      }
-      // On success the browser navigates away immediately — no need to reset busy here.
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : tc("signin_failed_try_again"));
-      setInlineAuthBusy(false);
-    }
-  }
-
+  // Asked right after signing in (see the gate before the steps); kept here only for an
+  // older account whose name went missing in between.
+  const [customerDraft, setCustomerDraft] = useState({ name: "" });
   // Once inline auth succeeds and the profile already has a name (e.g. from a Google
   // account), carry it into customerDraft so the name field doesn't ask again — but never
   // clobber something the customer already typed here themselves.
@@ -1359,6 +1234,19 @@ function BookingFlow() {
     true,
   ][step];
 
+  // Booking starts by saying who you are, before any choice is made. Everything after
+  // this can count on a signed-in customer with a name and a number.
+  const gate =
+    tab !== "book"
+      ? null
+      : identityLoading
+        ? "loading"
+        : !user
+          ? "signin"
+          : profileQuery.isSuccess && (needsPhone || needsInlineName)
+            ? "profile"
+            : null;
+
   function next() {
     if (step < 5) setStep(step + 1);
   }
@@ -1366,6 +1254,13 @@ function BookingFlow() {
   // Prices and times always follow the business's own country settings.
   const currency = business?.currency ?? "AED";
   const businessTz = business?.timezone ?? undefined;
+
+  // Google and Apple bring people back here with the same service or person chosen.
+  const signInReturnTo = `/business/${businessSlug}?${new URLSearchParams({
+    tab: "book",
+    ...(rebookServiceId && { service: rebookServiceId }),
+    ...(rebookStaffId && { staff: rebookStaffId }),
+  })}`;
 
   const instant = business?.booking_confirmation === "automatic";
   const photos = gallery.data ?? [];
@@ -1571,7 +1466,32 @@ function BookingFlow() {
           </div>
         )}
 
-        {tab === "book" && needsBranchChoice && !selectedBranchId && (
+        {gate && (
+          <section className="mx-auto mt-8 max-w-md animate-fade-up">
+            {gate === "loading" && <div className="h-64 animate-pulse rounded-3xl bg-muted" />}
+            {gate === "signin" && (
+              <QuickSignIn
+                title={ta("book_title")}
+                oauthReturnTo={signInReturnTo}
+                beforeOAuth={stashBooking}
+              />
+            )}
+            {gate === "profile" && user && (
+              <FinishProfile
+                userId={user.id}
+                name={
+                  profileQuery.data?.full_name || (user.user_metadata?.full_name as string) || ""
+                }
+                needsPhone={needsPhone}
+                onDone={() =>
+                  void queryClient.invalidateQueries({ queryKey: ["booking-profile", user.id] })
+                }
+              />
+            )}
+          </section>
+        )}
+
+        {tab === "book" && !gate && needsBranchChoice && !selectedBranchId && (
           <section className="mt-7 animate-fade-up">
             <h2 className="text-h2">{tc("choose_a_location")}</h2>
             <p className="mt-1 text-sm text-muted-foreground">
@@ -1610,38 +1530,41 @@ function BookingFlow() {
           </section>
         )}
 
-        {tab === "book" && (branchId || !needsBranchChoice) && (
+        {tab === "book" && !gate && (branchId || !needsBranchChoice) && (
           <>
             <nav aria-label={tc("booking_steps")} className="mt-6">
               <p className="mb-2 font-semibold sm:hidden" aria-live="polite">
-                {step + 1}/{steps.length} · {steps[step]}
+                {Math.min(step + 1, 5)}/5 · {steps[step]}
               </p>
-              <ol className="grid grid-cols-6 gap-1.5">
-                {steps.map((label, i) => (
-                  <li key={label}>
-                    <button
-                      type="button"
-                      disabled={i > step}
-                      onClick={() => setStep(i)}
-                      aria-current={i === step ? "step" : undefined}
-                      aria-label={label}
-                      className="flex min-h-11 w-full flex-col items-center justify-center gap-2 disabled:cursor-default sm:justify-start"
-                    >
-                      <span
-                        className={`block h-1.5 w-full rounded-full transition-colors ${
-                          i <= step ? "bg-primary" : "bg-border"
-                        }`}
-                      />
-                      <span
-                        className={`hidden text-sm sm:block ${
-                          i === step ? "font-semibold" : "text-muted-foreground"
-                        }`}
+              <ol className="grid grid-cols-5 gap-1.5">
+                {steps.map((label, i) =>
+                  // Step 4 only appears if a profile lost its name or number.
+                  i === 4 ? null : (
+                    <li key={label}>
+                      <button
+                        type="button"
+                        disabled={i > step}
+                        onClick={() => setStep(i)}
+                        aria-current={i === step ? "step" : undefined}
+                        aria-label={label}
+                        className="flex min-h-11 w-full flex-col items-center justify-center gap-2 disabled:cursor-default sm:justify-start"
                       >
-                        {label}
-                      </span>
-                    </button>
-                  </li>
-                ))}
+                        <span
+                          className={`block h-1.5 w-full rounded-full transition-colors ${
+                            i <= step ? "bg-primary" : "bg-border"
+                          }`}
+                        />
+                        <span
+                          className={`hidden text-sm sm:block ${
+                            i === step ? "font-semibold" : "text-muted-foreground"
+                          }`}
+                        >
+                          {label}
+                        </span>
+                      </button>
+                    </li>
+                  ),
+                )}
               </ol>
             </nav>
 
@@ -2095,193 +2018,7 @@ function BookingFlow() {
                       )}
                     </div>
                   )
-                ) : (
-                  // Full sign-in inline — same hierarchy as the standalone /auth page's
-                  // "choose" step (phone primary, email secondary, Google/Apple below a
-                  // divider), but embedded directly in the booking flow. No redirect for
-                  // phone/email OTP; Google/Apple necessarily bounce through the provider,
-                  // but return to this exact page (stashBooking + pending-booking restore).
-                  <div className="mt-5 space-y-4 rounded-3xl glass p-6">
-                    {inlineAuthMethod === "phone" ? (
-                      <>
-                        <PhoneField
-                          id="auth-phone"
-                          value={customerDraft.phone}
-                          onChange={(next) => setCustomerDraft((c) => ({ ...c, phone: next }))}
-                          label={tc("phone_number")}
-                          required
-                          disabled={inlineAuthOtpSent || inlineAuthBusy}
-                        />
-                        {inlineAuthOtpSent && (
-                          <div>
-                            <label
-                              htmlFor="booking-auth-otp"
-                              className="mb-1.5 block text-sm font-semibold"
-                            >
-                              {tc("verification_code")}
-                            </label>
-                            <input
-                              id="booking-auth-otp"
-                              inputMode="numeric"
-                              maxLength={10}
-                              value={inlineAuthOtp}
-                              onChange={(e) => setInlineAuthOtp(e.target.value)}
-                              autoComplete="one-time-code"
-                              className="field tracking-[0.4em]"
-                            />
-                          </div>
-                        )}
-                        <button
-                          type="button"
-                          disabled={inlineAuthBusy}
-                          onClick={inlineAuthOtpSent ? verifyInlineAuthOtp : sendInlineAuthOtp}
-                          className="press flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-lime text-base font-bold text-lime-foreground disabled:opacity-60"
-                        >
-                          {inlineAuthBusy && <Loader2 className="size-4 animate-spin" />}
-                          {inlineAuthOtpSent ? tc("verify_and_continue") : tc("continue")}
-                        </button>
-                        {inlineAuthOtpSent && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setInlineAuthOtpSent(false);
-                              setInlineAuthOtp("");
-                            }}
-                            className="w-full text-center text-sm font-semibold text-muted-foreground underline underline-offset-4"
-                          >
-                            {tc("use_a_different_number")}
-                          </button>
-                        )}
-                      </>
-                    ) : (
-                      <>
-                        <div>
-                          <label
-                            htmlFor="booking-auth-email"
-                            className="mb-1.5 block text-sm font-semibold"
-                          >
-                            {tc("email_address")}
-                          </label>
-                          <input
-                            id="booking-auth-email"
-                            type="email"
-                            value={inlineAuthEmail}
-                            onChange={(e) => setInlineAuthEmail(e.target.value)}
-                            autoComplete="email"
-                            disabled={inlineAuthEmailOtpSent || inlineAuthBusy}
-                            className="field"
-                          />
-                        </div>
-                        {inlineAuthEmailOtpSent && (
-                          <div>
-                            <label
-                              htmlFor="booking-auth-email-otp"
-                              className="mb-1.5 block text-sm font-semibold"
-                            >
-                              {tc("verification_code")}
-                            </label>
-                            <input
-                              id="booking-auth-email-otp"
-                              inputMode="numeric"
-                              maxLength={10}
-                              value={inlineAuthOtp}
-                              onChange={(e) => setInlineAuthOtp(e.target.value)}
-                              autoComplete="one-time-code"
-                              className="field tracking-[0.4em]"
-                            />
-                          </div>
-                        )}
-                        <button
-                          type="button"
-                          disabled={inlineAuthBusy}
-                          onClick={
-                            inlineAuthEmailOtpSent
-                              ? verifyInlineAuthEmailOtp
-                              : sendInlineAuthEmailOtp
-                          }
-                          className="press flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-lime text-base font-bold text-lime-foreground disabled:opacity-60"
-                        >
-                          {inlineAuthBusy && <Loader2 className="size-4 animate-spin" />}
-                          {inlineAuthEmailOtpSent ? tc("verify_and_continue") : tc("continue")}
-                        </button>
-                        {inlineAuthEmailOtpSent && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setInlineAuthEmailOtpSent(false);
-                              setInlineAuthOtp("");
-                            }}
-                            className="w-full text-center text-sm font-semibold text-muted-foreground underline underline-offset-4"
-                          >
-                            {tc("use_a_different_email")}
-                          </button>
-                        )}
-                      </>
-                    )}
-
-                    {!inlineAuthOtpSent && !inlineAuthEmailOtpSent && (
-                      <>
-                        <p className="text-center text-sm">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setInlineAuthMethod(inlineAuthMethod === "phone" ? "email" : "phone")
-                            }
-                            className="font-semibold text-muted-foreground underline underline-offset-4"
-                          >
-                            {inlineAuthMethod === "phone"
-                              ? tc("continue_with_email")
-                              : tc("continue_with_phone")}
-                          </button>
-                        </p>
-
-                        <div className="flex items-center gap-3 text-xs font-semibold text-muted-foreground">
-                          <span className="h-px flex-1 bg-border" />
-                          {tc("or")}
-                          <span className="h-px flex-1 bg-border" />
-                        </div>
-
-                        <div className="space-y-2">
-                          <button
-                            type="button"
-                            onClick={() => inlineOAuth("google")}
-                            disabled={inlineAuthBusy}
-                            className="press flex min-h-12 w-full items-center gap-3 rounded-2xl glass-soft px-4 text-base font-semibold disabled:opacity-60"
-                          >
-                            <svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true">
-                              <path
-                                fill="#FFC107"
-                                d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"
-                              />
-                              <path
-                                fill="#FF3D00"
-                                d="M6.306 14.691l6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z"
-                              />
-                              <path
-                                fill="#4CAF50"
-                                d="M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238A11.91 11.91 0 0 1 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z"
-                              />
-                              <path
-                                fill="#1976D2"
-                                d="M43.611 20.083H42V20H24v8h11.303a12.04 12.04 0 0 1-4.087 5.571l.003-.002 6.19 5.238C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917z"
-                              />
-                            </svg>
-                            {tc("continue_with_google")}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => inlineOAuth("apple")}
-                            disabled={inlineAuthBusy}
-                            className="press flex min-h-12 w-full items-center gap-3 rounded-2xl glass-soft px-4 text-base font-semibold disabled:opacity-60"
-                          >
-                            <Apple className="size-4 shrink-0" />
-                            {tc("continue_with_apple")}
-                          </button>
-                        </div>
-                      </>
-                    )}
-                  </div>
-                )}
+                ) : null}
               </section>
             )}
 
@@ -2482,7 +2219,7 @@ function BookingFlow() {
       </main>
 
       {/* Sticky action bar — hidden once the full-screen success takeover fires */}
-      {tab === "book" && !bookingResult && (branchId || !needsBranchChoice) && (
+      {tab === "book" && !gate && !bookingResult && (branchId || !needsBranchChoice) && (
         <div className="fixed inset-x-0 bottom-0 z-50 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <div className="mx-auto flex max-w-3xl items-center gap-3 rounded-3xl glass p-3">
             {step > 0 && step < 4 && (
