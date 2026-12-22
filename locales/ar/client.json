@@ -445,5 +445,15 @@
     "men_only": "للرجال فقط",
     "kids": "الأطفال مرحب بهم"
   },
-  "reviews_one": "تقييم واحد"
+  "reviews_one": "تقييم واحد",
+  "service_unavailable": "غير متاحة الآن",
+  "no_hours_yet": "لا توجد أوقات بعد",
+  "all_taken": "محجوز بالكامل",
+  "times_open": "{{v1}} أوقات متاحة",
+  "coupon_enter": "أدخل رمزا",
+  "coupon_expired": "انتهت صلاحية هذا الرمز.",
+  "coupon_used_up": "لم يعد هذا الرمز صالحا.",
+  "coupon_min_amount": "هذا الرمز يتطلب سعرا أعلى.",
+  "coupon_wrong": "رمز غير صحيح.",
+  "pick_service_and_person": "اختر الخدمة والشخص أولا"
 }

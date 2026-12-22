@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowLeft, Loader2, Mail } from "lucide-react";
 
 import { AppleLogo, GoogleLogo } from "@/components/dallty/brand-icons";
+import { OtpCodeInput } from "@/components/dallty/otp-code-input";
 import { PhoneField, type PhoneFieldValue } from "@/components/dallty/phone-field";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -159,25 +160,19 @@ export function QuickSignIn({
             </bdi>
           </p>
         </div>
-        <input
+        <OtpCodeInput
           ref={codeInput}
-          dir="ltr"
-          aria-label={t("code_title")}
-          aria-describedby="code-problem"
-          aria-invalid={Boolean(problem)}
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          maxLength={10}
-          placeholder="••••••"
+          label={t("code_title")}
+          describedBy="code-problem"
+          invalid={Boolean(problem)}
           value={code}
           disabled={busy}
-          onChange={(e) => {
-            const next = e.target.value.replace(/\D/g, "");
+          onChange={(next) => {
             setCode(next);
-            // SMS codes have six digits: no button to find once they are in.
-            if (method === "phone" && next.length === 6) void verify(next);
+            if (next) setProblem(null);
+            // No button to find once all six digits are in.
+            if (next.length === 6) void verify(next);
           }}
-          className="field h-18 text-center text-3xl font-semibold tracking-[0.35em]"
         />
         <Problem id="code-problem" message={problem} />
         <Button type="submit" variant="lime" size="lg" className="w-full" disabled={busy}>

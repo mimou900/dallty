@@ -445,5 +445,15 @@
     "men_only": "Réservé aux hommes",
     "kids": "Enfants bienvenus"
   },
-  "reviews_one": "1 avis"
+  "reviews_one": "1 avis",
+  "service_unavailable": "Pas disponible",
+  "no_hours_yet": "Pas encore d'horaires",
+  "all_taken": "Complet",
+  "times_open": "{{v1}} places libres",
+  "coupon_enter": "Entrez un code",
+  "coupon_expired": "Ce code a expiré.",
+  "coupon_used_up": "Ce code ne peut plus être utilisé.",
+  "coupon_min_amount": "Ce code demande un prix plus élevé.",
+  "coupon_wrong": "Code incorrect.",
+  "pick_service_and_person": "Choisissez d'abord une prestation et une personne"
 }

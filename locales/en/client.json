@@ -445,5 +445,15 @@
     "men_only": "Men only",
     "kids": "Children welcome"
   },
-  "reviews_one": "1 review"
+  "reviews_one": "1 review",
+  "service_unavailable": "Not available now",
+  "no_hours_yet": "No opening hours yet",
+  "all_taken": "Fully booked",
+  "times_open": "{{v1}} times free",
+  "coupon_enter": "Enter a code",
+  "coupon_expired": "This code has expired.",
+  "coupon_used_up": "This code can no longer be used.",
+  "coupon_min_amount": "This code needs a higher price.",
+  "coupon_wrong": "Wrong code.",
+  "pick_service_and_person": "Choose a service and a person first"
 }

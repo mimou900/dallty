@@ -857,19 +857,19 @@ function BookingFlow() {
   const applyCoupon = useMutation({
     mutationFn: async () => {
       const code = coupon.trim();
-      if (!code) throw new Error("Enter a coupon code");
+      if (!code) throw new Error(tc("coupon_enter"));
       const row = await checkPromoCode({
         data: { businessId: business!.id, code, amount: basePrice },
       });
       if (!row || !row.valid || !row.promotion_id) {
         const reason =
           row?.reason === "expired"
-            ? "This coupon has expired."
+            ? tc("coupon_expired")
             : row?.reason === "used_up"
-              ? "This coupon has reached its limit."
+              ? tc("coupon_used_up")
               : row?.reason === "min_amount"
-                ? "This coupon needs a higher order total."
-                : "That coupon code isn't valid.";
+                ? tc("coupon_min_amount")
+                : tc("coupon_wrong");
         throw new Error(reason);
       }
       return {
@@ -1192,8 +1192,8 @@ function BookingFlow() {
 
   const joinWaitlist = useMutation({
     mutationFn: async () => {
-      if (!user || !serviceId || !staffId) throw new Error("Pick a service and specialist first");
-      if (!branchId) throw new Error("Pick a service and specialist first");
+      if (!user || !serviceId || !staffId) throw new Error(tc("pick_service_and_person"));
+      if (!branchId) throw new Error(tc("pick_service_and_person"));
       const { error } = await supabase.from("waitlist_entries").insert({
         customer_id: user.id,
         business_id: business!.id,
@@ -1585,10 +1585,10 @@ function BookingFlow() {
                     const bookable = loadingAvailability || info.openSlots > 0;
                     const reason =
                       info.specialists === 0
-                        ? "Currently unavailable"
+                        ? tc("service_unavailable")
                         : info.withHours === 0
-                          ? "No working hours set"
-                          : "Fully booked";
+                          ? tc("no_hours_yet")
+                          : tc("all_taken");
                     const selected = serviceId === s.id;
                     return (
                       <button
@@ -1610,7 +1610,7 @@ function BookingFlow() {
                               v1: s.duration_minutes,
                               v2:
                                 bookable && !loadingAvailability
-                                  ? ` · ${info.openSlots} slots open`
+                                  ? ` · ${tc("times_open", { v1: info.openSlots })}`
                                   : "",
                             })}
                           </span>
@@ -1673,12 +1673,12 @@ function BookingFlow() {
                         const open = Number(info?.open_slots ?? 0);
                         const free = availabilityQuery.isLoading || open > 0;
                         const chip = availabilityQuery.isLoading
-                          ? "Checking…"
+                          ? tc("checking")
                           : open > 0
-                            ? `${open} slots open`
+                            ? tc("times_open", { v1: open })
                             : info?.has_schedule
-                              ? "Fully booked"
-                              : "No hours set";
+                              ? tc("all_taken")
+                              : tc("no_hours_yet");
                         const selected = staffId === m.id;
                         const rating = staffRatings.get(m.id);
                         const nextDay = nextAvailableByStaff.get(m.id);
