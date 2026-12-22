@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
-import { FileQuestion, ShieldAlert, TriangleAlert } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import { Question, ShieldAlert, Warning, type Icon } from "@/components/icons";
 
 import { cn } from "@/lib/utils";
 
@@ -17,7 +16,7 @@ function AdminResultState({
   action,
   className,
 }: {
-  icon: LucideIcon;
+  icon: Icon;
   title: string;
   description?: string;
   action?: ReactNode;
@@ -51,13 +50,13 @@ export function AdminEmptyState({
   title = "Nothing here yet",
   description,
   action,
-  icon = FileQuestion,
+  icon = Question,
   className,
 }: {
   title?: string;
   description?: string;
   action?: ReactNode;
-  icon?: LucideIcon;
+  icon?: Icon;
   className?: string;
 }) {
   return (
@@ -94,7 +93,7 @@ export function AdminErrorState({
 }) {
   return (
     <AdminResultState
-      icon={TriangleAlert}
+      icon={Warning}
       title={title}
       description={description}
       className={cn("border-error/25 bg-error/5", className)}
@@ -151,7 +150,7 @@ export function AdminNotFound({
 }) {
   return (
     <AdminResultState
-      icon={FileQuestion}
+      icon={Question}
       title={`${entity} not found`}
       description="It may have been removed, or the link may be out of date."
       className={className}

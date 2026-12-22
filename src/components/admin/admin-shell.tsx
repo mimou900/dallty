@@ -2,18 +2,18 @@ import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
-  BarChart3,
+  ChartBar,
   Bell,
-  Building2,
+  Building,
   ShieldCheck,
   CalendarDays,
-  ClipboardList,
+  Clipboard,
   Clock,
   CreditCard,
   Globe,
-  KeyRound,
-  LayoutDashboard,
-  Link2,
+  Key,
+  Dashboard,
+  Link as Link2,
   LogOut,
   Mail,
   Menu,
@@ -26,11 +26,11 @@ import {
   Star,
   Store,
   Sun,
-  Tags,
+  Tag,
   Users,
   UserCog,
   Wallet,
-} from "lucide-react";
+} from "@/components/icons";
 
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
@@ -39,7 +39,7 @@ import { AddBookingProvider, useAddBooking } from "@/components/admin/add-bookin
 import { Button } from "@/components/ui/button";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { Switch } from "@/components/ui/switch";
-import { IconTile, toneAt } from "@/components/dallty/tone";
+import { IconTile } from "@/components/dallty/tiles";
 import { NotificationCenter } from "@/components/dallty/notification-center";
 import {
   CommandDialog,
@@ -73,7 +73,7 @@ type NavItem = {
   to: string;
   namespace: ShellNamespace;
   labelKey: string;
-  icon: typeof LayoutDashboard;
+  icon: typeof Dashboard;
   exact?: boolean;
   /** Rendered as a disabled "Coming soon" row. */
   soon?: boolean;
@@ -98,7 +98,7 @@ export const ADMIN_SECTIONS: NavSection[] = [
         to: "/admin/appointments",
         namespace: "desk",
         labelKey: "nav_bookings",
-        icon: ClipboardList,
+        icon: Clipboard,
       },
       {
         to: "/admin/confirmations",
@@ -122,7 +122,7 @@ export const ADMIN_SECTIONS: NavSection[] = [
     labelKey: "section_finance",
     items: [
       { to: "/admin/payments", namespace: "payments", labelKey: "nav_payments", icon: Wallet },
-      { to: "/admin/reports", namespace: "desk", labelKey: "nav_money", icon: BarChart3 },
+      { to: "/admin/reports", namespace: "desk", labelKey: "nav_money", icon: ChartBar },
       {
         to: "/admin/billing",
         namespace: "desk",
@@ -184,10 +184,6 @@ export const STAFF_SECTIONS: NavSection[] = [
   },
 ];
 
-const ALL_PAGES = ADMIN_SECTIONS.flatMap((s) => s.items.map((i) => i.to));
-/** A page keeps its colour in every menu. */
-const toneIndex = (to: string) => Math.max(0, ALL_PAGES.indexOf(to));
-
 /** Pages laid out in one narrow column; their title lines up with it. */
 const NARROW = [
   "/admin/availability",
@@ -210,7 +206,7 @@ export const PLATFORM_NAV: NavItem[] = [
     to: "/admin/platform/overview",
     namespace: "platform",
     labelKey: "nav_overview",
-    icon: BarChart3,
+    icon: ChartBar,
   },
   {
     to: "/admin/platform/directory",
@@ -222,7 +218,7 @@ export const PLATFORM_NAV: NavItem[] = [
     to: "/admin/platform/businesses",
     namespace: "platform",
     labelKey: "nav_businesses",
-    icon: Building2,
+    icon: Building,
   },
   {
     to: "/admin/platform/marketplace",
@@ -240,7 +236,7 @@ export const PLATFORM_NAV: NavItem[] = [
     to: "/admin/platform/categories",
     namespace: "platform",
     labelKey: "nav_categories",
-    icon: Tags,
+    icon: Tag,
   },
   {
     to: "/admin/platform/reserved-slugs",
@@ -264,7 +260,7 @@ export const PLATFORM_NAV: NavItem[] = [
     to: "/admin/platform/auth-policies",
     namespace: "platform",
     labelKey: "nav_auth_policies",
-    icon: KeyRound,
+    icon: Key,
   },
   {
     to: "/admin/platform/reconciliation",
@@ -538,7 +534,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
         pathname === item.to ? "border-2 border-primary" : ""
       }`}
     >
-      <IconTile icon={item.icon} tone={toneAt(toneIndex(item.to))} className="size-12" />
+      <IconTile icon={item.icon} className="size-12" />
       {label(item)}
     </Link>
   );
@@ -566,15 +562,11 @@ export function AdminShell({ children }: { children: ReactNode }) {
       <Link
         key={item.to}
         to={item.to}
-        className={`press flex min-h-12 items-center gap-3 rounded-2xl px-2 py-1 font-semibold transition-colors ${
+        className={`press flex min-h-12 items-center gap-3 rounded-2xl px-3 py-1 font-semibold transition-colors ${
           active ? "bg-primary text-primary-foreground" : "hover:bg-secondary"
         }`}
       >
-        <IconTile
-          icon={item.icon}
-          tone={toneAt(toneIndex(item.to))}
-          className="size-9 rounded-xl"
-        />
+        <item.icon weight={active ? "fill" : "regular"} className="size-6 shrink-0" />
         <span>{label(item)}</span>
       </Link>
     );
@@ -777,7 +769,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
             {pathname === today &&
               ownedBusiness.data &&
               ownedBusiness.data.marketplace_status !== "approved" && (
-                <p className="mx-auto mb-6 max-w-2xl rounded-2xl bg-[#ffe08a] p-4 font-semibold text-[#3d2c00]">
+                <p className="mx-auto mb-6 max-w-2xl rounded-2xl bg-wait p-4 font-semibold text-wait-foreground">
                   {ownedBusiness.data.marketplace_status === "pending_review"
                     ? tSettings("banner_pending_review")
                     : ownedBusiness.data.marketplace_status === "rejected"
@@ -814,7 +806,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                     aria-current={isActive(item) ? "page" : undefined}
                     className={tabClass(isActive(item))}
                   >
-                    <item.icon aria-hidden className="size-6" />
+                    <item.icon weight={isActive(item) ? "fill" : "regular"} className="size-6" />
                     {label(item)}
                   </Link>
                 </Fragment>
@@ -842,7 +834,7 @@ function AddButton({ label, round }: { label: string; round?: boolean }) {
       className="flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-bold"
     >
       <span className="grid size-10 place-items-center rounded-full bg-lime text-lime-foreground">
-        <Plus aria-hidden className="size-6" strokeWidth={2.5} />
+        <Plus aria-hidden className="size-6" weight="bold" />
       </span>
       {label}
     </button>

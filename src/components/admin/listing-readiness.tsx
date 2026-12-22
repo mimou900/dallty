@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Check, ChevronRight } from "lucide-react";
+import { Check, ChevronRight } from "@/components/icons";
 
 import { useTranslation } from "@/lib/i18n/hooks";
 import { cn } from "@/lib/utils";
@@ -44,7 +44,7 @@ export function ListingReadiness({
               )}
             >
               <span className="grid size-7 shrink-0 place-items-center rounded-full border border-current text-base">
-                {s.ok ? <Check className="size-4" strokeWidth={3} /> : i + 1}
+                {s.ok ? <Check className="size-4" weight="bold" /> : i + 1}
               </span>
               <span className={cn("flex-1", s.ok && "line-through opacity-70")}>{s.label}</span>
               {!s.ok && <ChevronRight className="size-5 shrink-0 rtl:rotate-180" />}

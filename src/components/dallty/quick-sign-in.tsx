@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ArrowLeft, Loader2, Mail } from "lucide-react";
+import { ArrowLeft, Loader, Mail } from "@/components/icons";
 
 import { GoogleLogo } from "@/components/dallty/brand-icons";
 import { OtpCodeInput } from "@/components/dallty/otp-code-input";
@@ -187,7 +187,7 @@ export function QuickSignIn({
         />
         <Problem id="code-problem" message={problem} />
         <Button type="submit" variant="lime" size="lg" className="w-full" disabled={busy}>
-          {busy && <Loader2 className="animate-spin" />}
+          {busy && <Loader className="animate-spin" />}
           {t("confirm")}
         </Button>
         <div className="flex flex-col items-center gap-1">
@@ -267,7 +267,7 @@ export function QuickSignIn({
         )}
         <Problem id="send-problem" message={problem} />
         <Button type="submit" variant="lime" size="lg" className="w-full" disabled={busy}>
-          {busy && <Loader2 className="animate-spin" />}
+          {busy && <Loader className="animate-spin" />}
           {t("get_code")}
         </Button>
       </form>
@@ -391,7 +391,7 @@ export function FinishProfile({
       )}
       <Problem id="finish-problem" message={problem} />
       <Button type="submit" variant="lime" size="lg" className="w-full" disabled={busy}>
-        {busy && <Loader2 className="animate-spin" />}
+        {busy && <Loader className="animate-spin" />}
         {t("continue")}
       </Button>
     </form>

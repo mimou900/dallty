@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { ChevronLeft, ChevronRight, Clock, Share2, Star } from "lucide-react";
+import { ChevronLeft, ChevronRight, Clock, Share, Star } from "@/components/icons";
 import { toast } from "sonner";
 
 import { PropImage, propForService } from "@/components/dallty/prop-image";
@@ -71,7 +71,7 @@ export function RatingLine({ rating, count }: { rating: number; count: number })
   if (count === 0) return <span className="font-semibold">{tc("new_on_dallty")}</span>;
   return (
     <span className="inline-flex items-center gap-1.5">
-      <Star aria-hidden className="size-4.5 fill-gold text-gold" />
+      <Star weight="fill" className="size-4.5 text-gold" />
       <span className="font-semibold">{rating.toFixed(1)}</span>
       <span className="text-muted-foreground">
         {count === 1 ? tc("reviews_one") : tc("reviews_count", { v1: count })}
@@ -114,13 +114,13 @@ export function ShareButton({
         aria-label={tc("share")}
         className="grid size-11 shrink-0 place-items-center rounded-full transition-colors hover:bg-secondary"
       >
-        <Share2 className="size-5" />
+        <Share className="size-5" />
       </button>
     );
   }
   return (
     <Button variant="outline" onClick={() => void share()}>
-      <Share2 />
+      <Share />
       {tc("share")}
     </Button>
   );

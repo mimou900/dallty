@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, Copy, Plus, X } from "lucide-react";
+import { ChevronDown, Copy, Plus, X } from "@/components/icons";
 import { toast } from "sonner";
 
 import { ListSkeleton } from "@/components/dallty/skeletons";
@@ -13,6 +13,7 @@ import { dayFromKey, dayKey, HALF_HOURS, timeList, useDeskDate } from "@/lib/des
 import { useTranslation } from "@/lib/i18n/hooks";
 import type { NamespaceKeyMap } from "@/lib/i18n/keys.gen";
 import { cn } from "@/lib/utils";
+import { asOptions, SelectField } from "@/components/dallty/select-field";
 
 export const Route = createFileRoute("/_authenticated/admin/availability")({
   validateSearch: (search: Record<string, unknown>): { staff?: string } => ({
@@ -104,19 +105,15 @@ function TimeSelect({
   disabled?: boolean;
 }) {
   return (
-    <label className="min-w-0 flex-1">
-      <span className="mb-1 block">{label}</span>
-      <select
-        value={value}
-        disabled={disabled}
-        onChange={(e) => onChange(e.target.value)}
-        className="field h-14 min-w-0 text-lg font-semibold"
-      >
-        {timeList(value).map((o) => (
-          <option key={o}>{o}</option>
-        ))}
-      </select>
-    </label>
+    <SelectField
+      label={label}
+      value={value}
+      disabled={disabled}
+      onChange={onChange}
+      options={asOptions(timeList(value))}
+      className="h-14 text-lg font-semibold tabular-nums"
+      wrapperClassName="flex-1"
+    />
   );
 }
 

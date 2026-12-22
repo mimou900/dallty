@@ -10,10 +10,10 @@ import {
   MapPin,
   Phone,
   Receipt,
-  RotateCcw,
+  Restart,
   Star,
   X,
-} from "lucide-react";
+} from "@/components/icons";
 import { PropImage, propForService } from "@/components/dallty/prop-image";
 import { VerifiedBadge } from "@/components/dallty/verified-badge";
 import { toast } from "sonner";
@@ -513,7 +513,7 @@ function BookingsPage() {
           />
         ) : (
           <EmptyState
-            prop="no-bookings"
+            prop="agenda"
             title={t(
               statusFilter === "confirmed"
                 ? "customer.empty_confirmed"
@@ -1000,7 +1000,7 @@ function BookingDetailDrawer({
                     }}
                     className={DRAWER_ACTION}
                   >
-                    <RotateCcw className="size-4" />
+                    <Restart className="size-4" />
                     {t("customer.book_again")}
                   </Link>
                 )}

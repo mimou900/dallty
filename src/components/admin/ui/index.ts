@@ -12,7 +12,6 @@
  */
 export * from "@/components/admin/ui/admin-button";
 export * from "@/components/admin/ui/admin-input";
-export * from "@/components/admin/ui/admin-select";
 export * from "@/components/admin/ui/admin-card";
 export * from "@/components/admin/ui/admin-badge";
 export * from "@/components/admin/ui/admin-tabs";

@@ -1,16 +1,11 @@
 import { useState } from "react";
-import { Phone } from "lucide-react";
+import { Phone } from "@/components/icons";
 
-import { useCountries, getCountryByCode, getDefaultCountry } from "@/lib/reference-data";
+import { useCountries, getCountryByCode, getDefaultCountry, translate } from "@/lib/reference-data";
 import { digitsOnly, isValidNational } from "@/lib/phone";
 import { telHref } from "@/lib/phone";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/dallty/select";
+import { SelectField } from "@/components/dallty/select-field";
+import { useLocale } from "@/lib/i18n";
 import { useTranslation } from "@/lib/i18n/hooks";
 import { cn } from "@/lib/utils";
 
@@ -40,6 +35,7 @@ export function PhoneField({
   large?: boolean;
 }) {
   const { t: tc } = useTranslation("client");
+  const { lang } = useLocale();
   const countries = useCountries();
   const country = getCountryByCode(value.countryCode) ?? getDefaultCountry();
   // Only once they have left the field: nobody likes an error while still typing.
@@ -54,30 +50,21 @@ export function PhoneField({
         {required ? <span className="text-destructive"> *</span> : null}
       </label>
       <div className="flex gap-2" dir="ltr">
-        <Select
+        <SelectField
+          hideLabel
+          label={tc("country_code")}
           value={country.iso_code}
-          onValueChange={(v) => onChange({ ...value, countryCode: v })}
+          onChange={(v) => onChange({ ...value, countryCode: v })}
+          options={(countries.data ?? [country]).map((c) => ({
+            value: c.iso_code,
+            label: `${c.flag} ${translate(c, lang)} ${c.calling_code}`,
+            short: `${c.flag} ${c.calling_code}`,
+          }))}
+          search
           disabled={disabled}
-        >
-          <SelectTrigger
-            aria-label={tc("country_code")}
-            className={cn(
-              "w-auto shrink-0 whitespace-nowrap px-3 font-semibold",
-              large && "h-14 text-lg",
-            )}
-          >
-            <SelectValue>
-              {country.flag} {country.calling_code}
-            </SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            {(countries.data ?? [country]).map((c) => (
-              <SelectItem key={c.iso_code} value={c.iso_code}>
-                {c.flag} {c.calling_code}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+          className={cn("w-auto gap-1.5 px-3 font-semibold", large && "h-14 text-lg")}
+          wrapperClassName="shrink-0"
+        />
         <input
           id={id}
           type="tel"

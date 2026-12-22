@@ -3,13 +3,13 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Check, ChevronRight, Clock, Plus, Send } from "lucide-react";
+import { Check, ChevronRight, Clock, Plus, Send } from "@/components/icons";
 
 import { Problem, SalonSelect, useRoles } from "@/components/admin/form-parts";
 import { ListingReadiness } from "@/components/admin/listing-readiness";
 import { PersonForm, type PersonDraft } from "@/components/admin/person-form";
 import { PropImage } from "@/components/dallty/prop-image";
-import { Avatar } from "@/components/dallty/tone";
+import { Avatar } from "@/components/dallty/tiles";
 import { ListSkeleton } from "@/components/dallty/skeletons";
 import { Button } from "@/components/ui/button";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
@@ -205,7 +205,7 @@ function TeamPage() {
                 {r.message && <p className="text-muted-foreground">{r.message}</p>}
                 <div className="mt-3 grid grid-cols-2 gap-2">
                   <Button
-                    variant="lime"
+                    variant="default"
                     size="lg"
                     disabled={answer.isPending}
                     onClick={() => answer.mutate({ requestId: r.id, approve: true })}
@@ -251,7 +251,7 @@ function TeamPage() {
 
       {people.length === 0 ? (
         <div className="flex flex-col items-center py-6 text-center">
-          <PropImage name="chair" className="size-44" />
+          <PropImage name="team" className="size-44" />
           <p className="mt-2 text-h3">{t("team_empty")}</p>
         </div>
       ) : (

@@ -5,13 +5,13 @@ import { useServerFn } from "@tanstack/react-start";
 import {
   Clock,
   List,
-  Loader2,
+  Loader,
   Map as MapIcon,
   MapPin,
-  SlidersHorizontal,
+  Sliders,
   Star,
   Tag,
-} from "lucide-react";
+} from "@/components/icons";
 
 import { BottomNav } from "@/components/dallty/bottom-nav";
 import {
@@ -446,7 +446,7 @@ function SearchPage() {
     <Suspense
       fallback={
         <div className="grid size-full place-items-center bg-primary-surface lg:rounded-4xl">
-          <Loader2 className="size-6 animate-spin text-foreground" />
+          <Loader className="size-6 animate-spin text-foreground" />
         </div>
       }
     >
@@ -545,7 +545,7 @@ function SearchPage() {
             }
             className="relative grid size-12 shrink-0 place-items-center rounded-full border bg-card transition-colors hover:border-primary/50"
           >
-            <SlidersHorizontal aria-hidden className="size-5" />
+            <Sliders aria-hidden className="size-5" />
             {activeFilterCount > 0 && (
               <span
                 aria-hidden
@@ -646,7 +646,7 @@ function SearchPage() {
                   update({ sort: params.sort === "top-rated" ? "best-match" : "top-rated" })
                 }
               >
-                <Star aria-hidden className="size-4.5 fill-gold text-gold" />
+                <Star weight="fill" className="size-4.5 text-gold" />
                 {t("sort_top_rated")}
               </Chip>
               <Chip active={params.offers} onClick={() => update({ offers: !params.offers })}>
@@ -686,7 +686,7 @@ function SearchPage() {
                   <div ref={sentinelRef} className="h-1" />
                   {results.isFetchingNextPage && (
                     <div className="mt-6 flex justify-center">
-                      <Loader2 className="size-6 animate-spin text-foreground" />
+                      <Loader className="size-6 animate-spin text-foreground" />
                     </div>
                   )}
                 </>

@@ -3,7 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { Link2, Loader2, ShieldAlert } from "lucide-react";
+import { Link, Loader, ShieldAlert } from "@/components/icons";
 
 import { useAuth } from "@/hooks/use-auth";
 import { listReservedSlugsAdmin, upsertReservedSlug } from "@/lib/reserved-slugs.functions";
@@ -88,7 +88,7 @@ function ReservedSlugsAdminPage() {
   return (
     <div className="space-y-5">
       <h1 className="flex items-center gap-2 text-xl font-extrabold">
-        <Link2 className="size-5" /> Reserved URLs
+        <Link className="size-5" /> Reserved URLs
       </h1>
       <p className="text-sm text-muted-foreground">
         Words that can never become a business's public URL slug.
@@ -117,7 +117,7 @@ function ReservedSlugsAdminPage() {
           onClick={addNew}
           className="press flex min-h-10 shrink-0 items-center gap-2 rounded-xl bg-primary px-4 text-xs font-bold text-primary-foreground disabled:opacity-60"
         >
-          {adding && <Loader2 className="size-3.5 animate-spin" />}
+          {adding && <Loader className="size-3.5 animate-spin" />}
           Add
         </button>
       </div>
@@ -145,7 +145,7 @@ function ReservedSlugsAdminPage() {
                   r.active ? "glass-soft" : "bg-primary text-primary-foreground"
                 }`}
               >
-                {busyId === r.id && <Loader2 className="size-3.5 animate-spin" />}
+                {busyId === r.id && <Loader className="size-3.5 animate-spin" />}
                 {r.active ? "Deactivate" : "Activate"}
               </button>
             </div>

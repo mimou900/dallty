@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { addDays, addMonths, endOfDay, endOfMonth, startOfDay, startOfMonth } from "date-fns";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "@/components/icons";
 
 import { DayGrid } from "@/components/admin/day-grid";
 import { DayStrip } from "@/components/admin/day-strip";
@@ -140,7 +140,7 @@ function Month({ start }: { start: Date }) {
               style={i === 0 ? { gridColumnStart: d.getDay() + 1 } : undefined}
               className={cn(
                 "press flex h-17 flex-col items-center justify-center gap-1 rounded-2xl text-lg font-semibold",
-                count ? "bg-pink-soft" : "bg-secondary/50",
+                count ? "bg-primary-surface" : "bg-secondary/50",
                 key === today && "ring-2 ring-primary",
               )}
             >

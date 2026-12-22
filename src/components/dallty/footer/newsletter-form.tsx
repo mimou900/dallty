@@ -1,5 +1,5 @@
 import { useId, useState, type FormEvent } from "react";
-import { Loader2 } from "lucide-react";
+import { Loader } from "@/components/icons";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -67,7 +67,7 @@ export function NewsletterForm({
         aria-busy={submitting}
         className="min-h-12"
       >
-        {submitting ? <Loader2 className="animate-spin" /> : ctaLabel}
+        {submitting ? <Loader className="animate-spin" /> : ctaLabel}
       </Button>
     </form>
   );

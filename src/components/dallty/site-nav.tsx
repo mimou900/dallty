@@ -6,12 +6,12 @@ import {
   Calendar,
   ChevronDown,
   Home,
-  LayoutDashboard,
+  Dashboard,
   Search,
   Store,
   User,
   Users,
-} from "lucide-react";
+} from "@/components/icons";
 
 import wordmarkUrl from "@/assets/dallty-wordmark.webp";
 import wordmarkAvif220 from "@/assets/dallty-wordmark-220.avif";
@@ -89,7 +89,7 @@ function useNavLinks(lang: Lang) {
     { to: "/business/signup" as const, label: m.listBusiness, icon: Store },
     ...(user ? [] : [{ to: "/auth" as const, label: m.businessSignIn, icon: Briefcase }]),
     { to: "/staff/signup" as const, label: m.staffSignIn, icon: Users },
-    ...(isManager ? [{ to: home, label: m.businessDashboard, icon: LayoutDashboard }] : []),
+    ...(isManager ? [{ to: home, label: m.businessDashboard, icon: Dashboard }] : []),
   ];
 
   return { customer, business, user, home, isManager, m };

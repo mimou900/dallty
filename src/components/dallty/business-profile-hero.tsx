@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Clock, Globe, Images, MapPin, Navigation } from "lucide-react";
+import { Clock, Globe, Images, MapPin, Navigation } from "@/components/icons";
 
 import { FacebookLogo, InstagramLogo, TikTokLogo } from "@/components/dallty/brand-icons";
 import { VerifiedBadge } from "@/components/dallty/verified-badge";

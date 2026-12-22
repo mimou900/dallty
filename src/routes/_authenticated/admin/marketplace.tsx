@@ -1,6 +1,7 @@
+import { VerifiedBadge } from "@/components/dallty/verified-badge";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BadgeCheck, ChevronRight, Eye, Loader2, Share2 } from "lucide-react";
+import { ChevronRight, Eye, Loader, Share } from "@/components/icons";
 import { toast } from "sonner";
 
 import { ListState } from "@/components/admin/form-parts";
@@ -22,10 +23,10 @@ type DeskKey = NamespaceKeyMap["desk"];
 
 const STATUS: Record<string, { title: DeskKey; prop: PropName }> = {
   draft: { title: "page_draft", prop: "shop" },
-  pending_review: { title: "page_waiting", prop: "chair" },
-  approved: { title: "page_online", prop: "celebrate" },
+  pending_review: { title: "page_waiting", prop: "waiting" },
+  approved: { title: "page_online", prop: "opening" },
   rejected: { title: "page_refused", prop: "error" },
-  hidden: { title: "page_hidden", prop: "shop" },
+  hidden: { title: "page_hidden", prop: "shop-closed" },
 };
 
 /** Where each missing thing is fixed. */
@@ -119,7 +120,7 @@ function MyPage() {
         {note && status !== "approved" && <p className="mt-2 text-lg">{note}</p>}
         {verified && (
           <p className="mt-2 flex items-center gap-2 text-lg font-semibold">
-            <BadgeCheck className="size-6 fill-[#0095f6] text-white" /> {t("page_verified")}
+            <VerifiedBadge className="size-6" /> {t("page_verified")}
           </p>
         )}
       </section>
@@ -132,7 +133,7 @@ function MyPage() {
             className="w-full"
             onClick={() => void shareLink(`/business/${slug}`, name, t("team_copied"))}
           >
-            <Share2 /> {t("page_share")}
+            <Share /> {t("page_share")}
           </Button>
           <Button variant="outline" size="lg" className="w-full" asChild>
             <Link to="/business/$businessSlug" params={{ businessSlug: slug }}>
@@ -174,7 +175,7 @@ function MyPage() {
             disabled={send.isPending}
             onClick={() => send.mutate()}
           >
-            {send.isPending && <Loader2 className="animate-spin" />}
+            {send.isPending && <Loader className="animate-spin" />}
             {t("page_send")}
           </Button>
         ))}

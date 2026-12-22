@@ -1,0 +1,150 @@
+# Dallty UI kit
+
+Read this before changing any screen. It is the one source for how Dallty looks and works.
+If something here and the code disagree, fix one of them in the same change.
+
+The people who use Dallty, customers and salons, are mostly not technical. Every screen should
+feel like an app they already know. Copy what the big apps do; do not invent.
+
+## 1. Colours
+
+Tokens live in `src/styles.css`. Never write a hex colour in a page. Never add a colour to
+"tell things apart": use words, order or an icon.
+
+| Colour       | Token                                        | Means                                                | Never                                   |
+| ------------ | -------------------------------------------- | ---------------------------------------------------- | --------------------------------------- |
+| Forest green | `primary`                                    | Selected, confirmed, solid buttons, brand areas      | Text or backgrounds just for decoration |
+| Pale green   | `primary-surface`                            | The selected line or tile, a confirmed appointment   | Large panels                            |
+| Lime         | `lime`                                       | The **one** button we want pressed on the page       | Repeated in a list, icons, text         |
+| Pink         | `pink`, `pink-soft`                          | Small accent and at most one panel per customer page | Status, salon dashboard lists           |
+| Yellow       | `wait`, `wait-foreground`, `wait-strong`     | Waiting for an answer                                | Anything else                           |
+| Red          | `destructive`                                | Cancelled, no-show, delete, error                    | Decoration                              |
+| Grey         | `secondary`, `muted`                         | Finished, quiet tiles, initials                      |                                         |
+| Neutral      | `background`, `card`, `foreground`, `border` | Everything else, about 90% of a screen               | Tinted greens                           |
+
+Signs everyone knows keep their usual colour: blue verified badge, red heart, red alert count,
+yellow stars, network logos.
+
+**Buttons in a repeated list** use `default` (green) or `secondary`, never lime.
+
+## 2. Status
+
+Always `StatusPill` or `StatusBanner` from `components/dallty/booking-status.tsx`: a shape, a
+colour and plain words together. Confirmed = green + check. Pending = yellow + hourglass.
+Finished = grey + calendar. Cancelled and no-show = red.
+In the calendar: pale green with a green edge, yellow with a dashed edge, grey.
+
+## 3. Icons or props?
+
+**Ask: can people tap it, or is it one of many? Then it is an icon.**
+
+| Icon (`@/components/icons`)        | Prop, a 3D object (`PropImage`)        |
+| ---------------------------------- | -------------------------------------- |
+| Menus, tabs, buttons               | Kinds of service: hair, nails, spa…    |
+| Settings, filters, amenities       | A page with nothing in it              |
+| Lists, rows, calendar, forms       | Success, waiting and error screens     |
+| Next to text, any size under 48 px | One large picture at the top of a page |
+
+Props never go in the calendar, in forms, in filters, in settings or next to section titles.
+One prop per screen, except the service categories.
+
+### Icons
+
+Phosphor, one family. Outline is the normal look, `weight="fill"` is **selected** (and stars),
+`weight="duotone"` is inside an `IconTile`, `weight="bold"` is for 16 px and smaller.
+Sizes: 16, 20, 24, 32. An arrow that points along the text needs `rtl:rotate-180`.
+To add one: one line in `scripts/icons.mjs`, then `node scripts/icons.mjs`. No other icon package.
+
+### Props
+
+One object, one meaning, one place. Do not reuse one because it is there: make a new one.
+Files are 480 px WebP on a transparent background in `public/props`. They are cached for 30 days,
+so **a changed picture needs a new file name**.
+
+| Prop                                                                               | Only used for                                       |
+| ---------------------------------------------------------------------------------- | --------------------------------------------------- |
+| `hair` `barber` `nails` `makeup` `skin` `massage` `spa` `waxing` `lashes` `beauty` | That kind of service (`beauty` when we do not know) |
+| `celebrate`, `chair`                                                               | Booking confirmed (`chair` for men's salons)        |
+| `no-bookings`                                                                      | Customer without bookings                           |
+| `no-results`                                                                       | A search that found nothing                         |
+| `no-saved`                                                                         | No favourites                                       |
+| `no-alerts`                                                                        | No notifications                                    |
+| `map`                                                                              | Map                                                 |
+| `key`                                                                              | Sign in                                             |
+| `lost`                                                                             | Page not found                                      |
+| `shop-closed`                                                                      | Salon hidden or gone                                |
+| `error`                                                                            | Something failed                                    |
+| `shop`                                                                             | Open your salon with us                             |
+| `opening`                                                                          | Salon created, salon online                         |
+| `waiting`                                                                          | We are checking it                                  |
+| `agenda`                                                                           | The salon's day                                     |
+| `free-day`                                                                         | A day without appointments                          |
+| `price-list`                                                                       | No services yet                                     |
+| `team`                                                                             | No team yet, joined a team                          |
+| `tools`                                                                            | Professional sign-up                                |
+| `clients`                                                                          | No clients yet                                      |
+| `calls`                                                                            | No calls to make                                    |
+| `paid`, `purse`                                                                    | Everyone has paid, no payments yet                  |
+| `reviews`                                                                          | No reviews yet                                      |
+
+Some objects are not made yet: `STAND_IN` in `prop-image.tsx` lists them and what is shown
+meanwhile. Delete a line there when its file arrives.
+
+Words to generate one, always the same so they match:
+
+> Realistic studio product photograph of [object], slight three-quarter view, soft light, crisp
+> real materials. Deep forest green #0E5A43 as the main colour, fresh lime #C6E83A for one small
+> detail, bright pink #FF78DB for one tiny detail, chrome, white and cream. No other colours.
+> Pure flat white background. No text, letters, logos, people or hands.
+
+## 4. Choosing something
+
+| Choices                                  | Use                                                                   |
+| ---------------------------------------- | --------------------------------------------------------------------- |
+| On or off                                | Switch                                                                |
+| 2 to 4                                   | All visible: chips (`Choice`, `Tabs`)                                 |
+| 5 to 12                                  | `SelectField`                                                         |
+| More                                     | `SelectField` with `search`                                           |
+| Might not be in the list, such as a town | `SelectField` with `search allowOther`                                |
+| A day                                    | Row of days, or the phone's own date field. A birthday is three lists |
+
+`components/dallty/select-field.tsx` is the only select. On phones it slides up from the bottom,
+on a computer it opens under the field. It opens on the chosen line, which has a check. Never
+use `<select>` or `<datalist>`.
+
+## 5. Forms
+
+- `field` class for every input: 48 px high, 16 px text (smaller makes iPhones zoom).
+- The label is always visible above the field. A placeholder is an example, never the label.
+- One column on phones. Ask only what is needed now.
+- Say what is wrong under the field, in plain words, after they leave it, not while typing.
+- Phone numbers: `PhoneField`. Codes: six boxes. Birthday: `BirthdayField`.
+
+## 6. Windows and pages
+
+- `ResponsiveSheet` is the only window: from the bottom on phones, centred on a computer.
+- Ask before deleting with `DeleteButton`, never the browser's pop-up.
+- Corners: 14 px fields, 24 px cards (`rounded-3xl`), 32 px windows (`rounded-4xl`).
+- Cards are white with a thin border. Glass only for the floating bar at the top.
+- Anything you tap is at least 44 px, main buttons 52 px.
+- One title, one main button. Rare options go under "More".
+- Text: `text-h1`, `text-h2`, `text-h3`, body 16 px or more in the dashboard 18 px.
+- Empty list: `EmptyState` (customers) or `ListState` (salons): picture, one line, one button.
+- People are a photo or an initial (`Avatar`), always grey.
+
+## 7. Words
+
+Short, plain, in French, Arabic and English together (`locales/`). Say what happens next. No
+technical words, no exclamation marks. After adding keys run
+`npx tsx -e "import('./src/lib/i18n/generate-keys.ts').then(m=>m.generateKeysFile())"`.
+
+## 8. Emails
+
+One template, `lib/email-templates/message.tsx`, sent with `sendEmail`. The code is in the
+subject. Always in the person's language.
+
+## 9. Before finishing a screen
+
+- 320, 390 and 1440 px wide, in Arabic too: nothing cut, nothing scrolling sideways.
+- Works with the keyboard. Dark mode is readable.
+- One lime button. No prop used for a second meaning. No new colour.

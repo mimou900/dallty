@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Loader2, Search, X } from "lucide-react";
+import { Loader, Search, X } from "@/components/icons";
 
 import { cn } from "@/lib/utils";
 
@@ -33,7 +33,7 @@ const AdminInput = React.forwardRef<HTMLInputElement, AdminInputProps>(
         {...props}
       />
       {loading && (
-        <Loader2
+        <Loader
           className="absolute right-4 top-1/2 size-4 -translate-y-1/2 animate-spin text-muted-foreground"
           aria-hidden
         />
@@ -63,7 +63,7 @@ const AdminSearchInput = React.forwardRef<HTMLInputElement, AdminSearchInputProp
         {...props}
       />
       {loading ? (
-        <Loader2
+        <Loader
           className="absolute right-4 top-1/2 size-4 -translate-y-1/2 animate-spin text-muted-foreground"
           aria-hidden
         />

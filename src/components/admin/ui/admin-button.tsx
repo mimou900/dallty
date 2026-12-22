@@ -1,7 +1,7 @@
 import * as React from "react";
 import { Slot } from "@radix-ui/react-slot";
 import { cva, type VariantProps } from "class-variance-authority";
-import { Loader2 } from "lucide-react";
+import { Loader } from "@/components/icons";
 
 import { cn } from "@/lib/utils";
 
@@ -67,7 +67,7 @@ const AdminButton = React.forwardRef<HTMLButtonElement, AdminButtonProps>(
         aria-busy={loading || undefined}
         {...props}
       >
-        {loading && <Loader2 className="size-4 animate-spin" aria-hidden />}
+        {loading && <Loader className="size-4 animate-spin" aria-hidden />}
         {children}
       </Comp>
     );

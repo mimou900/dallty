@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from "react";
-import { Check, ImagePlus, Loader2, Trash2 } from "lucide-react";
+import { Check, Image, Loader, Trash } from "@/components/icons";
 import { toast } from "sonner";
 
 import {
@@ -265,7 +265,7 @@ export function PersonForm({
                   onClick={() => set({ portfolio: form.portfolio.filter((p) => p !== url) })}
                   className="press absolute end-1 top-1 grid size-11 place-items-center rounded-full bg-background text-destructive"
                 >
-                  <Trash2 className="size-5" />
+                  <Trash className="size-5" />
                 </button>
               </div>
             ))}
@@ -276,11 +276,7 @@ export function PersonForm({
               onClick={() => morePhotos.current?.click()}
               className="press grid aspect-square place-items-center rounded-2xl bg-secondary"
             >
-              {busy ? (
-                <Loader2 className="size-7 animate-spin" />
-              ) : (
-                <ImagePlus className="size-7" />
-              )}
+              {busy ? <Loader className="size-7 animate-spin" /> : <Image className="size-7" />}
             </button>
           </div>
           <input
@@ -384,7 +380,7 @@ export function PersonForm({
 
       <Problem message={problem} />
       <Button type="submit" variant="lime" size="lg" className="w-full" disabled={busy}>
-        {busy && <Loader2 className="animate-spin" />}
+        {busy && <Loader className="animate-spin" />}
         {t("save")}
       </Button>
       {!isNew && (

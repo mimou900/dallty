@@ -243,6 +243,10 @@
   --color-pink-strong: var(--pink-strong);
   --color-pink-soft: color-mix(in oklab, var(--pink) 30%, var(--card));
   --color-pink-foreground: var(--pink-foreground);
+  /* Waiting for an answer, everywhere and nothing else. */
+  --color-wait: #ffe08a;
+  --color-wait-foreground: #3d2c00;
+  --color-wait-strong: #c98a00;
   --color-rose: var(--rose);
   --color-sky: var(--sky);
   --color-amber: var(--amber);
@@ -662,42 +666,8 @@
 }
 
 /*
- * TONE: the soft colours that tell services, people and menu lines apart. Each is a pale
- * fill, a clear edge and dark text of the same family, readable in light and dark.
- */
-@utility tone {
-  background-color: color-mix(in oklab, var(--tone) 26%, var(--card));
-  border-color: var(--tone);
-  color: color-mix(in oklab, var(--tone) 28%, var(--foreground));
-}
-@utility tone-pink {
-  --tone: oklch(0.76 0.17 345);
-}
-@utility tone-sky {
-  --tone: oklch(0.72 0.13 235);
-}
-@utility tone-coral {
-  --tone: oklch(0.72 0.16 35);
-}
-@utility tone-lilac {
-  --tone: oklch(0.7 0.15 305);
-}
-@utility tone-teal {
-  --tone: oklch(0.72 0.11 190);
-}
-@utility tone-green {
-  --tone: oklch(0.66 0.13 155);
-}
-@utility tone-indigo {
-  --tone: oklch(0.65 0.14 270);
-}
-@utility tone-sand {
-  --tone: oklch(0.75 0.07 70);
-}
-
-/*
- * FIELD: the one look for every text input, textarea, native select and
- * select trigger. 48px tall, 16px text (smaller makes iOS zoom the page),
+ * FIELD: the one look for every text input, textarea and
+ * select (dallty/select-field.tsx). 48px tall, 16px text (smaller makes iOS zoom the page),
  * visible edge, green focus ring, red edge when aria-invalid.
  */
 @utility field {
@@ -750,34 +720,6 @@
       min-height: 1.5em;
       text-align: start;
     }
-  }
-  /* A list to choose from: one arrow, well inside the box, the same in every browser. */
-  &:is(select) {
-    appearance: none;
-    cursor: pointer;
-    padding-inline: 1rem 2.75rem;
-    text-overflow: ellipsis;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' stroke='%23737373' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: right 0.875rem center;
-    background-size: 1.25rem;
-  }
-  &:is(select):dir(rtl) {
-    background-position: left 0.875rem center;
-  }
-  @media (max-width: 22rem) {
-    &:is(select) {
-      padding-inline: 0.625rem 1.75rem;
-      background-size: 1rem;
-      background-position-x: right 0.5rem;
-    }
-    &:is(select):dir(rtl) {
-      background-position-x: left 0.5rem;
-    }
-  }
-  &:is(select):disabled {
-    cursor: default;
-    opacity: 0.6;
   }
 }
 

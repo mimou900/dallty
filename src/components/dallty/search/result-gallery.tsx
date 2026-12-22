@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "@/components/icons";
 
 import { CARD_SIZES, stockSources } from "@/lib/stock-photo";
 import { useTranslation } from "@/lib/i18n/hooks";

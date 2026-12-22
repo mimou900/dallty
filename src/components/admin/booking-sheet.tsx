@@ -3,21 +3,21 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   CalendarClock,
   Check,
-  NotebookPen,
+  Note,
   Phone,
-  UserRound,
+  User,
   UserX,
   Wallet,
   X,
-} from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+  type Icon,
+} from "@/components/icons";
+
 import { toast } from "sonner";
 
 import { Choices } from "@/components/admin/form-parts";
 import { FreeTimes } from "@/components/admin/free-times";
 import { PaymentForm } from "@/components/admin/payment-form";
 import { StatusPill } from "@/components/dallty/booking-status";
-import { ServiceTile, serviceTones, type Tone } from "@/components/dallty/tone";
 import { Button } from "@/components/ui/button";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import {
@@ -52,7 +52,6 @@ export type BookingItem = {
   service: string;
   serviceId: string;
   category: string | null;
-  tone: Tone;
   staffId: string;
   /** Only when the salon has several people. */
   staff: string | null;
@@ -64,7 +63,6 @@ export function useBookingItem(businessIds: string[]) {
   const { isStaffOnly } = useMyStaffRecord();
   const services = useManagedServices(businessIds).data;
   const team = useManagedStaff(businessIds).data;
-  const tones = serviceTones(services);
   return (b: Row, contacts: Contacts): BookingItem => ({
     id: b.id,
     businessId: b.business_id,
@@ -79,7 +77,6 @@ export function useBookingItem(businessIds: string[]) {
     service: services?.find((s) => s.id === b.service_id)?.name ?? "",
     serviceId: b.service_id,
     category: services?.find((s) => s.id === b.service_id)?.category ?? null,
-    tone: tones.get(b.service_id) ?? "tone-sand",
     staffId: b.staff_id,
     staff:
       !isStaffOnly && (team?.length ?? 0) > 1
@@ -170,7 +167,7 @@ function ActionRow({
   danger,
   disabled,
 }: {
-  icon: LucideIcon;
+  icon: Icon;
   label: string;
   onClick?: () => void;
   href?: string;
@@ -245,25 +242,18 @@ function BookingActions({
 
   return (
     <div className="space-y-4 pb-4">
-      <div className={cn("tone relative rounded-3xl p-4 text-lg", item.tone)}>
-        <ServiceTile
-          category={item.category}
-          tone={item.tone}
-          className="absolute end-3 top-3 size-20 p-0"
-        />
-        <p className="pe-20 text-3xl font-semibold tabular-nums">{show.time(start)}</p>
-        <p className="pe-20 font-semibold first-letter:uppercase">{show.day(start)}</p>
+      <div className="rounded-3xl bg-secondary p-4 text-lg">
+        <p className="text-3xl font-semibold tabular-nums">{show.time(start)}</p>
+        <p className="font-semibold first-letter:uppercase">{show.day(start)}</p>
         <p>{[item.service, money(item.price, currency), item.staff].filter(Boolean).join(" · ")}</p>
         {item.phone && (
           <p>
             <bdi dir="ltr">{formatPhoneDisplay(item.phone)}</bdi>
           </p>
         )}
-        {item.status !== "confirmed" && (
-          <div className="mt-2">
-            <StatusPill status={item.status} forStaff />
-          </div>
-        )}
+        <div className="mt-2">
+          <StatusPill status={item.status} forStaff />
+        </div>
         {item.note && <p className="mt-2 rounded-2xl bg-card p-3 text-foreground">{item.note}</p>}
       </div>
 
@@ -361,13 +351,9 @@ function BookingActions({
             <ActionRow icon={CalendarClock} label={t("move")} onClick={() => setPanel("move")} />
           )}
           {active && !isStaffOnly && team.length > 1 && (
-            <ActionRow
-              icon={UserRound}
-              label={t("change_person")}
-              onClick={() => setPanel("person")}
-            />
+            <ActionRow icon={User} label={t("change_person")} onClick={() => setPanel("person")} />
           )}
-          <ActionRow icon={NotebookPen} label={t("note")} onClick={() => setPanel("note")} />
+          <ActionRow icon={Note} label={t("note")} onClick={() => setPanel("note")} />
           {!isStaffOnly && item.status === "confirmed" && start <= new Date() && (
             <ActionRow
               icon={UserX}

@@ -3,7 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { BadgeCheck, CheckCircle2, CircleAlert, ShieldAlert, Store } from "lucide-react";
+import { BadgeCheck, CircleCheck, CircleAlert, ShieldAlert, Store } from "@/components/icons";
 
 import { ProfileAvatar } from "@/components/dallty/profile-kit";
 import { VerifiedBadge } from "@/components/dallty/verified-badge";
@@ -151,9 +151,7 @@ function PlatformMarketplacePage() {
                   <div className="min-w-0">
                     <h2 className="flex items-center gap-2 truncate text-lg font-extrabold">
                       {s.name}
-                      {s.is_verified ? (
-                        <BadgeCheck className="size-4 fill-[#0095f6] text-white" />
-                      ) : null}
+                      {s.is_verified ? <VerifiedBadge className="size-4" /> : null}
                     </h2>
                     <p className="mt-0.5 text-sm text-muted-foreground">
                       {s.city}
@@ -178,7 +176,7 @@ function PlatformMarketplacePage() {
                     return (
                       <li key={c.key} className="flex items-center gap-2 text-sm">
                         {ok ? (
-                          <CheckCircle2 className="size-4 shrink-0 text-primary" />
+                          <CircleCheck className="size-4 shrink-0 text-primary" />
                         ) : (
                           <CircleAlert className="size-4 shrink-0 text-gold" />
                         )}

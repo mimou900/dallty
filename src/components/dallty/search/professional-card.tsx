@@ -1,7 +1,6 @@
 import { Link } from "@tanstack/react-router";
-import { MapPin, Star, User } from "lucide-react";
+import { MapPin, Star, User } from "@/components/icons";
 
-import { toneOf } from "@/components/dallty/tone";
 import type { Lang } from "@/lib/dallty-content";
 import { useTranslation } from "@/lib/i18n/hooks";
 import { proParam } from "@/lib/public-profile";
@@ -69,16 +68,14 @@ export function ProfessionalCard({
                 className="size-full object-cover"
               />
             ) : (
-              <span
-                className={`tone grid size-full place-items-center text-2xl font-semibold ${toneOf(name)}`}
-              >
+              <span className="grid size-full place-items-center text-2xl font-semibold">
                 {name.charAt(0).toUpperCase() || <User className="size-6" />}
               </span>
             )}
           </span>
           {professional.rating != null && (
             <span className="absolute -bottom-1 start-1/2 flex -translate-x-1/2 items-center gap-0.5 rounded-full border border-border/60 bg-card px-1.5 py-0.5 text-xs font-bold shadow-soft">
-              <Star className="size-2.5 shrink-0 fill-gold text-gold" />
+              <Star weight="fill" className="size-2.5 shrink-0 text-gold" />
               {professional.rating.toFixed(1)}
             </span>
           )}

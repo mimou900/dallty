@@ -473,5 +473,8 @@
   "gender_private": "Prefer not to say",
   "birth_year": "Year",
   "phone_invalid": "Check the number, for example 0555 12 34 56",
-  "phone_taken": "This number already has an account"
+  "phone_taken": "This number already has an account",
+  "choose": "Choose",
+  "find": "Search",
+  "nothing_found": "Nothing found"
 }

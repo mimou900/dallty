@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { X } from "lucide-react";
+import { X } from "@/components/icons";
 
 import { cn } from "@/lib/utils";
 import { AdminButton } from "@/components/admin/ui/admin-button";

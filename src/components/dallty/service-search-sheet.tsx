@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { History, Search } from "lucide-react";
+import { History, Search } from "@/components/icons";
 
 import { useCategories, translate } from "@/lib/reference-data";
 import { useLiveBusinesses } from "@/hooks/use-live-businesses";

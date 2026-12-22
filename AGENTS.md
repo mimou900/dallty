@@ -8,3 +8,9 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+## Design
+
+Before changing any screen, read `docs/UI_KIT.md`: colours and what they mean, when to use an
+icon or a prop, the one select, forms, windows and the final checks. Update it in the same change
+when a rule or a shared component changes.

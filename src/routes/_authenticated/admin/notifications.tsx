@@ -66,7 +66,7 @@ function NotificationsPage() {
         );
         const look = cn(
           "block w-full rounded-3xl border p-4 text-start",
-          n.read_at ? "bg-card" : "border-transparent bg-pink-soft",
+          n.read_at ? "bg-card" : "border-primary bg-primary-surface",
         );
         return (
           <li key={n.id}>

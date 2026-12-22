@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2, Plus } from "lucide-react";
+import { Loader, Plus } from "@/components/icons";
 import { toast } from "sonner";
 
 import type { BookingItem } from "@/components/admin/booking-sheet";
@@ -207,7 +207,7 @@ function Amount({
         disabled={busy || received <= 0}
         onClick={pay}
       >
-        {busy && <Loader2 className="animate-spin" />}
+        {busy && <Loader className="animate-spin" />}
         {t("pay_got")}
       </Button>
       <Button variant="outline" size="lg" className="w-full" onClick={() => setAdding(true)}>

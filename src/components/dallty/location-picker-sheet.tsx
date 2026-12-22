@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ArrowLeft, ChevronRight, Loader2, Navigation, Search } from "lucide-react";
+import { ArrowLeft, ChevronRight, Loader, Navigation, Search } from "@/components/icons";
 
 import { provincesFor, type City, type Province } from "@/lib/arab-cities";
 import type { useUserLocation } from "@/hooks/use-user-location";
@@ -144,7 +144,7 @@ export function LocationPickerPanel({
             className="mt-2 flex min-h-12 w-full items-center gap-3 rounded-xl px-2 text-start font-semibold text-foreground hover:bg-secondary disabled:opacity-60"
           >
             {requesting ? (
-              <Loader2 aria-hidden className="size-5 animate-spin" />
+              <Loader aria-hidden className="size-5 animate-spin" />
             ) : (
               <Navigation aria-hidden className="size-5" />
             )}

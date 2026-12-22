@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { Loader2 } from "lucide-react";
+import { Loader } from "@/components/icons";
 
 import {
   AlertDialog,
@@ -151,7 +151,7 @@ export function SlugEditDialog({
                   void confirm();
                 }}
               >
-                {busy && <Loader2 className="me-2 inline size-4 animate-spin" />}
+                {busy && <Loader className="me-2 inline size-4 animate-spin" />}
                 Confirm
               </AlertDialogAction>
             </AlertDialogFooter>

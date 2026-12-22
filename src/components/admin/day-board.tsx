@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { addDays, endOfDay, isSameDay, startOfDay } from "date-fns";
-import { Check, Phone, Plus } from "lucide-react";
+import { Check, Phone, Plus } from "@/components/icons";
 
 import { useAddBooking } from "@/components/admin/add-booking";
 import { BookingSheet, useBookingChanges, useBookingItem } from "@/components/admin/booking-sheet";
 import { DayStrip } from "@/components/admin/day-strip";
 import { StatusPill } from "@/components/dallty/booking-status";
-import { PropImage, propForService } from "@/components/dallty/prop-image";
-import { ServiceTile } from "@/components/dallty/tone";
+import { PropImage } from "@/components/dallty/prop-image";
+import { Avatar } from "@/components/dallty/tiles";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -101,12 +101,12 @@ export function DayBoard({ children }: { children?: ReactNode }) {
             {t("count", { v1: items.length })}
           </p>
         </div>
-        <PropImage name="celebrate" eager className="-me-1 size-36 self-center sm:size-40" />
+        <PropImage name="agenda" eager className="-me-1 size-36 self-center sm:size-40" />
       </div>
       <DayStrip day={day} onChange={setDay} />
 
       {requests.length > 0 && (
-        <section className="rounded-3xl bg-pink-soft p-4">
+        <section className="rounded-3xl bg-wait/45 p-4">
           <h2 className="mb-3 text-h3">
             {t("new_requests")} · {requests.length}
           </h2>
@@ -118,7 +118,7 @@ export function DayBoard({ children }: { children?: ReactNode }) {
                   onClick={() => setOpenId(x.id)}
                   className="flex w-full items-center gap-3 text-start"
                 >
-                  <ServiceTile category={x.category} tone={x.tone} className="size-16" />
+                  <Avatar name={x.client} />
                   <span className="min-w-0">
                     <span className="block text-lg font-semibold">{x.client}</span>
                     <span className="block">
@@ -131,7 +131,7 @@ export function DayBoard({ children }: { children?: ReactNode }) {
                 </button>
                 <div className="mt-3 grid grid-cols-2 gap-2">
                   <Button
-                    variant="lime"
+                    variant="default"
                     size="lg"
                     disabled={busy}
                     onClick={() => setStatus(x.id, "confirmed")}
@@ -177,7 +177,7 @@ export function DayBoard({ children }: { children?: ReactNode }) {
           </div>
         ) : items.length === 0 ? (
           <div className="mt-6 flex flex-col items-center text-center">
-            <PropImage name="chair" className="size-44" />
+            <PropImage name="free-day" className="size-44" />
             <p className="mt-2 text-h3">{t("empty")}</p>
             <Button variant="lime" size="lg" className="mt-4" onClick={() => addBooking()}>
               <Plus /> {t("add")}
@@ -192,7 +192,10 @@ export function DayBoard({ children }: { children?: ReactNode }) {
               return (
                 <li
                   key={x.id}
-                  className={cn("rounded-3xl p-4", active ? cn("tone", x.tone) : "bg-muted")}
+                  className={cn(
+                    "rounded-3xl p-4",
+                    active ? "border border-s-4 border-s-primary bg-card" : "bg-muted",
+                  )}
                 >
                   <div className="flex items-start gap-3">
                     <button
@@ -200,14 +203,15 @@ export function DayBoard({ children }: { children?: ReactNode }) {
                       onClick={() => setOpenId(x.id)}
                       className="flex min-w-0 flex-1 items-center gap-3 text-start"
                     >
-                      <PropImage
-                        name={propForService(x.category)}
-                        className={cn("size-16", !active && "opacity-50")}
-                      />
+                      <span
+                        className={cn(
+                          "w-18 shrink-0 text-2xl font-semibold tabular-nums",
+                          !active && "text-muted-foreground",
+                        )}
+                      >
+                        {show.time(x.startsAt)}
+                      </span>
                       <span className="min-w-0">
-                        <span className="block text-2xl font-semibold leading-tight tabular-nums">
-                          {show.time(x.startsAt)}
-                        </span>
                         <span className="block truncate text-lg font-semibold">{x.client}</span>
                         <span className="block">
                           {[x.service, x.staff].filter(Boolean).join(" · ")}
@@ -218,7 +222,7 @@ export function DayBoard({ children }: { children?: ReactNode }) {
                       <a
                         href={call}
                         aria-label={`${t("call")} ${x.client}`}
-                        className="press grid size-12 shrink-0 place-items-center rounded-full bg-card text-foreground"
+                        className="press grid size-12 shrink-0 place-items-center rounded-full bg-secondary"
                       >
                         <Phone className="size-5" />
                       </a>
@@ -232,7 +236,7 @@ export function DayBoard({ children }: { children?: ReactNode }) {
                   {active && started && (
                     <div className="mt-3 grid grid-flow-col auto-cols-fr gap-2">
                       <Button
-                        variant="lime"
+                        variant="secondary"
                         size="lg"
                         disabled={busy}
                         onClick={() => setStatus(x.id, "completed")}

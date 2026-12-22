@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { createFileRoute, Outlet, Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { Loader2 } from "lucide-react";
+import { Loader } from "@/components/icons";
 
 import { AdminShell } from "@/components/admin/admin-shell";
 import { SimplePage } from "@/components/dallty/simple-page";
@@ -79,7 +79,7 @@ function AdminLayout() {
   if (loading || rolesLoading) {
     return (
       <div className="grid min-h-dvh place-items-center">
-        <Loader2 aria-hidden className="size-8 animate-spin text-muted-foreground" />
+        <Loader aria-hidden className="size-8 animate-spin text-muted-foreground" />
       </div>
     );
   }

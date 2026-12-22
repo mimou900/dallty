@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Star } from "lucide-react";
+import { Star } from "@/components/icons";
 import { toast } from "sonner";
 
 import { ListState, TextInput } from "@/components/admin/form-parts";
@@ -68,14 +68,15 @@ function ReviewsPage() {
           refetch: () => (businesses.isError ? businesses.refetch() : reviews.refetch()),
         }}
         empty={t("rev_empty")}
+        prop="reviews"
       />
     );
 
   return (
     <div className="mx-auto max-w-2xl space-y-5">
       {visible.length > 0 && (
-        <p className="flex items-center gap-3 rounded-3xl bg-pink-soft p-5 text-4xl font-semibold">
-          <Star aria-hidden className="size-9 fill-gold text-gold" />
+        <p className="flex items-center gap-3 rounded-3xl border bg-card p-5 text-4xl font-semibold">
+          <Star weight="fill" className="size-9 text-gold" />
           {average.toFixed(1)}
           <span className="text-lg font-normal">{t("rev_count", { v1: visible.length })}</span>
         </p>
@@ -91,7 +92,8 @@ function ReviewsPage() {
                 {[1, 2, 3, 4, 5].map((n) => (
                   <Star
                     key={n}
-                    className={cn("size-5", n <= r.rating ? "fill-gold text-gold" : "opacity-25")}
+                    weight={n <= r.rating ? "fill" : "regular"}
+                    className={cn("size-5", n <= r.rating ? "text-gold" : "opacity-40")}
                   />
                 ))}
               </span>
@@ -111,7 +113,7 @@ function ReviewsPage() {
                 <div className="mt-3 space-y-3">
                   <TextInput label={t("rev_yours")} multiline value={text} onChange={setText} />
                   <Button
-                    variant="lime"
+                    variant="default"
                     size="lg"
                     className="w-full"
                     disabled={busy || !text.trim()}

@@ -3,7 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { KeyRound, Loader2, Lock, ShieldAlert } from "lucide-react";
+import { Key, Loader, Lock, ShieldAlert } from "@/components/icons";
 
 import { useAuth } from "@/hooks/use-auth";
 import {
@@ -116,7 +116,7 @@ function AuthPoliciesAdminPage() {
   return (
     <div className="space-y-6">
       <h1 className="flex items-center gap-2 text-xl font-extrabold">
-        <KeyRound className="size-5" /> Auth policies
+        <Key className="size-5" /> Auth policies
       </h1>
       <p className="text-sm text-muted-foreground">
         Enforcement happens at the route level on the next protected page load, not on the raw
@@ -181,7 +181,7 @@ function AuthPoliciesAdminPage() {
               onClick={handleSaveSettings}
               className="press flex min-h-10 items-center justify-center gap-2 self-start rounded-xl bg-primary px-4 text-xs font-bold text-primary-foreground disabled:opacity-60"
             >
-              {savingSettings && <Loader2 className="size-3.5 animate-spin" />}
+              {savingSettings && <Loader className="size-3.5 animate-spin" />}
               Save settings
             </button>
           </div>
@@ -212,7 +212,7 @@ function AuthPoliciesAdminPage() {
                     p.otp_enabled ? "bg-primary text-primary-foreground" : "glass-soft"
                   }`}
                 >
-                  {busyRole === p.role && <Loader2 className="size-3.5 animate-spin" />}
+                  {busyRole === p.role && <Loader className="size-3.5 animate-spin" />}
                   {p.otp_enabled ? "OTP required" : "OTP off"}
                 </button>
               </div>

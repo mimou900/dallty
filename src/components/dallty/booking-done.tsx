@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { Link } from "@tanstack/react-router";
-import { CalendarDays, MapPin, Scissors, Wallet } from "lucide-react";
+import { CalendarDays, MapPin, Scissors, Wallet } from "@/components/icons";
 
 import { StatusBanner } from "@/components/dallty/booking-status";
 import { PropImage, type PropName } from "@/components/dallty/prop-image";

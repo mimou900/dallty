@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Flag, ImagePlus, Loader2, Pencil, Star, Trash2, X } from "lucide-react";
+import { Flag, Image, Loader, Pencil, Star, Trash, X } from "@/components/icons";
 import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
@@ -40,7 +40,10 @@ function Stars({
       {[1, 2, 3, 4, 5].map((n) => {
         const filled = n <= value;
         const star = (
-          <Star className={`${size} ${filled ? "fill-gold text-gold" : "text-muted-foreground"}`} />
+          <Star
+            weight={filled ? "fill" : "regular"}
+            className={`${size} ${filled ? "text-gold" : "text-muted-foreground"}`}
+          />
         );
         if (!onChange) return <span key={n}>{star}</span>;
         return (
@@ -326,7 +329,7 @@ export function BusinessReviews({ businessId, isOwner }: { businessId: string; i
             className="field mt-3"
           />
           <label className="press mt-3 flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border border-border text-sm font-bold">
-            <ImagePlus className="size-4" />
+            <Image className="size-4" />
             {files.length
               ? tc("photo_selected", { v1: files.length, v2: files.length > 1 ? "s" : "" })
               : tc("add_photos")}
@@ -343,7 +346,7 @@ export function BusinessReviews({ businessId, isOwner }: { businessId: string; i
             disabled={saveReview.isPending}
             className="press mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-primary text-sm font-bold text-primary-foreground disabled:opacity-60"
           >
-            {saveReview.isPending && <Loader2 className="size-4 animate-spin" />}
+            {saveReview.isPending && <Loader className="size-4 animate-spin" />}
             {editingId ? tc("save_changes") : tc("publish_review")}
           </button>
         </form>
@@ -385,7 +388,7 @@ export function BusinessReviews({ businessId, isOwner }: { businessId: string; i
                         onClick={() => deleteReview.mutate(review.id)}
                         className="press grid size-9 place-items-center rounded-xl border border-border"
                       >
-                        <Trash2 className="size-4 text-destructive" />
+                        <Trash className="size-4 text-destructive" />
                       </button>
                     </>
                   )}

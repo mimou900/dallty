@@ -3,7 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { Globe, Loader2, ShieldAlert } from "lucide-react";
+import { Globe, Loader, ShieldAlert } from "@/components/icons";
 
 import { useAuth } from "@/hooks/use-auth";
 import {
@@ -102,7 +102,7 @@ function CountriesAdminPage() {
                   c.active ? "glass-soft" : "bg-primary text-primary-foreground"
                 }`}
               >
-                {busyId === c.id && <Loader2 className="size-3.5 animate-spin" />}
+                {busyId === c.id && <Loader className="size-3.5 animate-spin" />}
                 {c.active ? "Deactivate" : "Activate"}
               </button>
             </div>

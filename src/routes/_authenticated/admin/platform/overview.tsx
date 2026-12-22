@@ -2,7 +2,15 @@ import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Building2, CalendarCheck, Globe2, ShieldAlert, Star, Users, Wallet } from "lucide-react";
+import {
+  Building,
+  CalendarCheck,
+  Globe,
+  ShieldAlert,
+  Star,
+  Users,
+  Wallet,
+} from "@/components/icons";
 
 import { useAuth } from "@/hooks/use-auth";
 import { money } from "@/lib/admin";
@@ -124,12 +132,12 @@ function PlatformOverviewPage() {
     <div className="space-y-5">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Stat label="Gross revenue" value={money(t.revenue)} icon={Wallet} promoted />
-        <Stat label="Shops" value={`${t.shops}`} icon={Building2} />
-        <Stat label="Live on marketplace" value={`${t.listedShops}`} icon={Globe2} />
+        <Stat label="Shops" value={`${t.shops}`} icon={Building} />
+        <Stat label="Live on marketplace" value={`${t.listedShops}`} icon={Globe} />
         <Stat label="Bookings" value={`${t.bookings}`} icon={CalendarCheck} />
         <Stat label="Customers" value={`${t.customers}`} icon={Users} />
         <Stat label="Accounts" value={`${t.accounts}`} icon={Users} />
-        <Stat label="Services / staff" value={`${t.services} / ${t.staff}`} icon={Building2} />
+        <Stat label="Services / staff" value={`${t.services} / ${t.staff}`} icon={Building} />
         <Stat label="Published reviews" value={`${t.reviews}`} icon={Star} />
       </div>
 

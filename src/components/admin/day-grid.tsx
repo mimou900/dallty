@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { endOfDay, isSameDay } from "date-fns";
-import { Check, Hourglass } from "lucide-react";
+import { Check, Hourglass } from "@/components/icons";
 
 import { useAddBooking } from "@/components/admin/add-booking";
 import {
@@ -10,8 +10,7 @@ import {
   useBookingItem,
   type BookingItem,
 } from "@/components/admin/booking-sheet";
-import { PropImage, propForService } from "@/components/dallty/prop-image";
-import { Avatar } from "@/components/dallty/tone";
+import { Avatar } from "@/components/dallty/tiles";
 import { Button } from "@/components/ui/button";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { supabase } from "@/integrations/supabase/client";
@@ -209,12 +208,10 @@ export function DayGrid({ day }: { day: Date }) {
                         className={cn(
                           "absolute inset-x-1 flex flex-col overflow-hidden rounded-xl px-2 py-1 text-start leading-tight",
                           x.status === "pending"
-                            ? "border-2 border-dashed border-[#c98a00] bg-[#ffe08a] text-[#3d2c00]"
-                            : cn(
-                                "tone border-s-4",
-                                x.tone,
-                                x.status === "completed" && "opacity-60",
-                              ),
+                            ? "border-2 border-dashed border-wait-strong bg-wait text-wait-foreground"
+                            : x.status === "completed"
+                              ? "border-s-4 border-muted-foreground/40 bg-secondary text-muted-foreground"
+                              : "border-s-4 border-primary bg-primary-surface",
                         )}
                         style={{ top: y(minutesOf(start)) + 1, height: tall }}
                       >
@@ -223,7 +220,7 @@ export function DayGrid({ day }: { day: Date }) {
                             <Hourglass aria-hidden className="size-4 shrink-0" />
                           )}
                           {x.status === "completed" && (
-                            <Check aria-hidden className="size-4 shrink-0" strokeWidth={3} />
+                            <Check aria-hidden className="size-4 shrink-0" weight="bold" />
                           )}
                           <span dir="auto" className="truncate">
                             {x.client}
@@ -233,12 +230,6 @@ export function DayGrid({ day }: { day: Date }) {
                           <span className="w-full truncate text-sm">
                             <bdi className="tabular-nums">{show.time(start)}</bdi> {x.service}
                           </span>
-                        )}
-                        {tall >= 100 && (
-                          <PropImage
-                            name={propForService(x.category)}
-                            className="absolute bottom-1.5 end-1.5 size-12"
-                          />
                         )}
                       </button>
                     );

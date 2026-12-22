@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { formatMoney } from "@/lib/countries";
 import { supabase } from "@/integrations/supabase/client";
-import { Avatar, ServiceTile, toneOf } from "@/components/dallty/tone";
+import { Avatar, ServiceTile } from "@/components/dallty/tiles";
 import { useAuth } from "@/hooks/use-auth";
 import { FavoriteButton, useFavorites } from "@/components/dallty/favorite-button";
 import { ClientShell } from "@/components/dallty/client-shell";
@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { useLocale } from "@/lib/i18n";
 import { useTranslation } from "@/lib/i18n/hooks";
 import { proParam } from "@/lib/public-profile";
-import { Star } from "lucide-react";
+import { Star } from "@/components/icons";
 import { DEFAULT_SEARCH } from "@/lib/search-params";
 
 // Intentionally NOT nested under `_authenticated` — a signed-out visitor
@@ -221,7 +221,8 @@ function FavoritesPage() {
                       ·{" "}
                       <Star
                         aria-hidden
-                        className="inline size-3.5 fill-gold align-[-2px] text-gold"
+                        weight="fill"
+                        className="inline size-3.5 align-[-2px] text-gold"
                       />{" "}
                       {Number(business.rating).toFixed(1)}
                     </span>
@@ -280,7 +281,7 @@ function FavoritesPage() {
                   }}
                   className="flex min-w-0 flex-1 items-center gap-3"
                 >
-                  <ServiceTile category={service.category} tone={toneOf(service.name)} />
+                  <ServiceTile category={service.category} />
                   <span className="min-w-0">
                     <span className="block truncate font-semibold">{service.name}</span>
                     <span className="block truncate text-sm text-muted-foreground">

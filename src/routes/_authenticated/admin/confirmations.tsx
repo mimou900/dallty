@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { addDays, startOfDay } from "date-fns";
-import { Check, Phone, PhoneMissed } from "lucide-react";
+import { Check, Phone, PhoneMissed } from "@/components/icons";
 import { toast } from "sonner";
 
 import { BookingSheet, useBookingItem } from "@/components/admin/booking-sheet";
@@ -74,7 +74,7 @@ function CallsPage() {
             refetch: () => (businesses.isError ? businesses.refetch() : bookings.refetch()),
           }}
           empty={t("calls_empty")}
-          prop="celebrate"
+          prop="calls"
         />
       ) : (
         <ul className="space-y-3">
@@ -93,12 +93,12 @@ function CallsPage() {
                   </span>
                 </button>
                 {x.missed && (
-                  <p className="mt-2 flex w-fit items-center gap-2 rounded-full bg-[#ffe08a] px-3 py-1 text-sm font-semibold text-[#3d2c00]">
+                  <p className="mt-2 flex w-fit items-center gap-2 rounded-full bg-wait px-3 py-1 text-sm font-semibold text-wait-foreground">
                     <PhoneMissed className="size-4" /> {t("calls_missed")}
                   </p>
                 )}
                 {call && (
-                  <Button variant="lime" size="lg" className="mt-3 w-full" asChild>
+                  <Button size="lg" className="mt-3 w-full" asChild>
                     <a href={call}>
                       <Phone /> {t("call")}
                     </a>

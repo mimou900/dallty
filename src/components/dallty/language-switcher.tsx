@@ -1,4 +1,4 @@
-import { Check, ChevronDown, Globe, Languages } from "lucide-react";
+import { Check, ChevronDown, Globe, Languages } from "@/components/icons";
 
 import { LANGUAGES, useLocale, type Lang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";

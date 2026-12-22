@@ -1,5 +1,5 @@
 import { addDays, isSameDay, startOfDay } from "date-fns";
-import { CalendarDays } from "lucide-react";
+import { CalendarDays } from "@/components/icons";
 
 import { dayFromKey, dayKey, useDeskDate } from "@/lib/desk-date";
 import { useTranslation } from "@/lib/i18n/hooks";

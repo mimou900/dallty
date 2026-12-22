@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { Loader2 } from "lucide-react";
+import { Loader } from "@/components/icons";
 
 import wordmarkUrl from "@/assets/dallty-wordmark.webp";
 import { Button } from "@/components/ui/button";
@@ -156,7 +156,7 @@ function ResetPasswordPage() {
               className="w-full"
               disabled={busy || !isPasswordStrong(password, policy)}
             >
-              {busy && <Loader2 className="animate-spin" />}
+              {busy && <Loader className="animate-spin" />}
               {tc("update_password")}
             </Button>
           </form>

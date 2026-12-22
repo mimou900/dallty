@@ -8,13 +8,13 @@ import {
   CalendarCheck,
   CalendarClock,
   CalendarX,
-  CheckCircle2,
+  CircleCheck,
   CircleX,
-  Clock3,
-  Loader2,
+  Clock,
+  Loader,
   CalendarPlus,
-  type LucideIcon,
-} from "lucide-react";
+  type Icon,
+} from "@/components/icons";
 import { toast } from "sonner";
 
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -49,19 +49,19 @@ const TONE_CLASSES: Record<Tone, string> = {
 /** Icon + tone per notification `kind` (see notify_booking_audience() and friends in the
  * Postgres triggers) — falls back to a plain bell for anything not mapped, so a future kind
  * never renders broken. */
-const KIND_VISUALS: Record<string, { icon: LucideIcon; tone: Tone }> = {
+const KIND_VISUALS: Record<string, { icon: Icon; tone: Tone }> = {
   booking_created: { icon: CalendarCheck, tone: "primary" },
   booking_confirmed: { icon: CalendarCheck, tone: "primary" },
-  booking_completed: { icon: CheckCircle2, tone: "primary" },
+  booking_completed: { icon: CircleCheck, tone: "primary" },
   booking_cancelled: { icon: CalendarX, tone: "destructive" },
   booking_no_show: { icon: CircleX, tone: "destructive" },
   booking_rescheduled: { icon: CalendarClock, tone: "gold" },
   booking_reminder: { icon: BellRing, tone: "gold" },
-  booking_pending_confirmation: { icon: Clock3, tone: "gold" },
-  waitlist_pending_confirmation: { icon: Clock3, tone: "gold" },
+  booking_pending_confirmation: { icon: Clock, tone: "gold" },
+  waitlist_pending_confirmation: { icon: Clock, tone: "gold" },
   waitlist_auto_booked: { icon: CalendarCheck, tone: "primary" },
   waitlist_slot_open: { icon: CalendarPlus, tone: "lime" },
-  staff_request_approved: { icon: CheckCircle2, tone: "primary" },
+  staff_request_approved: { icon: CircleCheck, tone: "primary" },
   staff_request_rejected: { icon: CircleX, tone: "destructive" },
 };
 
@@ -188,7 +188,7 @@ export function NotificationCenter({
     <div className="space-y-1.5 overflow-y-auto overscroll-contain">
       {notificationsQuery.isLoading ? (
         <p className="flex items-center gap-2 px-3 py-8 text-sm text-muted-foreground">
-          <Loader2 className="size-4 animate-spin" /> {t("loading")}
+          <Loader className="size-4 animate-spin" /> {t("loading")}
         </p>
       ) : items.length === 0 ? (
         <EmptyState prop="no-alerts" title={t("empty")} />

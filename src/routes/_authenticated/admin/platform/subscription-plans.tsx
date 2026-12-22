@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { Loader2, Save } from "lucide-react";
+import { Loader, Save } from "@/components/icons";
 import { toast } from "sonner";
 
 import { useAuth } from "@/hooks/use-auth";
@@ -107,7 +107,7 @@ function PlanEditor({ plan, onSaved }: { plan: PlanRow; onSaved: () => void }) {
           className="press flex min-h-9 items-center gap-1.5 rounded-2xl bg-primary px-3 text-xs font-bold text-primary-foreground disabled:opacity-60"
         >
           {mutation.isPending ? (
-            <Loader2 className="size-3.5 animate-spin" />
+            <Loader className="size-3.5 animate-spin" />
           ) : (
             <Save className="size-3.5" />
           )}
@@ -317,7 +317,7 @@ function RecordPaymentPanel() {
           disabled={mutation.isPending || !businessId || !amount}
           className="press flex min-h-9 items-center justify-center gap-1.5 rounded-2xl bg-primary px-3 text-xs font-bold text-primary-foreground disabled:opacity-50"
         >
-          {mutation.isPending && <Loader2 className="size-3.5 animate-spin" />}
+          {mutation.isPending && <Loader className="size-3.5 animate-spin" />}
           Record payment
         </button>
       </div>
@@ -420,7 +420,7 @@ function SubscriptionPlansPage() {
             className="press flex min-h-9 items-center gap-1.5 rounded-2xl bg-primary px-3 text-xs font-bold text-primary-foreground disabled:opacity-60"
           >
             {settingsMutation.isPending ? (
-              <Loader2 className="size-3.5 animate-spin" />
+              <Loader className="size-3.5 animate-spin" />
             ) : (
               <Save className="size-3.5" />
             )}

@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Star } from "lucide-react";
+import { Star } from "@/components/icons";
 
 import { VerifiedBadge } from "@/components/dallty/verified-badge";
 import type { Lang } from "@/lib/dallty-content";
@@ -36,7 +36,7 @@ export function Rating({
   }).format(rating);
   return (
     <span className={`inline-flex items-center gap-1 ${className}`}>
-      <Star aria-hidden className="size-4 shrink-0 fill-gold text-gold" />
+      <Star weight="fill" className="size-4 shrink-0 text-gold" />
       <span className="font-semibold">{value}</span>
       <span className="text-muted-foreground">
         ({reviews}

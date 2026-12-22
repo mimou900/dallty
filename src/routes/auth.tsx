@@ -3,7 +3,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import type { User } from "@supabase/supabase-js";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { ArrowLeft, Loader2 } from "lucide-react";
+import { ArrowLeft, Loader } from "@/components/icons";
 
 import { FinishProfile, QuickSignIn } from "@/components/dallty/quick-sign-in";
 import { SimplePage } from "@/components/dallty/simple-page";
@@ -96,7 +96,7 @@ function AuthPage() {
   }, [loading, user]);
 
   return (
-    <SimplePage prop="celebrate">
+    <SimplePage prop="key">
       {user && missing ? (
         <FinishProfile
           userId={user.id}
@@ -277,7 +277,7 @@ function PasswordSignIn({
         {problem}
       </p>
       <Button type="submit" variant="lime" size="lg" className="w-full" disabled={busy}>
-        {busy && <Loader2 className="animate-spin" />}
+        {busy && <Loader className="animate-spin" />}
         {t("sign_in")}
       </Button>
       <p className="text-center">

@@ -6,16 +6,16 @@ import { toast } from "sonner";
 import {
   BadgeCheck,
   ChevronDown,
-  KeyRound,
-  Loader2,
+  Key,
+  Loader,
   LogOut,
   Mail,
-  MonitorSmartphone,
+  Devices,
   Phone,
   ShieldCheck,
-  Trash2,
-  type LucideIcon,
-} from "lucide-react";
+  Trash,
+  type Icon,
+} from "@/components/icons";
 
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
@@ -33,7 +33,7 @@ import { requestOtp, verifyOtp } from "@/lib/otp.functions";
 import { PasswordStrength, isPasswordStrong } from "@/components/dallty/password-strength";
 import { OtpCodeInput } from "@/components/dallty/otp-code-input";
 import { policyForRoles } from "@/lib/password-policy";
-import { IconTile, type Tone } from "@/components/dallty/tone";
+import { IconTile } from "@/components/dallty/tiles";
 import { PhoneField } from "@/components/dallty/phone-field";
 import { formatPhoneDisplay, isValidNational, splitE164, toE164 } from "@/lib/phone";
 import { getCountryByCode, getDefaultCountry } from "@/lib/reference-data";
@@ -42,21 +42,11 @@ import { useTranslation } from "@/lib/i18n/hooks";
 const inputClass = "field";
 
 /** One thing you can change, closed until you want it. */
-function Fold({
-  icon,
-  tone,
-  title,
-  children,
-}: {
-  icon: LucideIcon;
-  tone: Tone;
-  title: string;
-  children: ReactNode;
-}) {
+function Fold({ icon, title, children }: { icon: Icon; title: string; children: ReactNode }) {
   return (
     <details className="group rounded-4xl border border-border/60 bg-card shadow-elevation-low">
       <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3 rounded-4xl p-4 font-semibold sm:px-6 [&::-webkit-details-marker]:hidden">
-        <IconTile icon={icon} tone={tone} />
+        <IconTile icon={icon} />
         <span className="flex-1">{title}</span>
         <ChevronDown
           aria-hidden
@@ -441,10 +431,7 @@ export function AccountSecurity() {
         <div className="mt-4 space-y-3">
           <div className="rounded-2xl bg-muted/60 p-4">
             <div className="flex items-center gap-3">
-              <IconTile
-                icon={emailVerified ? BadgeCheck : Mail}
-                tone={emailVerified ? "tone-green" : "tone-sand"}
-              />
+              <IconTile icon={emailVerified ? BadgeCheck : Mail} active={emailVerified} />
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold">
                   {user?.email || (addEmailStep === "sent" ? addEmailValue : tc("no_email"))}
@@ -496,7 +483,7 @@ export function AccountSecurity() {
                   disabled={busy === "add-email"}
                   className="press shrink-0 rounded-2xl bg-primary px-4 text-sm font-bold text-primary-foreground disabled:opacity-60"
                 >
-                  {busy === "add-email" ? <Loader2 className="size-4 animate-spin" /> : tc("send")}
+                  {busy === "add-email" ? <Loader className="size-4 animate-spin" /> : tc("send")}
                 </button>
               </form>
             )}
@@ -504,10 +491,7 @@ export function AccountSecurity() {
 
           <div className="rounded-2xl bg-muted/60 p-4">
             <div className="flex items-center gap-3">
-              <IconTile
-                icon={phoneVerified ? BadgeCheck : Phone}
-                tone={phoneVerified ? "tone-green" : "tone-sand"}
-              />
+              <IconTile icon={phoneVerified ? BadgeCheck : Phone} active={phoneVerified} />
               <div className="min-w-0 flex-1">
                 <p className="font-semibold">{tc("phone")}</p>
                 <p className="text-sm text-muted-foreground">
@@ -528,7 +512,7 @@ export function AccountSecurity() {
                 disabled={busy === "phone-email"}
                 className="press mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-primary text-sm font-bold text-primary-foreground disabled:opacity-60"
               >
-                {busy === "phone-email" && <Loader2 className="size-4 animate-spin" />}
+                {busy === "phone-email" && <Loader className="size-4 animate-spin" />}
                 {!savedPhone
                   ? tc("add_phone_number")
                   : phoneVerified
@@ -553,7 +537,7 @@ export function AccountSecurity() {
                   disabled={busy === "phone-email" || phoneEmailCode.length !== 6}
                   className="press flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-primary text-sm font-bold text-primary-foreground disabled:opacity-60"
                 >
-                  {busy === "phone-email" && <Loader2 className="size-4 animate-spin" />}
+                  {busy === "phone-email" && <Loader className="size-4 animate-spin" />}
                   {tc("verify_code")}
                 </button>
                 <button
@@ -584,7 +568,7 @@ export function AccountSecurity() {
                   disabled={busy === "phone"}
                   className="press flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-primary text-sm font-bold text-primary-foreground disabled:opacity-60"
                 >
-                  {busy === "phone" && <Loader2 className="size-4 animate-spin" />}
+                  {busy === "phone" && <Loader className="size-4 animate-spin" />}
                   {tc("send_verification_code")}
                 </button>
                 <button
@@ -609,7 +593,7 @@ export function AccountSecurity() {
                   disabled={busy === "phone" || otp.length !== 6}
                   className="press flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-primary text-sm font-bold text-primary-foreground disabled:opacity-60"
                 >
-                  {busy === "phone" && <Loader2 className="size-4 animate-spin" />}
+                  {busy === "phone" && <Loader className="size-4 animate-spin" />}
                   {tc("verify_code")}
                 </button>
                 <button
@@ -629,7 +613,7 @@ export function AccountSecurity() {
       </section>
 
       {/* Change email */}
-      <Fold icon={Mail} tone="tone-pink" title={tc("change_email")}>
+      <Fold icon={Mail} title={tc("change_email")}>
         {emailStep === "idle" && (
           <form onSubmit={requestEmail} className="mt-4 space-y-3">
             <input
@@ -646,7 +630,7 @@ export function AccountSecurity() {
               disabled={busy === "email-request"}
               className="press flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-primary text-sm font-bold text-primary-foreground disabled:opacity-60"
             >
-              {busy === "email-request" && <Loader2 className="size-4 animate-spin" />}
+              {busy === "email-request" && <Loader className="size-4 animate-spin" />}
               {tc("send_confirmation_code")}
             </button>
           </form>
@@ -669,7 +653,7 @@ export function AccountSecurity() {
               disabled={busy === "email-verify-old" || emailCode.length !== 6}
               className="press flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-primary text-sm font-bold text-primary-foreground disabled:opacity-60"
             >
-              {busy === "email-verify-old" && <Loader2 className="size-4 animate-spin" />}
+              {busy === "email-verify-old" && <Loader className="size-4 animate-spin" />}
               {tc("verify")}
             </button>
             <button
@@ -701,7 +685,7 @@ export function AccountSecurity() {
               disabled={busy === "email-confirm" || emailCode.length !== 6}
               className="press flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-primary text-sm font-bold text-primary-foreground disabled:opacity-60"
             >
-              {busy === "email-confirm" && <Loader2 className="size-4 animate-spin" />}
+              {busy === "email-confirm" && <Loader className="size-4 animate-spin" />}
               {tc("confirm_new_email")}
             </button>
             <button
@@ -721,8 +705,8 @@ export function AccountSecurity() {
 
       {/* Password */}
       <Fold
-        icon={KeyRound}
-        tone="tone-lilac"
+        icon={Key}
+
         title={hasPassword ? tc("change_password") : tc("set_a_password")}
       >
         {!user?.email ? (
@@ -744,7 +728,7 @@ export function AccountSecurity() {
                 disabled={busy === "password-recovery"}
                 className="press flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-primary text-sm font-bold text-primary-foreground disabled:opacity-60"
               >
-                {busy === "password-recovery" && <Loader2 className="size-4 animate-spin" />}
+                {busy === "password-recovery" && <Loader className="size-4 animate-spin" />}
                 {tc("email_me_a_secure_link")}
               </button>
             )}
@@ -763,7 +747,7 @@ export function AccountSecurity() {
               disabled={busy === "password-confirm" || passwordCode.length !== 6}
               className="press flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-primary text-sm font-bold text-primary-foreground disabled:opacity-60"
             >
-              {busy === "password-confirm" && <Loader2 className="size-4 animate-spin" />}
+              {busy === "password-confirm" && <Loader className="size-4 animate-spin" />}
               {tc("confirm_password_change")}
             </button>
             <button
@@ -834,7 +818,7 @@ export function AccountSecurity() {
               className="press flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-primary text-sm font-bold text-primary-foreground disabled:opacity-60"
             >
               {busy === "password-request" ? (
-                <Loader2 className="size-4 animate-spin" />
+                <Loader className="size-4 animate-spin" />
               ) : (
                 <ShieldCheck className="size-4" />
               )}
@@ -855,7 +839,7 @@ export function AccountSecurity() {
       </Fold>
 
       {/* Sessions and devices */}
-      <Fold icon={MonitorSmartphone} tone="tone-sky" title={tc("sessions_devices")}>
+      <Fold icon={Devices} title={tc("sessions_devices")}>
         <div className="mt-4 flex items-start gap-3 rounded-2xl bg-muted/60 p-4">
           <div className="min-w-0">
             <p className="font-semibold">{tc("this_device")}</p>
@@ -881,14 +865,14 @@ export function AccountSecurity() {
             disabled={busy === "sessions"}
             className="press flex min-h-11 items-center justify-center gap-2 rounded-2xl bg-secondary text-sm font-bold disabled:opacity-60"
           >
-            {busy === "sessions" && <Loader2 className="size-4 animate-spin" />}
+            {busy === "sessions" && <Loader className="size-4 animate-spin" />}
             {tc("sign_out_all_devices")}
           </button>
         </div>
       </Fold>
 
       {/* Danger zone */}
-      <Fold icon={Trash2} tone="tone-coral" title={tc("delete_account")}>
+      <Fold icon={Trash} title={tc("delete_account")}>
         <p className="mt-3 text-sm text-muted-foreground">
           {tc("this_permanently_removes_your_profile_bookings")}
         </p>
@@ -905,7 +889,7 @@ export function AccountSecurity() {
           disabled={busy === "delete"}
           className="press mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-destructive text-sm font-bold text-destructive-foreground disabled:opacity-60"
         >
-          {busy === "delete" && <Loader2 className="size-4 animate-spin" />}
+          {busy === "delete" && <Loader className="size-4 animate-spin" />}
           {tc("delete_my_account")}
         </button>
       </Fold>

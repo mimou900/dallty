@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Star } from "lucide-react";
+import { Star } from "@/components/icons";
 
 import { ProfileAvatar } from "@/components/dallty/profile-kit";
 import { VerifiedBadge } from "@/components/dallty/verified-badge";
@@ -46,7 +46,7 @@ export function BusinessTeam({
               {title && <span className="mt-0.5 text-muted-foreground">{title}</span>}
               {rating && (
                 <span className="mt-1.5 inline-flex items-center gap-1 text-sm">
-                  <Star aria-hidden className="size-4 fill-gold text-gold" />
+                  <Star weight="fill" className="size-4 text-gold" />
                   {rating.avg.toFixed(1)} ({rating.count})
                 </span>
               )}

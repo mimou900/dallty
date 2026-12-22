@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Loader2 } from "lucide-react";
+import { Check, Loader } from "@/components/icons";
 import { toast } from "sonner";
 
 import { ListState } from "@/components/admin/form-parts";
@@ -154,7 +154,7 @@ function PlanPage() {
                     disabled={change.isPending}
                     onClick={() => change.mutate({ plan: p.plan_key })}
                   >
-                    {change.isPending && <Loader2 className="animate-spin" />}
+                    {change.isPending && <Loader className="animate-spin" />}
                     {t("plan_yes")}
                   </Button>
                 </div>

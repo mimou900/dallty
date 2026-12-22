@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Crosshair, Loader2 } from "lucide-react";
+import { Crosshair, Loader } from "@/components/icons";
 
 import { useTranslation } from "@/lib/i18n/hooks";
 import { loadMaps } from "@/lib/maps-loader";
@@ -96,7 +96,7 @@ export function MapPinPicker({
       <div ref={boxRef} style={{ height }} className="w-full bg-secondary" />
       {!ready && (
         <div className="absolute inset-0 grid place-items-center bg-secondary/70">
-          <Loader2 className="size-5 animate-spin text-muted-foreground" />
+          <Loader className="size-5 animate-spin text-muted-foreground" />
         </div>
       )}
       <p className="flex items-center gap-1.5 border-t border-border/70 bg-card px-3 py-2 font-medium">

@@ -1,16 +1,17 @@
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Phone, Search } from "lucide-react";
+import { Phone, Search } from "@/components/icons";
 
 import { PropImage } from "@/components/dallty/prop-image";
-import { Avatar } from "@/components/dallty/tone";
+import { Avatar } from "@/components/dallty/tiles";
 import { ListSkeleton } from "@/components/dallty/skeletons";
 import { useManagedBusinesses } from "@/lib/admin";
 import { listBusinessCustomers } from "@/lib/business-crm.functions";
 import { useDeskDate } from "@/lib/desk-date";
 import { useTranslation } from "@/lib/i18n/hooks";
 import { digitsOnly, formatPhoneDisplay, telHref } from "@/lib/phone";
+import { SalonSelect } from "@/components/admin/form-parts";
 
 export const Route = createFileRoute("/_authenticated/admin/customers")({
   head: () => ({ meta: [{ title: "Clients — Dallty Business" }] }),
@@ -48,20 +49,7 @@ function CustomersPage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
-      {businesses.length > 1 && (
-        <select
-          aria-label={t("nav_page")}
-          value={businessId ?? ""}
-          onChange={(e) => setChosen(e.target.value)}
-          className="field"
-        >
-          {businesses.map((b) => (
-            <option key={b.id} value={b.id}>
-              {b.name}
-            </option>
-          ))}
-        </select>
-      )}
+      <SalonSelect salons={businesses} value={businessId} onChange={setChosen} />
 
       <label className="field flex h-14 items-center gap-3">
         <Search className="size-5 shrink-0" />
@@ -81,7 +69,7 @@ function CustomersPage() {
         <ListSkeleton />
       ) : rows.length === 0 ? (
         <div className="flex flex-col items-center py-6 text-center">
-          <PropImage name={term ? "no-results" : "chair"} className="size-44" />
+          <PropImage name={term ? "no-results" : "clients"} className="size-44" />
           <p className="mt-2 text-h3">{t("no_clients")}</p>
         </div>
       ) : (
@@ -118,7 +106,7 @@ function CustomersPage() {
                   <a
                     href={call}
                     aria-label={`${t("call")} ${c.fullName}`}
-                    className="press tone tone-green grid size-12 shrink-0 place-items-center rounded-full"
+                    className="press grid size-12 shrink-0 place-items-center rounded-full bg-secondary"
                   >
                     <Phone className="size-5" />
                   </a>

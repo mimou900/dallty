@@ -2,10 +2,11 @@ import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ChevronLeft, ChevronRight, Search, ShieldAlert } from "lucide-react";
+import { ChevronLeft, ChevronRight, Search, ShieldAlert } from "@/components/icons";
 
 import { useAuth } from "@/hooks/use-auth";
 import { platformDirectory } from "@/lib/platform.functions";
+import { SelectField } from "@/components/dallty/select-field";
 
 export const Route = createFileRoute("/_authenticated/admin/platform/directory")({
   head: () => ({
@@ -136,20 +137,17 @@ function DirectoryPage() {
             className="h-full min-w-0 flex-1 bg-transparent outline-none"
           />
         </div>
-        <select
+        <SelectField
+          label="Status"
+          hideLabel
           value={status}
-          onChange={(e) => {
-            setStatus(e.target.value);
+          onChange={(next) => {
+            setStatus(next);
             setPage(1);
           }}
-          className="field font-semibold"
-        >
-          {STATUS_OPTIONS[entity].map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </select>
+          options={[...STATUS_OPTIONS[entity]]}
+          wrapperClassName="w-52"
+        />
         <button
           type="submit"
           className="press min-h-11 rounded-2xl bg-primary px-4 text-sm font-bold text-primary-foreground"

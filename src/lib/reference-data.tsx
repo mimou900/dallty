@@ -63,7 +63,7 @@ export function translate(
   row: { default_name: string; translations: Translations },
   lang: string,
 ): string {
-  return row.translations[lang] ?? row.default_name;
+  return row.translations?.[lang] ?? row.default_name;
 }
 
 /** Minimal fallback used only before the first Countries fetch resolves. */

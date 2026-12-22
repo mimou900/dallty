@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, Camera, Check, Loader2, Plus, Save, X } from "lucide-react";
+import { ArrowRight, Camera, Check, Loader, Plus, Save, X } from "@/components/icons";
 import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
@@ -13,7 +13,7 @@ import { ClientShell } from "@/components/dallty/client-shell";
 import { AccountSecurity } from "@/components/dallty/account-security";
 import { BirthdayField } from "@/components/dallty/birthday-field";
 import { PropImage, propForService, type PropName } from "@/components/dallty/prop-image";
-import { Avatar } from "@/components/dallty/tone";
+import { Avatar } from "@/components/dallty/tiles";
 import { useCatalogLabels } from "@/lib/catalog-labels";
 import { useTranslation } from "@/lib/i18n/hooks";
 import type { NamespaceKeyMap } from "@/lib/i18n/keys.gen";
@@ -106,7 +106,7 @@ function Pick({
                 on ? "border-primary bg-primary-surface" : "bg-card"
               }`}
             >
-              {on && <Check aria-hidden className="size-4" strokeWidth={3} />}
+              {on && <Check aria-hidden className="size-4" weight="bold" />}
               {tc(label)}
             </button>
           );
@@ -116,26 +116,21 @@ function Pick({
   );
 }
 
-/** One subject, with its picture. */
+/** One subject. */
 function Card({
   title,
   help,
-  prop,
   children,
 }: {
   title: string;
   help?: string;
-  prop: PropName;
   children: React.ReactNode;
 }) {
   return (
     <section className="space-y-5 rounded-3xl border bg-card p-5 sm:p-6">
-      <div className="-mt-1 flex items-center gap-3">
-        <div className="min-w-0 flex-1">
-          <h2 className="text-h3">{title}</h2>
-          {help && <p className="mt-1 text-muted-foreground">{help}</p>}
-        </div>
-        <PropImage name={prop} className="size-16" />
+      <div>
+        <h2 className="text-h3">{title}</h2>
+        {help && <p className="mt-1 text-muted-foreground">{help}</p>}
       </div>
       {children}
     </section>
@@ -369,7 +364,7 @@ function ProfilePage() {
                 />
                 <label className="press absolute -bottom-1 -end-1 grid size-9 cursor-pointer place-items-center rounded-full border-2 border-card bg-primary text-primary-foreground shadow-elevation-low">
                   {uploading ? (
-                    <Loader2 className="size-4 animate-spin" />
+                    <Loader className="size-4 animate-spin" />
                   ) : (
                     <Camera className="size-4" />
                   )}
@@ -428,7 +423,7 @@ function ProfilePage() {
             }}
             className="scroll-mt-24 space-y-5"
           >
-            <Card title={tc("personal_information")} prop="celebrate">
+            <Card title={tc("personal_information")}>
               <label className="block">
                 <span className="mb-2 block font-semibold">{tc("full_name")}</span>
                 <input
@@ -452,7 +447,7 @@ function ProfilePage() {
               />
             </Card>
 
-            <Card title={tc("for_salons")} help={tc("details_sub")} prop="skin">
+            <Card title={tc("for_salons")} help={tc("details_sub")}>
               <Pick
                 title={tc("hair_type")}
                 options={HAIR_TYPES}
@@ -485,7 +480,7 @@ function ProfilePage() {
               </Field>
             </Card>
 
-            <Card title={tc("im_usually_looking_for")} prop="shop">
+            <Card title={tc("im_usually_looking_for")}>
               <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
                 {SERVICE_CATEGORIES.map((cat) => {
                   const on = form.favorite_categories.includes(cat);
@@ -510,7 +505,7 @@ function ProfilePage() {
                       <span className="text-balance">{serviceCategory(cat)}</span>
                       {on && (
                         <span className="absolute end-1.5 top-1.5 grid size-5 place-items-center rounded-full bg-primary text-primary-foreground">
-                          <Check aria-hidden className="size-3.5" strokeWidth={3} />
+                          <Check aria-hidden className="size-3.5" weight="bold" />
                         </span>
                       )}
                     </button>
@@ -525,7 +520,7 @@ function ProfilePage() {
               className="press flex min-h-13 w-full items-center justify-center gap-2 rounded-2xl bg-lime text-base font-bold text-lime-foreground disabled:opacity-60"
             >
               {save.isPending ? (
-                <Loader2 className="size-4 animate-spin" />
+                <Loader className="size-4 animate-spin" />
               ) : (
                 <Save className="size-4" />
               )}

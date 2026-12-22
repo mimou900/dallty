@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Calendar, Heart, Home, Search, User } from "lucide-react";
+import { Calendar, Heart, Home, Search, User } from "@/components/icons";
 
 import { useAuth } from "@/hooks/use-auth";
 import { landingForRoles } from "@/lib/post-login";
@@ -41,11 +41,7 @@ export function BottomNav({ tabs }: { tabs: string[] }) {
                   active ? "font-bold text-primary" : "font-medium text-muted-foreground"
                 }`}
               >
-                <Icon
-                  aria-hidden
-                  className={`size-6 ${active ? "fill-lime" : ""}`}
-                  strokeWidth={active ? 2.2 : 1.8}
-                />
+                <Icon aria-hidden className="size-6.5" weight={active ? "fill" : "regular"} />
                 <span className="max-w-full truncate px-0.5">{tab}</span>
               </Link>
             </li>

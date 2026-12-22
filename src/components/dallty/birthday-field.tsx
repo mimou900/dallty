@@ -2,10 +2,10 @@ import { useMemo, useState } from "react";
 
 import { useLocale } from "@/lib/i18n";
 import { useTranslation } from "@/lib/i18n/hooks";
+import { asOptions, SelectField } from "@/components/dallty/select-field";
 
 /** Three in a row on a small phone: less room around the words. */
-const SELECT =
-  "field ps-3! pe-7! bg-size-[1rem]! bg-position-[right_0.5rem_center]! rtl:bg-position-[left_0.5rem_center]!";
+const SELECT = "gap-1 px-2.5 [&>svg]:size-4";
 
 const pad = (n: number | string) => String(n).padStart(2, "0");
 
@@ -45,47 +45,39 @@ export function BirthdayField({
   return (
     <fieldset>
       <legend className="mb-2 font-semibold">{t("birthday")}</legend>
-      <div className="grid grid-cols-[1fr_1.4fr_1.1fr] gap-2 *:min-w-0">
-        <select
-          aria-label={t("day")}
-          autoComplete="bday-day"
+      <div className="grid grid-cols-[1fr_1.35fr_1.2fr] gap-2 *:min-w-0">
+        <SelectField
+          hideLabel
+          label={t("day")}
+          placeholder={t("day")}
           value={d}
-          onChange={(e) => change({ d: e.target.value })}
+          onChange={(d) => change({ d })}
+          options={Array.from({ length: daysIn }, (_, i) => ({
+            value: pad(i + 1),
+            label: String(i + 1),
+          }))}
           className={SELECT}
-        >
-          <option value="">{t("day")}</option>
-          {Array.from({ length: daysIn }, (_, i) => (
-            <option key={i} value={pad(i + 1)}>
-              {i + 1}
-            </option>
-          ))}
-        </select>
-        <select
-          aria-label={t("month")}
-          autoComplete="bday-month"
+        />
+        <SelectField
+          hideLabel
+          label={t("month")}
+          placeholder={t("month")}
           value={m}
-          onChange={(e) => change({ m: e.target.value })}
+          onChange={(m) => change({ m })}
+          options={months.map((label, i) => ({ value: pad(i + 1), label }))}
           className={SELECT}
-        >
-          <option value="">{t("month")}</option>
-          {months.map((name, i) => (
-            <option key={name} value={pad(i + 1)}>
-              {name}
-            </option>
-          ))}
-        </select>
-        <select
-          aria-label={t("birth_year")}
-          autoComplete="bday-year"
+        />
+        <SelectField
+          hideLabel
+          label={t("birth_year")}
+          placeholder={t("birth_year")}
           value={y}
-          onChange={(e) => change({ y: e.target.value })}
+          onChange={(y) => change({ y })}
+          options={asOptions(Array.from({ length: 100 }, (_, i) => String(thisYear - i)))}
+          search
+          numeric
           className={SELECT}
-        >
-          <option value="">{t("birth_year")}</option>
-          {Array.from({ length: 100 }, (_, i) => String(thisYear - i)).map((year) => (
-            <option key={year}>{year}</option>
-          ))}
-        </select>
+        />
       </div>
     </fieldset>
   );

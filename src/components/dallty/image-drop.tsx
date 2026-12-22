@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Camera, Trash2 } from "lucide-react";
+import { Camera, Trash } from "@/components/icons";
 import { toast } from "sonner";
 
 import { useTranslation } from "@/lib/i18n/hooks";
@@ -79,7 +79,7 @@ export function ImageDrop({
             aria-label={t("remove")}
             className="press absolute bottom-2 end-2 grid size-11 place-items-center rounded-full bg-background text-destructive"
           >
-            <Trash2 className="size-5" />
+            <Trash className="size-5" />
           </button>
         )}
       </div>

@@ -5,16 +5,16 @@ import {
   Check,
   ChevronDown,
   Coffee,
-  Dog,
-  House,
+  Paw,
+  Home,
   Hotel,
-  Mars,
+  Man,
   Navigation,
-  PlayCircle,
-  Venus,
+  Play,
+  Woman,
   Wifi,
-  type LucideIcon,
-} from "lucide-react";
+  type Icon as LucideIcon,
+} from "@/components/icons";
 import type { ReactNode } from "react";
 
 import { BusinessLocationMap } from "@/components/dallty/business-location-map";
@@ -35,11 +35,11 @@ const AMENITIES: Record<string, { icon: LucideIcon; label: NamespaceKeyMap["clie
   parking: { icon: Car, label: "amenity.parking" },
   coffee: { icon: Coffee, label: "amenity.coffee" },
   wheelchair: { icon: Accessibility, label: "amenity.wheelchair" },
-  pet_friendly: { icon: Dog, label: "amenity.pet_friendly" },
-  home_service: { icon: House, label: "amenity.home_service" },
+  pet_friendly: { icon: Paw, label: "amenity.pet_friendly" },
+  home_service: { icon: Home, label: "amenity.home_service" },
   hotel_service: { icon: Hotel, label: "amenity.hotel_service" },
-  women_only: { icon: Venus, label: "amenity.women_only" },
-  men_only: { icon: Mars, label: "amenity.men_only" },
+  women_only: { icon: Woman, label: "amenity.women_only" },
+  men_only: { icon: Man, label: "amenity.men_only" },
   kids: { icon: Baby, label: "amenity.kids" },
 };
 
@@ -185,7 +185,7 @@ export function BusinessInfo({
       {video && (
         <Button asChild variant="outline">
           <a href={video} target="_blank" rel="noreferrer noopener">
-            <PlayCircle />
+            <Play />
             {tc("video_tour")}
           </a>
         </Button>

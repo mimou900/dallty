@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
-import { Check, ChevronDown, Loader2 } from "lucide-react";
+import { Check, ChevronDown, Loader } from "@/components/icons";
 
 import { PropImage, type PropName } from "@/components/dallty/prop-image";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "@/lib/i18n/hooks";
 import type { NamespaceKeyMap } from "@/lib/i18n/keys.gen";
 import { cn } from "@/lib/utils";
+import { SelectField } from "@/components/dallty/select-field";
 
 type DeskKey = NamespaceKeyMap["desk"];
 
@@ -145,7 +146,7 @@ export function OnOff({
         )}
       >
         <span className="grid size-6 place-items-center rounded-full bg-white">
-          {on && <Check className="size-4" strokeWidth={3} />}
+          {on && <Check className="size-4" weight="bold" />}
         </span>
       </span>
     </button>
@@ -192,7 +193,7 @@ export function ListState({
   if (query.isLoading)
     return (
       <div className="grid min-h-40 place-items-center">
-        <Loader2 className="size-7 animate-spin text-muted-foreground" />
+        <Loader className="size-7 animate-spin text-muted-foreground" />
       </div>
     );
   return (
@@ -265,18 +266,15 @@ export function SalonSelect({
   const { t } = useTranslation("desk");
   if (salons.length < 2) return null;
   return (
-    <select
-      aria-label={t("salon")}
+    <SelectField
+      label={t("salon")}
+      hideLabel
       value={value ?? ""}
-      onChange={(e) => onChange(e.target.value)}
-      className="field h-14 text-lg"
-    >
-      {salons.map((s) => (
-        <option key={s.id} value={s.id}>
-          {s.name}
-        </option>
-      ))}
-    </select>
+      onChange={onChange}
+      options={salons.map((s) => ({ value: s.id, label: s.name }))}
+      search={salons.length > 12}
+      className="h-14 text-lg"
+    />
   );
 }
 

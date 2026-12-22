@@ -1,6 +1,6 @@
 import { useMemo, type ComponentType } from "react";
 import { createFileRoute, Link, notFound, useRouter } from "@tanstack/react-router";
-import { ArrowLeft, Globe, MapPin, Star } from "lucide-react";
+import { ArrowLeft, Globe, MapPin, Star } from "@/components/icons";
 
 import { FacebookLogo, InstagramLogo, TikTokLogo } from "@/components/dallty/brand-icons";
 import { BottomNav } from "@/components/dallty/bottom-nav";
@@ -286,7 +286,7 @@ function ProPage() {
                   <div key={f.label} className="flex flex-col-reverse justify-end">
                     <dt className="text-muted-foreground">{f.label}</dt>
                     <dd className="flex items-center gap-1.5 text-h2">
-                      {"star" in f && <Star aria-hidden className="size-6 fill-gold text-gold" />}
+                      {"star" in f && <Star weight="fill" className="size-6 text-gold" />}
                       {f.value}
                     </dd>
                   </div>
@@ -361,7 +361,7 @@ function ProPage() {
                   <li key={r.id} className="rounded-3xl bg-secondary p-6">
                     <p className="flex items-center justify-between gap-2">
                       <span className="inline-flex items-center gap-1.5 font-semibold">
-                        <Star aria-hidden className="size-4.5 fill-gold text-gold" />
+                        <Star weight="fill" className="size-4.5 text-gold" />
                         {r.rating} / 5
                       </span>
                       <span className="text-sm text-muted-foreground">

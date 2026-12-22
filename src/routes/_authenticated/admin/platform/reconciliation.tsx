@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { CheckCircle2, RefreshCw, TriangleAlert } from "lucide-react";
+import { CircleCheck, Refresh, Warning } from "@/components/icons";
 
 import { useAuth } from "@/hooks/use-auth";
 import { money } from "@/lib/admin";
@@ -54,7 +54,7 @@ function ReconciliationPage() {
           disabled={result.isFetching}
           className="press flex min-h-10 items-center gap-1.5 rounded-2xl bg-secondary px-4 text-sm font-bold disabled:opacity-60"
         >
-          <RefreshCw className={`size-4 ${result.isFetching ? "animate-spin" : ""}`} /> Re-check
+          <Refresh className={`size-4 ${result.isFetching ? "animate-spin" : ""}`} /> Re-check
         </button>
       </div>
 
@@ -74,9 +74,9 @@ function ReconciliationPage() {
             }`}
           >
             {mismatches.length === 0 ? (
-              <CheckCircle2 className="size-4 shrink-0" />
+              <CircleCheck className="size-4 shrink-0" />
             ) : (
-              <TriangleAlert className="size-4 shrink-0" />
+              <Warning className="size-4 shrink-0" />
             )}
             {mismatches.length === 0
               ? `All ${rows.length} businesses reconcile.`

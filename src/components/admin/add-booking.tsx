@@ -7,7 +7,7 @@ import {
   type ReactNode,
 } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Loader2 } from "lucide-react";
+import { Check, Loader } from "@/components/icons";
 import { toast } from "sonner";
 
 import { Choice } from "@/components/admin/form-parts";
@@ -33,6 +33,7 @@ import { guessCountryCode, isValidNational, splitE164, toE164 } from "@/lib/phon
 import { getCountryByCode, getDefaultCountry } from "@/lib/reference-data";
 import { listMyAppointments } from "@/lib/staff-desk.functions";
 import { cn } from "@/lib/utils";
+import { asOptions, SelectField } from "@/components/dallty/select-field";
 
 type DeskKey = NamespaceKeyMap["desk"];
 
@@ -311,7 +312,7 @@ function AddBookingForm({ from, onDone }: { from: AddStart; onDone: () => void }
           className="w-full"
           disabled={create.isPending || !businessId}
         >
-          {create.isPending && <Loader2 className="animate-spin" />}
+          {create.isPending && <Loader className="animate-spin" />}
           {t("add_short")}
           {total > 0 && ` · ${money(total, currency)}`}
         </Button>
@@ -344,24 +345,17 @@ export function DayTime({
           value={day}
           min={dayKey(new Date())}
           onChange={(e) => onDay(e.target.value)}
-          className="field mt-1 h-14"
+          className="field mt-1.5 h-14"
         />
       </label>
-      <label className="font-semibold">
-        {t("time")}
-        <select
-          value={time}
-          onChange={(e) => onTime(e.target.value)}
-          className="field mt-1 h-14 text-lg"
-        >
-          <option value="" disabled hidden>
-            --:--
-          </option>
-          {timeList(time).map((v) => (
-            <option key={v}>{v}</option>
-          ))}
-        </select>
-      </label>
+      <SelectField
+        label={t("time")}
+        value={time}
+        onChange={onTime}
+        placeholder="--:--"
+        options={asOptions(timeList(time))}
+        className="h-14 text-lg tabular-nums"
+      />
     </div>
   );
 }

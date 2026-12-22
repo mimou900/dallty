@@ -3,7 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { Loader2, ShieldAlert, Tags } from "lucide-react";
+import { Loader, ShieldAlert, Tag } from "@/components/icons";
 
 import { useAuth } from "@/hooks/use-auth";
 import { listCategoriesAdmin, upsertCategory } from "@/lib/reference-data.functions";
@@ -67,7 +67,7 @@ function CategoriesAdminPage() {
   return (
     <div className="space-y-5">
       <h1 className="flex items-center gap-2 text-xl font-extrabold">
-        <Tags className="size-5" /> Categories
+        <Tag className="size-5" /> Categories
       </h1>
 
       {categories.isLoading ? (
@@ -94,7 +94,7 @@ function CategoriesAdminPage() {
                   c.active ? "glass-soft" : "bg-primary text-primary-foreground"
                 }`}
               >
-                {busyId === c.id && <Loader2 className="size-3.5 animate-spin" />}
+                {busyId === c.id && <Loader className="size-3.5 animate-spin" />}
                 {c.active ? "Deactivate" : "Activate"}
               </button>
             </div>

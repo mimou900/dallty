@@ -12,11 +12,10 @@ import {
   startOfYear,
   subMonths,
 } from "date-fns";
-import { Download, Loader2 } from "lucide-react";
+import { Download, Loader } from "@/components/icons";
 import { toast } from "sonner";
 
 import { ListState, More, Tabs } from "@/components/admin/form-parts";
-import { toneAt, type Tone } from "@/components/dallty/tone";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -228,12 +227,12 @@ function MoneyPage() {
             </div>
           </section>
           <section className="grid grid-cols-3 gap-2 text-center">
-            <Count tone="tone-sky" label={t("money_clients")} value={stats.clients} />
-            <Count tone="tone-coral" label={t("money_missed")} value={stats.missed} />
-            <Count tone="tone-lilac" label={t("money_cancelled")} value={stats.cancelled} />
+            <Count label={t("money_clients")} value={stats.clients} />
+            <Count label={t("money_missed")} value={stats.missed} />
+            <Count label={t("money_cancelled")} value={stats.cancelled} />
           </section>
           {stats.ahead > 0 && (
-            <p className="flex justify-between gap-3 rounded-2xl bg-pink-soft p-4 text-lg">
+            <p className="flex justify-between gap-3 rounded-2xl bg-secondary p-4 text-lg">
               {t("money_ahead")}
               <span className="font-semibold">{money(stats.ahead, currency)}</span>
             </p>
@@ -278,9 +277,9 @@ function Figure({ label, value }: { label: string; value: string }) {
   );
 }
 
-function Count({ label, value, tone }: { label: string; value: number; tone: Tone }) {
+function Count({ label, value }: { label: string; value: number }) {
   return (
-    <div className={cn("tone rounded-2xl p-3", tone)}>
+    <div className="rounded-2xl border bg-card p-3">
       <p className="text-2xl font-semibold">{value}</p>
       <p>{label}</p>
     </div>
@@ -301,7 +300,7 @@ function Ranking({
     <section>
       <h2 className="mb-3 text-h3">{title}</h2>
       <ul className="space-y-3">
-        {rows.slice(0, 5).map((r, i) => (
+        {rows.slice(0, 5).map((r) => (
           <li key={r.id}>
             <div className="flex justify-between gap-3 text-lg">
               <span className="min-w-0 truncate">
@@ -311,7 +310,7 @@ function Ranking({
             </div>
             <div aria-hidden className="mt-1 h-3 rounded-full bg-secondary">
               <div
-                className={cn("h-full rounded-full bg-(--tone)", toneAt(i))}
+                className="h-full rounded-full bg-primary"
                 style={{ width: `${Math.max(3, (r.total / (rows[0].total || 1)) * 100)}%` }}
               />
             </div>
@@ -366,12 +365,12 @@ function TeamPay({ businessId }: { businessId: string }) {
                   {t("back")}
                 </Button>
                 <Button
-                  variant="lime"
+                  variant="default"
                   size="lg"
                   disabled={pay.isPending}
                   onClick={() => pay.mutate(r.staffId)}
                 >
-                  {pay.isPending && <Loader2 className="animate-spin" />}
+                  {pay.isPending && <Loader className="animate-spin" />}
                   {t("money_given_yes")}
                 </Button>
               </div>

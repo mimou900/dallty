@@ -1,6 +1,6 @@
 import * as React from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { Loader2, X } from "lucide-react";
+import { Loader, X } from "@/components/icons";
 
 import { cn } from "@/lib/utils";
 
@@ -111,7 +111,7 @@ AdminDrawerDescription.displayName = "AdminDrawerDescription";
 function AdminDrawerLoading() {
   return (
     <div className="grid min-h-40 place-items-center" role="status" aria-label="Loading">
-      <Loader2 className="size-6 animate-spin text-muted-foreground" aria-hidden />
+      <Loader className="size-6 animate-spin text-muted-foreground" aria-hidden />
     </div>
   );
 }

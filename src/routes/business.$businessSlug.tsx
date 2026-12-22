@@ -11,24 +11,23 @@ import {
 import { useQuery, useQueries, useQueryClient, useMutation } from "@tanstack/react-query";
 import { addDays, format } from "date-fns";
 import {
-  Apple,
   ArrowLeft,
   BellRing,
   CalendarDays,
   Check,
   Clock,
   CreditCard,
-  Loader2,
+  Loader,
   ShieldAlert,
   Smartphone,
   Star,
-  TriangleAlert,
+  Warning,
   Wallet,
   X,
   Store,
   Scissors,
   User,
-} from "lucide-react";
+} from "@/components/icons";
 import { VerifiedBadge } from "@/components/dallty/verified-badge";
 import { toast } from "sonner";
 
@@ -296,7 +295,7 @@ function BusinessProblem({ reason }: { reason: "error" | "gone" }) {
   return (
     <main className="grid min-h-dvh place-items-center">
       <EmptyState
-        prop="shop"
+        prop="shop-closed"
         title={tc(
           reason === "gone" ? "this_shop_is_no_longer_available" : "we_couldnt_load_this_shop",
         )}
@@ -1719,7 +1718,7 @@ function BookingFlow() {
                               <span className="mt-1 flex flex-wrap items-center gap-2">
                                 {rating ? (
                                   <span className="flex items-center gap-1 text-xs font-bold">
-                                    <Star className="size-3.5 fill-gold text-gold" />
+                                    <Star weight="fill" className="size-3.5 text-gold" />
                                     {rating.avg.toFixed(1)} ({rating.count})
                                   </span>
                                 ) : null}
@@ -1854,7 +1853,7 @@ function BookingFlow() {
                           className="press flex min-h-12 items-center gap-2 rounded-2xl bg-primary px-5 text-sm font-bold text-primary-foreground disabled:opacity-60"
                         >
                           {joinWaitlist.isPending ? (
-                            <Loader2 className="size-4 animate-spin" />
+                            <Loader className="size-4 animate-spin" />
                           ) : (
                             <BellRing className="size-4" />
                           )}
@@ -1930,7 +1929,7 @@ function BookingFlow() {
                                 : "bg-muted text-muted-foreground line-through"
                           } ${createHold.isPending && !pickingThis ? "opacity-50" : ""}`}
                         >
-                          {pickingThis && <Loader2 className="size-3.5 animate-spin" />}
+                          {pickingThis && <Loader className="size-3.5 animate-spin" />}
                           {formatInTimezone(
                             s.slot,
                             businessTz,
@@ -2249,7 +2248,7 @@ function BookingFlow() {
                 className="press flex min-h-12 flex-1 items-center justify-center gap-2 rounded-2xl bg-lime text-base font-bold text-lime-foreground disabled:opacity-60"
               >
                 {confirmBooking.isPending ? (
-                  <Loader2 className="size-5 animate-spin" />
+                  <Loader className="size-5 animate-spin" />
                 ) : (
                   <Check className="size-5" />
                 )}

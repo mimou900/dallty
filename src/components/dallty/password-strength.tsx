@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Check, X } from "lucide-react";
+import { Check, X } from "@/components/icons";
 
 import {
   checkPassword,

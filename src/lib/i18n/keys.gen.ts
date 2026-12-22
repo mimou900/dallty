@@ -660,7 +660,10 @@ export type NamespaceKeyMap = {
     | "gender_private"
     | "birth_year"
     | "phone_invalid"
-    | "phone_taken";
+    | "phone_taken"
+    | "choose"
+    | "find"
+    | "nothing_found";
   common:
     | "brand"
     | "tagline"

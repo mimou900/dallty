@@ -74,7 +74,7 @@ function NotFoundComponent() {
   return (
     <main className="grid min-h-dvh place-items-center">
       <EmptyState
-        prop="no-results"
+        prop="lost"
         title={tc("page_not_found")}
         subtitle={tc("the_page_youre_looking_for_doesnt")}
         action={

@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import type { User } from "@supabase/supabase-js";
-import { ArrowLeft, Check, Loader2, MapPin } from "lucide-react";
+import { ArrowLeft, Check, Loader, MapPin } from "@/components/icons";
 import { useQuery } from "@tanstack/react-query";
 
 import { Problem, TextInput } from "@/components/admin/form-parts";
@@ -32,6 +32,7 @@ import {
 } from "@/lib/reference-data";
 import { uploadAndSign } from "@/lib/storage";
 import { cn } from "@/lib/utils";
+import { asOptions, SelectField } from "@/components/dallty/select-field";
 
 export const Route = createFileRoute("/business/signup")({
   head: () => ({
@@ -212,7 +213,7 @@ function NewSalon({ user, profile }: { user: User; profile: AccountProfile }) {
   if (done)
     return (
       <div className="flex flex-col items-center text-center">
-        <PropImage name="celebrate" className="size-52" />
+        <PropImage name="opening" className="size-52" />
         <h1 className="mt-4 text-balance text-h1">{t("new_done")}</h1>
         <p className="mt-2 text-lg">{t("new_done_sub")}</p>
         <Button variant="lime" size="lg" className="mt-6 w-full" asChild>
@@ -297,14 +298,14 @@ function NewSalon({ user, profile }: { user: User; profile: AccountProfile }) {
                 }
                 className={cn(
                   "press relative flex flex-col items-center gap-1 rounded-3xl border-2 p-3 text-center font-semibold",
-                  on ? "border-primary bg-pink-soft" : "border-transparent bg-secondary",
+                  on ? "border-primary bg-primary-surface" : "bg-card",
                 )}
               >
                 <PropImage name={propForCategory(c.default_name)} className="size-24" />
                 {translate(c, lang)}
                 {on && (
                   <span className="absolute end-2 top-2 grid size-8 place-items-center rounded-full bg-primary text-primary-foreground">
-                    <Check className="size-5" strokeWidth={3} />
+                    <Check className="size-5" weight="bold" />
                   </span>
                 )}
               </button>
@@ -325,7 +326,7 @@ function NewSalon({ user, profile }: { user: User; profile: AccountProfile }) {
               onClick={locate}
             >
               {locating ? (
-                <Loader2 className="animate-spin" />
+                <Loader className="animate-spin" />
               ) : place.latitude !== null ? (
                 <Check />
               ) : (
@@ -335,21 +336,15 @@ function NewSalon({ user, profile }: { user: User; profile: AccountProfile }) {
             </Button>
             <Problem message={lost ? "new_here_error" : null} />
           </div>
-          <label className="block">
-            <span className="mb-2 block text-lg font-semibold">{t("new_city")}</span>
-            <input
-              list="salon-cities"
-              autoComplete="address-level2"
-              value={place.city}
-              onChange={(e) => setPlace({ ...place, city: e.target.value })}
-              className="field h-14 text-lg"
-            />
-            <datalist id="salon-cities">
-              {citiesFor(place.countryCode).map((c) => (
-                <option key={c.en} value={c.en} />
-              ))}
-            </datalist>
-          </label>
+          <SelectField
+            label={t("new_city")}
+            value={place.city}
+            onChange={(city) => setPlace((p) => ({ ...p, city }))}
+            options={asOptions(citiesFor(place.countryCode).map((c) => c.en))}
+            search
+            allowOther
+            className="h-14 text-lg"
+          />
           <label className="block">
             <span className="mb-2 block text-lg font-semibold">{t("new_address")}</span>
             <PlacesAutocomplete
@@ -397,18 +392,14 @@ function NewSalon({ user, profile }: { user: User; profile: AccountProfile }) {
                 ["to", closesAt, setClosesAt],
               ] as const
             ).map(([key, value, change]) => (
-              <label key={key} className="text-lg font-semibold">
-                {t(key)}
-                <select
-                  value={value}
-                  onChange={(e) => change(e.target.value)}
-                  className="field mt-2 h-16 text-xl"
-                >
-                  {timeList(value).map((h) => (
-                    <option key={h}>{h}</option>
-                  ))}
-                </select>
-              </label>
+              <SelectField
+                key={key}
+                label={t(key)}
+                value={value}
+                onChange={change}
+                options={asOptions(timeList(value))}
+                className="h-16 text-xl tabular-nums"
+              />
             ))}
           </div>
           <label className="flex min-h-13 items-center gap-3 text-lg">
@@ -430,7 +421,7 @@ function NewSalon({ user, profile }: { user: User; profile: AccountProfile }) {
 
       <Problem message={problem} />
       <Button type="submit" variant="lime" size="lg" className="w-full" disabled={busy}>
-        {busy && <Loader2 className="animate-spin" />}
+        {busy && <Loader className="animate-spin" />}
         {t(step < STEPS.length - 1 ? "new_next" : "new_create")}
       </Button>
     </form>

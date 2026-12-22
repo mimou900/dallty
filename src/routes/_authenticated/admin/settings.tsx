@@ -8,16 +8,16 @@ import {
   Check,
   Clock,
   Image as ImageIcon,
-  Link2,
-  Loader2,
+  Link as Link2,
+  Loader,
   MapPin,
-  PauseCircle,
-  ScrollText,
-  Sofa,
+  Pause,
+  Scroll,
+  Armchair,
   Store,
   Wallet,
-  type LucideIcon,
-} from "lucide-react";
+  type Icon,
+} from "@/components/icons";
 import { toast } from "sonner";
 
 import {
@@ -32,7 +32,7 @@ import {
 import { MapPinPicker } from "@/components/admin/map-pin-picker";
 import { ImageDrop } from "@/components/dallty/image-drop";
 import { PlacesAutocomplete } from "@/components/dallty/places-autocomplete";
-import { IconTile, toneAt } from "@/components/dallty/tone";
+import { IconTile } from "@/components/dallty/tiles";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { useHere } from "@/hooks/use-here";
@@ -52,6 +52,7 @@ import type { NamespaceKeyMap } from "@/lib/i18n/keys.gen";
 import { translate, useCategories } from "@/lib/reference-data";
 import { validateSlugFormat } from "@/lib/slug-service";
 import { uploadAndSign } from "@/lib/storage";
+import { asOptions, SelectField } from "@/components/dallty/select-field";
 
 type DeskKey = NamespaceKeyMap["desk"];
 
@@ -62,12 +63,12 @@ const TABS = [
   { key: "hours", label: "set_hours", icon: Clock },
   { key: "booking", label: "set_booking", icon: CalendarCheck },
   { key: "money", label: "set_money", icon: Wallet },
-  { key: "comfort", label: "set_comfort", icon: Sofa },
-  { key: "rules", label: "set_rules", icon: ScrollText },
+  { key: "comfort", label: "set_comfort", icon: Armchair },
+  { key: "rules", label: "set_rules", icon: Scroll },
   { key: "alerts", label: "set_alerts", icon: Bell },
   { key: "link", label: "set_link", icon: Link2 },
-  { key: "pause", label: "set_pause", icon: PauseCircle },
-] as const satisfies readonly { key: string; label: DeskKey; icon: LucideIcon }[];
+  { key: "pause", label: "set_pause", icon: Pause },
+] as const satisfies readonly { key: string; label: DeskKey; icon: Icon }[];
 type TabKey = (typeof TABS)[number]["key"];
 
 export const Route = createFileRoute("/_authenticated/admin/settings")({
@@ -108,7 +109,7 @@ function SettingsPage() {
                 search={{ tab: key }}
                 className="press flex h-full min-h-32 flex-col justify-between gap-3 rounded-3xl border bg-card p-4 text-lg font-semibold leading-tight"
               >
-                <IconTile icon={icon} tone={toneAt(i)} className="size-13" />
+                <IconTile icon={icon} className="size-13" />
                 {t(label)}
               </Link>
             </li>
@@ -409,7 +410,7 @@ function SettingsForm({
               onClick={locate}
             >
               {locating ? (
-                <Loader2 className="animate-spin" />
+                <Loader className="animate-spin" />
               ) : patch.latitude ? (
                 <Check />
               ) : (
@@ -419,20 +420,15 @@ function SettingsForm({
             </Button>
             <Problem message={lost ? "new_here_error" : null} />
           </div>
-          <label className="block">
-            <span className="mb-2 block text-lg font-semibold">{t("new_city")}</span>
-            <input
-              list="salon-cities"
-              value={v.city ?? ""}
-              onChange={(e) => set({ city: e.target.value })}
-              className="field h-14 text-lg"
-            />
-            <datalist id="salon-cities">
-              {citiesFor(v.country_code ?? "DZ").map((c) => (
-                <option key={c.en} value={c.en} />
-              ))}
-            </datalist>
-          </label>
+          <SelectField
+            label={t("new_city")}
+            value={v.city ?? ""}
+            onChange={(city) => set({ city })}
+            options={asOptions(citiesFor(v.country_code ?? "DZ").map((c) => c.en))}
+            search
+            allowOther
+            className="h-14 text-lg"
+          />
           <label className="block">
             <span className="mb-2 block text-lg font-semibold">{t("new_address")}</span>
             <PlacesAutocomplete
@@ -592,7 +588,7 @@ function SettingsForm({
 
       <Problem message={problem} />
       <Button type="submit" variant="lime" size="lg" className="w-full" disabled={save.isPending}>
-        {save.isPending && <Loader2 className="animate-spin" />}
+        {save.isPending && <Loader className="animate-spin" />}
         {t("save")}
       </Button>
     </form>
@@ -633,17 +629,15 @@ function Week({ week, onChange }: { week: Hours[]; onChange: (week: Hours[]) => 
             {!d.is_closed && (
               <div className="grid grid-cols-2 gap-2 p-1.5">
                 {(["opens_at", "closes_at"] as const).map((key) => (
-                  <select
+                  <SelectField
                     key={key}
-                    aria-label={`${name}, ${t(key === "opens_at" ? "from" : "to")}`}
+                    hideLabel
+                    label={`${name}, ${t(key === "opens_at" ? "from" : "to")}`}
                     value={d[key]}
-                    onChange={(e) => change(d.weekday, { [key]: e.target.value })}
-                    className="field h-14 text-lg"
-                  >
-                    {timeList(d[key]).map((h) => (
-                      <option key={h}>{h}</option>
-                    ))}
-                  </select>
+                    onChange={(v) => change(d.weekday, { [key]: v })}
+                    options={asOptions(timeList(d[key]))}
+                    className="h-14 text-lg tabular-nums"
+                  />
                 ))}
               </div>
             )}
@@ -718,7 +712,7 @@ function SalonLink({ businessId, slug }: { businessId: string; slug: string }) {
         className="w-full"
         disabled={save.isPending || value === slug}
       >
-        {save.isPending && <Loader2 className="animate-spin" />}
+        {save.isPending && <Loader className="animate-spin" />}
         {t("save")}
       </Button>
     </form>

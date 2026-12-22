@@ -1,6 +1,6 @@
 import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
-import { AlertTriangle, CircleAlert, Info, ShieldAlert, ShieldCheck } from "lucide-react";
+import { Warning, CircleAlert, Info, ShieldAlert, ShieldCheck } from "@/components/icons";
 
 import { cn } from "@/lib/utils";
 
@@ -38,7 +38,7 @@ export type AdminStatus = "success" | "warning" | "error" | "info" | "neutral";
 
 const STATUS_ICON: Record<AdminStatus, React.ComponentType<{ className?: string }>> = {
   success: ShieldCheck,
-  warning: AlertTriangle,
+  warning: Warning,
   error: CircleAlert,
   info: Info,
   neutral: Info,

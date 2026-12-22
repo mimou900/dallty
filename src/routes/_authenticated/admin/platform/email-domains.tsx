@@ -3,10 +3,11 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { Loader2, Mail, ShieldAlert } from "lucide-react";
+import { Loader, Mail, ShieldAlert } from "@/components/icons";
 
 import { useAuth } from "@/hooks/use-auth";
 import { listEmailDomainRulesAdmin, upsertEmailDomainRule } from "@/lib/email-trust.functions";
+import { SelectField } from "@/components/dallty/select-field";
 
 export const Route = createFileRoute("/_authenticated/admin/platform/email-domains")({
   head: () => ({
@@ -129,20 +130,13 @@ function EmailDomainsAdminPage() {
             className="field mt-1 font-medium text-foreground"
           />
         </label>
-        <label className="min-w-0 flex-1 text-xs font-bold uppercase text-muted-foreground">
-          Category
-          <select
-            value={newCategory}
-            onChange={(e) => setNewCategory(e.target.value as (typeof CATEGORIES)[number])}
-            className="field mt-1 font-medium text-foreground"
-          >
-            {CATEGORIES.map((c) => (
-              <option key={c} value={c}>
-                {CATEGORY_LABELS[c]}
-              </option>
-            ))}
-          </select>
-        </label>
+        <SelectField
+          label="Category"
+          value={newCategory}
+          onChange={(v) => setNewCategory(v as (typeof CATEGORIES)[number])}
+          options={CATEGORIES.map((c) => ({ value: c, label: CATEGORY_LABELS[c] }))}
+          wrapperClassName="flex-1"
+        />
         <label className="min-w-0 flex-1 text-xs font-bold uppercase text-muted-foreground">
           Reason (optional)
           <input
@@ -157,7 +151,7 @@ function EmailDomainsAdminPage() {
           onClick={addNew}
           className="press flex min-h-10 shrink-0 items-center gap-2 rounded-xl bg-primary px-4 text-xs font-bold text-primary-foreground disabled:opacity-60"
         >
-          {adding && <Loader2 className="size-3.5 animate-spin" />}
+          {adding && <Loader className="size-3.5 animate-spin" />}
           Add
         </button>
       </div>
@@ -185,7 +179,7 @@ function EmailDomainsAdminPage() {
                   r.active ? "glass-soft" : "bg-primary text-primary-foreground"
                 }`}
               >
-                {busyId === r.id && <Loader2 className="size-3.5 animate-spin" />}
+                {busyId === r.id && <Loader className="size-3.5 animate-spin" />}
                 {r.active ? "Deactivate" : "Activate"}
               </button>
             </div>

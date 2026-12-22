@@ -1,5 +1,8 @@
 # Dallty — Super Admin UI/UX Master Schema
 
+> For colours, icons, props and components, `docs/UI_KIT.md` is the current source. This is the
+> older audit of the super admin area.
+
 **Status:** Living document. Produced by Phase 00 (Super Admin UI/UX Transformation — Audit
 Only), 2026-08-22. HEAD at time of audit: `105056e`.
 **Read this first:** this document is split into two kinds of statement, and every claim in

@@ -1,12 +1,12 @@
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { addDays, endOfDay, startOfDay, subDays } from "date-fns";
-import { Check } from "lucide-react";
+import { Check } from "@/components/icons";
 
 import { BookingSheet, useBookingItem, type BookingItem } from "@/components/admin/booking-sheet";
 import { ListState, Tabs } from "@/components/admin/form-parts";
 import { PaymentForm } from "@/components/admin/payment-form";
-import { ServiceTile } from "@/components/dallty/tone";
+import { Avatar } from "@/components/dallty/tiles";
 import { Button } from "@/components/ui/button";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import {
@@ -87,7 +87,7 @@ function PaymentsPage() {
             refetch: () => (businesses.isError ? businesses.refetch() : bookings.refetch()),
           }}
           empty={t(view === "due" ? "pay_none_due" : "empty")}
-          prop={view === "due" ? "celebrate" : "chair"}
+          prop={view === "due" ? "paid" : "purse"}
         />
       ) : (
         <ul className="space-y-3">
@@ -98,7 +98,7 @@ function PaymentsPage() {
                 onClick={() => setOpenId(x.id)}
                 className="flex w-full items-start gap-3 text-start"
               >
-                <ServiceTile category={x.category} tone={x.tone} />
+                <Avatar name={x.client} />
                 <span className="min-w-0 flex-1">
                   <span className="block text-lg font-semibold">{x.client}</span>
                   <span className="block">{x.service}</span>
@@ -115,12 +115,12 @@ function PaymentsPage() {
               ) : (
                 <>
                   {["deposit_paid", "partially_paid"].includes(x.paid) && (
-                    <p className="mt-2 w-fit rounded-full bg-[#ffe08a] px-3 py-1 text-sm font-semibold text-[#3d2c00]">
+                    <p className="mt-2 w-fit rounded-full bg-wait px-3 py-1 text-sm font-semibold text-wait-foreground">
                       {t("pay_partly")}
                     </p>
                   )}
                   <Button
-                    variant={view === "due" ? "lime" : "outline"}
+                    variant={view === "due" ? "secondary" : "outline"}
                     size="lg"
                     className="mt-3 w-full"
                     onClick={() => setPayingId(x.id)}

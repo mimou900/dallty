@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link, redirect, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { KeyRound, Loader2 } from "lucide-react";
+import { Key, Loader } from "@/components/icons";
 
 import { supabase } from "@/integrations/supabase/client";
 import { requestOtp, verifyOtp } from "@/lib/otp.functions";
@@ -149,7 +149,7 @@ function VerifyOtpPage() {
         </Link>
 
         <h1 className="flex items-center gap-2 text-3xl font-extrabold">
-          <KeyRound className="size-7" /> {tc("confirm_its_you")}
+          <Key className="size-7" /> {tc("confirm_its_you")}
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
           {tc("enter_the_6digit_code_we_emailed")}
@@ -169,7 +169,7 @@ function VerifyOtpPage() {
           disabled={busy || code.length !== 6 || expired}
           className="press mt-6 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-lime text-base font-bold text-lime-foreground disabled:opacity-60"
         >
-          {busy && <Loader2 className="size-4 animate-spin" />}
+          {busy && <Loader className="size-4 animate-spin" />}
           {tc("verify")}
         </button>
 

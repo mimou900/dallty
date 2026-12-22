@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Loader2, MapPin } from "lucide-react";
+import { Loader, MapPin } from "@/components/icons";
 
 import { loadMaps } from "@/lib/maps-loader";
 
@@ -139,7 +139,7 @@ export function PlacesAutocomplete({
           onBlur={() => setTimeout(() => setOpen(false), 150)}
         />
         {busy && (
-          <Loader2 className="absolute end-4 top-1/2 size-4 -translate-y-1/2 animate-spin text-muted-foreground" />
+          <Loader className="absolute end-4 top-1/2 size-4 -translate-y-1/2 animate-spin text-muted-foreground" />
         )}
       </div>
 

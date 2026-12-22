@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
 import { Link } from "@tanstack/react-router";
-import { LocateFixed, Minus, Plus } from "lucide-react";
+import { Locate, Minus, Plus } from "@/components/icons";
 
 import type { Lang } from "@/lib/dallty-content";
 import type { ViewportBounds } from "@/hooks/use-search-results";
@@ -339,7 +339,7 @@ export function ResultsMap({
           }
           className={`glass-chrome rounded-full ${control}`}
         >
-          <LocateFixed className="size-5" />
+          <Locate className="size-5" />
         </button>
         <div className="glass-chrome hidden flex-col overflow-hidden rounded-3xl lg:flex">
           <button

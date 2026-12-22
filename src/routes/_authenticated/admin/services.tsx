@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState, type FormEvent } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { Check, ChevronRight, EyeOff, Loader2, Plus } from "lucide-react";
+import { Check, ChevronRight, EyeOff, Loader, Plus } from "@/components/icons";
 
 import {
   Choice,
@@ -15,7 +15,7 @@ import {
 import { ListingReadiness } from "@/components/admin/listing-readiness";
 import { ImageDrop } from "@/components/dallty/image-drop";
 import { PropImage } from "@/components/dallty/prop-image";
-import { ServiceTile, serviceTones } from "@/components/dallty/tone";
+import { ServiceTile } from "@/components/dallty/tiles";
 import { ListSkeleton } from "@/components/dallty/skeletons";
 import { Button } from "@/components/ui/button";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
@@ -99,7 +99,6 @@ function ServicesPage() {
 
   const people = (team.data ?? []).filter((s) => s.is_active);
   const rows = services.data ?? [];
-  const tones = serviceTones(rows);
   const activeIds = new Set(rows.filter((s) => s.is_active).map((s) => s.id));
   const doersOf = (serviceId: string) =>
     (links.data ?? []).filter(
@@ -194,7 +193,7 @@ function ServicesPage() {
 
       {rows.length === 0 ? (
         <div className="flex flex-col items-center py-6 text-center">
-          <PropImage name="chair" className="size-44" />
+          <PropImage name="price-list" className="size-44" />
           <p className="mt-2 text-h3">{t("svc_empty")}</p>
         </div>
       ) : (
@@ -209,11 +208,7 @@ function ServicesPage() {
                 {s.image_url ? (
                   <img src={s.image_url} alt="" className="size-16 rounded-2xl object-cover" />
                 ) : (
-                  <ServiceTile
-                    category={s.category}
-                    tone={tones.get(s.id) ?? "tone-sand"}
-                    className="size-18"
-                  />
+                  <ServiceTile category={s.category} className="size-16" />
                 )}
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-lg font-semibold">{s.name}</span>
@@ -475,7 +470,7 @@ function ServiceForm({
 
       <Problem message={problem} />
       <Button type="submit" variant="lime" size="lg" className="w-full" disabled={busy}>
-        {busy && <Loader2 className="animate-spin" />}
+        {busy && <Loader className="animate-spin" />}
         {t("save")}
       </Button>
       {!isNew && (

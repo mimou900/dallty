@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Loader2, Search } from "lucide-react";
+import { Loader, Search } from "@/components/icons";
 
 import { Choice, Choices, Problem, useRoles } from "@/components/admin/form-parts";
 import { AccountGate, type AccountProfile } from "@/components/dallty/account-gate";
@@ -34,7 +34,7 @@ function JoinPage() {
   const { salon } = Route.useSearch();
   const { t } = useTranslation("desk");
   return (
-    <SimplePage prop="barber">
+    <SimplePage prop="tools">
       <AccountGate
         title={t("join_phone")}
         returnTo={salon ? `/staff/signup?salon=${salon}` : "/staff/signup"}
@@ -130,7 +130,7 @@ function Join({
   if (isMember)
     return (
       <div className="flex flex-col items-center text-center">
-        <PropImage name="celebrate" className="size-52" />
+        <PropImage name="team" className="size-52" />
         <h1 className="mt-4 text-h1">{t("join_ready")}</h1>
         <Button variant="lime" size="lg" className="mt-6 w-full" asChild>
           {/* A full load, so the new access is known. */}
@@ -142,7 +142,7 @@ function Join({
   if (request?.status === "pending")
     return (
       <div className="flex flex-col items-center text-center">
-        <PropImage name="chair" className="size-52" />
+        <PropImage name="waiting" className="size-52" />
         <h1 className="mt-4 text-balance text-h1">{t("join_wait", { v1: requestSalon })}</h1>
         <p className="mt-2 text-lg">{t("join_wait_sub")}</p>
         <Button
@@ -152,7 +152,7 @@ function Join({
           disabled={mine.isFetching}
           onClick={() => void mine.refetch()}
         >
-          {mine.isFetching && <Loader2 className="animate-spin" />}
+          {mine.isFetching && <Loader className="animate-spin" />}
           {t("join_check")}
         </Button>
       </div>
@@ -205,8 +205,7 @@ function Join({
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-3 rounded-3xl bg-pink-soft p-4">
-        <PropImage name="shop" className="size-16" />
+      <div className="flex items-center gap-3 rounded-3xl border bg-card p-4">
         <div className="min-w-0 flex-1">
           <p className="truncate text-h3">{salon.name}</p>
           <button
@@ -232,7 +231,7 @@ function Join({
         disabled={send.isPending}
         onClick={() => send.mutate()}
       >
-        {send.isPending && <Loader2 className="animate-spin" />}
+        {send.isPending && <Loader className="animate-spin" />}
         {t("join_send")}
       </Button>
     </div>

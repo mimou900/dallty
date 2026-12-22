@@ -3,7 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { Building2, Loader2, ShieldAlert } from "lucide-react";
+import { Building, Loader, ShieldAlert } from "@/components/icons";
 
 import { useAuth } from "@/hooks/use-auth";
 import { listPlatformBusinesses, setBusinessStatus } from "@/lib/platform.functions";
@@ -109,7 +109,7 @@ function PlatformBusinessesPage() {
         <p className="text-sm text-muted-foreground">Loading businesses…</p>
       ) : rows.length === 0 ? (
         <div className="rounded-3xl glass p-8 text-center">
-          <Building2 className="mx-auto size-8 text-muted-foreground" />
+          <Building className="mx-auto size-8 text-muted-foreground" />
           <p className="mt-3 text-sm text-muted-foreground">No businesses in this state.</p>
         </div>
       ) : (
@@ -155,7 +155,7 @@ function PlatformBusinessesPage() {
                         s === "approved" ? "bg-primary text-primary-foreground" : "glass-soft"
                       }`}
                     >
-                      {mutate.isPending && <Loader2 className="size-3.5 animate-spin" />}
+                      {mutate.isPending && <Loader className="size-3.5 animate-spin" />}
                       {s === "pending" ? "Move back to pending" : s}
                     </button>
                   ))}

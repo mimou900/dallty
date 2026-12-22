@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { addDays, format, isSameDay } from "date-fns";
-import { ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Loader } from "@/components/icons";
 import { useTranslation } from "@/lib/i18n/hooks";
 import { useDateFormat } from "@/hooks/use-date-format";
 
@@ -82,7 +82,7 @@ export function AvailabilityCalendar({
         ))}
         {loading && ready && (
           <span className="flex items-center gap-1.5">
-            <Loader2 className="size-3.5 animate-spin" /> {tc("checking_availability")}
+            <Loader className="size-3.5 animate-spin" /> {tc("checking_availability")}
           </span>
         )}
       </div>

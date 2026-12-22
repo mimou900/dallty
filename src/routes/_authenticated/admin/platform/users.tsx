@@ -3,7 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { BadgeCheck, Ban, ShieldAlert, Trash2, Undo2, Users } from "lucide-react";
+import { BadgeCheck, Ban, ShieldAlert, Trash, Undo, Users } from "@/components/icons";
 
 import { useAuth } from "@/hooks/use-auth";
 import {
@@ -159,7 +159,7 @@ function PlatformUsersPage() {
                   }
                   className="press flex min-h-10 items-center gap-2 rounded-2xl glass-soft px-4 text-sm font-bold disabled:opacity-60"
                 >
-                  {u.suspended ? <Undo2 className="size-4" /> : <Ban className="size-4" />}
+                  {u.suspended ? <Undo className="size-4" /> : <Ban className="size-4" />}
                   {u.suspended ? "Restore access" : "Suspend"}
                 </button>
                 <button
@@ -171,7 +171,7 @@ function PlatformUsersPage() {
                   }}
                   className="press flex min-h-10 items-center gap-2 rounded-2xl bg-destructive/10 px-4 text-sm font-bold text-destructive disabled:opacity-60"
                 >
-                  <Trash2 className="size-4" /> Delete
+                  <Trash className="size-4" /> Delete
                 </button>
               </div>
             </article>
