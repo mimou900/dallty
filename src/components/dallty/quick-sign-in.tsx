@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowLeft, Loader2, Mail } from "lucide-react";
 
-import { AppleLogo, GoogleLogo } from "@/components/dallty/brand-icons";
+import { GoogleLogo } from "@/components/dallty/brand-icons";
 import { OtpCodeInput } from "@/components/dallty/otp-code-input";
 import { PhoneField, type PhoneFieldValue } from "@/components/dallty/phone-field";
 import { Button } from "@/components/ui/button";
@@ -44,7 +44,7 @@ export function QuickSignIn({
   beforeOAuth,
 }: {
   title: string;
-  /** Path Google and Apple bring people back to. */
+  /** Path Google brings people back to. */
   oauthReturnTo: string;
   beforeOAuth?: () => void;
 }) {
@@ -120,7 +120,7 @@ export function QuickSignIn({
     }
   }
 
-  async function oauth(provider: "google" | "apple") {
+  async function oauth(provider: "google") {
     setProblem(null);
     setBusy(true);
     beforeOAuth?.();
@@ -268,6 +268,7 @@ export function QuickSignIn({
             {t("or")}
             <span className="h-px flex-1 bg-border" />
           </div>
+          {/* Apple comes back once it is switched on in Supabase Auth. */}
           <div className="space-y-2.5">
             <Button
               variant="outline"
@@ -278,16 +279,6 @@ export function QuickSignIn({
             >
               <GoogleLogo />
               {t("google")}
-            </Button>
-            <Button
-              variant="outline"
-              size="lg"
-              className="w-full [&_svg]:size-5"
-              disabled={busy}
-              onClick={() => void oauth("apple")}
-            >
-              <AppleLogo />
-              {t("apple")}
             </Button>
             <Button
               variant="outline"

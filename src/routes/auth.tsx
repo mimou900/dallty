@@ -34,7 +34,7 @@ export const Route = createFileRoute("/auth")({
       {
         name: "description",
         content:
-          "Continue with your phone, email, Google or Apple account to book with Dallty in seconds.",
+          "Continue with your phone, email or Google account to book with Dallty in seconds.",
       },
       { property: "og:title", content: "Sign in to Dallty" },
       { property: "og:description", content: "Book salons, barbers, nails and spa in seconds." },
