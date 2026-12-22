@@ -29,11 +29,11 @@
     "reference_label": "Référence"
   },
   "status": {
-    "confirmed": "Confirmée",
+    "confirmed": "Confirmé",
     "pending": "En attente",
-    "cancelled": "Annulée",
-    "completed": "Terminée",
-    "no_show": "Absence"
+    "cancelled": "Annulé",
+    "completed": "Terminé",
+    "no_show": "Pas venu"
   },
   "admin": {
     "cancel_title": "Annuler le rendez-vous ?",

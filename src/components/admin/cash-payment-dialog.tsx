@@ -1,48 +1,49 @@
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Loader2 } from "lucide-react";
+import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { money } from "@/lib/admin";
+import { Choices } from "@/components/desk/desk-ui";
+import { Button } from "@/components/ui/button";
+import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
+import { formatMoney } from "@/lib/countries";
+import { useDeskError, useRefreshAppointments } from "@/lib/desk";
 import { markCashPayment } from "@/lib/financial.functions";
+import { useLocale } from "@/lib/i18n";
+import { useTranslation } from "@/lib/i18n/hooks";
 
-const REASONS = [
-  { value: "tip", label: "Tip" },
-  { value: "extra_service", label: "Extra service" },
-  { value: "discount_adjustment", label: "Discount" },
-  { value: "other", label: "Other" },
-] as const;
+type Reason = "tip" | "extra_service" | "discount_adjustment" | "other";
 
 /**
- * Cash settlement dialog (brief §29-31): the expected amount is always read server-side from
- * `bookings.total_price` — never trusted from this form. A difference between what's typed
- * here and that server-computed expectation requires an explicit reason before markCashPayment
- * will accept it (DIFFERENCE_REASON_REQUIRED), matching the brief's worked examples exactly:
- * an overage needs tip/extra_service/other, a shortfall needs discount_adjustment/other.
+ * Records money received in cash. The expected amount is always recomputed on the server; when
+ * the amount typed here differs from it, a reason is required (tip, extra service, discount...).
  */
-export function CashPaymentDialog({
+export function CashPaymentForm({
   bookingId,
   expectedAmount,
   currency,
-  open,
-  onOpenChange,
+  onDone,
 }: {
   bookingId: string;
   expectedAmount: number;
   currency: string;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
+  onDone: () => void;
 }) {
-  const queryClient = useQueryClient();
+  const { t } = useTranslation("desk");
+  const { lang } = useLocale();
+  const refresh = useRefreshAppointments();
+  const explain = useDeskError();
   const markPaid = useServerFn(markCashPayment);
   const [received, setReceived] = useState(String(expectedAmount));
-  const [reason, setReason] = useState<(typeof REASONS)[number]["value"] | "">("");
+  const [reason, setReason] = useState<Reason | "">("");
   const [note, setNote] = useState("");
 
   const diff = Math.round((Number(received || 0) - expectedAmount) * 100) / 100;
-  const needsReason = Math.abs(diff) > 0.005;
+  const different = Math.abs(diff) > 0.005;
+  const reasons: Reason[] =
+    diff > 0 ? ["tip", "extra_service", "other"] : ["discount_adjustment", "other"];
+  const chosen = different && reason && reasons.includes(reason) ? reason : undefined;
+  const ready = Number(received) > 0 && (!different || (chosen && (chosen !== "other" || note)));
 
   const submit = useMutation({
     mutationFn: () =>
@@ -50,93 +51,96 @@ export function CashPaymentDialog({
         data: {
           bookingId,
           receivedAmount: Number(received),
-          differenceReason: needsReason ? (reason as (typeof REASONS)[number]["value"]) : undefined,
+          differenceReason: chosen,
           differenceNote: note.trim() || undefined,
         },
       }),
     onSuccess: () => {
-      toast.success("Payment recorded");
-      queryClient.invalidateQueries({ queryKey: ["admin-bookings"] });
-      onOpenChange(false);
-      setReason("");
-      setNote("");
+      toast.success(t("payment_saved"));
+      refresh();
+      onDone();
     },
-    onError: (err) => {
-      const message = err instanceof Error ? err.message : "Could not record payment";
-      const friendly: Record<string, string> = {
-        DIFFERENCE_REASON_REQUIRED: "Pick a reason for the difference from expected.",
-        DIFFERENCE_NOTE_REQUIRED: 'Add a short note for "Other".',
-        INVALID_DIFFERENCE_REASON: "That reason doesn't match the direction of the difference.",
-      };
-      toast.error(friendly[message] ?? message);
-    },
+    onError: (e) =>
+      toast.error(
+        e instanceof Error && e.message.includes("ALREADY_FULLY_PAID")
+          ? t("already_paid")
+          : explain(e),
+      ),
   });
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-sm rounded-3xl">
-        <DialogHeader>
-          <DialogTitle>Record cash payment</DialogTitle>
-        </DialogHeader>
-        <div className="space-y-3">
-          <p className="text-sm text-muted-foreground">
-            Expected:{" "}
-            <span className="font-bold text-foreground">{money(expectedAmount, currency)}</span>
-          </p>
-          <label className="block text-sm font-bold">
-            Amount received
+    <form
+      className="space-y-4 pb-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (ready) submit.mutate();
+      }}
+    >
+      <p>{t("price_is", { amount: formatMoney(expectedAmount, currency, lang) })}</p>
+      <div>
+        <label htmlFor="cash-received" className="mb-1.5 block text-sm font-semibold">
+          {t("amount_received")}
+        </label>
+        <input
+          id="cash-received"
+          type="number"
+          inputMode="decimal"
+          step="0.01"
+          min="0"
+          value={received}
+          onChange={(e) => setReceived(e.target.value)}
+          className="field"
+        />
+      </div>
+      {different && Number(received) > 0 && (
+        <div>
+          <p className="mb-2 text-sm font-semibold">{t(diff > 0 ? "why_more" : "why_less")}</p>
+          <Choices
+            label={t(diff > 0 ? "why_more" : "why_less")}
+            value={reason}
+            onChange={setReason}
+            options={reasons.map((r) => ({ value: r, label: t(`reason_${r}`) }))}
+          />
+          {chosen === "other" && (
             <input
-              type="number"
-              step="0.01"
-              min="0"
-              value={received}
-              onChange={(e) => setReceived(e.target.value)}
-              className="field mt-1"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              maxLength={500}
+              aria-label={t("note")}
+              placeholder={t("write_reason")}
+              className="field mt-3"
             />
-          </label>
-          {needsReason && (
-            <>
-              <div className="space-y-1.5">
-                <p className="text-xs font-bold text-muted-foreground">
-                  {diff > 0 ? "Why more than expected?" : "Why less than expected?"}
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  {REASONS.filter((r) =>
-                    diff > 0
-                      ? r.value !== "discount_adjustment"
-                      : r.value !== "tip" && r.value !== "extra_service",
-                  ).map((r) => (
-                    <button
-                      key={r.value}
-                      type="button"
-                      onClick={() => setReason(r.value)}
-                      className={`rounded-2xl px-3 py-1.5 text-xs font-bold ${reason === r.value ? "bg-primary text-primary-foreground" : "bg-secondary text-muted-foreground"}`}
-                    >
-                      {r.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              {reason === "other" && (
-                <input
-                  value={note}
-                  onChange={(e) => setNote(e.target.value)}
-                  placeholder="Explain the difference…"
-                  className="field"
-                />
-              )}
-            </>
           )}
-          <button
-            type="button"
-            disabled={!received || (needsReason && !reason) || submit.isPending}
-            onClick={() => submit.mutate()}
-            className="press flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-primary text-sm font-bold text-primary-foreground disabled:opacity-60"
-          >
-            {submit.isPending && <Loader2 className="size-4 animate-spin" />} Confirm payment
-          </button>
         </div>
-      </DialogContent>
-    </Dialog>
+      )}
+      <Button
+        type="submit"
+        variant="lime"
+        size="lg"
+        className="w-full"
+        disabled={!ready || submit.isPending}
+      >
+        {t("save_payment")}
+      </Button>
+    </form>
+  );
+}
+
+export function CashPaymentDialog({
+  open,
+  onOpenChange,
+  ...form
+}: {
+  bookingId: string;
+  expectedAmount: number;
+  currency: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const { t } = useTranslation("desk");
+  return (
+    <ResponsiveSheet open={open} onOpenChange={onOpenChange} title={t("take_payment")}>
+      <CashPaymentForm {...form} onDone={() => onOpenChange(false)} />
+    </ResponsiveSheet>
   );
 }

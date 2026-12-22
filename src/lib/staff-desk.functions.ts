@@ -1,5 +1,4 @@
 import { createServerFn } from "@tanstack/react-start";
-import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { sanitizeDbError } from "@/lib/db-error.server";
@@ -77,114 +76,8 @@ export const listMyAppointments = createServerFn({ method: "POST" })
         })),
       customers: customerIds.map((id) => ({
         id,
-        name: profileById.get(id)?.full_name || "Guest",
+        name: profileById.get(id)?.full_name || "",
         phone: profileById.get(id)?.phone ?? null,
       })),
     };
-  });
-
-/** Books an appointment for the signed-in specialist, checking conflicts first. */
-export const createMyAppointment = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .validator((input: unknown) =>
-    z
-      .object({
-        serviceId: z.string().uuid(),
-        customerId: z.string().uuid(),
-        startsAt: z.string().min(1),
-        notes: z.string().max(500).nullable().optional(),
-      })
-      .parse(input),
-  )
-  .handler(async ({ data, context }) => {
-    const { requireStaffRecord } = await import("@/lib/staff-desk.server");
-    const { staffId, businessId } = await requireStaffRecord(context.supabase, context.userId);
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-
-    const { data: service, error: serviceError } = await supabaseAdmin
-      .from("services")
-      .select("id, duration_minutes, price, discount_price, business_id")
-      .eq("id", data.serviceId)
-      .single();
-    if (serviceError) throw new Error(sanitizeDbError(serviceError));
-    if (service.business_id !== businessId)
-      throw new Error("That service belongs to another business");
-
-    const starts = new Date(data.startsAt);
-    if (Number.isNaN(starts.getTime())) throw new Error("Invalid start time");
-    const ends = new Date(starts.getTime() + service.duration_minutes * 60_000);
-
-    const { data: clashes, error: clashError } = await supabaseAdmin
-      .from("bookings")
-      .select("id")
-      .eq("staff_id", staffId)
-      .in("status", ["pending", "confirmed"])
-      .lt("starts_at", ends.toISOString())
-      .gt("ends_at", starts.toISOString());
-    if (clashError) throw new Error(sanitizeDbError(clashError));
-    if ((clashes ?? []).length) throw new Error("You already have an appointment in that window");
-
-    const { resolveStaffPrimaryBranchId } = await import("@/lib/branch.server");
-    const branchId = await resolveStaffPrimaryBranchId(supabaseAdmin, staffId, businessId);
-
-    const { data: created, error } = await supabaseAdmin
-      .from("bookings")
-      .insert({
-        customer_id: data.customerId,
-        business_id: businessId,
-        branch_id: branchId,
-        service_id: service.id,
-        staff_id: staffId,
-        starts_at: starts.toISOString(),
-        ends_at: ends.toISOString(),
-        status: "confirmed",
-        total_price: Number(service.discount_price ?? service.price),
-        notes: data.notes ?? null,
-      })
-      .select("id")
-      .single();
-    if (error) throw new Error(sanitizeDbError(error));
-    return { id: created.id as string };
-  });
-
-/** Reschedules one of the specialist's own appointments. */
-export const rescheduleMyAppointment = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .validator((input: unknown) =>
-    z.object({ bookingId: z.string().uuid(), startsAt: z.string().min(1) }).parse(input),
-  )
-  .handler(async ({ data, context }) => {
-    const { requireStaffRecord } = await import("@/lib/staff-desk.server");
-    const { staffId } = await requireStaffRecord(context.supabase, context.userId);
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-
-    const { data: booking, error: bookingError } = await supabaseAdmin
-      .from("bookings")
-      .select("id, staff_id, starts_at, ends_at")
-      .eq("id", data.bookingId)
-      .single();
-    if (bookingError) throw new Error(sanitizeDbError(bookingError));
-    if (booking.staff_id !== staffId) throw new Error("That appointment is not yours");
-
-    const length = +new Date(booking.ends_at) - +new Date(booking.starts_at);
-    const starts = new Date(data.startsAt);
-    if (Number.isNaN(starts.getTime())) throw new Error("Invalid start time");
-    const ends = new Date(starts.getTime() + length);
-
-    const { data: clashes } = await supabaseAdmin
-      .from("bookings")
-      .select("id")
-      .eq("staff_id", staffId)
-      .neq("id", booking.id)
-      .in("status", ["pending", "confirmed"])
-      .lt("starts_at", ends.toISOString())
-      .gt("ends_at", starts.toISOString());
-    if ((clashes ?? []).length) throw new Error("That window clashes with another appointment");
-
-    const { error } = await supabaseAdmin
-      .from("bookings")
-      .update({ starts_at: starts.toISOString(), ends_at: ends.toISOString() })
-      .eq("id", booking.id);
-    if (error) throw new Error(sanitizeDbError(error));
-    return { ok: true };
   });

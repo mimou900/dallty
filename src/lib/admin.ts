@@ -23,22 +23,6 @@ export function useActiveTimezone() {
   return (business as { timezone?: string } | null)?.timezone ?? undefined;
 }
 
-export type BookingStatus = "pending" | "confirmed" | "completed" | "cancelled";
-
-export const STATUS_STYLES: Record<BookingStatus, string> = {
-  pending: "bg-gold/20 text-gold-foreground",
-  confirmed: "bg-primary/15 text-primary",
-  completed: "bg-sky/20 text-foreground",
-  cancelled: "bg-destructive/15 text-destructive",
-};
-
-export const STATUS_DOT: Record<BookingStatus, string> = {
-  pending: "bg-gold",
-  confirmed: "bg-primary",
-  completed: "bg-sky",
-  cancelled: "bg-destructive",
-};
-
 export const SERVICE_CATEGORIES = [
   "hair",
   "barber",

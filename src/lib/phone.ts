@@ -58,7 +58,8 @@ export function nationalPhoneError(dial: string, national: string): string | nul
 export function splitE164(value?: string | null): { countryCode: string; national: string } {
   const raw = (value ?? "").trim();
   if (raw.startsWith("+")) {
-    const match = [...getCountriesSync()]
+    // The country list may not be loaded yet: always know the default one.
+    const match = [getDefaultCountry(), ...getCountriesSync()]
       .sort((a, b) => b.calling_code.length - a.calling_code.length)
       .find((c) => raw.startsWith(c.calling_code));
     if (match)

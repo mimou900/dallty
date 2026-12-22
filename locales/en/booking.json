@@ -30,10 +30,10 @@
   },
   "status": {
     "confirmed": "Confirmed",
-    "pending": "Pending",
+    "pending": "Waiting",
     "cancelled": "Cancelled",
-    "completed": "Completed",
-    "no_show": "No-show"
+    "completed": "Done",
+    "no_show": "Didn't come"
   },
   "admin": {
     "cancel_title": "Cancel appointment?",

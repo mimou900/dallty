@@ -21,7 +21,9 @@ export const listBusinessCustomers = createServerFn({ method: "POST" })
 
     const { data: bookings, error } = await supabaseAdmin
       .from("bookings")
-      .select("id, customer_id, service_id, staff_id, starts_at, status, total_price")
+      .select(
+        "id, customer_id, customer_name, customer_phone, service_id, staff_id, starts_at, status, total_price",
+      )
       .eq("business_id", data.businessId)
       .order("starts_at", { ascending: false })
       .limit(2000);
@@ -32,23 +34,36 @@ export const listBusinessCustomers = createServerFn({ method: "POST" })
         (bookings ?? []).map((b) => b.customer_id).filter((id): id is string => id !== null),
       ),
     ];
-    if (!customerIds.length) return [];
+    // Walk-ins have no account; their phone number is what makes them the same person.
+    const guestKey = (b: { customer_id: string | null; customer_phone: string | null }) =>
+      b.customer_id ? null : b.customer_phone;
+    const guestPhones = [
+      ...new Set((bookings ?? []).map(guestKey).filter((p): p is string => Boolean(p))),
+    ];
 
     const [{ data: profiles }, { data: services }] = await Promise.all([
-      supabaseAdmin
-        .from("profiles")
-        .select(
-          "id, full_name, phone, gender, birthday, skin_type, hair_type, allergies, beauty_notes",
-        )
-        .in("id", customerIds),
+      customerIds.length
+        ? supabaseAdmin
+            .from("profiles")
+            .select(
+              "id, full_name, phone, gender, birthday, skin_type, hair_type, allergies, beauty_notes",
+            )
+            .in("id", customerIds)
+        : Promise.resolve({ data: [] }),
       supabaseAdmin.from("services").select("id, name").eq("business_id", data.businessId),
     ]);
 
     const serviceName = new Map((services ?? []).map((s) => [s.id, s.name]));
     const now = Date.now();
 
-    return customerIds.map((id) => {
-      const mine = (bookings ?? []).filter((b) => b.customer_id === id);
+    const people = [
+      ...customerIds.map((id) => ({ id, isGuest: false })),
+      ...guestPhones.map((id) => ({ id, isGuest: true })),
+    ];
+    return people.map(({ id, isGuest }) => {
+      const mine = (bookings ?? []).filter((b) =>
+        isGuest ? guestKey(b) === id : b.customer_id === id,
+      );
       const completed = mine.filter((b) => b.status === "completed");
       const upcoming = mine
         .filter((b) => new Date(b.starts_at).getTime() > now && b.status !== "cancelled")
@@ -61,8 +76,9 @@ export const listBusinessCustomers = createServerFn({ method: "POST" })
 
       return {
         id,
-        fullName: profile?.full_name || "Guest",
-        phone: profile?.phone ?? "",
+        isGuest,
+        fullName: profile?.full_name || mine.find((b) => b.customer_name)?.customer_name || "",
+        phone: isGuest ? id : (profile?.phone ?? ""),
         gender: profile?.gender ?? null,
         birthday: profile?.birthday ?? null,
         skinType: profile?.skin_type ?? null,

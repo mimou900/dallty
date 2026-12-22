@@ -2,149 +2,207 @@ import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { format } from "date-fns";
-import { Phone, Search, Users } from "lucide-react";
+import { ChevronRight, MessageSquare, Phone, Search } from "lucide-react";
 
-import { money, useManagedBusinesses } from "@/lib/admin";
+import { EmptyState } from "@/components/dallty/empty-state";
+import { useDeskActions } from "@/components/desk/desk-provider";
+import { DeskHeader, Initials, ListLoading, LoadFailed } from "@/components/desk/desk-ui";
+import { Button } from "@/components/ui/button";
+import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
+import { useDateFormat } from "@/hooks/use-date-format";
 import { listBusinessCustomers } from "@/lib/business-crm.functions";
-import { ListSkeleton } from "@/components/dallty/skeletons";
+import { useDesk } from "@/lib/desk";
+import { useLocale } from "@/lib/i18n";
+import { useTranslation } from "@/lib/i18n/hooks";
+import { formatPhoneDisplay, telHref } from "@/lib/phone";
 
 export const Route = createFileRoute("/_authenticated/admin/customers")({
-  head: () => ({
-    meta: [
-      { title: "Customers CRM — Dallty Business" },
-      {
-        name: "description",
-        content:
-          "Every client who booked with your business: spend, visits, favourite service, beauty notes and contact details.",
-      },
-      { property: "og:title", content: "Customers CRM — Dallty Business" },
-      { property: "og:description", content: "Know every client before they walk in." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-    ],
-  }),
-  component: CustomersPage,
+  head: () => ({ meta: [{ title: "Clients — Dallty" }] }),
+  component: ClientsPage,
 });
 
-function CustomersPage() {
-  const businessesQuery = useManagedBusinesses();
-  const businesses = businessesQuery.data ?? [];
-  const [businessId, setBusinessId] = useState<string | null>(null);
-  const activeBusinessId = businessId ?? businesses[0]?.id ?? null;
-  const [term, setTerm] = useState("");
+type Client = Awaited<ReturnType<typeof listBusinessCustomers>>[number];
 
-  const fetchCustomers = useServerFn(listBusinessCustomers);
-  const customers = useQuery({
-    queryKey: ["business-customers", activeBusinessId],
-    enabled: Boolean(activeBusinessId),
-    queryFn: () => fetchCustomers({ data: { businessId: activeBusinessId! } }),
+function ClientsPage() {
+  const { t } = useTranslation("desk");
+  const { lang } = useLocale();
+  const { business, isLoading } = useDesk();
+  const fetchClients = useServerFn(listBusinessCustomers);
+  const [term, setTerm] = useState("");
+  const [opened, setOpened] = useState<Client | null>(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const query = useQuery({
+    queryKey: ["business-customers", business?.id],
+    enabled: Boolean(business),
+    queryFn: () => fetchClients({ data: { businessId: business!.id } }),
   });
 
   const rows = useMemo(() => {
-    const list = customers.data ?? [];
     const q = term.trim().toLowerCase();
-    const filtered = q
-      ? list.filter((c) => c.fullName.toLowerCase().includes(q) || (c.phone ?? "").includes(q))
-      : list;
-    return [...filtered].sort((a, b) => b.totalSpent - a.totalSpent);
-  }, [customers.data, term]);
-
-  if (businessesQuery.isLoading) return <ListSkeleton />;
-  if (!activeBusinessId)
-    return (
-      <div className="rounded-3xl glass p-8 text-center text-sm text-muted-foreground">
-        No business linked to your account yet.
-      </div>
-    );
+    const digits = q.replace(/\D/g, "").replace(/^0/, "");
+    return (query.data ?? [])
+      .filter(
+        (c) =>
+          !q ||
+          c.fullName.toLowerCase().includes(q) ||
+          (digits.length > 2 && c.phone.includes(digits)),
+      )
+      .sort((a, b) => a.fullName.localeCompare(b.fullName, lang));
+  }, [query.data, term, lang]);
 
   return (
-    <div className="space-y-5">
-      {businesses.length > 1 && (
-        <div className="flex flex-wrap gap-2">
-          {businesses.map((s) => (
-            <button
-              key={s.id}
-              type="button"
-              onClick={() => setBusinessId(s.id)}
-              className={`press min-h-10 rounded-2xl px-4 text-sm font-bold ${
-                s.id === activeBusinessId ? "bg-primary text-primary-foreground" : "glass-soft"
-              }`}
-            >
-              {s.name}
-            </button>
-          ))}
-        </div>
-      )}
-
-      <div className="field field-sm flex items-center gap-2">
-        <Search className="size-4 text-muted-foreground" />
+    <>
+      <DeskHeader
+        title={t("nav_clients")}
+        subtitle={query.data?.length ? t("clients_count", { n: query.data.length }) : undefined}
+      />
+      <label className="field mb-5 flex max-w-xl items-center gap-2">
+        <Search aria-hidden className="size-5 shrink-0 text-muted-foreground" />
         <input
+          type="search"
           value={term}
           onChange={(e) => setTerm(e.target.value)}
-          placeholder="Search by name or phone"
-          className="h-full min-w-0 flex-1 bg-transparent outline-none"
+          placeholder={t("clients_search")}
+          aria-label={t("clients_search")}
+          className="min-w-0 flex-1 bg-transparent outline-none"
         />
-      </div>
+      </label>
 
-      {customers.isLoading ? (
-        <ListSkeleton />
-      ) : customers.isError ? (
-        <p className="text-sm text-destructive">
-          {customers.error instanceof Error ? customers.error.message : "Could not load customers"}
-        </p>
-      ) : rows.length === 0 ? (
-        <div className="rounded-3xl glass p-8 text-center">
-          <Users className="mx-auto size-8 text-muted-foreground" />
-          <p className="mt-3 text-sm text-muted-foreground">
-            No customers yet — they appear here after their first booking.
-          </p>
-        </div>
+      {query.isError ? (
+        <LoadFailed onRetry={() => void query.refetch()} />
+      ) : isLoading || query.isPending ? (
+        <ListLoading />
+      ) : !rows.length ? (
+        <EmptyState
+          prop={term ? "no-results" : "chair"}
+          title={term ? t("nothing_found") : t("no_clients")}
+          subtitle={term ? undefined : t("no_clients_help")}
+        />
       ) : (
-        <div className="grid gap-3">
+        <ul className="max-w-3xl divide-y overflow-hidden rounded-3xl border bg-card">
           {rows.map((c) => (
-            <article key={c.id} className="rounded-3xl glass p-5">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <h3 className="truncate text-base font-extrabold">{c.fullName}</h3>
-                  <p className="mt-0.5 text-sm text-muted-foreground">
-                    {c.bookings} booking(s) · {c.cancelled} cancelled ·{" "}
-                    {c.favouriteService ?? "no favourite yet"}
-                  </p>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    Last visit: {c.lastVisit ? format(new Date(c.lastVisit), "d MMM yyyy") : "—"} ·
-                    Next: {c.nextVisit ? format(new Date(c.nextVisit), "d MMM yyyy HH:mm") : "—"}
-                  </p>
-                  {(c.allergies || c.skinType || c.hairType) && (
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      {[
-                        c.skinType && `Skin: ${c.skinType}`,
-                        c.hairType && `Hair: ${c.hairType}`,
-                        c.allergies && `Allergies: ${c.allergies}`,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </p>
-                  )}
-                </div>
-                <div className="flex flex-col items-end gap-2">
-                  <span className="rounded-xl bg-primary/15 px-3 py-1 text-xs font-bold text-primary">
-                    {money(c.totalSpent)} lifetime
+            <li key={c.id}>
+              <button
+                type="button"
+                onClick={() => (setOpened(c), setSheetOpen(true))}
+                className="flex w-full items-center gap-3 p-4 text-start hover:bg-secondary/60"
+              >
+                <Initials name={c.fullName} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-semibold">{c.fullName || t("client")}</span>
+                  <span className="block truncate text-muted-foreground">
+                    {c.phone ? (
+                      <bdi dir="ltr">{formatPhoneDisplay(c.phone)}</bdi>
+                    ) : (
+                      visits(t, c.bookings)
+                    )}
                   </span>
-                  {c.phone && (
-                    <a
-                      href={`tel:${c.phone}`}
-                      className="press flex min-h-9 items-center gap-2 rounded-2xl glass-soft px-3 text-sm font-bold"
-                    >
-                      <Phone className="size-3.5" /> {c.phone}
-                    </a>
-                  )}
-                </div>
-              </div>
-            </article>
+                </span>
+                <ChevronRight
+                  aria-hidden
+                  className="size-4 shrink-0 text-muted-foreground rtl:rotate-180"
+                />
+              </button>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
-    </div>
+
+      {opened && (
+        <ClientSheet key={opened.id} client={opened} open={sheetOpen} onOpenChange={setSheetOpen} />
+      )}
+    </>
+  );
+}
+
+const visits = (t: ReturnType<typeof useTranslation<"desk">>["t"], n: number) =>
+  n === 1 ? t("count_one") : t("count", { n });
+
+function ClientSheet({
+  client: c,
+  open,
+  onOpenChange,
+}: {
+  client: Client;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const { t } = useTranslation("desk");
+  const fd = useDateFormat();
+  const { money, canSeeIncome } = useDesk();
+  const { add } = useDeskActions();
+  const tel = telHref(c.phone);
+  const notes = [c.allergies && t("allergies", { what: c.allergies }), c.notes].filter(Boolean);
+  const facts: [string, string | null][] = [
+    [t("next_visit"), c.nextVisit && fd(new Date(c.nextVisit), "EEE d MMM, HH:mm")],
+    [t("last_visit"), c.lastVisit && fd(new Date(c.lastVisit), "d MMM yyyy")],
+    [t("appointments_total"), String(c.bookings)],
+    [t("usual_service"), c.favouriteService],
+    [t("spent"), canSeeIncome ? money(c.totalSpent) : null],
+    [t("birthday"), c.birthday && fd(new Date(c.birthday), "d MMMM")],
+  ];
+  return (
+    <ResponsiveSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title={c.fullName || t("client")}
+      footer={
+        <Button
+          variant="lime"
+          size="lg"
+          className="w-full"
+          onClick={() => {
+            onOpenChange(false);
+            add({
+              client: { id: c.isGuest ? null : c.id, name: c.fullName, phone: c.phone || null },
+            });
+          }}
+        >
+          {t("add_appointment")}
+        </Button>
+      }
+    >
+      <div className="space-y-5 pb-4">
+        {tel && (
+          <div>
+            <bdi dir="ltr" className="text-muted-foreground">
+              {formatPhoneDisplay(c.phone)}
+            </bdi>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <Button asChild variant="secondary">
+                <a href={tel}>
+                  <Phone />
+                  {t("call")}
+                </a>
+              </Button>
+              <Button asChild variant="secondary">
+                <a href={tel.replace(/^tel:/, "sms:")}>
+                  <MessageSquare />
+                  {t("message")}
+                </a>
+              </Button>
+            </div>
+          </div>
+        )}
+        {notes.length > 0 && (
+          <div className="rounded-2xl bg-[#ffe08a] p-4 text-[#3d2c00]">
+            {notes.map((n) => (
+              <p key={n}>{n}</p>
+            ))}
+          </div>
+        )}
+        <dl className="divide-y rounded-2xl border px-4">
+          {facts.map(
+            ([label, value]) =>
+              value && (
+                <div key={label} className="flex justify-between gap-6 py-3">
+                  <dt className="text-muted-foreground">{label}</dt>
+                  <dd className="text-end font-medium">{value}</dd>
+                </div>
+              ),
+          )}
+        </dl>
+      </div>
+    </ResponsiveSheet>
   );
 }

@@ -10,6 +10,7 @@ export const NAMESPACES = {
   customer: { status: "active" },
   services: { status: "active" },
   staff: { status: "active" },
+  desk: { status: "active" },
   reviews: { status: "active" },
   settings: { status: "active" },
   notifications: { status: "active" },

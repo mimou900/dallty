@@ -4,6 +4,7 @@ import { ShieldAlert } from "lucide-react";
 
 import { AdminShell } from "@/components/admin/admin-shell";
 import { useAuth } from "@/hooks/use-auth";
+import { useTranslation } from "@/lib/i18n/hooks";
 import { useManagedBusinesses, useMyStaffRecord } from "@/lib/admin";
 
 export const Route = createFileRoute("/_authenticated/admin")({
@@ -15,6 +16,7 @@ const STAFF_ALLOWED = [
   "/admin/my-appointments",
   "/admin/availability",
   "/admin/calendar",
+  "/admin/appointments",
   "/admin/reviews",
   "/admin/settings",
 ];
@@ -23,6 +25,7 @@ const STAFF_ALLOWED = [
 const OWNER_ONLY = ["/admin/marketplace"];
 
 function AdminLayout() {
+  const { t } = useTranslation("desk");
   const { hasRole, loading, rolesLoading } = useAuth();
   const isPlatformAdmin = hasRole("super_admin") || hasRole("admin");
   const { isStaffOnly, isLoading: staffLoading } = useMyStaffRecord();
@@ -76,7 +79,7 @@ function AdminLayout() {
   if (loading || rolesLoading) {
     return (
       <div className="grid min-h-dvh place-items-center text-sm text-muted-foreground">
-        Loading…
+        {t("loading")}
       </div>
     );
   }
@@ -86,16 +89,13 @@ function AdminLayout() {
       <main className="mx-auto grid min-h-dvh max-w-md place-items-center px-4">
         <div className="rounded-3xl glass p-8 text-center">
           <ShieldAlert className="mx-auto size-8 text-destructive" />
-          <h1 className="mt-3 text-xl font-extrabold">Business area</h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            This dashboard is for business owners and specialists. Ask your business owner to invite
-            you.
-          </p>
+          <h1 className="text-h3 mt-3">{t("business_area")}</h1>
+          <p className="mt-2 text-muted-foreground">{t("business_area_help")}</p>
           <Link
             to="/"
             className="press mt-5 inline-flex min-h-11 items-center rounded-2xl bg-primary px-6 text-sm font-bold text-primary-foreground"
           >
-            Back to Dallty
+            {t("back_to_dallty")}
           </Link>
         </div>
       </main>

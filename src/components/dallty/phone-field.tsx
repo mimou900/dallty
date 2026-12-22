@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { Phone } from "lucide-react";
 
 import { useCountries, getCountryByCode, getDefaultCountry } from "@/lib/reference-data";
-import { digitsOnly, isValidNational, nationalPhoneError, toE164 } from "@/lib/phone";
+import { digitsOnly, isValidNational, toE164 } from "@/lib/phone";
 import { telHref } from "@/lib/phone";
 import {
   Select,
@@ -44,7 +44,6 @@ export function PhoneField({
   );
   const invalid =
     value.national.length > 0 && !isValidNational(country.calling_code, value.national);
-  const errorMessage = invalid ? nationalPhoneError(country.calling_code, value.national) : null;
 
   return (
     <div>
@@ -94,7 +93,7 @@ export function PhoneField({
         dir={dir}
       >
         {invalid
-          ? (errorMessage ?? tc("enter_a_valid_number_for_the"))
+          ? tc("enter_a_valid_number_for_the")
           : (hint ?? (e164 ? tc("saved_as", { v1: e164 }) : tc("we_only_use_this_to_confirm")))}
       </p>
     </div>

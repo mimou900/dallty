@@ -392,3 +392,252 @@ export const listBookingHistory = createServerFn({ method: "POST" })
     if (error) throw new Error(sanitizeDbError(error));
     return rows ?? [];
   });
+
+/* ------------------------------ the desk (agenda) ----------------------------- */
+
+const DESK_STATUSES = ["pending", "confirmed", "completed", "cancelled", "no_show"] as const;
+
+const agendaInput = z.object({
+  businessId: z.string().uuid(),
+  from: z.string().datetime({ offset: true }),
+  to: z.string().datetime({ offset: true }),
+  status: z.enum(DESK_STATUSES).optional(),
+});
+
+/**
+ * Appointments of one business in a period, with every name resolved (account holders AND
+ * walk-in guests). Owners and roles holding booking.view see the whole business; a specialist
+ * only ever gets their own book, decided here and never from the client.
+ */
+export const listAgenda = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input: unknown) => agendaInput.parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { hasPermission } = await import("@/lib/permissions.server");
+
+    const [canViewAll, { data: owns }, { data: isAdmin }, { data: staffRow }] = await Promise.all([
+      hasPermission(context, data.businessId, "booking.view"),
+      supabaseAdmin.rpc("owns_business", { _user_id: context.userId, _salon_id: data.businessId }),
+      supabaseAdmin.rpc("is_platform_admin", { _user_id: context.userId }),
+      supabaseAdmin
+        .from("staff")
+        .select("id")
+        .eq("user_id", context.userId)
+        .eq("business_id", data.businessId)
+        .limit(1)
+        .maybeSingle(),
+    ]);
+    const everyone = Boolean(canViewAll || owns || isAdmin);
+    if (!everyone && !staffRow) throw new Error("NOT_AUTHORIZED");
+    if (everyone) {
+      // Same second-factor rule as the client book: this returns names and phone numbers.
+      const { assertStepUpComplete } = await import("@/lib/step-up.server");
+      await assertStepUpComplete(supabaseAdmin, context.userId, context.claims.session_id);
+    }
+
+    let query = supabaseAdmin
+      .from("bookings")
+      .select(
+        "id, reference, business_id, branch_id, customer_id, customer_name, customer_phone, service_id, staff_id, starts_at, ends_at, status, total_price, payment_status, confirmation_status, notes, services(name, name_ar), staff(full_name), booking_items(service_name, service_name_ar, sort_order)",
+      )
+      .eq("business_id", data.businessId)
+      .in("status", data.status ? [data.status] : [...DESK_STATUSES])
+      .gte("starts_at", data.from)
+      .lt("starts_at", data.to);
+    if (!everyone) query = query.eq("staff_id", staffRow!.id);
+    const { data: rows, error } = await query.order("starts_at").limit(1000);
+    if (error) throw new Error(sanitizeDbError(error));
+
+    const customerIds = [
+      ...new Set((rows ?? []).map((b) => b.customer_id).filter((id): id is string => id !== null)),
+    ];
+    const { data: profiles } = customerIds.length
+      ? await supabaseAdmin.from("profiles").select("id, full_name, phone").in("id", customerIds)
+      : { data: [] };
+    const profileById = new Map((profiles ?? []).map((p) => [p.id, p]));
+
+    return (rows ?? []).map((b) => {
+      const profile = b.customer_id ? profileById.get(b.customer_id) : undefined;
+      const items = [...(b.booking_items ?? [])].sort((x, y) => x.sort_order - y.sort_order);
+      const names = items.length
+        ? items.map((i) => ({ name: i.service_name, ar: i.service_name_ar }))
+        : [{ name: b.services?.name ?? "", ar: b.services?.name_ar ?? null }];
+      return {
+        id: b.id,
+        reference: b.reference,
+        businessId: b.business_id,
+        branchId: b.branch_id,
+        customerId: b.customer_id,
+        customerName: profile?.full_name || b.customer_name || null,
+        customerPhone: profile?.phone || b.customer_phone || null,
+        serviceId: b.service_id,
+        serviceName: names.map((n) => n.name).join(", "),
+        serviceNameAr: names.map((n) => n.ar || n.name).join("، "),
+        staffId: b.staff_id,
+        staffName: b.staff?.full_name ?? "",
+        startsAt: b.starts_at,
+        endsAt: b.ends_at,
+        status: b.status as (typeof DESK_STATUSES)[number],
+        totalPrice: Number(b.total_price ?? 0),
+        paymentStatus: b.payment_status,
+        confirmationStatus: b.confirmation_status,
+        notes: b.notes,
+      };
+    });
+  });
+
+const changeInput = z.discriminatedUnion("action", [
+  z.object({
+    bookingId: z.string().uuid(),
+    action: z.enum(["accept", "cancel", "complete", "reopen"]),
+  }),
+  z.object({
+    bookingId: z.string().uuid(),
+    action: z.literal("move"),
+    startsAt: z.string().datetime({ offset: true }),
+    staffId: z.string().uuid().optional(),
+  }),
+  z.object({
+    bookingId: z.string().uuid(),
+    action: z.literal("note"),
+    note: z.string().trim().max(1000),
+  }),
+]);
+
+const TRANSITIONS = {
+  accept: { from: ["pending"], to: "confirmed" },
+  cancel: { from: ["pending", "confirmed"], to: "cancelled" },
+  complete: { from: ["confirmed"], to: "completed" },
+  // A wrong tap on "Done" or "Didn't come" must be repairable.
+  reopen: { from: ["completed", "no_show"], to: "confirmed" },
+} as const;
+
+/**
+ * The one way the desk changes an appointment: accept, cancel, done, put back, move, note.
+ * Checks the caller's permission for that action, checks the appointment is still in a state
+ * where the action makes sense, and writes the history. A specialist may do all of this on
+ * their own appointments (they already could through row-level security), never on a
+ * colleague's, and may not hand an appointment to somebody else.
+ */
+export const changeAppointment = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input: unknown) => changeInput.parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    const { data: booking, error: bookingErr } = await supabaseAdmin
+      .from("bookings")
+      .select("id, business_id, branch_id, staff_id, status, starts_at, ends_at")
+      .eq("id", data.bookingId)
+      .maybeSingle();
+    if (bookingErr) throw new Error(sanitizeDbError(bookingErr));
+    if (!booking) throw new Error("BOOKING_NOT_MODIFIABLE");
+
+    const newStaffId =
+      data.action === "move" && data.staffId && data.staffId !== booking.staff_id
+        ? data.staffId
+        : null;
+    const permission =
+      data.action === "move"
+        ? "booking.reschedule"
+        : data.action === "cancel"
+          ? "booking.cancel"
+          : "booking.confirm";
+    await assertBookingAction(
+      supabaseAdmin,
+      context,
+      booking.business_id,
+      booking.branch_id,
+      permission,
+      // Without the assigned person the self-scoped grant cannot match either, so handing an
+      // appointment to a colleague stays with owners, managers and the front desk.
+      newStaffId ? {} : { assignedStaffId: booking.staff_id, allowAssignedStaffFallback: true },
+    );
+
+    if (data.action === "note") {
+      const { error } = await supabaseAdmin
+        .from("bookings")
+        .update({ notes: data.note || null })
+        .eq("id", booking.id);
+      if (error) throw new Error(sanitizeDbError(error));
+      return { ok: true };
+    }
+
+    if (data.action === "move") {
+      if (!["pending", "confirmed"].includes(booking.status)) {
+        throw new Error("BOOKING_NOT_MODIFIABLE");
+      }
+      if (newStaffId) {
+        const { data: target } = await supabaseAdmin
+          .from("staff")
+          .select("id, staff_branches!inner(branch_id)")
+          .eq("id", newStaffId)
+          .eq("business_id", booking.business_id)
+          .eq("is_active", true)
+          .eq("staff_branches.branch_id", booking.branch_id)
+          .maybeSingle();
+        if (!target) throw new Error("SPECIALIST_UNAVAILABLE");
+      }
+      const starts = new Date(data.startsAt);
+      const length = +new Date(booking.ends_at) - +new Date(booking.starts_at);
+      const { data: moved, error } = await supabaseAdmin
+        .from("bookings")
+        .update({
+          starts_at: starts.toISOString(),
+          ends_at: new Date(+starts + length).toISOString(),
+          ...(newStaffId ? { staff_id: newStaffId } : {}),
+        })
+        .eq("id", booking.id)
+        .eq("status", booking.status)
+        .select("id");
+      // The database itself refuses two active appointments at once for one person.
+      if (error?.code === "23P01" || error?.code === "23505") throw new Error("SLOT_UNAVAILABLE");
+      if (error) throw new Error(sanitizeDbError(error));
+      if (!moved?.length) throw new Error("BOOKING_NOT_MODIFIABLE");
+      if (newStaffId) {
+        await supabaseAdmin
+          .from("booking_items")
+          .update({ staff_id: newStaffId })
+          .eq("booking_id", booking.id);
+      }
+      await supabaseAdmin.from("admin_audit_log").insert({
+        actor_id: context.userId,
+        action: "booking.rescheduled",
+        target_type: "booking",
+        target_id: booking.id,
+        business_id: booking.business_id,
+        details: {
+          old_starts_at: booking.starts_at,
+          new_starts_at: starts.toISOString(),
+          old_staff_id: booking.staff_id,
+          new_staff_id: newStaffId ?? booking.staff_id,
+        } as never,
+      } as never);
+      return { ok: true };
+    }
+
+    const { from, to } = TRANSITIONS[data.action];
+    if (!(from as readonly string[]).includes(booking.status)) {
+      throw new Error("BOOKING_NOT_MODIFIABLE");
+    }
+    const { data: changed, error } = await supabaseAdmin
+      .from("bookings")
+      .update({ status: to })
+      .eq("id", booking.id)
+      .eq("status", booking.status)
+      .select("id");
+    if (error?.code === "23P01" || error?.code === "23505") throw new Error("SLOT_UNAVAILABLE");
+    if (error) throw new Error(sanitizeDbError(error));
+    if (!changed?.length) throw new Error("BOOKING_NOT_MODIFIABLE");
+
+    await supabaseAdmin.from("booking_status_history").insert({
+      booking_id: booking.id,
+      business_id: booking.business_id,
+      from_status: booking.status,
+      to_status: to,
+      actor_id: context.userId,
+      actor_role: "staff",
+    } as never);
+    return { ok: true };
+  });
