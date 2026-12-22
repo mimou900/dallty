@@ -7,9 +7,11 @@ import { listBookingContacts } from "@/lib/booking-contacts.functions";
 
 export const CURRENCY = "DZD";
 
-/** Money in a given currency; defaults to AED when the business has none set. */
+/** Money as the reader writes it: "1 500 DZD" in French, "DZD 1,500" in English. */
 export function money(value: number | string | null | undefined, currency = CURRENCY) {
-  return formatMoney(value, currency || CURRENCY);
+  const page = typeof document === "undefined" ? "" : document.documentElement.lang.slice(0, 2);
+  const lang = page === "fr" || page === "ar" ? page : "en";
+  return formatMoney(value, currency || CURRENCY, lang);
 }
 
 /** Currency of the business currently being managed. */

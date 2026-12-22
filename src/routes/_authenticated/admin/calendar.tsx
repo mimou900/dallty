@@ -1,19 +1,23 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { addDays, addMonths, endOfDay, endOfMonth, startOfMonth } from "date-fns";
-import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
+import { addDays, addMonths, endOfDay, endOfMonth, startOfDay, startOfMonth } from "date-fns";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
-import { DayBoard } from "@/components/admin/day-board";
+import { DayGrid } from "@/components/admin/day-grid";
+import { DayStrip } from "@/components/admin/day-strip";
 import { useManagedBookings, useManagedBusinesses } from "@/lib/admin";
 import { dayFromKey, dayKey, useDeskDate } from "@/lib/desk-date";
 import { useTranslation } from "@/lib/i18n/hooks";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/admin/calendar")({
-  validateSearch: (search: Record<string, unknown>): { day?: string } =>
-    typeof search.day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(search.day)
-      ? { day: search.day }
-      : {},
+  validateSearch: (search: Record<string, unknown>): { day?: string; view?: "month" } => ({
+    day:
+      typeof search.day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(search.day)
+        ? search.day
+        : undefined,
+    view: search.view === "month" ? "month" : undefined,
+  }),
   head: () => ({ meta: [{ title: "Dallty Business" }] }),
   component: CalendarPage,
 });
@@ -21,28 +25,61 @@ export const Route = createFileRoute("/_authenticated/admin/calendar")({
 /** The week starts on Sunday, as it does for work in Algeria. */
 const WEEK = [0, 1, 2, 3, 4, 5, 6];
 
-/** The month at a glance: how many clients each day. Tap a day to open it. */
+/** A day hour by hour, or the month at a glance. */
 function CalendarPage() {
   const { t } = useTranslation("desk");
-  const { day } = Route.useSearch();
-  if (day)
-    return (
-      <DayBoard key={day} start={dayFromKey(day)}>
-        <Link
-          to="/admin/calendar"
-          className="inline-flex min-h-11 items-center gap-2 font-semibold"
-        >
-          <ArrowLeft className="size-5 rtl:rotate-180" /> {t("cal_month")}
-        </Link>
-      </DayBoard>
-    );
-  return <Month />;
+  const { t: tBooking } = useTranslation("booking");
+  const show = useDeskDate();
+  const navigate = Route.useNavigate();
+  const { day: key, view } = Route.useSearch();
+  const day = useMemo(() => (key ? dayFromKey(key) : startOfDay(new Date())), [key]);
+  const month = view === "month";
+  return (
+    <>
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-h2">{tBooking("nav_calendar")}</h1>
+          {!month && <p className="truncate text-lg first-letter:uppercase">{show.day(day)}</p>}
+        </div>
+        <div className="flex shrink-0 rounded-2xl bg-secondary p-1">
+          {[false, true].map((m) => (
+            <button
+              key={String(m)}
+              type="button"
+              aria-pressed={m === month}
+              onClick={() =>
+                void navigate({ search: m ? { day: key, view: "month" } : { day: key } })
+              }
+              className={cn(
+                "min-h-11 rounded-xl px-4 font-semibold",
+                m === month && "bg-card shadow-sm",
+              )}
+            >
+              {t(m ? "cal_month" : "day")}
+            </button>
+          ))}
+        </div>
+      </div>
+      {month ? (
+        <Month start={day} />
+      ) : (
+        <>
+          <DayStrip
+            day={day}
+            className="mb-3"
+            onChange={(d) => void navigate({ search: { day: dayKey(d) }, replace: true })}
+          />
+          <DayGrid day={day} />
+        </>
+      )}
+    </>
+  );
 }
 
-function Month() {
+function Month({ start }: { start: Date }) {
   const { t } = useTranslation("desk");
   const show = useDeskDate();
-  const [month, setMonth] = useState(() => startOfMonth(new Date()));
+  const [month, setMonth] = useState(() => startOfMonth(start));
   const businesses = useManagedBusinesses();
   const ids = useMemo(() => (businesses.data ?? []).map((b) => b.id), [businesses.data]);
   const bookings = useManagedBookings(

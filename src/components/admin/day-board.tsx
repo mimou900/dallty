@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { addDays, endOfDay, isSameDay, startOfDay } from "date-fns";
-import { CalendarDays, Check, Phone, Plus } from "lucide-react";
+import { Check, Phone, Plus } from "lucide-react";
 
 import { useAddBooking } from "@/components/admin/add-booking";
 import { BookingSheet, useBookingChanges, useBookingItem } from "@/components/admin/booking-sheet";
+import { DayStrip } from "@/components/admin/day-strip";
 import { StatusPill } from "@/components/dallty/booking-status";
 import { PropImage } from "@/components/dallty/prop-image";
 import { Button } from "@/components/ui/button";
@@ -15,23 +16,21 @@ import {
   useManagedBusinesses,
   useMyStaffRecord,
 } from "@/lib/admin";
-import { dayFromKey, dayKey, useDeskDate } from "@/lib/desk-date";
+import { useDeskDate } from "@/lib/desk-date";
 import { useTranslation } from "@/lib/i18n/hooks";
 import { telHref } from "@/lib/phone";
 import { cn } from "@/lib/utils";
 
-const DAYS_SHOWN = 14;
-
 /** The working day, for owners and professionals alike: who comes, at what time,
  *  and one tap to say what happened. Professionals only ever get their own day. */
-export function DayBoard({ children, start }: { children?: ReactNode; start?: Date }) {
+export function DayBoard({ children }: { children?: ReactNode }) {
   const { t } = useTranslation("desk");
   const show = useDeskDate();
   const queryClient = useQueryClient();
   const addBooking = useAddBooking();
   const { isStaffOnly } = useMyStaffRecord();
 
-  const [day, setDay] = useState(() => startOfDay(start ?? new Date()));
+  const [day, setDay] = useState(() => startOfDay(new Date()));
   const [openId, setOpenId] = useState<string | null>(null);
   const [askCancel, setAskCancel] = useState(false);
 
@@ -86,7 +85,6 @@ export function DayBoard({ children, start }: { children?: ReactNode; start?: Da
     : isSameDay(day, addDays(today, 1))
       ? t("tomorrow")
       : show.day(day);
-  const inStrip = day >= today && day < addDays(today, DAYS_SHOWN);
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
@@ -147,43 +145,7 @@ export function DayBoard({ children, start }: { children?: ReactNode; start?: Da
           {t("count", { v1: items.length })}
         </p>
 
-        <div className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
-          {Array.from({ length: DAYS_SHOWN }, (_, i) => addDays(today, i)).map((d) => {
-            const on = isSameDay(d, day);
-            return (
-              <button
-                key={dayKey(d)}
-                type="button"
-                aria-pressed={on}
-                aria-label={show.day(d)}
-                onClick={() => setDay(d)}
-                className={cn(
-                  "press flex h-18 w-15 shrink-0 flex-col items-center justify-center rounded-2xl border",
-                  on ? "border-primary bg-primary text-primary-foreground" : "bg-card",
-                )}
-              >
-                <span className="text-sm">{show.weekday(d, "short")}</span>
-                <span className="text-xl font-semibold">{d.getDate()}</span>
-              </button>
-            );
-          })}
-          <label
-            className={cn(
-              "relative flex h-18 shrink-0 flex-col items-center justify-center rounded-2xl border px-4 text-sm font-semibold",
-              inStrip ? "bg-card" : "border-primary bg-primary text-primary-foreground",
-            )}
-          >
-            <CalendarDays className="mb-1 size-5" />
-            {t("other_day")}
-            <input
-              type="date"
-              value={dayKey(day)}
-              onClick={(e) => e.currentTarget.showPicker?.()}
-              onChange={(e) => e.target.value && setDay(dayFromKey(e.target.value))}
-              className="absolute inset-0 cursor-pointer opacity-0"
-            />
-          </label>
-        </div>
+        <DayStrip day={day} onChange={setDay} className="mt-4" />
 
         {dayBookings.isError || businesses.isError ? (
           <div className="mt-6 text-center">
@@ -207,7 +169,7 @@ export function DayBoard({ children, start }: { children?: ReactNode; start?: Da
           <div className="mt-6 flex flex-col items-center text-center">
             <PropImage name="chair" className="size-44" />
             <p className="mt-2 text-h3">{t("empty")}</p>
-            <Button variant="lime" size="lg" className="mt-4" onClick={addBooking}>
+            <Button variant="lime" size="lg" className="mt-4" onClick={() => addBooking()}>
               <Plus /> {t("add")}
             </Button>
           </div>

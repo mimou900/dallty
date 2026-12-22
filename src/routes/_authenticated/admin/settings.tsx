@@ -45,7 +45,7 @@ import {
   type BusinessSettingsPatch,
 } from "@/lib/business-settings.functions";
 import { updateBusinessSlug } from "@/lib/business-slug.functions";
-import { HALF_HOURS, useDeskDate } from "@/lib/desk-date";
+import { timeList, useDeskDate } from "@/lib/desk-date";
 import { useLocale } from "@/lib/i18n";
 import { useTranslation } from "@/lib/i18n/hooks";
 import type { NamespaceKeyMap } from "@/lib/i18n/keys.gen";
@@ -641,7 +641,7 @@ function Week({ week, onChange }: { week: Hours[]; onChange: (week: Hours[]) => 
                     onChange={(e) => change(d.weekday, { [key]: e.target.value })}
                     className="field h-14 text-lg"
                   >
-                    {[...new Set([...HALF_HOURS, d[key]])].sort().map((h) => (
+                    {timeList(d[key]).map((h) => (
                       <option key={h}>{h}</option>
                     ))}
                   </select>

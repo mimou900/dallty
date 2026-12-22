@@ -392,3 +392,158 @@ export const listBookingHistory = createServerFn({ method: "POST" })
     if (error) throw new Error(sanitizeDbError(error));
     return rows ?? [];
   });
+
+const changeInput = z.discriminatedUnion("action", [
+  z.object({
+    bookingId: z.string().uuid(),
+    action: z.enum(["accept", "cancel", "complete", "reopen"]),
+  }),
+  z.object({
+    bookingId: z.string().uuid(),
+    action: z.literal("move"),
+    startsAt: z.string().datetime({ offset: true }),
+    staffId: z.string().uuid().optional(),
+  }),
+  z.object({
+    bookingId: z.string().uuid(),
+    action: z.literal("note"),
+    note: z.string().trim().max(1000),
+  }),
+]);
+
+const TRANSITIONS = {
+  accept: { from: ["pending"], to: "confirmed" },
+  cancel: { from: ["pending", "confirmed"], to: "cancelled" },
+  complete: { from: ["confirmed"], to: "completed" },
+  // A wrong tap on "Done" or "Didn't come" must be repairable.
+  reopen: { from: ["completed", "no_show"], to: "confirmed" },
+} as const;
+
+/**
+ * The one way the desk changes an appointment: accept, cancel, done, put back, move, note.
+ * Checks the caller's permission for that action, checks the appointment is still in a state
+ * where the action makes sense, and writes the history. A specialist may do all of this on
+ * their own appointments (they already could through row-level security), never on a
+ * colleague's, and may not hand an appointment to somebody else.
+ */
+export const changeAppointment = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input: unknown) => changeInput.parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    const { data: booking, error: bookingErr } = await supabaseAdmin
+      .from("bookings")
+      .select("id, business_id, branch_id, staff_id, status, starts_at, ends_at")
+      .eq("id", data.bookingId)
+      .maybeSingle();
+    if (bookingErr) throw new Error(sanitizeDbError(bookingErr));
+    if (!booking) throw new Error("BOOKING_NOT_MODIFIABLE");
+
+    const newStaffId =
+      data.action === "move" && data.staffId && data.staffId !== booking.staff_id
+        ? data.staffId
+        : null;
+    const permission =
+      data.action === "move"
+        ? "booking.reschedule"
+        : data.action === "cancel"
+          ? "booking.cancel"
+          : "booking.confirm";
+    await assertBookingAction(
+      supabaseAdmin,
+      context,
+      booking.business_id,
+      booking.branch_id,
+      permission,
+      // Without the assigned person the self-scoped grant cannot match either, so handing an
+      // appointment to a colleague stays with owners, managers and the front desk.
+      newStaffId ? {} : { assignedStaffId: booking.staff_id, allowAssignedStaffFallback: true },
+    );
+
+    if (data.action === "note") {
+      const { error } = await supabaseAdmin
+        .from("bookings")
+        .update({ notes: data.note || null })
+        .eq("id", booking.id);
+      if (error) throw new Error(sanitizeDbError(error));
+      return { ok: true };
+    }
+
+    if (data.action === "move") {
+      if (!["pending", "confirmed"].includes(booking.status)) {
+        throw new Error("BOOKING_NOT_MODIFIABLE");
+      }
+      if (newStaffId) {
+        const { data: target } = await supabaseAdmin
+          .from("staff")
+          .select("id, staff_branches!inner(branch_id)")
+          .eq("id", newStaffId)
+          .eq("business_id", booking.business_id)
+          .eq("is_active", true)
+          .eq("staff_branches.branch_id", booking.branch_id)
+          .maybeSingle();
+        if (!target) throw new Error("SPECIALIST_UNAVAILABLE");
+      }
+      const starts = new Date(data.startsAt);
+      const length = +new Date(booking.ends_at) - +new Date(booking.starts_at);
+      const { data: moved, error } = await supabaseAdmin
+        .from("bookings")
+        .update({
+          starts_at: starts.toISOString(),
+          ends_at: new Date(+starts + length).toISOString(),
+          ...(newStaffId ? { staff_id: newStaffId } : {}),
+        })
+        .eq("id", booking.id)
+        .eq("status", booking.status)
+        .select("id");
+      // The database itself refuses two active appointments at once for one person.
+      if (error?.code === "23P01" || error?.code === "23505") throw new Error("SLOT_UNAVAILABLE");
+      if (error) throw new Error(sanitizeDbError(error));
+      if (!moved?.length) throw new Error("BOOKING_NOT_MODIFIABLE");
+      if (newStaffId) {
+        await supabaseAdmin
+          .from("booking_items")
+          .update({ staff_id: newStaffId })
+          .eq("booking_id", booking.id);
+      }
+      await supabaseAdmin.from("admin_audit_log").insert({
+        actor_id: context.userId,
+        action: "booking.rescheduled",
+        target_type: "booking",
+        target_id: booking.id,
+        business_id: booking.business_id,
+        details: {
+          old_starts_at: booking.starts_at,
+          new_starts_at: starts.toISOString(),
+          old_staff_id: booking.staff_id,
+          new_staff_id: newStaffId ?? booking.staff_id,
+        } as never,
+      } as never);
+      return { ok: true };
+    }
+
+    const { from, to } = TRANSITIONS[data.action];
+    if (!(from as readonly string[]).includes(booking.status)) {
+      throw new Error("BOOKING_NOT_MODIFIABLE");
+    }
+    const { data: changed, error } = await supabaseAdmin
+      .from("bookings")
+      .update({ status: to })
+      .eq("id", booking.id)
+      .eq("status", booking.status)
+      .select("id");
+    if (error?.code === "23P01" || error?.code === "23505") throw new Error("SLOT_UNAVAILABLE");
+    if (error) throw new Error(sanitizeDbError(error));
+    if (!changed?.length) throw new Error("BOOKING_NOT_MODIFIABLE");
+
+    await supabaseAdmin.from("booking_status_history").insert({
+      booking_id: booking.id,
+      business_id: booking.business_id,
+      from_status: booking.status,
+      to_status: to,
+      actor_id: context.userId,
+      actor_role: "staff",
+    } as never);
+    return { ok: true };
+  });

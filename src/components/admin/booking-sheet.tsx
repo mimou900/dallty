@@ -13,13 +13,12 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 
-import { DayTime } from "@/components/admin/add-booking";
 import { Choices } from "@/components/admin/form-parts";
+import { FreeTimes } from "@/components/admin/free-times";
 import { PaymentForm } from "@/components/admin/payment-form";
 import { StatusPill } from "@/components/dallty/booking-status";
 import { Button } from "@/components/ui/button";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
-import { supabase } from "@/integrations/supabase/client";
 import {
   money,
   useActiveCurrency,
@@ -29,11 +28,10 @@ import {
   useManagedStaff,
   useMyStaffRecord,
 } from "@/lib/admin";
-import { markNoShow } from "@/lib/booking-ops.functions";
-import { dayKey, useDeskDate } from "@/lib/desk-date";
+import { changeAppointment, markNoShow } from "@/lib/booking-ops.functions";
+import { useDeskDate } from "@/lib/desk-date";
 import { useTranslation } from "@/lib/i18n/hooks";
 import { formatPhoneDisplay, telHref } from "@/lib/phone";
-import { rescheduleMyAppointment } from "@/lib/staff-desk.functions";
 import { cn } from "@/lib/utils";
 
 type Row = NonNullable<ReturnType<typeof useManagedBookings>["data"]>[number];
@@ -51,6 +49,7 @@ export type BookingItem = {
   client: string;
   phone: string | null;
   service: string;
+  serviceId: string;
   staffId: string;
   /** Only when the salon has several people. */
   staff: string | null;
@@ -74,6 +73,7 @@ export function useBookingItem(businessIds: string[]) {
     client: contacts?.[b.id]?.name || t("client"),
     phone: contacts?.[b.id]?.phone ?? null,
     service: services?.find((s) => s.id === b.service_id)?.name ?? "",
+    serviceId: b.service_id,
     staffId: b.staff_id,
     staff:
       !isStaffOnly && (team?.length ?? 0) > 1
@@ -82,69 +82,55 @@ export function useBookingItem(businessIds: string[]) {
   });
 }
 
+type Change = { bookingId: string } & (
+  | { action: "accept" | "cancel" | "complete" }
+  | { action: "move"; startsAt: string; staffId: string }
+  | { action: "note"; note: string }
+);
+
 /** Every change a salon can make to a booking. Says what happened and refreshes the lists. */
 export function useBookingChanges(onSaved: () => void) {
   const { t } = useTranslation("desk");
   const queryClient = useQueryClient();
-  const { isStaffOnly } = useMyStaffRecord();
   const [busy, setBusy] = useState(false);
 
-  async function run(change: () => PromiseLike<unknown>, failed?: string) {
+  async function run(change: () => Promise<unknown>) {
     setBusy(true);
     try {
-      const result = await change();
-      if (result && typeof result === "object" && "error" in result && result.error)
-        throw result.error;
+      await change();
       toast.success(t("saved"));
       onSaved();
-    } catch {
-      toast.error(failed ?? t("error"));
+    } catch (err) {
+      const code = err instanceof Error ? err.message : "";
+      toast.error(
+        t(
+          code.includes("SLOT_UNAVAILABLE")
+            ? "taken"
+            : code.includes("SPECIALIST_UNAVAILABLE")
+              ? "taken_person"
+              : "error",
+        ),
+      );
     } finally {
       setBusy(false);
       void queryClient.invalidateQueries({ queryKey: ["admin-bookings"] });
       void queryClient.invalidateQueries({ queryKey: ["staff-desk"] });
+      void queryClient.invalidateQueries({ queryKey: ["slots"] });
     }
   }
-  const update = (
-    id: string,
-    values: { status?: string; notes?: string | null; staff_id?: string },
-    failed?: string,
-  ) =>
-    void run(
-      () =>
-        supabase
-          .from("bookings")
-          .update(values as never)
-          .eq("id", id),
-      failed,
-    );
+  const save = (data: Change) => void run(() => changeAppointment({ data }));
+  const ACTION = { confirmed: "accept", completed: "complete", cancelled: "cancel" } as const;
 
   return {
     busy,
-    setStatus: (id: string, status: "confirmed" | "completed" | "cancelled") =>
-      update(id, { status }),
-    setNote: (id: string, note: string) => update(id, { notes: note.trim() || null }),
-    setPerson: (id: string, staffId: string) =>
-      update(id, { staff_id: staffId }, t("taken_person")),
-    noShow: (id: string) => void run(() => markNoShow({ data: { bookingId: id } })),
-    move(item: BookingItem, start: Date) {
-      const length = +new Date(item.endsAt) - +new Date(item.startsAt);
-      void run(
-        () =>
-          isStaffOnly
-            ? rescheduleMyAppointment({
-                data: { bookingId: item.id, startsAt: start.toISOString() },
-              })
-            : supabase
-                .from("bookings")
-                .update({
-                  starts_at: start.toISOString(),
-                  ends_at: new Date(+start + length).toISOString(),
-                })
-                .eq("id", item.id),
-        t("taken"),
-      );
-    },
+    setStatus: (bookingId: string, status: keyof typeof ACTION) =>
+      save({ bookingId, action: ACTION[status] }),
+    setNote: (bookingId: string, note: string) =>
+      save({ bookingId, action: "note", note: note.trim() }),
+    noShow: (bookingId: string) => void run(() => markNoShow({ data: { bookingId } })),
+    /** Another time, another person, or both. */
+    move: (item: BookingItem, start: Date, staffId = item.staffId) =>
+      save({ bookingId: item.id, action: "move", startsAt: start.toISOString(), staffId }),
   };
 }
 
@@ -220,25 +206,14 @@ function BookingActions({
   const currency = useActiveCurrency();
   const { isStaffOnly } = useMyStaffRecord();
   const team = (useManagedStaff([item.businessId]).data ?? []).filter((s) => s.is_active);
-  const {
-    busy,
-    setStatus,
-    setNote: saveNote,
-    setPerson,
-    noShow,
-    move,
-  } = useBookingChanges(onClose);
+  const { busy, setStatus, setNote: saveNote, noShow, move } = useBookingChanges(onClose);
   const start = new Date(item.startsAt);
   const pending = item.status === "pending";
   const active = pending || item.status === "confirmed";
   const [panel, setPanel] = useState<"move" | "note" | "cancel" | "person" | "pay" | null>(
     askCancel ? "cancel" : null,
   );
-  const [day, setDay] = useState(() => dayKey(start));
-  const [time, setTime] = useState(
-    () =>
-      `${String(start.getHours()).padStart(2, "0")}:${String(start.getMinutes()).padStart(2, "0")}`,
-  );
+  const [newStart, setNewStart] = useState<Date | null>(null);
   const [note, setNote] = useState(item.note ?? "");
   const call = telHref(item.phone);
 
@@ -290,7 +265,7 @@ function BookingActions({
             legend={t("with_who")}
             options={team.map((s) => ({ value: s.id, label: s.full_name }))}
             value={[item.staffId]}
-            onToggle={(id) => (id === item.staffId ? setPanel(null) : setPerson(item.id, id))}
+            onToggle={(id) => (id === item.staffId ? setPanel(null) : move(item, start, id))}
           />
           <Button variant="outline" size="lg" className="w-full" onClick={() => setPanel(null)}>
             {t("back")}
@@ -298,15 +273,22 @@ function BookingActions({
         </div>
       ) : panel === "move" ? (
         <div className="space-y-3">
-          <DayTime day={day} time={time} onDay={setDay} onTime={setTime} />
+          <FreeTimes
+            staffId={item.staffId}
+            serviceId={item.serviceId}
+            from={start}
+            value={newStart}
+            onChange={setNewStart}
+          />
           <Button
             variant="lime"
             size="lg"
             className="w-full"
-            disabled={busy || !day}
-            onClick={() => move(item, new Date(`${day}T${time}:00`))}
+            disabled={busy || !newStart}
+            onClick={() => newStart && move(item, newStart)}
           >
             {t("save")}
+            {newStart && ` · ${show.shortDay(newStart)} ${show.time(newStart)}`}
           </Button>
           <Button variant="outline" size="lg" className="w-full" onClick={() => setPanel(null)}>
             {t("back")}

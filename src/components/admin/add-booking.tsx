@@ -26,7 +26,7 @@ import {
 } from "@/lib/admin";
 import { createWalkInBooking } from "@/lib/booking-engine.functions";
 import { listBusinessCustomers } from "@/lib/business-crm.functions";
-import { dayKey, HALF_HOURS } from "@/lib/desk-date";
+import { dayKey, timeList, useDeskDate } from "@/lib/desk-date";
 import { useTranslation } from "@/lib/i18n/hooks";
 import type { NamespaceKeyMap } from "@/lib/i18n/keys.gen";
 import { guessCountryCode, isValidNational, splitE164, toE164 } from "@/lib/phone";
@@ -36,26 +36,36 @@ import { cn } from "@/lib/utils";
 
 type DeskKey = NamespaceKeyMap["desk"];
 
-const AddBookingContext = createContext<() => void>(() => {});
+/** What is already known when the form opens, e.g. the time tapped in the calendar. */
+export type AddStart = { start?: Date; staffId?: string };
+
+const AddBookingContext = createContext<(from?: AddStart) => void>(() => {});
 
 /** Opens the one "add an appointment" form from anywhere on the salon side. */
 export const useAddBooking = () => useContext(AddBookingContext);
 
 export function AddBookingProvider({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
+  const [from, setFrom] = useState<AddStart>({});
   const { t } = useTranslation("desk");
   return (
-    <AddBookingContext.Provider value={() => setOpen(true)}>
+    <AddBookingContext.Provider
+      value={(next = {}) => {
+        setFrom(next);
+        setOpen(true);
+      }}
+    >
       {children}
       <ResponsiveSheet open={open} onOpenChange={setOpen} title={t("add")} tall>
-        <AddBookingForm onDone={() => setOpen(false)} />
+        <AddBookingForm from={from} onDone={() => setOpen(false)} />
       </ResponsiveSheet>
     </AddBookingContext.Provider>
   );
 }
 
-function AddBookingForm({ onDone }: { onDone: () => void }) {
+function AddBookingForm({ from, onDone }: { from: AddStart; onDone: () => void }) {
   const { t } = useTranslation("desk");
+  const show = useDeskDate();
   const queryClient = useQueryClient();
   const currency = useActiveCurrency();
   const { businessId } = useActiveBusiness();
@@ -68,7 +78,7 @@ function AddBookingForm({ onDone }: { onDone: () => void }) {
   const branches = useManagedBranches(ids).data ?? [];
 
   const [serviceIds, setServiceIds] = useState<string[]>([]);
-  const [staffId, setStaffId] = useState<string | null>(null);
+  const [staffId, setStaffId] = useState<string | null>(from.staffId ?? null);
   const [branchId, setBranchId] = useState("");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState<PhoneFieldValue>(() => ({
@@ -76,9 +86,9 @@ function AddBookingForm({ onDone }: { onDone: () => void }) {
     national: "",
   }));
   const [customerId, setCustomerId] = useState<string | null>(null);
-  const [now, setNow] = useState(true);
-  const [day, setDay] = useState(() => dayKey(new Date()));
-  const [time, setTime] = useState("");
+  const [now, setNow] = useState(!from.start);
+  const [day, setDay] = useState(() => dayKey(from.start ?? new Date()));
+  const [time, setTime] = useState(() => (from.start ? show.time(from.start) : ""));
   const [problem, setProblem] = useState<DeskKey | null>(null);
 
   // Someone who already came: tap the name instead of typing the number again.
@@ -87,17 +97,20 @@ function AddBookingForm({ onDone }: { onDone: () => void }) {
     enabled: Boolean(businessId),
     queryFn: async () =>
       isStaffOnly
-        ? (await listMyAppointments()).customers
+        ? (await listMyAppointments()).customers.map((c) => ({ ...c, isGuest: false }))
         : (await listBusinessCustomers({ data: { businessId: businessId! } })).map((c) => ({
             id: c.id,
             name: c.fullName,
+            isGuest: c.isGuest,
             phone: c.phone || null,
           })),
   });
   const typed = name.trim().toLowerCase();
   const matches =
     typed.length >= 2 && !customerId
-      ? (known.data ?? []).filter((c) => c.name.toLowerCase().includes(typed)).slice(0, 4)
+      ? (known.data ?? [])
+          .filter((c) => c.name.toLowerCase() !== typed && c.name.toLowerCase().includes(typed))
+          .slice(0, 4)
       : [];
 
   // Only what the chosen person can really do.
@@ -248,7 +261,8 @@ function AddBookingForm({ onDone }: { onDone: () => void }) {
                   on={false}
                   onClick={() => {
                     setName(c.name);
-                    setCustomerId(c.id);
+                    // Someone the salon added by hand has no account, only a phone.
+                    setCustomerId(c.isGuest ? null : c.id);
                     if (c.phone) setPhone(splitE164(c.phone));
                   }}
                 >
@@ -321,7 +335,6 @@ export function DayTime({
   className?: string;
 }) {
   const { t } = useTranslation("desk");
-  const times = !time || HALF_HOURS.includes(time) ? HALF_HOURS : [...HALF_HOURS, time].sort();
   return (
     <div className={cn("grid grid-cols-2 gap-2", className)}>
       <label className="font-semibold">
@@ -341,8 +354,10 @@ export function DayTime({
           onChange={(e) => onTime(e.target.value)}
           className="field mt-1 h-14 text-lg"
         >
-          <option value="" disabled />
-          {times.map((v) => (
+          <option value="" disabled hidden>
+            --:--
+          </option>
+          {timeList(time).map((v) => (
             <option key={v}>{v}</option>
           ))}
         </select>

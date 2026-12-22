@@ -189,7 +189,6 @@ const NARROW = [
   "/admin/customers",
   "/admin/payments",
   "/admin/appointments",
-  "/admin/calendar",
   "/admin/confirmations",
   "/admin/reviews",
   "/admin/notifications",
@@ -636,7 +635,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const today = isStaffOnly ? "/admin/my-appointments" : "/admin";
   const tabs = isPlatformAdmin
     ? []
-    : [today, isStaffOnly ? "/admin/availability" : "/admin/customers", "/admin/services"]
+    : [today, "/admin/calendar", isStaffOnly ? "/admin/availability" : "/admin/customers"]
         .map((to) => allowed.find((item) => item.to === to))
         .filter((item): item is NavItem => Boolean(item));
   const canAdd = !isPlatformAdmin && reducedRoleKey !== "confirmation_member";
@@ -680,8 +679,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
     </div>
   );
 
-  // The day page has the day itself as its title.
-  const ownTitle = pathname === today && !isPlatformAdmin;
+  // These pages write their own title.
+  const ownTitle = pathname === "/admin/calendar" || (pathname === today && !isPlatformAdmin);
 
   const tabClass = (active: boolean) =>
     `flex min-h-14 w-full flex-col items-center justify-center gap-1 rounded-3xl text-xs ${
@@ -694,7 +693,11 @@ export function AdminShell({ children }: { children: ReactNode }) {
         {/* Desktop sidebar */}
         <aside className="fixed inset-y-0 start-0 z-40 hidden w-68 flex-col gap-4 overflow-y-auto border-e bg-card p-4 lg:flex">
           <Link to="/" className="flex min-h-11 items-center px-3">
-            <img src={wordmarkUrl} alt="Dallty" className="h-7 w-auto object-contain" />
+            <img
+              src={wordmarkUrl}
+              alt="Dallty"
+              className="h-7 w-auto object-contain dark:brightness-0 dark:invert"
+            />
           </Link>
           {canAdd && <AddButton label={tDesk("add")} />}
           <div className="flex-1">{nav}</div>
@@ -711,7 +714,11 @@ export function AdminShell({ children }: { children: ReactNode }) {
         <div className="lg:ps-68">
           <header className="sticky top-0 z-30 flex items-center gap-2 border-b bg-background px-4 py-2 sm:px-6">
             <Link to="/" className="flex min-h-11 items-center lg:hidden">
-              <img src={wordmarkUrl} alt="Dallty" className="h-7 w-auto object-contain" />
+              <img
+                src={wordmarkUrl}
+                alt="Dallty"
+                className="h-7 w-auto object-contain dark:brightness-0 dark:invert"
+              />
             </Link>
             {isPlatformAdmin && (
               <button
@@ -739,7 +746,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
           </header>
 
           <main className="px-4 pb-32 pt-6 sm:px-6 lg:pb-16">
-            {ownTitle &&
+            {pathname === today &&
               ownedBusiness.data &&
               ownedBusiness.data.marketplace_status !== "approved" && (
                 <p className="mx-auto mb-6 max-w-2xl rounded-2xl bg-[#ffe08a] p-4 font-semibold text-[#3d2c00]">
@@ -768,7 +775,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
             aria-label={tDesk("menu")}
             className="fixed inset-x-0 bottom-0 z-(--z-nav) border-t bg-card px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1 lg:hidden"
           >
-            <div className="mx-auto grid max-w-md auto-cols-fr grid-flow-col items-center">
+            <div className="mx-auto flex max-w-md items-center justify-between *:w-auto *:min-w-12 *:flex-auto">
               {tabs.map((item, i) => (
                 <Fragment key={item.to}>
                   {i === Math.floor((tabs.length + 1) / 2) && canAdd && (
@@ -803,7 +810,7 @@ function AddButton({ label, round }: { label: string; round?: boolean }) {
   return round ? (
     <button
       type="button"
-      onClick={add}
+      onClick={() => add()}
       className="flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-bold"
     >
       <span className="grid size-10 place-items-center rounded-full bg-lime text-lime-foreground">
@@ -812,7 +819,7 @@ function AddButton({ label, round }: { label: string; round?: boolean }) {
       {label}
     </button>
   ) : (
-    <Button variant="lime" size="lg" onClick={add}>
+    <Button variant="lime" size="lg" onClick={() => add()}>
       <Plus /> {label}
     </Button>
   );

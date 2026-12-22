@@ -90,7 +90,7 @@ function CustomersPage() {
             return (
               <li key={c.id} className="flex items-center gap-3 rounded-3xl border bg-card p-4">
                 <div className="min-w-0 flex-1">
-                  <h2 className="truncate text-lg font-semibold">{c.fullName}</h2>
+                  <h2 className="truncate text-lg font-semibold">{c.fullName || t("client")}</h2>
                   {c.phone && (
                     <p>
                       <bdi dir="ltr">{formatPhoneDisplay(c.phone)}</bdi>

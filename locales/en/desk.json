@@ -340,5 +340,8 @@
   "set_link_bad": "Use letters, numbers and - only.",
   "set_link_refused": "Already taken, or changed too recently.",
   "area_title": "This part is for salons",
-  "area_join": "I work in a salon"
+  "area_join": "I work in a salon",
+  "no_free": "No free time this day.",
+  "move_q": "Move this appointment?",
+  "yes_move": "Yes, move"
 }

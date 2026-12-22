@@ -704,6 +704,34 @@
     background-color: var(--muted);
     color: var(--muted-foreground);
   }
+  /* A list to choose from: one arrow, well inside the box, the same in every browser. */
+  &:is(select) {
+    appearance: none;
+    cursor: pointer;
+    padding-inline: 1rem 2.75rem;
+    text-overflow: ellipsis;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' stroke='%23737373' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.875rem center;
+    background-size: 1.25rem;
+  }
+  &:is(select):dir(rtl) {
+    background-position: left 0.875rem center;
+  }
+  @media (max-width: 22rem) {
+    &:is(select) {
+      padding-inline: 0.625rem 1.75rem;
+      background-size: 1rem;
+      background-position-x: right 0.5rem;
+    }
+    &:is(select):dir(rtl) {
+      background-position-x: left 0.5rem;
+    }
+  }
+  &:is(select):disabled {
+    cursor: default;
+    opacity: 0.6;
+  }
 }
 
 /* Dense variant for dashboard tables and toolbars. Still 16px on touch. */
@@ -1018,5 +1046,58 @@
 @media (max-width: 1023px) {
   .mapboxgl-ctrl-bottom-left {
     bottom: calc(14.5rem + env(safe-area-inset-bottom)) !important;
+  }
+}
+
+/*
+ * The open list. Phones keep their own full-screen picker, which people know. On a
+ * computer, browsers that allow it get a list that looks like the rest of the site.
+ */
+@media (pointer: fine) {
+  @supports (appearance: base-select) {
+    select.field,
+    select.field::picker(select) {
+      appearance: base-select;
+    }
+    select.field {
+      align-items: center;
+    }
+    select.field::picker-icon {
+      display: none;
+    }
+    select.field::picker(select) {
+      margin-block: 0.375rem;
+      max-height: 20rem;
+      padding: 0.375rem;
+      border: 1px solid var(--border);
+      border-radius: 1rem;
+      background: var(--popover);
+      color: var(--popover-foreground);
+      box-shadow: 0 12px 32px -8px rgb(0 0 0 / 0.22);
+    }
+    select.field option {
+      display: flex;
+      justify-content: space-between;
+      min-height: 2.75rem;
+      align-items: center;
+      padding-inline: 0.75rem;
+      border-radius: 0.625rem;
+      font-size: 1rem;
+      font-weight: 500;
+    }
+    select.field option:is(:hover, :focus-visible) {
+      background: var(--secondary);
+      outline: none;
+    }
+    select.field option:checked {
+      background: var(--primary);
+      color: var(--primary-foreground);
+    }
+    select.field option::checkmark {
+      order: 1;
+    }
+    select.field option[hidden] {
+      display: none;
+    }
   }
 }

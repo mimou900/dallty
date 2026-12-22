@@ -32,3 +32,10 @@ export const HALF_HOURS = Array.from(
   { length: 48 },
   (_, i) => `${String(Math.floor(i / 2)).padStart(2, "0")}:${i % 2 ? "30" : "00"}`,
 );
+
+/** The times to offer in a list. The day starts at 06:00, so the usual hours come first
+ *  and the night comes last. A time already saved is always in it. */
+export function timeList(value = "") {
+  const all = !value || HALF_HOURS.includes(value) ? HALF_HOURS : [...HALF_HOURS, value].sort();
+  return [...all.filter((v) => v >= "06:00"), ...all.filter((v) => v < "06:00")];
+}

@@ -32,7 +32,7 @@
   "who": "Nom du client",
   "phone": "Numéro de téléphone",
   "with_who": "Avec qui ?",
-  "anyone": "N'importe qui",
+  "anyone": "Peu importe",
   "when": "Quand ?",
   "now": "Maintenant",
   "later": "Une autre heure",
@@ -340,5 +340,8 @@
   "set_link_bad": "Lettres sans accent, chiffres et - seulement.",
   "set_link_refused": "Déjà pris, ou changé trop récemment.",
   "area_title": "Cette partie est pour les salons",
-  "area_join": "Je travaille dans un salon"
+  "area_join": "Je travaille dans un salon",
+  "no_free": "Pas de place ce jour.",
+  "move_q": "Déplacer ce rendez-vous ?",
+  "yes_move": "Oui, déplacer"
 }

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Copy, Plus, X } from "lucide-react";
+import { ChevronDown, Copy, Plus, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { ListSkeleton } from "@/components/dallty/skeletons";
@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
-import { dayFromKey, dayKey, HALF_HOURS, useDeskDate } from "@/lib/desk-date";
+import { dayFromKey, dayKey, HALF_HOURS, timeList, useDeskDate } from "@/lib/desk-date";
 import { useTranslation } from "@/lib/i18n/hooks";
 import type { NamespaceKeyMap } from "@/lib/i18n/keys.gen";
 import { cn } from "@/lib/utils";
@@ -103,18 +103,16 @@ function TimeSelect({
   onChange: (v: string) => void;
   disabled?: boolean;
 }) {
-  const options = HALF_HOURS.includes(value) ? HALF_HOURS : [...HALF_HOURS, value].sort();
   return (
-    <label className="flex min-w-0 flex-1 items-center gap-2">
-      <span className="shrink-0">{label}</span>
+    <label className="min-w-0 flex-1">
+      <span className="mb-1 block">{label}</span>
       <select
-        dir="ltr"
         value={value}
         disabled={disabled}
         onChange={(e) => onChange(e.target.value)}
-        className="field h-13 min-w-0 px-3 text-lg font-semibold"
+        className="field h-14 min-w-0 text-lg font-semibold"
       >
-        {options.map((o) => (
+        {timeList(value).map((o) => (
           <option key={o}>{o}</option>
         ))}
       </select>
@@ -128,6 +126,7 @@ function Week({ staffId }: { staffId: string }) {
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<{ weekday: number; key: DeskKey } | null>(null);
+  const [opened, setOpened] = useState<number | null>(null);
   const today = dayKey(new Date());
 
   const query = useQuery({
@@ -281,18 +280,40 @@ function Week({ staffId }: { staffId: string }) {
         </Button>
       )}
 
-      <ul className="space-y-3">
+      <ul className="divide-y rounded-3xl border bg-card">
         {WEEK.map((w) => {
           const shifts = byDay[w];
           const on = shifts.length > 0;
           const name = show.weekday(weekdayDate(w));
           return (
-            <li key={w} className="rounded-3xl border bg-card p-4">
-              <label className="flex min-h-11 cursor-pointer items-center gap-3">
-                <span className="flex-1 text-lg font-semibold first-letter:uppercase">{name}</span>
-                <span className={on ? "font-semibold" : "text-muted-foreground"}>
-                  {t(on ? "open" : "closed")}
-                </span>
+            <li key={w} className="px-4 py-2">
+              <div className="flex min-h-14 items-center gap-3">
+                <button
+                  type="button"
+                  disabled={!on}
+                  aria-expanded={on ? opened === w : undefined}
+                  onClick={() => setOpened(opened === w ? null : w)}
+                  className="flex min-h-13 min-w-0 flex-1 items-center gap-2 text-start"
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-lg font-semibold first-letter:uppercase">
+                      {name}
+                    </span>
+                    {on ? (
+                      <bdi dir="ltr" className="tabular-nums">
+                        {shifts.map((s) => `${hm(s.starts_at)} – ${hm(s.ends_at)}`).join(", ")}
+                      </bdi>
+                    ) : (
+                      <span className="text-muted-foreground">{t("closed")}</span>
+                    )}
+                  </span>
+                  {on && (
+                    <ChevronDown
+                      aria-hidden
+                      className={cn("size-5 shrink-0", opened === w && "rotate-180")}
+                    />
+                  )}
+                </button>
                 <Switch
                   checked={on}
                   disabled={busy}
@@ -314,26 +335,28 @@ function Week({ staffId }: { staffId: string }) {
                     ]);
                   }}
                 />
-              </label>
+              </div>
 
-              {shifts.map((s) => (
-                <div key={s.id} className="mt-3 flex gap-3">
-                  <TimeSelect
-                    label={t("from")}
-                    value={hm(s.starts_at)}
-                    disabled={busy}
-                    onChange={(v) => setHours(s.id, w, v, hm(s.ends_at))}
-                  />
-                  <TimeSelect
-                    label={t("to")}
-                    value={hm(s.ends_at)}
-                    disabled={busy}
-                    onChange={(v) => setHours(s.id, w, hm(s.starts_at), v)}
-                  />
-                </div>
-              ))}
+              {opened === w &&
+                shifts.map((s) => (
+                  <div key={s.id} className="mt-3 flex gap-3">
+                    <TimeSelect
+                      label={t("from")}
+                      value={hm(s.starts_at)}
+                      disabled={busy}
+                      onChange={(v) => setHours(s.id, w, v, hm(s.ends_at))}
+                    />
+                    <TimeSelect
+                      label={t("to")}
+                      value={hm(s.ends_at)}
+                      disabled={busy}
+                      onChange={(v) => setHours(s.id, w, hm(s.starts_at), v)}
+                    />
+                  </div>
+                ))}
 
               {on &&
+                opened === w &&
                 data.breaks
                   .filter((b) => b.weekday === w)
                   .map((b) => (
@@ -375,12 +398,12 @@ function Week({ staffId }: { staffId: string }) {
                 {problem?.weekday === w && t(problem.key)}
               </p>
 
-              {on && !data.breaks.some((b) => b.weekday === w) && (
+              {on && opened === w && !data.breaks.some((b) => b.weekday === w) && (
                 <button
                   type="button"
                   disabled={busy}
                   onClick={() => addBreak(w)}
-                  className="mt-2 inline-flex min-h-11 items-center gap-2 font-semibold"
+                  className="mb-2 mt-2 inline-flex min-h-11 items-center gap-2 font-semibold"
                 >
                   <Plus className="size-5" /> {t("add_break")}
                 </button>

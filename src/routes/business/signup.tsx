@@ -18,7 +18,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { citiesFor } from "@/lib/arab-cities";
 import { registerBusiness } from "@/lib/business.functions";
 import { businessDetailsSchema, businessTypeFor } from "@/lib/business-schema";
-import { HALF_HOURS } from "@/lib/desk-date";
+import { timeList } from "@/lib/desk-date";
 import { useLocale } from "@/lib/i18n";
 import { useTranslation } from "@/lib/i18n/hooks";
 import type { NamespaceKeyMap } from "@/lib/i18n/keys.gen";
@@ -404,7 +404,7 @@ function NewSalon({ user, profile }: { user: User; profile: AccountProfile }) {
                   onChange={(e) => change(e.target.value)}
                   className="field mt-2 h-16 text-xl"
                 >
-                  {HALF_HOURS.map((h) => (
+                  {timeList(value).map((h) => (
                     <option key={h}>{h}</option>
                   ))}
                 </select>
