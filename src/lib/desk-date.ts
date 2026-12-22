@@ -1,0 +1,33 @@
+import { useLocale, type Lang } from "@/lib/i18n";
+
+/** ar-DZ keeps the digits people read on their own phone and money. */
+const TAG: Record<Lang, string> = { en: "en-GB", fr: "fr-FR", ar: "ar-DZ" };
+
+/** `yyyy-MM-dd` in the device's own day, the value a date input wants. */
+export function dayKey(d: Date) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+export function dayFromKey(key: string) {
+  return new Date(`${key}T00:00:00`);
+}
+
+/** Dates in the reader's language, times always on 24 hours. */
+export function useDeskDate() {
+  const { lang } = useLocale();
+  const show = (d: Date | string, options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat(TAG[lang], options).format(typeof d === "string" ? new Date(d) : d);
+  return {
+    time: (d: Date | string) =>
+      show(d, { hour: "2-digit", minute: "2-digit", hourCycle: "h23", numberingSystem: "latn" }),
+    day: (d: Date | string) => show(d, { weekday: "long", day: "numeric", month: "long" }),
+    shortDay: (d: Date | string) => show(d, { weekday: "short", day: "numeric", month: "short" }),
+    weekday: (d: Date | string, width: "short" | "long" = "long") => show(d, { weekday: width }),
+  };
+}
+
+/** Every half hour of the day, `HH:mm`. */
+export const HALF_HOURS = Array.from(
+  { length: 48 },
+  (_, i) => `${String(Math.floor(i / 2)).padStart(2, "0")}:${i % 2 ? "30" : "00"}`,
+);

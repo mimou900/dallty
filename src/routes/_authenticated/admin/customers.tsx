@@ -1,149 +1,130 @@
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useServerFn } from "@tanstack/react-start";
-import { format } from "date-fns";
-import { Phone, Search, Users } from "lucide-react";
+import { Phone, Search } from "lucide-react";
 
-import { money, useManagedBusinesses } from "@/lib/admin";
-import { listBusinessCustomers } from "@/lib/business-crm.functions";
+import { PropImage } from "@/components/dallty/prop-image";
 import { ListSkeleton } from "@/components/dallty/skeletons";
+import { useManagedBusinesses } from "@/lib/admin";
+import { listBusinessCustomers } from "@/lib/business-crm.functions";
+import { useDeskDate } from "@/lib/desk-date";
+import { useTranslation } from "@/lib/i18n/hooks";
+import { digitsOnly, formatPhoneDisplay, telHref } from "@/lib/phone";
 
 export const Route = createFileRoute("/_authenticated/admin/customers")({
-  head: () => ({
-    meta: [
-      { title: "Customers CRM — Dallty Business" },
-      {
-        name: "description",
-        content:
-          "Every client who booked with your business: spend, visits, favourite service, beauty notes and contact details.",
-      },
-      { property: "og:title", content: "Customers CRM — Dallty Business" },
-      { property: "og:description", content: "Know every client before they walk in." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-    ],
-  }),
+  head: () => ({ meta: [{ title: "Clients — Dallty Business" }] }),
   component: CustomersPage,
 });
 
 function CustomersPage() {
+  const { t } = useTranslation("desk");
+  const show = useDeskDate();
   const businessesQuery = useManagedBusinesses();
   const businesses = businessesQuery.data ?? [];
-  const [businessId, setBusinessId] = useState<string | null>(null);
-  const activeBusinessId = businessId ?? businesses[0]?.id ?? null;
+  const [chosen, setChosen] = useState<string | null>(null);
+  const businessId = chosen ?? businesses[0]?.id ?? null;
   const [term, setTerm] = useState("");
 
-  const fetchCustomers = useServerFn(listBusinessCustomers);
-  const customers = useQuery({
-    queryKey: ["business-customers", activeBusinessId],
-    enabled: Boolean(activeBusinessId),
-    queryFn: () => fetchCustomers({ data: { businessId: activeBusinessId! } }),
+  const clients = useQuery({
+    queryKey: ["business-customers", businessId],
+    enabled: Boolean(businessId),
+    queryFn: () => listBusinessCustomers({ data: { businessId: businessId! } }),
   });
 
   const rows = useMemo(() => {
-    const list = customers.data ?? [];
     const q = term.trim().toLowerCase();
-    const filtered = q
-      ? list.filter((c) => c.fullName.toLowerCase().includes(q) || (c.phone ?? "").includes(q))
-      : list;
-    return [...filtered].sort((a, b) => b.totalSpent - a.totalSpent);
-  }, [customers.data, term]);
-
-  if (businessesQuery.isLoading) return <ListSkeleton />;
-  if (!activeBusinessId)
-    return (
-      <div className="rounded-3xl glass p-8 text-center text-sm text-muted-foreground">
-        No business linked to your account yet.
-      </div>
-    );
+    // 0541… and +213541… are the same phone to the person searching.
+    const digits = digitsOnly(q).replace(/^0+/, "");
+    return (clients.data ?? [])
+      .filter(
+        (c) =>
+          !q ||
+          c.fullName.toLowerCase().includes(q) ||
+          (digits.length > 2 && digitsOnly(c.phone).includes(digits)),
+      )
+      .sort((a, b) => a.fullName.localeCompare(b.fullName));
+  }, [clients.data, term]);
 
   return (
-    <div className="space-y-5">
+    <div className="mx-auto max-w-2xl space-y-4">
       {businesses.length > 1 && (
-        <div className="flex flex-wrap gap-2">
-          {businesses.map((s) => (
-            <button
-              key={s.id}
-              type="button"
-              onClick={() => setBusinessId(s.id)}
-              className={`press min-h-10 rounded-2xl px-4 text-sm font-bold ${
-                s.id === activeBusinessId ? "bg-primary text-primary-foreground" : "glass-soft"
-              }`}
-            >
-              {s.name}
-            </button>
+        <select
+          aria-label={t("nav_page")}
+          value={businessId ?? ""}
+          onChange={(e) => setChosen(e.target.value)}
+          className="field"
+        >
+          {businesses.map((b) => (
+            <option key={b.id} value={b.id}>
+              {b.name}
+            </option>
           ))}
-        </div>
+        </select>
       )}
 
-      <div className="field field-sm flex items-center gap-2">
-        <Search className="size-4 text-muted-foreground" />
+      <label className="field flex h-14 items-center gap-3">
+        <Search className="size-5 shrink-0" />
         <input
+          type="search"
           value={term}
           onChange={(e) => setTerm(e.target.value)}
-          placeholder="Search by name or phone"
-          className="h-full min-w-0 flex-1 bg-transparent outline-none"
+          placeholder={t("search_client")}
+          aria-label={t("search_client")}
+          className="h-full min-w-0 flex-1 bg-transparent text-lg outline-none"
         />
-      </div>
+      </label>
 
-      {customers.isLoading ? (
+      {clients.isError ? (
+        <p className="py-8 text-center text-lg">{t("load_error")}</p>
+      ) : businessesQuery.isLoading || clients.isLoading ? (
         <ListSkeleton />
-      ) : customers.isError ? (
-        <p className="text-sm text-destructive">
-          {customers.error instanceof Error ? customers.error.message : "Could not load customers"}
-        </p>
       ) : rows.length === 0 ? (
-        <div className="rounded-3xl glass p-8 text-center">
-          <Users className="mx-auto size-8 text-muted-foreground" />
-          <p className="mt-3 text-sm text-muted-foreground">
-            No customers yet — they appear here after their first booking.
-          </p>
+        <div className="flex flex-col items-center py-6 text-center">
+          <PropImage name={term ? "no-results" : "chair"} className="size-44" />
+          <p className="mt-2 text-h3">{t("no_clients")}</p>
         </div>
       ) : (
-        <div className="grid gap-3">
-          {rows.map((c) => (
-            <article key={c.id} className="rounded-3xl glass p-5">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <h3 className="truncate text-base font-extrabold">{c.fullName}</h3>
-                  <p className="mt-0.5 text-sm text-muted-foreground">
-                    {c.bookings} booking(s) · {c.cancelled} cancelled ·{" "}
-                    {c.favouriteService ?? "no favourite yet"}
+        <ul className="space-y-3">
+          {rows.map((c) => {
+            const call = telHref(c.phone);
+            return (
+              <li key={c.id} className="flex items-center gap-3 rounded-3xl border bg-card p-4">
+                <div className="min-w-0 flex-1">
+                  <h2 className="truncate text-lg font-semibold">{c.fullName}</h2>
+                  {c.phone && (
+                    <p>
+                      <bdi dir="ltr">{formatPhoneDisplay(c.phone)}</bdi>
+                    </p>
+                  )}
+                  <p className="text-muted-foreground">
+                    {[
+                      t("visits", { v1: c.bookings - c.cancelled }),
+                      c.nextVisit
+                        ? t("next_visit", { v1: show.shortDay(c.nextVisit) })
+                        : c.lastVisit && t("last_visit", { v1: show.shortDay(c.lastVisit) }),
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </p>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    Last visit: {c.lastVisit ? format(new Date(c.lastVisit), "d MMM yyyy") : "—"} ·
-                    Next: {c.nextVisit ? format(new Date(c.nextVisit), "d MMM yyyy HH:mm") : "—"}
-                  </p>
-                  {(c.allergies || c.skinType || c.hairType) && (
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      {[
-                        c.skinType && `Skin: ${c.skinType}`,
-                        c.hairType && `Hair: ${c.hairType}`,
-                        c.allergies && `Allergies: ${c.allergies}`,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
+                  {c.allergies && (
+                    <p className="font-semibold text-destructive">
+                      {t("allergies", { v1: c.allergies })}
                     </p>
                   )}
                 </div>
-                <div className="flex flex-col items-end gap-2">
-                  <span className="rounded-xl bg-primary/15 px-3 py-1 text-xs font-bold text-primary">
-                    {money(c.totalSpent)} lifetime
-                  </span>
-                  {c.phone && (
-                    <a
-                      href={`tel:${c.phone}`}
-                      className="press flex min-h-9 items-center gap-2 rounded-2xl glass-soft px-3 text-sm font-bold"
-                    >
-                      <Phone className="size-3.5" /> {c.phone}
-                    </a>
-                  )}
-                </div>
-              </div>
-            </article>
-          ))}
-        </div>
+                {call && (
+                  <a
+                    href={call}
+                    aria-label={`${t("call")} ${c.fullName}`}
+                    className="press grid size-12 shrink-0 place-items-center rounded-full bg-secondary"
+                  >
+                    <Phone className="size-5" />
+                  </a>
+                )}
+              </li>
+            );
+          })}
+        </ul>
       )}
     </div>
   );

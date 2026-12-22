@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   addDays,
   addMinutes,
@@ -20,6 +20,7 @@ import { BookingDetailsDialog } from "@/components/admin/booking-details-dialog"
 import {
   STATUS_DOT,
   STATUS_STYLES,
+  useBookingContacts,
   useManagedBookings,
   useManagedBranches,
   useManagedBusinesses,
@@ -116,28 +117,7 @@ function CalendarPage() {
 
   const bookingsQuery = useManagedBookings(businessIds, fromISO, toISO);
 
-  const customerIds = useMemo(
-    () => [
-      ...new Set(
-        (bookingsQuery.data ?? [])
-          .map((b) => b.customer_id)
-          .filter((id): id is string => id !== null),
-      ),
-    ],
-    [bookingsQuery.data],
-  );
-  const customersQuery = useQuery({
-    queryKey: ["admin-calendar-customers", customerIds],
-    enabled: customerIds.length > 0,
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("id, full_name, phone")
-        .in("id", customerIds);
-      if (error) throw error;
-      return data;
-    },
-  });
+  const contacts = useBookingContacts(businessIds, fromISO, toISO).data;
 
   useEffect(() => {
     if (businessIds.length === 0) return;
@@ -169,10 +149,8 @@ function CalendarPage() {
         ...b,
         serviceName: serviceList.find((s) => s.id === b.service_id)?.name ?? "Service",
         staffName: staffList.find((s) => s.id === b.staff_id)?.full_name ?? "Specialist",
-        customerName:
-          (customersQuery.data ?? []).find((c) => c.id === b.customer_id)?.full_name ?? "Client",
-        customerPhone:
-          (customersQuery.data ?? []).find((c) => c.id === b.customer_id)?.phone ?? null,
+        customerName: contacts?.[b.id]?.name ?? "Client",
+        customerPhone: contacts?.[b.id]?.phone ?? null,
       }))
       .filter(
         (b) =>
@@ -192,7 +170,7 @@ function CalendarPage() {
     term,
     serviceList,
     staffList,
-    customersQuery.data,
+    contacts,
   ]);
 
   const staffColor = (id: string) => {

@@ -9,7 +9,12 @@ import { toast } from "sonner";
 import { CallButton } from "@/components/dallty/phone-field";
 import { useTranslation } from "@/lib/i18n/hooks";
 import { supabase } from "@/integrations/supabase/client";
-import { useManagedBusinesses, useManagedServices, useManagedStaff } from "@/lib/admin";
+import {
+  useBookingContacts,
+  useManagedBusinesses,
+  useManagedServices,
+  useManagedStaff,
+} from "@/lib/admin";
 import {
   recordConfirmationCall,
   listConfirmationCalls,
@@ -109,45 +114,24 @@ function ConfirmationCenterPage() {
     },
   });
 
-  const customerIds = [
-    ...new Set(
-      (bookingsQuery.data ?? []).map((b) => b.customer_id).filter((id): id is string => !!id),
-    ),
-  ];
-  const customersQuery = useQuery({
-    queryKey: ["admin-confirmation-customers", customerIds],
-    enabled: customerIds.length > 0,
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("id, full_name, phone")
-        .in("id", customerIds);
-      if (error) throw error;
-      return data;
-    },
-  });
+  const contacts = useBookingContacts(businessIds, from, to).data;
 
   const staffQuery = useManagedStaff(businessIds);
   const servicesQuery = useManagedServices(businessIds);
 
   const rows = useMemo(() => {
-    const customers = customersQuery.data ?? [];
     const staff = staffQuery.data ?? [];
     const services = servicesQuery.data ?? [];
     return (bookingsQuery.data ?? [])
       .filter((b) => statusFilter === "all" || b.confirmation_status === statusFilter)
       .map((b) => ({
         ...b,
-        displayName: b.customer_id
-          ? (customers.find((c) => c.id === b.customer_id)?.full_name ?? "Customer")
-          : (b.customer_name ?? "Guest"),
-        displayPhone: b.customer_id
-          ? (customers.find((c) => c.id === b.customer_id)?.phone ?? null)
-          : (b.customer_phone ?? null),
+        displayName: contacts?.[b.id]?.name ?? b.customer_name ?? "Client",
+        displayPhone: contacts?.[b.id]?.phone ?? b.customer_phone ?? null,
         serviceName: services.find((s) => s.id === b.service_id)?.name ?? "Service",
         staffName: staff.find((s) => s.id === b.staff_id)?.full_name ?? "Specialist",
       }));
-  }, [bookingsQuery.data, customersQuery.data, staffQuery.data, servicesQuery.data, statusFilter]);
+  }, [bookingsQuery.data, contacts, staffQuery.data, servicesQuery.data, statusFilter]);
 
   const historyQuery = useQuery({
     queryKey: ["confirmation-calls", openHistoryFor],
@@ -190,11 +174,6 @@ function ConfirmationCenterPage() {
 
   return (
     <div className="space-y-6 p-4 sm:p-6">
-      <div>
-        <h1 className="text-2xl font-extrabold">{t("confirmation_center.title")}</h1>
-        <p className="text-sm text-muted-foreground">{t("confirmation_center.subtitle")}</p>
-      </div>
-
       {allBusinesses.length > 1 && (
         <div className="flex flex-wrap gap-2">
           <button

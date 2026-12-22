@@ -1,12 +1,12 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { addDays, format, startOfDay, subDays } from "date-fns";
 import { BellRing, CalendarPlus, Check, Copy, Printer, Search, UserCog, X } from "lucide-react";
 import { toast } from "sonner";
 import { CallButton } from "@/components/dallty/phone-field";
 import { SearchableSelect } from "@/components/admin/searchable-select";
-import { WalkInDialog } from "@/components/admin/walk-in-dialog";
+import { useAddBooking } from "@/components/admin/add-booking";
 import { formatPhoneDisplay } from "@/lib/phone";
 import { useTranslation } from "@/lib/i18n/hooks";
 import {
@@ -24,6 +24,7 @@ import { supabase } from "@/integrations/supabase/client";
 import {
   STATUS_STYLES,
   money,
+  useBookingContacts,
   useManagedBookings,
   useManagedBusinesses,
   useManagedServices,
@@ -76,6 +77,8 @@ type AppointmentRow = {
 function AppointmentsPage() {
   const queryClient = useQueryClient();
   const { t } = useTranslation("booking");
+  const { t: td } = useTranslation("desk");
+  const addBooking = useAddBooking();
   const [status, setStatus] = useState<"all" | BookingStatus>("all");
   const [term, setTerm] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
@@ -106,30 +109,11 @@ function AppointmentsPage() {
   }, []);
   const bookingsQuery = useManagedBookings(businessIds, from, to);
 
-  const customerIds = [
-    ...new Set(
-      (bookingsQuery.data ?? [])
-        .map((b) => b.customer_id)
-        .filter((id): id is string => id !== null),
-    ),
-  ];
-  const customersQuery = useQuery({
-    queryKey: ["admin-appointment-customers", customerIds],
-    enabled: customerIds.length > 0,
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("id, full_name, phone")
-        .in("id", customerIds);
-      if (error) throw error;
-      return data;
-    },
-  });
+  const contacts = useBookingContacts(businessIds, from, to).data;
 
   const rows = useMemo(() => {
     const staff = staffQuery.data ?? [];
     const services = servicesQuery.data ?? [];
-    const customers = customersQuery.data ?? [];
     const q = term.trim().toLowerCase();
     return (bookingsQuery.data ?? [])
       .map((b) => ({
@@ -137,8 +121,8 @@ function AppointmentsPage() {
         serviceName: services.find((s) => s.id === b.service_id)?.name ?? "Service",
         duration: services.find((s) => s.id === b.service_id)?.duration_minutes ?? 0,
         staffName: staff.find((s) => s.id === b.staff_id)?.full_name ?? "Specialist",
-        customerName: customers.find((c) => c.id === b.customer_id)?.full_name ?? "Customer",
-        customerPhone: customers.find((c) => c.id === b.customer_id)?.phone ?? null,
+        customerName: contacts?.[b.id]?.name ?? td("client"),
+        customerPhone: contacts?.[b.id]?.phone ?? null,
       }))
       .filter((b) => status === "all" || b.status === status)
       .filter(
@@ -149,7 +133,7 @@ function AppointmentsPage() {
           b.customerName.toLowerCase().includes(q),
       )
       .sort((a, b) => +new Date(b.starts_at) - +new Date(a.starts_at));
-  }, [bookingsQuery.data, staffQuery.data, servicesQuery.data, customersQuery.data, status, term]);
+  }, [bookingsQuery.data, staffQuery.data, servicesQuery.data, contacts, status, term, td]);
 
   const counts = useMemo(() => {
     const all = bookingsQuery.data ?? [];
@@ -253,18 +237,13 @@ function AppointmentsPage() {
               ]}
             />
           ) : null}
-          <Link
-            to="/admin/calendar"
-            className="press inline-flex min-h-10 items-center gap-1.5 rounded-2xl bg-primary px-4 text-sm font-bold text-primary-foreground"
+          <button
+            type="button"
+            onClick={addBooking}
+            className="press inline-flex min-h-11 items-center gap-1.5 rounded-2xl bg-primary px-4 text-sm font-bold text-primary-foreground"
           >
-            <CalendarPlus className="size-4" /> New appointment
-          </Link>
-          {(businessScope !== "all" ? businessScope : allBusinesses[0]?.id) && (
-            <WalkInDialog
-              businessId={businessScope !== "all" ? businessScope : allBusinesses[0].id}
-              onCreated={() => queryClient.invalidateQueries({ queryKey: ["admin-bookings"] })}
-            />
-          )}
+            <CalendarPlus className="size-4" /> {td("add")}
+          </button>
         </div>
 
         <div className="mt-3 flex flex-wrap gap-2">

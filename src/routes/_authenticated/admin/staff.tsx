@@ -316,9 +316,6 @@ function SpecialistsPage() {
 
       {business && (
         <ListingReadiness
-          businessName={business.name}
-          isListed={Boolean(business.is_listed)}
-          status={business.status}
           activeServices={(services.data ?? []).filter((s) => s.is_active).length}
           activeStaff={(staff.data ?? []).filter((s) => s.is_active).length}
           linkedPairs={linkedPairs}

@@ -6,6 +6,7 @@ export const NAMESPACES = {
   errors: { status: "active" },
   marketplace: { status: "active" },
   booking: { status: "active" },
+  desk: { status: "active" },
   business: { status: "active" },
   customer: { status: "active" },
   services: { status: "active" },

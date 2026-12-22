@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { formatMoney } from "@/lib/countries";
+import { listBookingContacts } from "@/lib/booking-contacts.functions";
 
 export const CURRENCY = "DZD";
 
@@ -334,12 +335,27 @@ export function useManagedServices(businessIds: string[]) {
   });
 }
 
-export function useManagedBookings(businessIds: string[], fromISO: string, toISO: string) {
+/** Customer name and phone per booking id, for the bookings the caller may see. */
+export function useBookingContacts(businessIds: string[], from: string, to: string) {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["admin-bookings", "contacts", user?.id, businessIds, from, to],
+    enabled: Boolean(user) && businessIds.length > 0,
+    queryFn: () => listBookingContacts({ data: { businessIds, from, to } }),
+  });
+}
+
+export function useManagedBookings(
+  businessIds: string[],
+  fromISO: string,
+  toISO: string,
+  onlyStatus?: BookingStatus,
+) {
   const { isStaffOnly, staffId } = useMyStaffRecord();
   const onlyMine = isStaffOnly ? staffId : null;
 
   return useQuery({
-    queryKey: ["admin-bookings", businessIds, fromISO, toISO, onlyMine],
+    queryKey: ["admin-bookings", businessIds, fromISO, toISO, onlyMine, onlyStatus],
     enabled: businessIds.length > 0 && (!isStaffOnly || Boolean(onlyMine)),
     queryFn: async () => {
       let query = supabase
@@ -351,6 +367,7 @@ export function useManagedBookings(businessIds: string[], fromISO: string, toISO
         .gte("starts_at", fromISO)
         .lte("starts_at", toISO);
       if (onlyMine) query = query.eq("staff_id", onlyMine);
+      if (onlyStatus) query = query.eq("status", onlyStatus);
       const { data, error } = await query.order("starts_at");
       if (error) throw error;
       return data;
