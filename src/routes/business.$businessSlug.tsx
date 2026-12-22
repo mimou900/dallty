@@ -57,7 +57,6 @@ import type { NamespaceKeyMap } from "@/lib/i18n/keys.gen";
 import { FavoriteButton } from "@/components/dallty/favorite-button";
 import { BusinessReviews } from "@/components/dallty/business-reviews";
 import {
-  BookingPromise,
   BusinessGallery,
   BusinessIdentity,
   OpenNow,
@@ -1559,9 +1558,6 @@ function BookingFlow() {
                   <Button variant="lime" size="lg" className="mt-3 w-full" onClick={startBooking}>
                     {tc("book_now")}
                   </Button>
-                  <div className="mt-5 border-t pt-5">
-                    <BookingPromise automatic={instant} />
-                  </div>
                 </aside>
               )}
             </div>
@@ -2410,24 +2406,20 @@ function BookingFlow() {
                       </div>
                     </div>
 
-                    <div className="mt-4 rounded-3xl bg-secondary p-5">
-                      <BookingPromise automatic={instant} />
-                      {business?.require_deposit && Number(business.deposit_percent) > 0 && (
-                        <p className="mt-2.5 flex gap-2.5">
-                          <ShieldAlert aria-hidden className="mt-0.5 size-5 shrink-0" />
-                          {tc("this_shop_requires_a_deposit_about", {
-                            v1: business.deposit_percent,
-                            v2: formatMoney(
-                              ((promo ? promo.final : basePrice) *
-                                Number(business.deposit_percent)) /
-                                100,
-                              currency,
-                              lang,
-                            ),
-                          })}
-                        </p>
-                      )}
-                    </div>
+                    {business?.require_deposit && Number(business.deposit_percent) > 0 && (
+                      <p className="mt-4 flex gap-2.5 rounded-3xl bg-secondary p-5">
+                        <ShieldAlert aria-hidden className="mt-0.5 size-5 shrink-0" />
+                        {tc("this_shop_requires_a_deposit_about", {
+                          v1: business.deposit_percent,
+                          v2: formatMoney(
+                            ((promo ? promo.final : basePrice) * Number(business.deposit_percent)) /
+                              100,
+                            currency,
+                            lang,
+                          ),
+                        })}
+                      </p>
+                    )}
 
                     <div className="mt-4 rounded-3xl glass-soft p-4">
                       <label htmlFor="coupon" className="text-sm font-bold">

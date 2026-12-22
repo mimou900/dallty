@@ -4,7 +4,6 @@ import { ArrowLeft, Globe, MapPin, Star } from "lucide-react";
 
 import { FacebookLogo, InstagramLogo, TikTokLogo } from "@/components/dallty/brand-icons";
 import { BottomNav } from "@/components/dallty/bottom-nav";
-import { BookingPromise } from "@/components/dallty/business-profile-hero";
 import { EmptyState } from "@/components/dallty/empty-state";
 import { FavoriteButton } from "@/components/dallty/favorite-button";
 import {
@@ -158,7 +157,6 @@ function ProPage() {
   const salonName = (ar && salon.name_ar) || salon.name;
   const area = (ar && salon.area_ar) || salon.area;
   const path = `/pro/${proParam(pro.full_name, pro.id)}`;
-  const instant = salon.booking_confirmation === "automatic";
   const photos = useMemo(
     () => (pro.portfolio ?? []).map((src) => ({ id: src, src, caption: null })),
     [pro.portfolio],
@@ -280,11 +278,6 @@ function ProPage() {
                 );
               })}
             </div>
-            {services.length > 0 && (
-              <div className="mt-6 w-full rounded-3xl bg-secondary p-5 text-start">
-                <BookingPromise automatic={instant} />
-              </div>
-            )}
           </div>
 
           <div className="min-w-0 space-y-12 pb-12">

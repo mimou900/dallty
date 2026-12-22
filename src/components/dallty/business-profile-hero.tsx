@@ -1,14 +1,5 @@
 import { useState } from "react";
-import {
-  CalendarCheck,
-  Clock,
-  Globe,
-  Hourglass,
-  Images,
-  MapPin,
-  Navigation,
-  Wallet,
-} from "lucide-react";
+import { Clock, Globe, Images, MapPin, Navigation } from "lucide-react";
 
 import { FacebookLogo, InstagramLogo, TikTokLogo } from "@/components/dallty/brand-icons";
 import { VerifiedBadge } from "@/components/dallty/verified-badge";
@@ -99,24 +90,6 @@ export function OpenNow({
             : tc("closed_today")}
       </span>
     </span>
-  );
-}
-
-/** What booking here means, before anyone starts: is it instant, and when to pay. */
-export function BookingPromise({ automatic }: { automatic: boolean }) {
-  const { t: tc } = useTranslation("client");
-  const Icon = automatic ? CalendarCheck : Hourglass;
-  return (
-    <ul className="space-y-2.5">
-      <li className="flex gap-2.5">
-        <Icon aria-hidden className="mt-0.5 size-5 shrink-0" />
-        {tc(automatic ? "promise_instant" : "promise_request")}
-      </li>
-      <li className="flex gap-2.5">
-        <Wallet aria-hidden className="mt-0.5 size-5 shrink-0" />
-        {tc("promise_pay")}
-      </li>
-    </ul>
   );
 }
 
@@ -292,10 +265,6 @@ export function BusinessIdentity({
             </a>
           </Button>
         ))}
-      </div>
-
-      <div className="mt-6 rounded-3xl bg-secondary p-5 lg:hidden">
-        <BookingPromise automatic={business.booking_confirmation === "automatic"} />
       </div>
     </div>
   );
