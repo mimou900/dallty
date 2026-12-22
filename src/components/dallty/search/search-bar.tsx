@@ -11,6 +11,7 @@ import {
 } from "@/components/dallty/service-search-sheet";
 import {
   LocationPickerPanel,
+  placeName,
   type LocationSelection,
 } from "@/components/dallty/location-picker-sheet";
 import type { useUserLocation } from "@/hooks/use-user-location";
@@ -59,9 +60,9 @@ function useStepLabels(value: SearchSelection): Record<Step, string | null> {
       ? null
       : location.kind === "current"
         ? t("location_use_current_label")
-        : lang === "ar"
-          ? location.communeAr || location.wilayaAr
-          : location.commune || location.wilaya,
+        : location.commune
+          ? placeName({ en: location.commune, ar: location.communeAr }, lang)
+          : placeName({ en: location.wilaya, ar: location.wilayaAr }, lang),
   };
 }
 

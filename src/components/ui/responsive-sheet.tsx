@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { ArrowLeft, X } from "lucide-react";
 
 import {
@@ -56,6 +56,18 @@ export function ResponsiveSheet({
   const { t } = useTranslation("marketplace");
   const desktop = useBreakpoint() === "desktop";
 
+  // Sheets are opened from state, not from a Radix trigger, so remember what
+  // had focus and hand it back on close (keyboard and screen reader users).
+  const opener = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    if (open) opener.current = document.activeElement as HTMLElement | null;
+  }, [open]);
+  const returnFocus = (event: Event) => {
+    if (!opener.current?.isConnected) return;
+    event.preventDefault();
+    opener.current.focus({ preventScroll: true });
+  };
+
   const iconButton =
     "grid size-11 shrink-0 place-items-center rounded-full transition-colors hover:bg-secondary";
   const Title = desktop ? DialogTitle : DrawerTitle;
@@ -102,6 +114,7 @@ export function ResponsiveSheet({
         <DialogPortal>
           <DialogOverlay />
           <DialogPrimitive.Content
+            onCloseAutoFocus={returnFocus}
             className={cn(
               "fixed left-1/2 top-1/2 z-(--z-drawer) flex max-h-[min(44rem,calc(100dvh-4rem))] w-[calc(100%-4rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-4xl border bg-card shadow-elevation-high outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0",
               className,
@@ -116,7 +129,10 @@ export function ResponsiveSheet({
 
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
-      <DrawerContent className={cn("mx-auto w-full md:max-w-2xl", tall && "h-[94dvh]")}>
+      <DrawerContent
+        onCloseAutoFocus={returnFocus}
+        className={cn("mx-auto w-full md:max-w-2xl", tall && "h-[94dvh]")}
+      >
         {content}
       </DrawerContent>
     </Drawer>

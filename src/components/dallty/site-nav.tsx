@@ -121,7 +121,7 @@ export function SiteHeader({ lang: langProp, children }: NavProps) {
       className="sticky top-0 z-(--z-nav) px-3 sm:px-4"
       style={{ paddingTop: "max(0.75rem, env(safe-area-inset-top))" }}
     >
-      <div className="glass-chrome mx-auto flex max-w-7xl items-center gap-3 rounded-4xl py-1.5 ps-4 pe-1.5 sm:gap-4">
+      <div className="glass-chrome mx-auto flex max-w-7xl items-center gap-2 rounded-4xl py-1.5 ps-3 pe-1.5 sm:ps-4 sm:gap-4">
         {children && <div className="-ms-2.5 min-w-0 flex-1 lg:hidden">{children}</div>}
         <Link
           to="/"
@@ -143,7 +143,7 @@ export function SiteHeader({ lang: langProp, children }: NavProps) {
               alt={t("brand")}
               width={360}
               height={121}
-              className="h-8 w-auto object-contain"
+              className="h-7 w-auto object-contain sm:h-8"
             />
           </picture>
         </Link>
@@ -156,7 +156,7 @@ export function SiteHeader({ lang: langProp, children }: NavProps) {
           {/* Customer links first */}
           <nav
             aria-label={tc("primary")}
-            className={`hidden items-center pe-1 ${children ? "" : "md:flex"}`}
+            className={`hidden items-center pe-1 ${children ? "" : "lg:flex"}`}
           >
             {customer.slice(0, 4).map(({ to, label }) => (
               <Link
@@ -165,7 +165,7 @@ export function SiteHeader({ lang: langProp, children }: NavProps) {
                 activeOptions={{ exact: to === "/" }}
                 activeProps={{ className: "text-foreground" }}
                 inactiveProps={{ className: "text-muted-foreground" }}
-                className="flex min-h-11 items-center rounded-xl px-3 font-semibold transition-colors hover:bg-secondary hover:text-foreground"
+                className="flex min-h-11 items-center rounded-xl px-3 font-semibold whitespace-nowrap transition-colors hover:bg-secondary hover:text-foreground"
               >
                 {label}
               </Link>
@@ -175,8 +175,8 @@ export function SiteHeader({ lang: langProp, children }: NavProps) {
           {/* Business links tucked into a secondary menu */}
           <DropdownMenu>
             <DropdownMenuTrigger
-              className={`hidden min-h-11 items-center gap-1 rounded-xl px-3 font-semibold text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground ${
-                children ? "" : "md:flex"
+              className={`hidden min-h-11 items-center gap-1 rounded-xl px-3 font-semibold whitespace-nowrap text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground ${
+                children ? "" : "lg:flex"
               }`}
             >
               {m.business}
@@ -202,7 +202,7 @@ export function SiteHeader({ lang: langProp, children }: NavProps) {
 
           {user ? (
             <DropdownMenu>
-              <DropdownMenuTrigger className="hidden min-h-11 shrink-0 items-center gap-2 rounded-full bg-primary px-4 font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary-hover md:flex">
+              <DropdownMenuTrigger className="hidden min-h-11 shrink-0 items-center gap-2 rounded-full bg-primary px-4 font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary-hover lg:flex">
                 <User className="size-4" />
                 {isManager ? m.dashboard : m.account}
                 <ChevronDown className="size-4" />
@@ -236,7 +236,7 @@ export function SiteHeader({ lang: langProp, children }: NavProps) {
             <Link
               to="/auth"
               search={{ next: returnPath }}
-              className="flex min-h-11 shrink-0 items-center rounded-full bg-primary px-4 font-semibold text-primary-foreground transition-colors hover:bg-primary-hover sm:px-5"
+              className="flex min-h-11 shrink-0 items-center rounded-full bg-primary px-3.5 text-sm font-semibold whitespace-nowrap text-primary-foreground sm:text-base transition-colors hover:bg-primary-hover sm:px-5"
             >
               {t("sign_in")}
             </Link>

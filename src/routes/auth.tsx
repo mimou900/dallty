@@ -509,7 +509,7 @@ function AuthPage() {
       dir={dir}
       className="relative flex min-h-dvh items-center justify-center overflow-hidden px-4 py-10"
     >
-      <main className="w-full max-w-md rounded-4xl glass p-7 sm:p-9">
+      <main className="w-full max-w-md rounded-4xl glass p-6 sm:p-9">
         <div className="mb-7 flex items-center justify-between gap-3">
           {showBack ? (
             <button
@@ -614,7 +614,7 @@ function AuthPage() {
                     type="button"
                     onClick={() => handleOAuth("google")}
                     disabled={busy}
-                    className="press flex min-h-12 w-full items-center gap-3 rounded-2xl glass-soft px-4 text-base font-semibold disabled:opacity-60"
+                    className="press flex min-h-12 w-full items-center justify-center gap-3 rounded-2xl border bg-card px-3 text-base font-semibold disabled:opacity-60"
                   >
                     <svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true">
                       <path
@@ -640,7 +640,7 @@ function AuthPage() {
                     type="button"
                     onClick={() => handleOAuth("apple")}
                     disabled={busy}
-                    className="press flex min-h-12 w-full items-center gap-3 rounded-2xl glass-soft px-4 text-base font-semibold disabled:opacity-60"
+                    className="press flex min-h-12 w-full items-center justify-center gap-3 rounded-2xl border bg-card px-3 text-base font-semibold disabled:opacity-60"
                   >
                     <Apple className="size-4 shrink-0" />
                     {t("apple")}

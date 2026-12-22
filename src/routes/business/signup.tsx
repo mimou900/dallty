@@ -22,7 +22,6 @@ import {
   Image as ImageIcon,
   Loader2,
   Scissors,
-  Sparkles,
   Store,
   UserCog,
   UserRound,
@@ -97,7 +96,7 @@ function CategoryIcon({ name }: { name: string }) {
     <DynamicIcon
       name={toKebabIconName(name) as IconName}
       className="size-3.5"
-      fallback={() => <Sparkles className="size-3.5" />}
+      fallback={() => <Scissors className="size-3.5" />}
     />
   );
 }
@@ -601,7 +600,7 @@ function BusinessSignupPage() {
                 <button
                   type="button"
                   onClick={() => i < step && setStep(i)}
-                  className={`flex min-h-9 items-center gap-2 rounded-2xl px-3 text-xs font-bold transition-colors ${
+                  className={`flex min-h-11 items-center gap-2 rounded-2xl px-3 text-sm font-bold transition-colors ${
                     i === step
                       ? "bg-primary text-primary-foreground"
                       : i < step

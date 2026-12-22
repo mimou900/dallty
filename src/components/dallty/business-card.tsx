@@ -3,6 +3,7 @@ import { BadgeCheck, Star } from "lucide-react";
 
 import type { Lang } from "@/lib/dallty-content";
 import type { LiveBusiness } from "@/hooks/use-live-businesses";
+import { useCatalogLabels } from "@/lib/catalog-labels";
 import { useTranslation } from "@/lib/i18n/hooks";
 import { FavoriteButton } from "@/components/dallty/favorite-button";
 import { ResultGallery, type GalleryImage } from "@/components/dallty/search/result-gallery";
@@ -68,6 +69,7 @@ export function BusinessCard({
   /** Its pin is selected on the map. */
   highlighted?: boolean;
 }) {
+  const { shopType } = useCatalogLabels();
   const { t } = useTranslation("marketplace");
   const navigate = useNavigate();
   const s = business[lang === "ar" ? "ar" : "en"];
@@ -131,7 +133,7 @@ export function BusinessCard({
           />
         </span>
         <span className="mt-0.5 block truncate text-muted-foreground">
-          {[business.category, s.area].filter(Boolean).join(" · ")}
+          {[business.category && shopType(business.category), s.area].filter(Boolean).join(" · ")}
         </span>
         {(km != null || business.open) && (
           <span className="mt-0.5 block text-sm">

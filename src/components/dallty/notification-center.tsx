@@ -12,7 +12,7 @@ import {
   CircleX,
   Clock3,
   Loader2,
-  Sparkles,
+  CalendarPlus,
   type LucideIcon,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -59,7 +59,7 @@ const KIND_VISUALS: Record<string, { icon: LucideIcon; tone: Tone }> = {
   booking_pending_confirmation: { icon: Clock3, tone: "gold" },
   waitlist_pending_confirmation: { icon: Clock3, tone: "gold" },
   waitlist_auto_booked: { icon: CalendarCheck, tone: "primary" },
-  waitlist_slot_open: { icon: Sparkles, tone: "lime" },
+  waitlist_slot_open: { icon: CalendarPlus, tone: "lime" },
   staff_request_approved: { icon: CheckCircle2, tone: "primary" },
   staff_request_rejected: { icon: CircleX, tone: "destructive" },
 };

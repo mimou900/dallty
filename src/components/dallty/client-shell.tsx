@@ -31,7 +31,7 @@ export function ClientShell({
 
   return (
     <div
-      className={`relative min-h-dvh pb-nav-safe md:pb-12 ${
+      className={`relative min-h-dvh pb-nav-safe lg:pb-12 ${
         surface === "cream" ? "bg-cream text-cream-foreground" : ""
       }`}
     >

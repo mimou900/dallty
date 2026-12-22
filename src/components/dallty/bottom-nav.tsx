@@ -24,7 +24,7 @@ export function BottomNav({ tabs }: { tabs: string[] }) {
   return (
     <nav
       aria-label="Main"
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-(--z-nav) px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-(--z-nav) px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden"
     >
       <ul className="glass-chrome pointer-events-auto mx-auto flex max-w-md items-stretch rounded-4xl p-1">
         {tabs.map((tab, i) => {

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
+import { useCatalogLabels } from "@/lib/catalog-labels";
 import { useTranslation } from "@/lib/i18n/hooks";
 import type { NamespaceKeyMap } from "@/lib/i18n/keys.gen";
 import { BUSINESS_TYPES } from "@/lib/business-schema";
@@ -94,6 +95,7 @@ function FilterBody({
   draft: FilterState;
   setDraft: (f: FilterState) => void;
 }) {
+  const { shopType } = useCatalogLabels();
   const { t } = useTranslation("marketplace");
 
   function toggleAmenity(key: string) {
@@ -161,7 +163,7 @@ function FilterBody({
               active={draft.shopType === type}
               onClick={() => setDraft({ ...draft, shopType: type })}
             >
-              {type}
+              {shopType(type)}
             </Pill>
           ))}
         </div>

@@ -395,5 +395,27 @@
   "allergen_nickel": "النيكل",
   "allergen_sulfates": "الكبريتات",
   "allergen_parabens": "البارابين",
-  "allergen_essential_oils": "الزيوت العطرية"
+  "allergen_essential_oils": "الزيوت العطرية",
+  "shop_type": {
+    "beauty_salon": "صالون تجميل",
+    "barbershop": "محل حلاقة",
+    "nail_studio": "صالون أظافر",
+    "spa": "سبا وعافية",
+    "skin_clinic": "عيادة بشرة",
+    "makeup_studio": "استوديو مكياج",
+    "hair_studio": "صالون شعر",
+    "other": "أخرى"
+  },
+  "service_category": {
+    "hair": "شعر",
+    "barber": "حلاقة",
+    "nails": "أظافر",
+    "spa": "سبا",
+    "facial": "عناية بالوجه",
+    "makeup": "مكياج",
+    "waxing": "إزالة الشعر",
+    "laser": "ليزر",
+    "massage": "مساج",
+    "general": "عام"
+  }
 }

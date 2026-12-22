@@ -3,7 +3,7 @@ import { ArrowLeft, ChevronRight, Loader2, Navigation, Search } from "lucide-rea
 
 import { provincesFor, type City, type Province } from "@/lib/arab-cities";
 import type { useUserLocation } from "@/hooks/use-user-location";
-import { useLocale } from "@/lib/i18n";
+import { useLocale, type Lang } from "@/lib/i18n";
 import { useTranslation } from "@/lib/i18n/hooks";
 import { foldText } from "@/lib/fold-text";
 
@@ -27,6 +27,13 @@ function place(w: Province, c?: City): LocationSelection {
 const rowClass =
   "flex min-h-12 w-full items-center justify-between gap-3 rounded-xl px-2 text-start hover:bg-secondary";
 
+/** Stored names are the French spellings used in Algeria, except the capital,
+ *  which is stored as "Algiers". */
+export function placeName(x: { en: string; ar: string }, lang: Lang) {
+  if (lang === "ar") return x.ar;
+  return lang === "fr" && x.en === "Algiers" ? "Alger" : x.en;
+}
+
 /**
  * "Where": current location, or type a wilaya or commune and tap it. One list,
  * one search box; a wilaya with communes opens a second level where the whole
@@ -47,7 +54,7 @@ export function LocationPickerPanel({
   const [wilaya, setWilaya] = useState<Province | null>(null);
   const [requesting, setRequesting] = useState(false);
 
-  const name = (x: { en: string; ar: string }) => (lang === "ar" ? x.ar : x.en);
+  const name = (x: { en: string; ar: string }) => placeName(x, lang);
 
   const wilayas = useMemo(
     () => [...provincesFor("DZ")].sort((a, b) => a.en.localeCompare(b.en)),
@@ -55,14 +62,19 @@ export function LocationPickerPanel({
   );
   const q = foldText(query);
   const wilayaHits = useMemo(
-    () => (q ? wilayas.filter((w) => foldText(w.en).includes(q) || w.ar.includes(q)) : wilayas),
+    () =>
+      q
+        ? wilayas.filter(
+            (w) => foldText(`${w.en} ${placeName(w, "fr")}`).includes(q) || w.ar.includes(q),
+          )
+        : wilayas,
     [wilayas, q],
   );
   const communeHits = useMemo(() => {
     if (q.length < 2) return [];
     return wilayas
       .flatMap((w) => w.cities.map((c) => ({ w, c })))
-      .filter(({ c }) => foldText(c.en).includes(q) || c.ar.includes(q))
+      .filter(({ c }) => foldText(`${c.en} ${placeName(c, "fr")}`).includes(q) || c.ar.includes(q))
       .slice(0, 12);
   }, [wilayas, q]);
 

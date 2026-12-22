@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { Loader2, Lock, Sparkles } from "lucide-react";
+import { Loader2 } from "lucide-react";
 
+import wordmarkUrl from "@/assets/dallty-wordmark.webp";
+import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { PasswordStrength, isPasswordStrong } from "@/components/dallty/password-strength";
 import { useServerFn } from "@tanstack/react-start";
@@ -84,15 +86,12 @@ function ResetPasswordPage() {
 
   return (
     <div className="relative flex min-h-dvh items-center justify-center overflow-hidden px-4 py-10">
-      <div className="w-full max-w-md rounded-4xl glass p-7 sm:p-9">
-        <Link to="/" className="mb-7 flex items-center gap-3">
-          <span className="grid size-11 place-items-center rounded-2xl bg-primary text-primary-foreground">
-            <Sparkles className="size-5" />
-          </span>
-          <span className="text-lg font-extrabold">Dallty</span>
+      <div className="w-full max-w-md rounded-4xl glass p-6 sm:p-9">
+        <Link to="/" className="mb-7 flex min-h-11 w-fit items-center">
+          <img src={wordmarkUrl} alt="Dallty" className="h-8 w-auto object-contain" />
         </Link>
 
-        <h1 className="text-3xl font-extrabold">{tc("set_a_new_password")}</h1>
+        <h1 className="text-h2">{tc("set_a_new_password")}</h1>
 
         {!ready ? (
           <p className="mt-3 text-sm text-muted-foreground">
@@ -150,14 +149,16 @@ function ResetPasswordPage() {
                 className="field"
               />
             </div>
-            <button
+            <Button
               type="submit"
+              variant="lime"
+              size="lg"
+              className="w-full"
               disabled={busy || !isPasswordStrong(password, policy)}
-              className="press flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-lime text-base font-bold text-lime-foreground disabled:opacity-60"
             >
-              {busy ? <Loader2 className="size-4 animate-spin" /> : <Lock className="size-4" />}
+              {busy && <Loader2 className="animate-spin" />}
               {tc("update_password")}
-            </button>
+            </Button>
           </form>
         )}
       </div>

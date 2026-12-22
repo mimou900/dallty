@@ -395,5 +395,27 @@
   "allergen_nickel": "Nickel",
   "allergen_sulfates": "Sulfates",
   "allergen_parabens": "Parabènes",
-  "allergen_essential_oils": "Huiles essentielles"
+  "allergen_essential_oils": "Huiles essentielles",
+  "shop_type": {
+    "beauty_salon": "Institut de beauté",
+    "barbershop": "Barbier",
+    "nail_studio": "Bar à ongles",
+    "spa": "Spa et bien-être",
+    "skin_clinic": "Clinique de peau",
+    "makeup_studio": "Studio de maquillage",
+    "hair_studio": "Salon de coiffure",
+    "other": "Autre"
+  },
+  "service_category": {
+    "hair": "Coiffure",
+    "barber": "Barbier",
+    "nails": "Ongles",
+    "spa": "Spa",
+    "facial": "Soin du visage",
+    "makeup": "Maquillage",
+    "waxing": "Épilation",
+    "laser": "Laser",
+    "massage": "Massage",
+    "general": "Général"
+  }
 }

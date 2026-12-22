@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { addDays, format } from "date-fns";
-import { ArrowLeft, Check, Loader2, Wifi } from "lucide-react";
+import { ArrowLeft, Check, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
@@ -197,10 +197,6 @@ function ReschedulePage() {
         <section className="mt-8">
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
             <h2 className="text-2xl font-extrabold">{tc("pick_a_new_time")}</h2>
-            <span className="flex shrink-0 items-center gap-1.5 rounded-full glass-soft px-3 py-1.5 text-xs font-semibold">
-              <Wifi className="size-3.5 text-primary" />
-              {tc("live_availability")}
-            </span>
           </div>
 
           {slotsQuery.isLoading ? (

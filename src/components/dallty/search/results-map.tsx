@@ -364,7 +364,7 @@ export function ResultsMap({
       <ul
         ref={stripRef}
         aria-label={t("mode_establishments")}
-        className="scrollbar-hide absolute inset-x-0 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] flex snap-x snap-mandatory gap-3 overflow-x-auto px-[7vw] pb-2 md:bottom-4 lg:hidden"
+        className="scrollbar-hide absolute inset-x-0 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] flex snap-x snap-mandatory gap-3 overflow-x-auto px-[7vw] pb-2 pt-1 md:bottom-4 lg:hidden"
       >
         {located.map((b) => (
           <li

@@ -522,7 +522,7 @@ function SearchPage() {
         </div>
       </SiteHeader>
 
-      <main className={`mx-auto max-w-7xl px-4 sm:px-6 ${phoneMap ? "" : "pb-nav-safe md:pb-12"}`}>
+      <main className={`mx-auto max-w-7xl px-4 sm:px-6 ${phoneMap ? "" : "pb-nav-safe lg:pb-12"}`}>
         <h1 className="sr-only">{t("search_prompt")}</h1>
         <div
           className={`scrollbar-hide relative -mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-3 pt-3 sm:-mx-6 sm:px-6 lg:pt-5 ${
@@ -637,7 +637,7 @@ function SearchPage() {
           className={`fixed z-20 flex min-h-12 items-center gap-2 rounded-full bg-primary-active px-5 font-semibold text-white shadow-elevation-medium lg:hidden ${
             phoneMap
               ? "end-3 top-[calc(9.125rem+env(safe-area-inset-top))] me-14"
-              : "bottom-[calc(5.75rem+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 md:bottom-6"
+              : "bottom-[calc(5.75rem+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 lg:bottom-6"
           }`}
         >
           {params.map ? <List className="size-5" /> : <MapIcon className="size-5" />}

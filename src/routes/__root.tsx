@@ -303,7 +303,11 @@ function RootComponent() {
           <LocaleProvider initialLang={lang}>
             {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
             <Outlet />
-            <Toaster />
+            <Toaster
+              position="top-center"
+              mobileOffset={{ top: "calc(5rem + env(safe-area-inset-top))" }}
+              offset={{ top: 88 }}
+            />
             <ConnectionBanner />
           </LocaleProvider>
         </AuthProvider>

@@ -18,6 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/dallty/select";
+import { useCatalogLabels } from "@/lib/catalog-labels";
 import { useTranslation } from "@/lib/i18n/hooks";
 import type { NamespaceKeyMap } from "@/lib/i18n/keys.gen";
 
@@ -165,6 +166,7 @@ function AllergiesField({ value, onChange }: { value: string; onChange: (next: s
 }
 
 function ProfilePage() {
+  const { serviceCategory } = useCatalogLabels();
   const { t: tc } = useTranslation("client");
   const { user } = useAuth();
   const queryClient = useQueryClient();
@@ -494,13 +496,13 @@ function ProfilePage() {
                             : [...form.favorite_categories, cat],
                         })
                       }
-                      className={`press rounded-full px-3.5 py-2 text-sm font-semibold capitalize ${
+                      className={`press min-h-11 rounded-full px-4 text-sm font-semibold ${
                         active
                           ? "bg-primary text-primary-foreground"
                           : "border border-border bg-card text-foreground"
                       }`}
                     >
-                      {cat}
+                      {serviceCategory(cat)}
                     </button>
                   );
                 })}

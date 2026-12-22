@@ -19,7 +19,6 @@ import {
   Star,
   TriangleAlert,
   Wallet,
-  Wifi,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -1326,7 +1325,7 @@ function BookingFlow() {
   }
 
   return (
-    <div className="relative min-h-dvh pb-nav-safe md:pb-12">
+    <div className="relative min-h-dvh pb-nav-safe lg:pb-12">
       <StaffDetailDrawer
         staffId={staffDrawerId}
         serviceIds={(staffQuery.data ?? []).find((s) => s.id === staffDrawerId)?.service_ids ?? []}
@@ -1486,7 +1485,7 @@ function BookingFlow() {
               lang={lang}
               todayHours={branchHours}
             />
-            <div className="mt-6 grid items-start gap-10 pb-40 md:pb-16 lg:grid-cols-[minmax(0,1fr)_21rem]">
+            <div className="mt-6 grid items-start gap-10 pb-40 lg:pb-16 lg:grid-cols-[minmax(0,1fr)_21rem]">
               <div className="min-w-0 space-y-10">
                 <BusinessDescription description={business.description} />
                 <BusinessServices
@@ -1827,10 +1826,6 @@ function BookingFlow() {
               <section className="mt-7 animate-fade-up">
                 <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
                   <h2 className="text-h2">{tc("pick_a_time")}</h2>
-                  <span className="flex shrink-0 items-center gap-1.5 rounded-full glass-soft px-3 py-1.5 text-xs font-semibold">
-                    <Wifi className="size-3.5 text-primary" />
-                    {tc("live_availability")}
-                  </span>
                 </div>
                 <p className="mt-1 text-sm text-muted-foreground">
                   {tc("with_4", {
@@ -2554,7 +2549,7 @@ function BookingFlow() {
 
       {/* Phones and tablets: the one main action, always in reach above the nav. */}
       {tab === "overview" && business && (servicesQuery.data?.length ?? 0) > 0 && (
-        <div className="pointer-events-none fixed inset-x-0 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-40 px-3 md:bottom-4 lg:hidden">
+        <div className="pointer-events-none fixed inset-x-0 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-40 px-3 lg:hidden">
           <Button
             variant="lime"
             size="lg"

@@ -11,8 +11,8 @@
   "nav": {
     "home": "Accueil",
     "search": "Recherche",
-    "bookings": "Réservations",
-    "favorites": "Enregistrés",
+    "bookings": "RDV",
+    "favorites": "Favoris",
     "profile": "Profil"
   },
   "menu": {
@@ -21,7 +21,7 @@
     "explore": "Découvrir",
     "search": "Recherche",
     "bookings": "Mes réservations",
-    "favorites": "Enregistrés",
+    "favorites": "Favoris",
     "account": "Compte",
     "notifications": "Notifications",
     "dashboard": "Tableau de bord",

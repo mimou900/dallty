@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Loader2, Scissors, Sparkles } from "lucide-react";
+import { Loader2, Scissors } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
@@ -61,10 +61,7 @@ function Shell({ children }: { children: React.ReactNode }) {
         ← Back to Dallty
       </Link>
       <div className="mt-4 rounded-3xl glass p-6">
-        <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-primary">
-          <Sparkles className="size-4" /> For specialists
-        </p>
-        <h1 className="mt-2 text-2xl font-extrabold">Join your business on Dallty</h1>
+        <h1 className="text-h2">Join your business on Dallty</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           Create an account, choose where you work and the owner approves you. Already invited by
           your business? Use the link in your email instead.
