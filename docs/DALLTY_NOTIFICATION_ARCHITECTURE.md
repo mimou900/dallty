@@ -208,7 +208,7 @@ unrelated systems). Flagged here as a legitimate future follow-up, not silently 
 | Email | **Real** — Dallty EmailProvider (Resend), i18n-rendered, idempotency-keyed per (outbox event, recipient) |
 | Push | **Architecture-ready** — `device_tokens` schema + RLS + registration/revocation server functions all real and tested; no push provider (FCM/APNs) configured anywhere in this environment. Dispatch records an honest `failed`/`no_device_token`/`no_push_provider` delivery row rather than pretending to send. |
 | WhatsApp | **Architecture-ready** — `WhatsAppProvider` interface (`src/lib/whatsapp-provider.ts`) mirrors `PaymentProvider`'s exact pattern from Project 06. No credentials for any provider exist. `isWhatsAppAvailable()` is the single flip point for when one is wired up. |
-| SMS | **Architecture-ready only**, per the brief's own "not V1" instruction — `SmsProvider` interface exists, nothing else. |
+| SMS | **Login codes only, built but not live.** `OoredooSmsProvider` (`src/lib/sms-provider.ts`) delivers Supabase Auth codes via `/auth/sms-hook` once configured. Booking and marketing SMS are not built. |
 
 ## Deep links (brief §16-17, §57)
 
