@@ -111,7 +111,7 @@ const recordCallInput = z.object({
  */
 export const recordConfirmationCall = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => recordCallInput.parse(input))
+  .validator((input: unknown) => recordCallInput.parse(input))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
@@ -169,7 +169,7 @@ export const recordConfirmationCall = createServerFn({ method: "POST" })
 /** Every recorded call attempt for a booking, newest first — the queue's history panel. */
 export const listConfirmationCalls = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ bookingId: z.string().uuid() }).parse(input))
+  .validator((input: unknown) => z.object({ bookingId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
@@ -221,7 +221,7 @@ const noShowInput = z.object({
  */
 export const markNoShow = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => noShowInput.parse(input))
+  .validator((input: unknown) => noShowInput.parse(input))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
@@ -305,7 +305,7 @@ const cancelInput = z.object({
  */
 export const cancelBookingStaff = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => cancelInput.parse(input))
+  .validator((input: unknown) => cancelInput.parse(input))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
@@ -361,7 +361,7 @@ export const cancelBookingStaff = createServerFn({ method: "POST" })
 /** Immutable operational history for a booking — created/confirmed/rescheduled/cancelled/etc. */
 export const listBookingHistory = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ bookingId: z.string().uuid() }).parse(input))
+  .validator((input: unknown) => z.object({ bookingId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 

@@ -15,7 +15,7 @@ import { sanitizeDbError } from "@/lib/db-error.server";
  * to map out which domains are trusted/disposable/blocked (§60.14 of the brief).
  */
 export const checkEmailDomainAllowed = createServerFn({ method: "POST" })
-  .inputValidator((input: { email: string }) =>
+  .validator((input: { email: string }) =>
     z.object({ email: z.string().trim().email().max(255) }).parse(input),
   )
   .handler(async ({ data }) => {
@@ -85,7 +85,7 @@ export const listEmailDomainRulesAdmin = createServerFn({ method: "POST" })
 /** Creates or updates an email domain rule. Super Admin only. */
 export const upsertEmailDomainRule = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => domainRuleInput.parse(input))
+  .validator((input: unknown) => domainRuleInput.parse(input))
   .handler(async ({ data, context }) => {
     const { assertSuperAdmin, adminClient, logAdminAction } = await import("@/lib/platform.server");
     await assertSuperAdmin(context);

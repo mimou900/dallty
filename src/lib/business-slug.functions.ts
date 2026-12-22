@@ -16,7 +16,7 @@ const updateSlugInput = z.object({
 /** Owner (or Super Admin correcting) changes a business's public URL slug. */
 export const updateBusinessSlug = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => updateSlugInput.parse(input))
+  .validator((input: unknown) => updateSlugInput.parse(input))
   .handler(async ({ data, context }) => {
     const { assertCanManageBusiness } = await import("@/lib/business-crm.server");
     const { assertSuperAdmin, adminClient, logAdminAction } = await import("@/lib/platform.server");

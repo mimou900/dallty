@@ -23,7 +23,7 @@ function generateReferralCode(): string {
 /** Owner gets (or creates, first call) their business's referral code. */
 export const getOrCreateBusinessReferralCode = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ businessId: z.string().uuid() }).parse(input))
+  .validator((input: unknown) => z.object({ businessId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: owns } = await supabaseAdmin.rpc("owns_business", {
@@ -61,7 +61,7 @@ const claimInput = z.object({
 /** Attributes a newly-created business to whichever other business referred it. */
 export const claimBusinessReferral = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => claimInput.parse(input))
+  .validator((input: unknown) => claimInput.parse(input))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: owns } = await supabaseAdmin.rpc("owns_business", {
@@ -172,7 +172,7 @@ export async function activateBusinessReferralCore(
 /** Super-Admin-facing manual trigger — wraps the shared core above with the auth gate. */
 export const activateBusinessReferral = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => activateInput.parse(input))
+  .validator((input: unknown) => activateInput.parse(input))
   .handler(async ({ data, context }) => {
     const { assertSuperAdmin } = await import("@/lib/platform.server");
     await assertSuperAdmin(context);

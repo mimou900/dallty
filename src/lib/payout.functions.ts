@@ -32,7 +32,7 @@ const createPayoutInput = z.object({
  */
 export const createStaffPayout = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => createPayoutInput.parse(input))
+  .validator((input: unknown) => createPayoutInput.parse(input))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { hasPermission } = await import("@/lib/permissions.server");
@@ -142,7 +142,7 @@ const settlePayoutInput = z.object({
  */
 export const settleStaffPayout = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => settlePayoutInput.parse(input))
+  .validator((input: unknown) => settlePayoutInput.parse(input))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { hasPermission } = await import("@/lib/permissions.server");
@@ -254,7 +254,7 @@ export const settleStaffPayout = createServerFn({ method: "POST" })
 /** What a specialist is currently owed — the same uncovered-earnings calculation createStaffPayout uses, read-only. */
 export const getStaffOwedAmount = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z.object({ businessId: z.string().uuid(), staffId: z.string().uuid() }).parse(input),
   )
   .handler(async ({ data, context }) => {
@@ -304,7 +304,7 @@ export const getStaffOwedAmount = createServerFn({ method: "POST" })
 /** Every business staff member's owed amount in one query — the dashboard's payout list. */
 export const listStaffOwedAmounts = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ businessId: z.string().uuid() }).parse(input))
+  .validator((input: unknown) => z.object({ businessId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { myBusinessRole } = await import("@/lib/permissions.server");

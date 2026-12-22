@@ -83,7 +83,7 @@ export const listMarketplaceQueue = createServerFn({ method: "POST" })
 /** Approve, reject, hide or reopen a marketplace listing. Super Admin only. */
 export const setMarketplaceStatus = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { businessId: string; status: MarketplaceStatus; note?: string }) =>
+  .validator((input: { businessId: string; status: MarketplaceStatus; note?: string }) =>
     z
       .object({
         businessId: z.string().uuid(),
@@ -125,7 +125,7 @@ export const setMarketplaceStatus = createServerFn({ method: "POST" })
  */
 export const setSalonVerified = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { businessId: string; verified: boolean }) =>
+  .validator((input: { businessId: string; verified: boolean }) =>
     z.object({ businessId: z.string().uuid(), verified: z.boolean() }).parse(input),
   )
   .handler(async ({ data, context }) => {

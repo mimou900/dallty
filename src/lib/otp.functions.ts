@@ -14,7 +14,7 @@ const requestOtpInput = z.object({
 /** Sends a fresh 6-digit code for the given purpose to the signed-in user. */
 export const requestOtp = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { purpose: OtpPurpose; target?: string }) => requestOtpInput.parse(input))
+  .validator((input: { purpose: OtpPurpose; target?: string }) => requestOtpInput.parse(input))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { sendOtpCode } = await import("@/lib/otp.server");
@@ -52,7 +52,7 @@ const verifyOtpInput = z.object({
 /** Verifies a submitted code for the given purpose, constant-time. */
 export const verifyOtp = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { purpose: OtpPurpose; code: string }) => verifyOtpInput.parse(input))
+  .validator((input: { purpose: OtpPurpose; code: string }) => verifyOtpInput.parse(input))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { verifyOtpCode } = await import("@/lib/otp.server");

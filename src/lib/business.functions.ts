@@ -12,7 +12,7 @@ import { sanitizeDbError } from "@/lib/db-error.server";
  */
 export const registerBusiness = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: BusinessRegistration) => businessRegistrationSchema.parse(input))
+  .validator((input: BusinessRegistration) => businessRegistrationSchema.parse(input))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 

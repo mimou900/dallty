@@ -86,7 +86,7 @@ export const listMyAppointments = createServerFn({ method: "POST" })
 /** Books an appointment for the signed-in specialist, checking conflicts first. */
 export const createMyAppointment = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         serviceId: z.string().uuid(),
@@ -150,7 +150,7 @@ export const createMyAppointment = createServerFn({ method: "POST" })
 /** Reschedules one of the specialist's own appointments. */
 export const rescheduleMyAppointment = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z.object({ bookingId: z.string().uuid(), startsAt: z.string().min(1) }).parse(input),
   )
   .handler(async ({ data, context }) => {

@@ -151,7 +151,7 @@ export async function getBusinessEntitlements(supabaseAdmin: AnySupabase, busine
 /** Owner-facing entitlements + current usage (for a settings/billing page banner). */
 export const getMySubscription = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ businessId: z.string().uuid() }).parse(input))
+  .validator((input: unknown) => z.object({ businessId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const supabaseAdmin = await adminClient();
     const { hasPermission } = await import("@/lib/permissions.server");
@@ -207,7 +207,7 @@ const changePlanInput = z.object({
  */
 export const changeSubscriptionPlan = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => changePlanInput.parse(input))
+  .validator((input: unknown) => changePlanInput.parse(input))
   .handler(async ({ data, context }) => {
     const supabaseAdmin = await adminClient();
     const { hasPermission } = await import("@/lib/permissions.server");
@@ -286,7 +286,7 @@ const cancelInput = z.object({
 /** Graceful (default: at period end) or immediate cancellation. */
 export const cancelSubscription = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => cancelInput.parse(input))
+  .validator((input: unknown) => cancelInput.parse(input))
   .handler(async ({ data, context }) => {
     const supabaseAdmin = await adminClient();
     const { hasPermission } = await import("@/lib/permissions.server");
@@ -334,7 +334,7 @@ export const cancelSubscription = createServerFn({ method: "POST" })
 /** Undoes a scheduled (not-yet-effective) cancellation. */
 export const reactivateSubscription = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ businessId: z.string().uuid() }).parse(input))
+  .validator((input: unknown) => z.object({ businessId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const supabaseAdmin = await adminClient();
     const { hasPermission } = await import("@/lib/permissions.server");
@@ -399,7 +399,7 @@ const recordPaymentInput = z.object({
  */
 export const recordSubscriptionPayment = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => recordPaymentInput.parse(input))
+  .validator((input: unknown) => recordPaymentInput.parse(input))
   .handler(async ({ data, context }) => {
     const { assertSuperAdmin } = await import("@/lib/platform.server");
     await assertSuperAdmin(context);
@@ -640,7 +640,7 @@ export const listSubscriptionPlansAdmin = createServerFn({ method: "POST" })
  */
 export const upsertSubscriptionPlan = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z.object({ planKey: z.string().trim().min(1).max(40) }).and(planFieldsInput).parse(input),
   )
   .handler(async ({ data, context }) => {
@@ -701,7 +701,7 @@ export const upsertSubscriptionPlan = createServerFn({ method: "POST" })
 /** The single business-referral reward setting Super Admin can tune. */
 export const updateSubscriptionSettings = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         businessReferralRewardPercent: z.number().min(0).max(100),

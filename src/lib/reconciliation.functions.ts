@@ -15,7 +15,7 @@ import { sanitizeDbError } from "@/lib/db-error.server";
  */
 export const runReconciliation = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z.object({ businessId: z.string().uuid().optional() }).parse(input),
   )
   .handler(async ({ data, context }) => {

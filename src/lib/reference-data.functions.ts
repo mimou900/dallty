@@ -33,7 +33,7 @@ export const listCategoriesAdmin = createServerFn({ method: "POST" })
 /** Creates or updates a category. Super Admin only. */
 export const upsertCategory = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => categoryInput.parse(input))
+  .validator((input: unknown) => categoryInput.parse(input))
   .handler(async ({ data, context }) => {
     const { assertSuperAdmin, adminClient, logAdminAction } = await import("@/lib/platform.server");
     await assertSuperAdmin(context);
@@ -76,7 +76,7 @@ export const listCountriesAdmin = createServerFn({ method: "POST" })
 /** Updates a country's active state and display order. Super Admin only. */
 export const upsertCountry = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => countryInput.parse(input))
+  .validator((input: unknown) => countryInput.parse(input))
   .handler(async ({ data, context }) => {
     const { assertSuperAdmin, adminClient, logAdminAction } = await import("@/lib/platform.server");
     await assertSuperAdmin(context);

@@ -16,7 +16,7 @@ type BusinessRow = Database["public"]["Tables"]["businesses"]["Row"];
  */
 export const getBusinessPrivateContact = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ businessId: z.string().uuid() }).parse(input))
+  .validator((input: unknown) => z.object({ businessId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const supabaseAdmin = await assertManages(context, data.businessId);
 
@@ -211,7 +211,7 @@ async function assertManages(
 /** Every settings field for the business the caller manages. */
 export const getBusinessSettings = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ businessId: z.string().uuid() }).parse(input))
+  .validator((input: unknown) => z.object({ businessId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const admin = await assertManages(context, data.businessId);
     const { resolveMainBranchId } = await import("@/lib/branch.server");
@@ -237,7 +237,7 @@ export const getBusinessSettings = createServerFn({ method: "POST" })
 /** Saves an allow-listed patch of settings, plus the weekly opening hours. */
 export const saveBusinessSettings = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         businessId: z.string().uuid(),

@@ -401,7 +401,7 @@ async function holdCore(supabaseAdmin: AnySupabase, params: HoldParams) {
 
 export const createBookingHold = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => createHoldInput.parse(input))
+  .validator((input: unknown) => createHoldInput.parse(input))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { assertRateLimit, clientIpFromHeaders } = await import("@/lib/rate-limit.server");
@@ -540,7 +540,7 @@ async function confirmCore(supabaseAdmin: AnySupabase, params: ConfirmParams) {
 /** Confirms a held slot into a real booking. Re-validates everything — never trusts the hold blindly. */
 export const confirmBookingHold = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => confirmHoldInput.parse(input))
+  .validator((input: unknown) => confirmHoldInput.parse(input))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { withIdempotency } = await import("@/lib/idempotency.server");
@@ -572,7 +572,7 @@ const cancelHoldInput = z.object({ holdId: z.string().uuid() });
 /** Releases a hold early (customer backed out before it expired). */
 export const cancelBookingHold = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => cancelHoldInput.parse(input))
+  .validator((input: unknown) => cancelHoldInput.parse(input))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await supabaseAdmin
@@ -605,7 +605,7 @@ const rescheduleInput = z.object({
  */
 export const rescheduleBooking = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => rescheduleInput.parse(input))
+  .validator((input: unknown) => rescheduleInput.parse(input))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
@@ -709,7 +709,7 @@ const recordConfirmationInput = z.object({
  */
 export const recordBookingConfirmation = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => recordConfirmationInput.parse(input))
+  .validator((input: unknown) => recordConfirmationInput.parse(input))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
@@ -797,7 +797,7 @@ const walkInInput = z
  */
 export const createWalkInBooking = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => walkInInput.parse(input))
+  .validator((input: unknown) => walkInInput.parse(input))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { resolveMainBranchId } = await import("@/lib/branch.server");

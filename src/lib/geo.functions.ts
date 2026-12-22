@@ -87,7 +87,7 @@ async function matrix(
  * salons. Only called after the visitor explicitly granted location access.
  */
 export const getTravelTimes = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => schema.parse(input))
+  .validator((input: unknown) => schema.parse(input))
   .handler(async ({ data }): Promise<TravelTime[]> => {
     const apiKey = process.env["GOOGLE_MAPS_API_KEY"];
     if (!apiKey) throw new Error("Google Maps is not connected");

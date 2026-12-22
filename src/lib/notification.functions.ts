@@ -18,7 +18,7 @@ import { sanitizeDbError } from "@/lib/db-error.server";
  */
 export const processNotificationOutboxNow = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z.object({ batchSize: z.number().int().min(1).max(100).optional() }).parse(input ?? {}),
   )
   .handler(async ({ data, context }) => {
@@ -43,7 +43,7 @@ const registerDeviceTokenInput = z.object({
  * not permanently bound to the first account that ever registered it). */
 export const registerDeviceToken = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => registerDeviceTokenInput.parse(input))
+  .validator((input: unknown) => registerDeviceTokenInput.parse(input))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await supabaseAdmin.from("device_tokens").upsert(
@@ -68,7 +68,7 @@ const revokeDeviceTokenInput = z.object({ token: z.string().trim().min(10).max(4
  * only guard. */
 export const revokeDeviceToken = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => revokeDeviceTokenInput.parse(input))
+  .validator((input: unknown) => revokeDeviceTokenInput.parse(input))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await supabaseAdmin
@@ -94,7 +94,7 @@ const setPreferenceInput = z.object({
  * the rest of this project's schema-ready-but-unused pieces. */
 export const setNotificationPreference = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => setPreferenceInput.parse(input))
+  .validator((input: unknown) => setPreferenceInput.parse(input))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 

@@ -19,7 +19,7 @@ import { z } from "zod";
 const businessIdInput = z.object({ businessId: z.string().uuid() });
 
 export const getBusinessPublicStaff = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => businessIdInput.parse(input))
+  .validator((input: unknown) => businessIdInput.parse(input))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { assertRateLimit, clientIpFromHeaders } = await import("@/lib/rate-limit.server");
@@ -41,7 +41,7 @@ const daysInput = businessIdInput.extend({
 });
 
 export const getBusinessAvailabilityOverview = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => daysInput.parse(input))
+  .validator((input: unknown) => daysInput.parse(input))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { assertRateLimit, clientIpFromHeaders } = await import("@/lib/rate-limit.server");
@@ -67,7 +67,7 @@ const staffDayInput = z.object({
 });
 
 export const getStaffDayAvailability = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => staffDayInput.parse(input))
+  .validator((input: unknown) => staffDayInput.parse(input))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { assertRateLimit, clientIpFromHeaders } = await import("@/lib/rate-limit.server");
@@ -94,7 +94,7 @@ const slotsInput = z.object({
 });
 
 export const getAvailableSlots = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => slotsInput.parse(input))
+  .validator((input: unknown) => slotsInput.parse(input))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { assertRateLimit, clientIpFromHeaders } = await import("@/lib/rate-limit.server");
@@ -125,7 +125,7 @@ const promoInput = z.object({
  * RPC is a brute-force oracle for guessing valid codes.
  */
 export const checkPromoCode = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => promoInput.parse(input))
+  .validator((input: unknown) => promoInput.parse(input))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { assertRateLimit, clientIpFromHeaders } = await import("@/lib/rate-limit.server");

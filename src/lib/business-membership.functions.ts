@@ -23,7 +23,7 @@ const SYSTEM_ROLE_KEYS = [
 /** Owner/manager view: every active/invited membership for a business, plus its role name. */
 export const listBusinessMembers = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ businessId: z.string().uuid() }).parse(input))
+  .validator((input: unknown) => z.object({ businessId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { assertCanManageBusiness } = await import("@/lib/business-crm.server");
     await assertCanManageBusiness(context, data.businessId);
@@ -63,7 +63,7 @@ export const listBusinessMembers = createServerFn({ method: "POST" })
 /** Every role a business can assign: the 5 assignable system roles + its own custom roles. */
 export const listAssignableRoles = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ businessId: z.string().uuid() }).parse(input))
+  .validator((input: unknown) => z.object({ businessId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { assertCanManageBusiness } = await import("@/lib/business-crm.server");
     await assertCanManageBusiness(context, data.businessId);
@@ -97,7 +97,7 @@ export const listAssignableRoles = createServerFn({ method: "POST" })
 /** The full permission catalog (Super-Admin-controlled) — what a custom role can be built from. */
 export const listPermissionCatalog = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ businessId: z.string().uuid() }).parse(input))
+  .validator((input: unknown) => z.object({ businessId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { assertCanManageBusiness } = await import("@/lib/business-crm.server");
     await assertCanManageBusiness(context, data.businessId);
@@ -114,7 +114,7 @@ export const listPermissionCatalog = createServerFn({ method: "POST" })
 /** Owner/manager creates a business-scoped custom role, initially with no permissions. */
 export const createCustomRole = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         businessId: z.string().uuid(),
@@ -149,7 +149,7 @@ export const createCustomRole = createServerFn({ method: "POST" })
  */
 export const setCustomRolePermissions = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         businessId: z.string().uuid(),
@@ -219,7 +219,7 @@ export const setCustomRolePermissions = createServerFn({ method: "POST" })
  */
 export const inviteBusinessMember = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         businessId: z.string().uuid(),
@@ -304,7 +304,7 @@ export const inviteBusinessMember = createServerFn({ method: "POST" })
 /** Owner/manager changes an existing member's role and/or branch scope. */
 export const updateBusinessMemberRole = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         businessId: z.string().uuid(),
@@ -341,7 +341,7 @@ export const updateBusinessMemberRole = createServerFn({ method: "POST" })
 /** Owner/manager removes a member's access (soft delete — never the primary owner). */
 export const removeBusinessMember = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z.object({ businessId: z.string().uuid(), membershipId: z.string().uuid() }).parse(input),
   )
   .handler(async ({ data, context }) => {

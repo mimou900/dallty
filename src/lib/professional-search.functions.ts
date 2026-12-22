@@ -36,7 +36,7 @@ const searchInput = z.object({
 export type SearchProfessionalsInput = z.infer<typeof searchInput>;
 
 export const searchProfessionals = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => searchInput.parse(input))
+  .validator((input: unknown) => searchInput.parse(input))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { assertRateLimit, clientIpFromHeaders } = await import("@/lib/rate-limit.server");

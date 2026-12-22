@@ -98,7 +98,7 @@ const markCashPaymentInput = z.object({
  */
 export const markCashPayment = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => markCashPaymentInput.parse(input))
+  .validator((input: unknown) => markCashPaymentInput.parse(input))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { withIdempotency } = await import("@/lib/idempotency.server");
@@ -350,7 +350,7 @@ const addExtraServiceInput = z.object({
 /** Adds a service to an existing booking (brief §33-34) — original items stay unchanged. */
 export const addExtraService = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => addExtraServiceInput.parse(input))
+  .validator((input: unknown) => addExtraServiceInput.parse(input))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
@@ -455,7 +455,7 @@ const refundInput = z.object({
  */
 export const createRefund = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => refundInput.parse(input))
+  .validator((input: unknown) => refundInput.parse(input))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { withIdempotency } = await import("@/lib/idempotency.server");
@@ -599,7 +599,7 @@ const calculateDepositInput = z.object({
  * function's contract) but not built beyond the business level in this project.
  */
 export const calculateDeposit = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => calculateDepositInput.parse(input))
+  .validator((input: unknown) => calculateDepositInput.parse(input))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: business, error } = await supabaseAdmin
@@ -643,7 +643,7 @@ const collectDepositInput = z.object({
  */
 export const collectDepositPayment = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => collectDepositInput.parse(input))
+  .validator((input: unknown) => collectDepositInput.parse(input))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { withIdempotency } = await import("@/lib/idempotency.server");
@@ -761,7 +761,7 @@ const adjustBalanceInput = z.object({
 /** Manual balance adjustment (brief §63) — Super Admin only, always requires a reason. */
 export const adjustBalance = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => adjustBalanceInput.parse(input))
+  .validator((input: unknown) => adjustBalanceInput.parse(input))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { assertSuperAdmin } = await import("@/lib/platform.server");

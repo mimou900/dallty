@@ -50,7 +50,7 @@ export type SearchBusinessesInput = z.infer<typeof searchInput>;
  * "all businesses" from this function, by construction, not just by convention.
  */
 export const searchBusinesses = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => searchInput.parse(input))
+  .validator((input: unknown) => searchInput.parse(input))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { assertRateLimit, clientIpFromHeaders } = await import("@/lib/rate-limit.server");
@@ -159,7 +159,7 @@ const availabilityInput = z.object({ businessId: z.string().uuid() });
  * booking-authoritative (brief §24).
  */
 export const getBusinessAvailabilitySummary = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => availabilityInput.parse(input))
+  .validator((input: unknown) => availabilityInput.parse(input))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { assertRateLimit, clientIpFromHeaders } = await import("@/lib/rate-limit.server");

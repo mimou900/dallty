@@ -72,7 +72,7 @@ const statusInput = z.object({
 /** Super Admin suspends/bans/reactivates an affiliate. */
 export const updateAffiliateStatus = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => statusInput.parse(input))
+  .validator((input: unknown) => statusInput.parse(input))
   .handler(async ({ data, context }) => {
     const { assertSuperAdmin } = await import("@/lib/platform.server");
     await assertSuperAdmin(context);
@@ -107,7 +107,7 @@ const commissionRuleInput = z.object({
 /** Super Admin creates an affiliate commission rule at whatever specificity they choose. */
 export const createAffiliateCommissionRule = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => commissionRuleInput.parse(input))
+  .validator((input: unknown) => commissionRuleInput.parse(input))
   .handler(async ({ data, context }) => {
     const { assertSuperAdmin } = await import("@/lib/platform.server");
     await assertSuperAdmin(context);
@@ -143,7 +143,7 @@ const claimReferralInput = z.object({
  */
 export const claimAffiliateReferral = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => claimReferralInput.parse(input))
+  .validator((input: unknown) => claimReferralInput.parse(input))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
@@ -294,7 +294,7 @@ export async function activateAffiliateReferralCore(
 /** Super-Admin-facing manual trigger — wraps the shared core above with the auth gate. */
 export const activateAffiliateReferral = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => activateReferralInput.parse(input))
+  .validator((input: unknown) => activateReferralInput.parse(input))
   .handler(async ({ data, context }) => {
     const { assertSuperAdmin } = await import("@/lib/platform.server");
     await assertSuperAdmin(context);

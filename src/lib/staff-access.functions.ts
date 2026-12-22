@@ -7,7 +7,7 @@ import { sanitizeDbError } from "@/lib/db-error.server";
 /** Owner view: login state of each team member + pending join requests. */
 export const listStaffAccess = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ businessId: z.string().uuid() }).parse(input))
+  .validator((input: unknown) => z.object({ businessId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { assertManagesSalon } = await import("@/lib/staff-access.server");
     await assertManagesSalon(context, data.businessId);
@@ -57,7 +57,7 @@ export const listStaffAccess = createServerFn({ method: "POST" })
 /** Creates the login for a team member and emails them a password-setup link. */
 export const inviteStaffMember = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z
       .object({
         staffId: z.string().uuid(),
@@ -116,7 +116,7 @@ export const inviteStaffMember = createServerFn({ method: "POST" })
 /** Sends an existing team member a fresh password recovery link. */
 export const sendStaffPasswordLink = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z.object({ staffId: z.string().uuid(), origin: z.string().optional() }).parse(input),
   )
   .handler(async ({ data, context }) => {
@@ -156,7 +156,7 @@ export const sendStaffPasswordLink = createServerFn({ method: "POST" })
 /** Owner approves or rejects a specialist's request to join the team. */
 export const reviewStaffRequest = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
+  .validator((input: unknown) =>
     z.object({ requestId: z.string().uuid(), approve: z.boolean() }).parse(input),
   )
   .handler(async ({ data, context }) => {

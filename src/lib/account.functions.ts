@@ -23,7 +23,7 @@ export const deleteMyAccount = createServerFn({ method: "POST" })
  * Signup forms cannot be trusted to run the rules themselves.
  */
 export const checkSignupPassword = createServerFn({ method: "POST" })
-  .inputValidator((input: { password: string; accountType: PasswordPolicyId }) =>
+  .validator((input: { password: string; accountType: PasswordPolicyId }) =>
     z
       .object({
         password: z.string().min(1).max(200),
@@ -48,7 +48,7 @@ export const checkSignupPassword = createServerFn({ method: "POST" })
  */
 export const changeMyPassword = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { password: string }) =>
+  .validator((input: { password: string }) =>
     z.object({ password: z.string().min(1).max(200) }).parse(input),
   )
   .handler(async ({ data, context }) => {
@@ -79,7 +79,7 @@ export const changeMyPassword = createServerFn({ method: "POST" })
  * `profiles_phone_unique` constraint. Expects an already-normalized E.164 value.
  */
 export const checkPhoneHasAccount = createServerFn({ method: "POST" })
-  .inputValidator((input: { phone: string }) =>
+  .validator((input: { phone: string }) =>
     z.object({ phone: z.string().trim().min(8).max(20) }).parse(input),
   )
   .handler(async ({ data }) => {
@@ -102,7 +102,7 @@ export const checkPhoneHasAccount = createServerFn({ method: "POST" })
 /** Checks the signed-in user's current password. Gates the change-password and change-phone flows. */
 export const verifyCurrentPassword = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { password: string }) =>
+  .validator((input: { password: string }) =>
     z.object({ password: z.string().min(1).max(200) }).parse(input),
   )
   .handler(async ({ data, context }) => {
@@ -125,7 +125,7 @@ export const verifyCurrentPassword = createServerFn({ method: "POST" })
  */
 export const requestEmailChange = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { newEmail: string }) =>
+  .validator((input: { newEmail: string }) =>
     z.object({ newEmail: z.string().trim().email().max(255) }).parse(input),
   )
   .handler(async ({ data, context }) => {
@@ -169,7 +169,7 @@ const otpCodeInput = z.object({
  */
 export const verifyOldEmailForChange = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { code: string }) => otpCodeInput.parse(input))
+  .validator((input: { code: string }) => otpCodeInput.parse(input))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { verifyOtpCode, sendOtpCode } = await import("@/lib/otp.server");
@@ -201,7 +201,7 @@ export const verifyOldEmailForChange = createServerFn({ method: "POST" })
  */
 export const confirmEmailChange = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { code: string }) => otpCodeInput.parse(input))
+  .validator((input: { code: string }) => otpCodeInput.parse(input))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { verifyOtpCode } = await import("@/lib/otp.server");
@@ -259,7 +259,7 @@ export const confirmEmailChange = createServerFn({ method: "POST" })
  */
 export const requestPasswordChange = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { currentPassword: string; newPassword: string }) =>
+  .validator((input: { currentPassword: string; newPassword: string }) =>
     z
       .object({
         currentPassword: z.string().min(1).max(200),
@@ -311,7 +311,7 @@ export const requestPasswordChange = createServerFn({ method: "POST" })
  */
 export const confirmPasswordChange = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { code: string; newPassword: string }) =>
+  .validator((input: { code: string; newPassword: string }) =>
     z
       .object({
         code: z
@@ -380,7 +380,7 @@ export const confirmPasswordChange = createServerFn({ method: "POST" })
  */
 export const notifyPhoneChanged = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { newPhone: string }) =>
+  .validator((input: { newPhone: string }) =>
     z.object({ newPhone: z.string().trim().min(8).max(20) }).parse(input),
   )
   .handler(async ({ data, context }) => {

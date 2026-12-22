@@ -12,7 +12,7 @@ const businessInput = z.object({ businessId: z.string().uuid() });
  */
 export const listBusinessCustomers = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { businessId: string }) => businessInput.parse(input))
+  .validator((input: { businessId: string }) => businessInput.parse(input))
   .handler(async ({ data, context }) => {
     const { assertCanManageBusiness } = await import("@/lib/business-crm.server");
     await assertCanManageBusiness(context, data.businessId);

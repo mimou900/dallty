@@ -32,7 +32,7 @@ export const listReservedSlugsAdmin = createServerFn({ method: "POST" })
 /** Creates or updates a reserved slug. Super Admin only. */
 export const upsertReservedSlug = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => reservedSlugInput.parse(input))
+  .validator((input: unknown) => reservedSlugInput.parse(input))
   .handler(async ({ data, context }) => {
     const { assertSuperAdmin, adminClient, logAdminAction } = await import("@/lib/platform.server");
     await assertSuperAdmin(context);

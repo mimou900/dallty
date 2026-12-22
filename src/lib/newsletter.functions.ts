@@ -5,7 +5,7 @@ import { sanitizeDbError } from "@/lib/db-error.server";
 
 /** Footer "Stay in the loop" signup. Public, unauthenticated — rate-limited by IP. */
 export const subscribeToNewsletter = createServerFn({ method: "POST" })
-  .inputValidator((input: { email: string; lang?: string }) =>
+  .validator((input: { email: string; lang?: string }) =>
     z
       .object({
         email: z.string().trim().toLowerCase().email().max(255),

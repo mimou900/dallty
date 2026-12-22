@@ -42,7 +42,7 @@ export const listPlatformUsers = createServerFn({ method: "POST" })
 /** Suspends or restores a user account. Super Admin only. */
 export const setUserSuspended = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { userId: string; suspended: boolean }) =>
+  .validator((input: { userId: string; suspended: boolean }) =>
     userIdInput.extend({ suspended: z.boolean() }).parse(input),
   )
   .handler(async ({ data, context }) => {
@@ -68,7 +68,7 @@ export const setUserSuspended = createServerFn({ method: "POST" })
 /** Marks a user's email as verified. Super Admin only. */
 export const verifyPlatformUser = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { userId: string }) => userIdInput.parse(input))
+  .validator((input: { userId: string }) => userIdInput.parse(input))
   .handler(async ({ data, context }) => {
     const { assertSuperAdmin, adminClient, logAdminAction } = await import("@/lib/platform.server");
     await assertSuperAdmin(context);
@@ -85,7 +85,7 @@ export const verifyPlatformUser = createServerFn({ method: "POST" })
 /** Permanently deletes a user account. Super Admin only. */
 export const deletePlatformUser = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { userId: string }) => userIdInput.parse(input))
+  .validator((input: { userId: string }) => userIdInput.parse(input))
   .handler(async ({ data, context }) => {
     const { assertSuperAdmin, adminClient, logAdminAction } = await import("@/lib/platform.server");
     await assertSuperAdmin(context);
@@ -136,7 +136,7 @@ export const listPlatformBusinesses = createServerFn({ method: "POST" })
 /** Approves, rejects or suspends a business. Super Admin only. */
 export const setBusinessStatus = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { businessId: string; status: string; note?: string }) =>
+  .validator((input: { businessId: string; status: string; note?: string }) =>
     statusInput.parse(input),
   )
   .handler(async ({ data, context }) => {
@@ -324,7 +324,7 @@ const authSettingsInput = z.object({
 /** Updates the global OTP settings singleton. Super Admin only. */
 export const updateAuthSettings = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: z.infer<typeof authSettingsInput>) => authSettingsInput.parse(input))
+  .validator((input: z.infer<typeof authSettingsInput>) => authSettingsInput.parse(input))
   .handler(async ({ data, context }) => {
     const { assertSuperAdmin, adminClient, logAdminAction } = await import("@/lib/platform.server");
     await assertSuperAdmin(context);
@@ -368,7 +368,7 @@ const authRolePolicyInput = z.object({
 /** Toggles one role's login OTP requirement. Locked roles reject the change. Super Admin only. */
 export const updateAuthRolePolicy = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: z.infer<typeof authRolePolicyInput>) => authRolePolicyInput.parse(input))
+  .validator((input: z.infer<typeof authRolePolicyInput>) => authRolePolicyInput.parse(input))
   .handler(async ({ data, context }) => {
     const { assertSuperAdmin, adminClient, logAdminAction } = await import("@/lib/platform.server");
     await assertSuperAdmin(context);
@@ -401,7 +401,7 @@ export const updateAuthRolePolicy = createServerFn({ method: "POST" })
 /** Paginated directory of every shop, specialist, service or appointment. */
 export const platformDirectory = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: unknown) =>
+  .validator((data: unknown) =>
     z
       .object({
         entity: z.enum(["shops", "staff", "services", "appointments"]),
