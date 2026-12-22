@@ -3,6 +3,7 @@ import { MapPin, Star, User } from "lucide-react";
 
 import type { Lang } from "@/lib/dallty-content";
 import { useTranslation } from "@/lib/i18n/hooks";
+import { proParam } from "@/lib/public-profile";
 import { formatMoney } from "@/lib/countries";
 
 export type ProfessionalResult = {
@@ -30,16 +31,8 @@ export type ProfessionalResult = {
 };
 
 /**
- * The "Professionnels" search mode's result card — same discover-then-
- * open-profile model as `SearchResultCard`, no Book button. There's no
- * dedicated per-professional profile route in the app today, so it opens
- * the business profile they work at. Rating is the business's real
- * aggregate, not a fabricated per-staff number — see
- * `professional-search.functions.ts`'s doc comment for why.
- *
- * Layout matches the reference: avatar with the rating as a small badge
- * overlaid on its corner (not a separate text line), then each service as
- * its own row with its own price aligned to the end.
+ * A professional in the search results; opens their own page. The rating is
+ * the salon's real one, not a made-up personal number.
  */
 export function ProfessionalCard({
   professional,
@@ -60,8 +53,8 @@ export function ProfessionalCard({
 
   return (
     <Link
-      to="/business/$businessSlug"
-      params={{ businessSlug: professional.businessSlug }}
+      to="/pro/$proId"
+      params={{ proId: proParam(professional.fullName, professional.id) }}
       className="group block overflow-hidden rounded-3xl border bg-card p-4 transition-colors hover:border-primary/50"
     >
       <div className="flex items-start gap-3">
@@ -82,7 +75,7 @@ export function ProfessionalCard({
           </span>
           {professional.rating != null && (
             <span className="absolute -bottom-1 start-1/2 flex -translate-x-1/2 items-center gap-0.5 rounded-full border border-border/60 bg-card px-1.5 py-0.5 text-xs font-bold shadow-soft">
-              <Star className="size-2.5 shrink-0 fill-current" />
+              <Star className="size-2.5 shrink-0 fill-gold text-gold" />
               {professional.rating.toFixed(1)}
             </span>
           )}

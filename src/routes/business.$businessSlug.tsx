@@ -1,26 +1,36 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { createFileRoute, Link, useBlocker, useNavigate, useRouter } from "@tanstack/react-router";
+import {
+  createFileRoute,
+  Link,
+  notFound,
+  redirect,
+  useBlocker,
+  useNavigate,
+  useRouter,
+} from "@tanstack/react-router";
 import { useQuery, useQueries, useQueryClient, useMutation } from "@tanstack/react-query";
 import { addDays, format } from "date-fns";
 import { z } from "zod";
 import {
   Apple,
   ArrowLeft,
-  BadgeCheck,
   BellRing,
   CalendarDays,
   Check,
   Clock,
   CreditCard,
   Loader2,
-  Share2,
   ShieldAlert,
   Smartphone,
   Star,
   TriangleAlert,
   Wallet,
   X,
+  Store,
+  Scissors,
+  User,
 } from "lucide-react";
+import { VerifiedBadge } from "@/components/dallty/verified-badge";
 import { toast } from "sonner";
 
 import { formatMoney, formatInTimezone } from "@/lib/countries";
@@ -38,7 +48,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { PropImage } from "@/components/dallty/prop-image";
 import { EmptyState } from "@/components/dallty/empty-state";
 import { DEFAULT_SEARCH } from "@/lib/search-params";
 import { BottomNav } from "@/components/dallty/bottom-nav";
@@ -47,15 +56,29 @@ import { useTranslation } from "@/lib/i18n/hooks";
 import type { NamespaceKeyMap } from "@/lib/i18n/keys.gen";
 import { FavoriteButton } from "@/components/dallty/favorite-button";
 import { BusinessReviews } from "@/components/dallty/business-reviews";
-import { BusinessProfileHero } from "@/components/dallty/business-profile-hero";
-import { BusinessProfileNav } from "@/components/dallty/business-profile-nav";
-import { BusinessDescription } from "@/components/dallty/business-description";
-import { BusinessServices } from "@/components/dallty/business-services";
+import {
+  BookingPromise,
+  BusinessGallery,
+  BusinessIdentity,
+  OpenNow,
+} from "@/components/dallty/business-profile-hero";
+import { BusinessInfo, type BusinessDetails } from "@/components/dallty/business-about";
 import { BusinessTeam } from "@/components/dallty/business-team";
-import { BusinessPortfolio } from "@/components/dallty/business-portfolio";
-import { BusinessOtherInfo } from "@/components/dallty/business-about";
+import {
+  MadeWithDallty,
+  PhotoGrid,
+  ProfileNav,
+  ProfileSection,
+  RatingLine,
+  ServiceList,
+  ShareButton,
+  StickyBook,
+  type ProfileService,
+} from "@/components/dallty/profile-kit";
+import { BookingDone } from "@/components/dallty/booking-done";
+import { useBusinessGallery } from "@/hooks/use-business-gallery";
+import { profileHead } from "@/lib/public-profile";
 import type { BranchHoursRow } from "@/lib/business-hours";
-import { StaffDetailDrawer } from "@/components/dallty/staff-detail-drawer";
 import { BusinessPageSkeleton } from "@/components/dallty/skeletons";
 import {
   AvailabilityCalendar,
@@ -79,33 +102,45 @@ import {
 } from "@/lib/booking-engine.functions";
 import { useDateFormat } from "@/hooks/use-date-format";
 
+const BUSINESS_COLUMNS =
+  "id, owner_id, name, name_ar, description, description_ar, area, area_ar, city, image_url, rating, review_count, price_range, distance_km, opens_at, closes_at, instant_booking, is_active, created_at, amenities, languages, awards, certifications, brands, cancellation_policy, cancellation_policy_ar, house_rules, house_rules_ar, owner_story, owner_story_ar, faq, video_tour_url, instagram_url, tiktok_url, address, status, business_type, categories, website_url, facebook_url, country, district, postal_code, maps_url, employee_count, branch_count, logo_url, cover_url, is_listed, is_verified, country_code, currency, timezone, require_deposit, deposit_percent, slug, booking_confirmation" as const;
+
+async function fetchBusiness(slug: string) {
+  const { data, error } = await supabase
+    .from("businesses")
+    .select(BUSINESS_COLUMNS)
+    .eq("slug", slug)
+    .maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
 export const Route = createFileRoute("/business/$businessSlug")({
-  beforeLoad: async ({ params }) => {
-    const { supabase } = await import("@/integrations/supabase/client");
-    const { data: live } = await supabase
-      .from("businesses")
-      .select("id")
-      .eq("slug", params.businessSlug)
-      .maybeSingle();
-    if (live) return;
+  staleTime: 60_000,
+  // Loaded on the server so a shared link shows the salon's real name and
+  // photo, and the page arrives with content instead of a loading screen.
+  loader: async ({ params }) => {
+    let business: Awaited<ReturnType<typeof fetchBusiness>>;
+    try {
+      business = await fetchBusiness(params.businessSlug);
+    } catch {
+      return { business: undefined }; // The page retries and shows its own error.
+    }
+    if (business) return { business };
 
     const { data: retired } = await supabase
       .from("business_slug_redirects")
       .select("business_id")
       .eq("old_slug", params.businessSlug)
       .maybeSingle();
-    if (!retired) return; // Let the component's own 404 handling take over.
-
+    if (!retired) throw notFound();
     const { data: current } = await supabase
       .from("businesses")
       .select("slug")
       .eq("id", retired.business_id)
       .maybeSingle();
-    if (!current) return;
-
+    if (!current) throw notFound();
     await supabase.rpc("bump_slug_redirect_hit", { _old_slug: params.businessSlug });
-
-    const { redirect } = await import("@tanstack/react-router");
     throw redirect({
       to: "/business/$businessSlug",
       params: { businessSlug: current.slug },
@@ -135,23 +170,38 @@ export const Route = createFileRoute("/business/$businessSlug")({
   }),
   errorComponent: () => <BusinessProblem reason="error" />,
   notFoundComponent: () => <BusinessProblem reason="gone" />,
-  head: () => ({
-    meta: [
-      { title: "Shop details & booking — Dallty" },
-      {
-        name: "description",
-        content:
-          "See services, prices, opening hours and location for this shop, then book your appointment with live availability.",
+  head: ({ loaderData, match }) => {
+    const b = loaderData?.business;
+    if (!b) return { meta: [{ title: "Dallty" }] };
+    const { lang } = match.context;
+    const name = (lang === "ar" && b.name_ar) || b.name;
+    const area = (lang === "ar" && b.area_ar) || b.area;
+    return profileHead({
+      lang,
+      title: [name, area].filter(Boolean).join(" · "),
+      description: (lang === "ar" && b.description_ar) || b.description,
+      image: b.cover_url ?? b.image_url ?? b.logo_url,
+      path: `/business/${b.slug}`,
+      jsonLd: {
+        "@type": "HealthAndBeautyBusiness",
+        name: b.name,
+        priceRange: b.price_range || undefined,
+        address: {
+          "@type": "PostalAddress",
+          streetAddress: b.address ?? undefined,
+          addressLocality: b.city,
+          addressCountry: b.country_code,
+        },
+        ...(b.review_count > 0 && {
+          aggregateRating: {
+            "@type": "AggregateRating",
+            ratingValue: Number(b.rating),
+            reviewCount: b.review_count,
+          },
+        }),
       },
-      { property: "og:title", content: "Shop details & booking — Dallty" },
-      {
-        property: "og:description",
-        content: "Services, prices, hours, location and instant booking on Dallty.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+    });
+  },
   component: BookingFlow,
 });
 
@@ -161,7 +211,6 @@ const STEP_KEYS = [
   "step_date",
   "step_time",
   "step_info",
-  "step_payment",
   "step_confirm",
 ] as const;
 
@@ -239,13 +288,7 @@ function bookingErrorMessage(
   }
 }
 
-const TABS = [
-  { id: "overview", label: "Overview" },
-  { id: "book", label: "Book" },
-  { id: "reviews", label: "Reviews" },
-] as const;
-
-type TabId = (typeof TABS)[number]["id"];
+type TabId = "overview" | "book" | "reviews";
 
 /** Shown instead of a blank page when a shop can't be loaded. */
 function BusinessProblem({ reason }: { reason: "error" | "gone" }) {
@@ -281,7 +324,9 @@ function BookingFlow() {
   // here from somewhere in Dallty rather than opening a shared link directly. A direct
   // link gets a quieter, shareable-looking header (no language switcher/rating pill) —
   // there's no "back into the app" for it to lead back to anyway.
-  const cameFromApp = router.history.canGoBack();
+  // Read after mount: the server cannot know, and guessing would not match.
+  const [cameFromApp, setCameFromApp] = useState(false);
+  useEffect(() => setCameFromApp(router.history.canGoBack()), [router]);
   const queryClient = useQueryClient();
   const { user, loading: authLoading } = useAuth();
   const { data: categories } = useCategories();
@@ -318,8 +363,6 @@ function BookingFlow() {
   // Set when the customer left to sign in with a slot already chosen.
   const [autoConfirm, setAutoConfirm] = useState(false);
   const restored = useRef(false);
-  // Team-member full-profile drawer, opened from the Overview tab's "Team" section.
-  const [staffDrawerId, setStaffDrawerId] = useState<string | null>(null);
 
   // Coming back from sign-in, OR just recovering from a plain refresh/dropped connection
   // while already signed in: pick the booking up as close as possible to where it was left,
@@ -327,13 +370,22 @@ function BookingFlow() {
   useEffect(() => {
     if (authLoading || restored.current) return;
     restored.current = true;
-    const pending = readPendingBooking(businessSlug);
+    const saved = readPendingBooking(businessSlug);
+    // A link that names a service or a person ("Book with Amina") wins over an
+    // older half-finished booking, unless that one is mid sign-in.
+    const pending =
+      saved &&
+      (saved.autoConfirm ||
+        ((!rebookServiceId || saved.serviceId === rebookServiceId) &&
+          (!rebookStaffId || saved.staffId === rebookStaffId)))
+        ? saved
+        : null;
     if (!pending) {
-      if (rebookServiceId) {
-        setServiceId(rebookServiceId);
+      if (rebookServiceId || rebookStaffId) {
+        if (rebookServiceId) setServiceId(rebookServiceId);
         if (rebookStaffId) setStaffId(rebookStaffId);
         setTab("book");
-        setStep(rebookStaffId ? 2 : 1);
+        setStep(rebookServiceId ? (rebookStaffId ? 2 : 1) : 0);
       }
       return;
     }
@@ -357,7 +409,7 @@ function BookingFlow() {
       // Anything past "Your Info" needs a real hold, which any refresh always loses along with
       // all other component state — step 4 recreates one automatically (see the
       // auto-create-hold effect near createHold's declaration) and the identityComplete effect
-      // advances straight back to Payment the moment it lands, so this is at most one extra
+      // advances straight back to Confirm the moment it lands, so this is at most one extra
       // beat on the way back, never a dead end.
       setStep(Math.min(pending.step, 4));
       clearPendingBooking();
@@ -400,17 +452,8 @@ function BookingFlow() {
 
   const businessQuery = useQuery({
     queryKey: ["business", businessSlug],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("businesses")
-        .select(
-          "id, owner_id, name, name_ar, description, description_ar, area, area_ar, city, image_url, rating, review_count, price_range, distance_km, opens_at, closes_at, instant_booking, is_active, created_at, amenities, languages, awards, certifications, brands, cancellation_policy, cancellation_policy_ar, house_rules, house_rules_ar, owner_story, owner_story_ar, faq, video_tour_url, instagram_url, tiktok_url, address, status, business_type, categories, website_url, facebook_url, country, district, postal_code, maps_url, employee_count, branch_count, logo_url, cover_url, is_listed, is_verified, country_code, currency, timezone, require_deposit, deposit_percent",
-        )
-        .eq("slug", businessSlug)
-        .maybeSingle();
-      if (error) throw error;
-      return data;
-    },
+    queryFn: () => fetchBusiness(businessSlug),
+    initialData: Route.useLoaderData().business,
     // A missing shop should show its own screen straight away, not spin.
     retry: 1,
     staleTime: 60_000,
@@ -465,7 +508,16 @@ function BookingFlow() {
       return data as BranchHoursRow[];
     },
   });
-  const branchHours = branchHoursQuery.data ?? [];
+
+  const gallery = useBusinessGallery(business?.id);
+
+  // Links to the reviews (from a finished booking) land on that section.
+  const hasBusiness = Boolean(business);
+  useEffect(() => {
+    if (tab !== "reviews" || !hasBusiness) return;
+    const id = setTimeout(() => document.getElementById("reviews")?.scrollIntoView(), 400);
+    return () => clearTimeout(id);
+  }, [tab, hasBusiness]);
 
   function startBooking() {
     setStep(0);
@@ -488,14 +540,23 @@ function BookingFlow() {
     },
   });
 
-  const prices = (servicesQuery.data ?? []).map((x) => Number(x.discount_price ?? x.price));
-  const fromPrice = prices.length > 0 ? Math.min(...prices) : null;
-
   const staffQuery = useQuery({
     queryKey: ["staff", business?.id],
     enabled: Boolean(business?.id),
     queryFn: async () => getBusinessPublicStaff({ data: { businessId: business!.id } }),
   });
+
+  // Coming from a professional's page: only what that person does.
+  const chosenPro =
+    rebookStaffId && staffId === rebookStaffId
+      ? staffQuery.data?.find((m) => m.id === staffId)
+      : undefined;
+  const bookableServices = (servicesQuery.data ?? []).filter(
+    (s) => !chosenPro || chosenPro.service_ids?.includes(s.id),
+  );
+
+  const prices = (servicesQuery.data ?? []).map((x) => Number(x.discount_price ?? x.price));
+  const fromPrice = prices.length > 0 ? Math.min(...prices) : null;
 
   /**
    * Open-slot counts for every specialist ↔ service pair over the next two
@@ -901,9 +962,11 @@ function BookingFlow() {
 
   // Briefly holds the just-confirmed booking's reference before the full-screen success
   // takeover (every booking is a signed-in customer now, so that takeover always fires).
-  const [bookingResult, setBookingResult] = useState<{ id: string; reference: string } | null>(
-    null,
-  );
+  const [bookingResult, setBookingResult] = useState<{
+    id: string;
+    reference: string;
+    status: string;
+  } | null>(null);
 
   // Optional coupon, applied only on the confirmation step.
   const basePrice = service ? Number(service.discount_price ?? service.price) : 0;
@@ -1175,9 +1238,7 @@ function BookingFlow() {
       clearPendingBooking();
       setAutoConfirm(false);
       setBookingPhase("success");
-      setBookingResult({ id: data.id, reference: data.reference });
-      // Full-screen success takeover (below) shows briefly, then redirects to /bookings
-      // itself — see the timed-redirect effect near the mutation's declaration.
+      setBookingResult({ id: data.id, reference: data.reference, status: data.status });
       queryClient.invalidateQueries({ queryKey: ["my-bookings"] });
       queryClient.invalidateQueries({ queryKey: ["booking-profile"] });
     },
@@ -1194,7 +1255,10 @@ function BookingFlow() {
       if (code === "BOOKING_ALREADY_CONFIRMED") {
         // A duplicate submission landed after the first one already went through (e.g. a
         // retried request racing its own earlier success) — this IS the success case.
+        // Its status is not in this answer, so show the bookings list instead of guessing.
         setBookingPhase("success");
+        // Already booked: nothing is lost, so skip the "leave without finishing?" warning.
+        void navigate({ to: "/bookings", ignoreBlocker: true });
         return;
       }
       if (code === "CUSTOMER_ACCOUNT_REQUIRED") {
@@ -1205,16 +1269,6 @@ function BookingFlow() {
       toast.error(bookingErrorMessage(code, tb));
     },
   });
-
-  // Full-screen success takeover, signed-in customers only (guests get the inline success
-  // card below instead — there's no /bookings to send them to, it's auth-guarded). Shows
-  // briefly then redirects on its own; the booking itself is already fully committed by the
-  // time this fires, so the delay is pure UX, never something correctness depends on.
-  useEffect(() => {
-    if (bookingPhase !== "success" || !user) return;
-    const id = setTimeout(() => navigate({ to: "/bookings" }), 2400);
-    return () => clearTimeout(id);
-  }, [bookingPhase, user, navigate]);
 
   // Finish the booking the customer started before the sign-in detour: create the hold now
   // that they're authenticated, then confirm it, same two-step flow as a live customer.
@@ -1302,20 +1356,26 @@ function BookingFlow() {
     // Signed out: the inline-auth UI has its own send/verify buttons, not this footer, so
     // there's nothing for Continue to gate here until `user` exists.
     Boolean(user) && phoneReady && nameReady,
-    // Payment: "Pay at salon" needs no selection today (see the Payment step's own comment) --
-    // just needs the hold to still be valid, same guard the Confirm step's own button already
-    // has, so an expired hold can't be clicked past here either.
-    bookingPhase === "held",
     true,
   ][step];
 
   function next() {
-    if (step < 6) setStep(step + 1);
+    if (step < 5) setStep(step + 1);
   }
 
   // Prices and times always follow the business's own country settings.
   const currency = business?.currency ?? "AED";
   const businessTz = business?.timezone ?? undefined;
+
+  const instant = business?.booking_confirmation === "automatic";
+  const photos = gallery.data ?? [];
+  const sections = [
+    { id: "services", label: tc("services") },
+    { id: "team", label: tc("meet_the_team"), hide: !staffQuery.data?.length },
+    { id: "photos", label: tc("photos"), hide: photos.length < 4 },
+    { id: "reviews", label: tc("reviews") },
+    { id: "info", label: tc("practical_info") },
+  ].filter((x) => !x.hide);
 
   // Never leave a blank page: a missing or failed shop gets its own screen.
   if (businessQuery.isError) {
@@ -1327,23 +1387,6 @@ function BookingFlow() {
 
   return (
     <div className="relative min-h-dvh pb-nav-safe lg:pb-12">
-      <StaffDetailDrawer
-        staffId={staffDrawerId}
-        serviceIds={(staffQuery.data ?? []).find((s) => s.id === staffDrawerId)?.service_ids ?? []}
-        services={(servicesQuery.data ?? []) as never}
-        currency={business?.currency ?? "DZD"}
-        location={business ? `${business.area}, ${business.city}` : ""}
-        onClose={() => setStaffDrawerId(null)}
-        onBook={(serviceId) => {
-          setStaffId(staffDrawerId);
-          setServiceId(serviceId);
-          setSlot(null);
-          setStep(serviceId ? 2 : 0);
-          setStaffDrawerId(null);
-          setTab("book");
-          window.scrollTo({ top: 0, behavior: "smooth" });
-        }}
-      />
       <AlertDialog
         open={exitBlocker.status === "blocked"}
         onOpenChange={(open) => !open && exitBlocker.reset?.()}
@@ -1365,41 +1408,34 @@ function BookingFlow() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-      {bookingPhase === "success" && user && (
-        <div className="fixed inset-0 z-[100] grid place-items-center overflow-hidden bg-background px-6">
-          <div className="text-center">
-            <PropImage name="celebrate" eager className="mx-auto size-56" />
-            <h1 className="mt-4 text-h2">{tc("booking_confirmed")}</h1>
-            {service && (
-              <p className="mt-2 text-sm text-muted-foreground">
-                {service.name}
-                {staffMember ? tc("with_2", { v1: staffMember.full_name }) : ""}
-              </p>
-            )}
-            {slot && (
-              <p className="mt-1 text-sm font-semibold text-muted-foreground">
-                {formatInTimezone(
+      {bookingPhase === "success" && bookingResult && (
+        <BookingDone
+          bookingId={bookingResult.id}
+          status={bookingResult.status}
+          reference={bookingResult.reference}
+          service={[service?.name, staffMember?.full_name].filter(Boolean).join(" · ")}
+          when={
+            slot
+              ? formatInTimezone(
                   slot,
                   businessTz,
                   {
                     weekday: "long",
                     day: "numeric",
-                    month: "short",
+                    month: "long",
                     hour: "2-digit",
                     minute: "2-digit",
                     hour12: false,
                   },
                   lang,
-                )}
-              </p>
-            )}
-            {bookingResult && (
-              <p className="mt-3 font-mono text-xs font-bold text-muted-foreground">
-                {bookingResult.reference}
-              </p>
-            )}
-          </div>
-        </div>
+                )
+              : ""
+          }
+          place={[business?.name, activeBranch?.address ?? business?.address]
+            .filter(Boolean)
+            .join(", ")}
+          price={formatMoney(promo ? promo.final : basePrice, currency, lang)}
+        />
       )}
 
       <header className="sticky top-0 z-40 px-3 pt-3 sm:px-4">
@@ -1420,39 +1456,13 @@ function BookingFlow() {
           </button>
           <p className="flex min-w-0 items-center gap-1.5 truncate font-semibold">
             <span className="truncate">{business?.name ?? tc("loading")}</span>
-            {business?.is_verified ? (
-              <BadgeCheck
-                className="size-4 shrink-0 text-pink-strong"
-                aria-label={tc("verified_by_dallty")}
-              />
-            ) : null}
+            {business?.is_verified ? <VerifiedBadge /> : null}
           </p>
 
           {business && (
-            <button
-              type="button"
-              onClick={async () => {
-                const url = window.location.href;
-                if (navigator.share) {
-                  try {
-                    await navigator.share({ title: business.name, url });
-                  } catch {
-                    /* customer cancelled the share sheet — not an error */
-                  }
-                  return;
-                }
-                try {
-                  await navigator.clipboard.writeText(url);
-                  toast.success(tc("link_copied"));
-                } catch {
-                  toast.error(tc("couldnt_copy_the_link"));
-                }
-              }}
-              aria-label={tc("share_this_shop")}
-              className="ms-auto grid size-11 shrink-0 place-items-center rounded-full transition-colors hover:bg-secondary"
-            >
-              <Share2 className="size-4" />
-            </button>
+            <div className="ms-auto flex">
+              <ShareButton compact title={business.name} path={`/business/${business.slug}`} />
+            </div>
           )}
           {business && user && (
             <FavoriteButton kind="business" targetId={business.id} label={business.name} />
@@ -1461,78 +1471,102 @@ function BookingFlow() {
         </div>
       </header>
 
-      {/* Deliberately NOT inside the sticky header above — scrolls away with the page like
-          any other content instead of staying pinned under the floating back/name/share bar. */}
-      {tab !== "book" && (
-        <BusinessProfileNav
-          activeTab={tab === "reviews" ? "reviews" : "overview"}
-          onOpenReviews={() => setTab("reviews")}
-        />
-      )}
-
       <main className={`mx-auto px-4 sm:px-6 ${tab === "book" ? "max-w-3xl" : "max-w-7xl"}`}>
         {businessQuery.isLoading && (
           <div className="mt-6" aria-busy="true">
             <BusinessPageSkeleton />
           </div>
         )}
-        {tab === "overview" && business && (
-          <>
-            <BusinessProfileHero
-              business={business as never}
-              categories={categories ?? []}
-              lang={lang}
-              todayHours={branchHours}
-            />
-            <div className="mt-6 grid items-start gap-10 pb-40 lg:pb-16 lg:grid-cols-[minmax(0,1fr)_21rem]">
-              <div className="min-w-0 space-y-10">
-                <BusinessDescription description={business.description} />
-                <BusinessServices
-                  services={(servicesQuery.data ?? []) as never}
-                  priceRange={business.price_range}
-                  currency={business.currency}
-                  onBook={(id) => {
-                    setServiceId(id);
-                    setStaffId(null);
-                    setSlot(null);
-                    setStep(1);
-                    setTab("book");
-                    window.scrollTo({ top: 0, behavior: "smooth" });
-                  }}
+        {tab !== "book" && business && (
+          <div className="pb-24 lg:pb-0">
+            <BusinessGallery business={business} />
+            <div className="grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_22rem]">
+              <div className="min-w-0 pb-14">
+                <BusinessIdentity
+                  business={business}
+                  categories={categories ?? []}
+                  hours={branchHoursQuery.data}
                 />
-                <BusinessTeam
-                  staff={(staffQuery.data ?? []) as never}
-                  onOpenStaff={setStaffDrawerId}
-                />
-                <BusinessPortfolio businessId={business.id} />
-                <BusinessOtherInfo
-                  business={business as never}
-                  hours={branchHours}
-                  branchLat={activeBranch?.latitude}
-                  branchLng={activeBranch?.longitude}
-                />
-              </div>
-              {(servicesQuery.data?.length ?? 0) > 0 && (
-                <aside className="sticky top-24 hidden rounded-4xl border bg-card p-6 lg:block">
-                  <p className="text-h3">{business.name}</p>
-                  {fromPrice != null && (
-                    <p className="mt-1 text-muted-foreground">
-                      {tc("from", { v1: formatMoney(fromPrice, business.currency, lang) })}
-                    </p>
+                <div className="mb-10 mt-8">
+                  <ProfileNav sections={sections} />
+                </div>
+                <div className="space-y-14">
+                  <ProfileSection id="services" title={tc("services_prices")}>
+                    {servicesQuery.data?.length ? (
+                      <ServiceList
+                        services={servicesQuery.data as ProfileService[]}
+                        currency={business.currency}
+                        renderBook={(s, label) => (
+                          <Button
+                            aria-label={label}
+                            onClick={() => {
+                              setServiceId(s.id);
+                              setStaffId(null);
+                              setSlot(null);
+                              setStep(1);
+                              setTab("book");
+                              window.scrollTo({ top: 0 });
+                            }}
+                          >
+                            {tc("book")}
+                          </Button>
+                        )}
+                      />
+                    ) : (
+                      !servicesQuery.isLoading && (
+                        <p className="text-muted-foreground">
+                          {tc("this_shop_hasnt_published_its_service")}
+                        </p>
+                      )
+                    )}
+                  </ProfileSection>
+                  {(staffQuery.data?.length ?? 0) > 0 && (
+                    <ProfileSection id="team" title={tc("meet_the_team")}>
+                      <BusinessTeam staff={staffQuery.data!} ratings={staffRatings} />
+                    </ProfileSection>
                   )}
-                  <Button variant="lime" size="lg" className="mt-5 w-full" onClick={startBooking}>
+                  {photos.length > 3 && (
+                    <ProfileSection id="photos" title={tc("photos")}>
+                      <PhotoGrid photos={photos} />
+                    </ProfileSection>
+                  )}
+                  <ProfileSection id="reviews" title={tc("reviews")}>
+                    <BusinessReviews
+                      businessId={business.id}
+                      isOwner={business.owner_id === user?.id}
+                    />
+                  </ProfileSection>
+                  <ProfileSection id="info" title={tc("practical_info")}>
+                    <BusinessInfo
+                      business={business as BusinessDetails}
+                      hours={branchHoursQuery.data}
+                      branchLat={activeBranch?.latitude}
+                      branchLng={activeBranch?.longitude}
+                    />
+                  </ProfileSection>
+                </div>
+              </div>
+              {fromPrice != null && (
+                <aside className="sticky top-24 mt-6 hidden rounded-4xl border bg-card p-6 lg:block">
+                  <p className="text-h3">{business.name}</p>
+                  <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+                    <RatingLine rating={Number(business.rating)} count={business.review_count} />
+                    <OpenNow hours={branchHoursQuery.data} timezone={business.timezone} />
+                  </p>
+                  <p className="mt-4 text-lg font-semibold">
+                    {tc("from", { v1: formatMoney(fromPrice, business.currency, lang) })}
+                  </p>
+                  <Button variant="lime" size="lg" className="mt-3 w-full" onClick={startBooking}>
                     {tc("book_now")}
                   </Button>
-                  <p className="mt-4 text-pretty text-sm text-muted-foreground">
-                    {tc("choose_a_service_a_specialist_and")}
-                  </p>
+                  <div className="mt-5 border-t pt-5">
+                    <BookingPromise automatic={instant} />
+                  </div>
                 </aside>
               )}
             </div>
-          </>
-        )}
-        {tab === "reviews" && business && (
-          <BusinessReviews businessId={business.id} isOwner={business.owner_id === user?.id} />
+            <MadeWithDallty />
+          </div>
         )}
 
         {tab === "book" && needsBranchChoice && !selectedBranchId && (
@@ -1580,7 +1614,7 @@ function BookingFlow() {
               <p className="mb-2 font-semibold sm:hidden" aria-live="polite">
                 {step + 1}/{steps.length} · {steps[step]}
               </p>
-              <ol className="grid grid-cols-7 gap-1.5">
+              <ol className="grid grid-cols-6 gap-1.5">
                 {steps.map((label, i) => (
                   <li key={label}>
                     <button
@@ -1613,11 +1647,14 @@ function BookingFlow() {
             {step === 0 && (
               <section className="mt-7 animate-fade-up">
                 <h2 className="text-h2">{tc("choose_your_service")}</h2>
+                {chosenPro && (
+                  <p className="mt-1 font-semibold">{tc("with_2", { v1: chosenPro.full_name })}</p>
+                )}
                 <p className="mt-1 text-sm text-muted-foreground">
                   {tc("pick_one_service_well_show_the")}
                 </p>
                 <div className="mt-4 grid gap-3">
-                  {servicesQuery.data?.map((s) => {
+                  {bookableServices.map((s) => {
                     const info = serviceInfo(s.id);
                     const loadingAvailability = availabilityQuery.isLoading;
                     const bookable = loadingAvailability || info.openSlots > 0;
@@ -2245,96 +2282,10 @@ function BookingFlow() {
               </section>
             )}
 
-            {/* Step 6 — payment method. "Pay at salon" is the only option that actually
-                collects anything today; no online payment gateway is wired up yet (see
-                DALLTY_FINANCIAL_ARCHITECTURE.md). A business's deposit setting, if any, is
-                shown as information only — the amount actually due is always resolved
-                server-side at confirm time, never trusted from here. */}
+            {/* Step 6 — check and confirm. Paying happens at the salon, so it is a line
+                here and not a step of its own. A deposit is information only: the amount is
+                always resolved server-side at confirm time. */}
             {step === 5 && (
-              <section className="mt-7 animate-fade-up">
-                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
-                  <div>
-                    <h2 className="text-h2">{tc("payment")}</h2>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      {tc("how_youll_pay_for_this_appointment")}
-                    </p>
-                  </div>
-                  <HoldCountdown phase={bookingPhase} secondsLeft={holdSecondsLeft} tb={tb} />
-                </div>
-
-                {bookingPhase === "hold_expired" && (
-                  <div className="mt-5 space-y-3 rounded-3xl bg-destructive/10 p-5 text-center">
-                    <p className="text-sm font-semibold text-destructive">
-                      {bookingErrorMessage("HOLD_EXPIRED", tb)}
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        resetHold();
-                        setSlot(null);
-                        setStep(3);
-                      }}
-                      className="press min-h-11 rounded-2xl bg-primary px-5 text-sm font-bold text-primary-foreground"
-                    >
-                      {tb("hold.pick_new_time")}
-                    </button>
-                  </div>
-                )}
-
-                <div
-                  className={`mt-5 rounded-3xl glass p-6 ${bookingPhase === "hold_expired" ? "hidden" : ""}`}
-                >
-                  <p className="text-sm font-bold text-muted-foreground">{tc("payment_method")}</p>
-                  <div className="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-secondary p-4">
-                    <div className="flex min-w-0 items-center gap-3">
-                      <div className="grid size-11 shrink-0 place-items-center rounded-xl bg-pink text-pink-foreground">
-                        <Wallet className="size-5" />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-sm font-bold text-pink-foreground">
-                          {tc("pay_at_salon")}
-                        </p>
-                        <p className="text-xs font-semibold text-muted-foreground">
-                          {tc("nothing_to_pay_right_now")}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="grid size-7 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
-                      <Check className="size-4" strokeWidth={3} />
-                    </div>
-                  </div>
-
-                  <div className="mt-4 flex items-center justify-between border-t border-border/60 pt-4">
-                    <span className="text-sm font-semibold text-muted-foreground">
-                      {tc("total_due_at_salon")}
-                    </span>
-                    <span className="text-lg font-extrabold">
-                      {formatMoney(promo ? promo.final : basePrice, currency, lang)}
-                    </span>
-                  </div>
-
-                  {business?.require_deposit && Number(business.deposit_percent) > 0 && (
-                    <div className="mt-4 flex items-start gap-2.5 rounded-2xl bg-gold/10 p-3.5">
-                      <ShieldAlert className="mt-0.5 size-4 shrink-0 text-gold" />
-                      <p className="text-xs font-semibold text-foreground/80">
-                        {tc("this_shop_requires_a_deposit_about", {
-                          v1: business.deposit_percent,
-                          v2: formatMoney(
-                            ((promo ? promo.final : basePrice) * Number(business.deposit_percent)) /
-                              100,
-                            currency,
-                            lang,
-                          ),
-                        })}
-                      </p>
-                    </div>
-                  )}
-                </div>
-              </section>
-            )}
-
-            {/* Step 7 — booking confirmation */}
-            {step === 6 && (
               <section className="mt-7 animate-fade-up">
                 {!bookingResult ? (
                   <>
@@ -2399,12 +2350,21 @@ function BookingFlow() {
                       </div>
                     )}
                     <div className="mt-5 space-y-3 rounded-3xl glass p-6">
-                      <Row label={tc("business")} value={business?.name ?? ""} />
                       <Row
+                        icon={<Store className="size-4" />}
+                        label={tc("business")}
+                        value={business?.name ?? ""}
+                      />
+                      <Row
+                        icon={<Scissors className="size-4" />}
                         label={tc("service")}
                         value={service ? `${service.name} · ${service.duration_minutes} min` : ""}
                       />
-                      <Row label={tc("specialist")} value={staffMember?.full_name ?? ""} />
+                      <Row
+                        icon={<User className="size-4" />}
+                        label={tc("specialist")}
+                        value={staffMember?.full_name ?? ""}
+                      />
                       <Row
                         label={tc("when")}
                         value={
@@ -2448,6 +2408,25 @@ function BookingFlow() {
                           </span>
                         </div>
                       </div>
+                    </div>
+
+                    <div className="mt-4 rounded-3xl bg-secondary p-5">
+                      <BookingPromise automatic={instant} />
+                      {business?.require_deposit && Number(business.deposit_percent) > 0 && (
+                        <p className="mt-2.5 flex gap-2.5">
+                          <ShieldAlert aria-hidden className="mt-0.5 size-5 shrink-0" />
+                          {tc("this_shop_requires_a_deposit_about", {
+                            v1: business.deposit_percent,
+                            v2: formatMoney(
+                              ((promo ? promo.final : basePrice) *
+                                Number(business.deposit_percent)) /
+                                100,
+                              currency,
+                              lang,
+                            ),
+                          })}
+                        </p>
+                      )}
                     </div>
 
                     <div className="mt-4 rounded-3xl glass-soft p-4">
@@ -2516,7 +2495,7 @@ function BookingFlow() {
                 {tc("back")}
               </button>
             )}
-            {step < 6 ? (
+            {step < 5 ? (
               <button
                 type="button"
                 disabled={!canContinue}
@@ -2539,7 +2518,7 @@ function BookingFlow() {
                 ) : (
                   <Check className="size-5" />
                 )}
-                {tc("confirm_booking")}
+                {tc(instant ? "confirm_booking" : "send_request")}
               </button>
             )}
           </div>
@@ -2547,17 +2526,12 @@ function BookingFlow() {
       )}
 
       {/* Phones and tablets: the one main action, always in reach above the nav. */}
-      {tab === "overview" && business && (servicesQuery.data?.length ?? 0) > 0 && (
-        <div className="pointer-events-none fixed inset-x-0 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-40 px-3 lg:hidden">
-          <Button
-            variant="lime"
-            size="lg"
-            className="pointer-events-auto mx-auto flex w-full max-w-md rounded-full shadow-elevation-medium"
-            onClick={startBooking}
-          >
+      {tab !== "book" && fromPrice != null && (
+        <StickyBook aboveNav>
+          <Button variant="lime" size="lg" onClick={startBooking}>
             {tc("book_now")}
           </Button>
-        </div>
+        </StickyBook>
       )}
 
       {tab !== "book" && (

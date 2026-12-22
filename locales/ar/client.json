@@ -417,5 +417,36 @@
     "laser": "ليزر",
     "massage": "مساج",
     "general": "عام"
-  }
+  },
+  "share": "مشاركة",
+  "website": "الموقع",
+  "back_to_home": "العودة إلى الرئيسية",
+  "new_on_dallty": "جديد على Dallty",
+  "reviews_count": "{{v1}} تقييم",
+  "book_named": "احجز: {{v1}}",
+  "show_all_count": "عرض الكل ({{v1}})",
+  "open_photo": "افتح الصورة {{v1}}",
+  "see_all_photos": "عرض كل الصور ({{v1}})",
+  "practical_info": "العنوان وأوقات العمل",
+  "online_booking_by": "الحجز عبر الإنترنت مع",
+  "promise_instant": "يتم تأكيد موعدك فورًا.",
+  "promise_request": "ترسل طلبًا، ثم يؤكده الصالون.",
+  "promise_pay": "تدفع في الصالون بعد زيارتك.",
+  "send_request": "إرسال طلبي",
+  "my_work": "أعمالي",
+  "years_experience": "سنوات خبرة",
+  "pro_not_found": "هذا الملف لم يعد متاحًا",
+  "amenity": {
+    "wifi": "واي فاي مجاني",
+    "parking": "موقف سيارات",
+    "coffee": "قهوة مجانية",
+    "wheelchair": "مناسب للكراسي المتحركة",
+    "pet_friendly": "الحيوانات الأليفة مرحب بها",
+    "home_service": "خدمة منزلية",
+    "hotel_service": "خدمة في الفندق",
+    "women_only": "للنساء فقط",
+    "men_only": "للرجال فقط",
+    "kids": "الأطفال مرحب بهم"
+  },
+  "reviews_one": "تقييم واحد"
 }

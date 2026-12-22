@@ -5,7 +5,7 @@
     "keep": "احتفظ بالحجز",
     "confirm": "إلغاء الموعد",
     "page_title": "حجوزاتك",
-    "page_subtitle": "الحالة المباشرة لكل موعد قمت بحجزه.",
+    "page_subtitle": "شاهد هنا إن كان كل موعد مؤكدًا.",
     "filter_all": "الكل",
     "next_appointment": "الموعد القادم",
     "upcoming": "القادمة",
@@ -104,5 +104,25 @@
     "error_generic": "حدث خطأ أثناء تأكيد حجزك. يرجى إعادة المحاولة.",
     "error_customer_account_required": "أنت مسجل الدخول بحساب تجاري أو إداري. حجوزات العملاء تتطلب حساب عميل.",
     "sign_out_continue_as_customer": "تسجيل الخروج والمتابعة كعميل"
+  },
+  "customer_status": {
+    "confirmed": "مؤكد",
+    "pending": "في انتظار رد الصالون",
+    "cancelled": "ملغى",
+    "completed": "انتهى",
+    "no_show": "لم تحضر"
+  },
+  "customer_status_help": {
+    "confirmed": "الصالون في انتظارك. تعال في الموعد.",
+    "pending": "لم يتم التأكيد بعد. على الصالون أن يقبل. لا يلزمك فعل أي شيء.",
+    "cancelled": "لن يتم هذا الموعد.",
+    "completed": "انتهى هذا الموعد.",
+    "no_show": "سجّل الصالون أنك لم تحضر."
+  },
+  "done": {
+    "confirmed_title": "تم حجز موعدك!",
+    "request_title": "تم إرسال الطلب",
+    "pay": "{{price}}، الدفع في الصالون",
+    "see_booking": "عرض موعدي"
   }
 }

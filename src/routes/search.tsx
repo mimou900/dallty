@@ -516,7 +516,7 @@ function SearchPage() {
             {activeFilterCount > 0 && (
               <span
                 aria-hidden
-                className="absolute -end-0.5 -top-0.5 grid size-5 place-items-center rounded-full bg-pink text-xs font-bold text-pink-foreground"
+                className="absolute -end-0.5 -top-0.5 grid size-5 place-items-center rounded-full bg-foreground text-xs font-bold text-background"
               >
                 {activeFilterCount}
               </span>

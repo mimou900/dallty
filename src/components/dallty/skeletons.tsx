@@ -92,7 +92,7 @@ export function SearchSkeleton({ count = 6 }: { count?: number }) {
 export function BusinessPageSkeleton() {
   return (
     <div className="space-y-6" role="status" aria-label="Loading business" aria-hidden>
-      <Skeleton className="h-56 w-full rounded-4xl sm:h-72" />
+      <Skeleton className="h-72 w-full rounded-4xl lg:h-[27rem]" />
       <div className="space-y-2">
         <Skeleton className="h-7 w-2/3" />
         <Skeleton className="h-4 w-1/3" />

@@ -1,185 +1,312 @@
-import { useEffect, useRef, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { BadgeCheck, Clock, MapPin, Star } from "lucide-react";
+import { useState } from "react";
+import {
+  CalendarCheck,
+  Clock,
+  Globe,
+  Hourglass,
+  Images,
+  MapPin,
+  Navigation,
+  Wallet,
+} from "lucide-react";
 
-import { supabase } from "@/integrations/supabase/client";
-import { signedUrl } from "@/lib/storage";
+import { FacebookLogo, InstagramLogo, TikTokLogo } from "@/components/dallty/brand-icons";
+import { VerifiedBadge } from "@/components/dallty/verified-badge";
+import {
+  PhotoViewer,
+  ProfileAvatar,
+  RatingLine,
+  ShareButton,
+} from "@/components/dallty/profile-kit";
+import { Button } from "@/components/ui/button";
+import { useBusinessGallery, type ProfilePhoto } from "@/hooks/use-business-gallery";
 import { businessCategoryLabel } from "@/lib/business-category-label";
-import type { Category } from "@/lib/reference-data";
-import { useTranslation } from "@/lib/i18n/hooks";
 import {
   formatHourLabel,
   todayOpenStatus,
   todayWeekdayInTimezone,
   type BranchHoursRow,
 } from "@/lib/business-hours";
+import { useLocale } from "@/lib/i18n";
+import { useTranslation } from "@/lib/i18n/hooks";
+import { safeUrl } from "@/lib/public-profile";
+import type { Category } from "@/lib/reference-data";
 
-type BusinessRow = {
+export type BusinessProfile = {
   id: string;
+  slug: string;
   name: string;
+  name_ar: string | null;
+  description: string | null;
+  description_ar: string | null;
   area: string;
+  area_ar: string | null;
   city: string;
-  district: string | null;
   country: string | null;
   address: string | null;
+  maps_url: string | null;
   image_url: string | null;
   cover_url: string | null;
+  logo_url: string | null;
   rating: number | string;
   review_count: number;
   categories: string[] | null;
   is_verified: boolean;
   timezone: string | null;
+  booking_confirmation: string;
+  instagram_url: string | null;
+  tiktok_url: string | null;
+  facebook_url: string | null;
+  website_url: string | null;
 };
 
-/**
- * Business Profile hero, rebuilt to match the reference screenshots exactly after feedback
- * that the overlay-on-image version was "still far from the target": the image itself stays
- * completely clean (just the "1/5" count badge — brief §7/§8's "do not overload the image"
- * turned out to mean no overlay at all, not a subtle one) and every fact — name, category,
- * rating, open status, address — lives in a plain white summary card directly below it,
- * exactly like the reference. No "Instant booking" badge (brief §29); no autoplay, no
- * aggressive zoom.
- *
- * Gallery: plain CSS scroll-snap, not a carousel library — this codebase has none installed.
- * The "1/5" counter is derived from scroll position via a plain `onScroll` handler.
- */
-export function BusinessProfileHero({
+export function directionsUrl(b: BusinessProfile) {
+  return (
+    safeUrl(b.maps_url) ??
+    `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+      [b.name, b.address, b.area, b.city].filter(Boolean).join(" "),
+    )}`
+  );
+}
+
+/** Area and city are often the same word; never say it twice. */
+export function placeLine(b: BusinessProfile, lang: string, withAddress = false) {
+  const area = (lang === "ar" && b.area_ar) || b.area;
+  const city = b.city === b.area ? null : b.city;
+  return [withAddress ? b.address : null, area, city].filter(Boolean).join(", ");
+}
+
+/** Is it open right now, in words. Silent until the hours are known. */
+export function OpenNow({
+  hours,
+  timezone,
+}: {
+  hours: BranchHoursRow[] | undefined;
+  timezone: string | null;
+}) {
+  const { t: tc } = useTranslation("client");
+  if (!hours?.length) return null;
+  const today = hours.find((h) => h.weekday === todayWeekdayInTimezone(timezone));
+  const status = todayOpenStatus(today, timezone);
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <Clock aria-hidden className="size-4.5 text-muted-foreground" />
+      <span className={status.open ? "font-semibold" : "text-muted-foreground"}>
+        {status.open
+          ? tc("open_until", { v1: formatHourLabel(status.closesAt) })
+          : status.opensAt
+            ? tc("opens", { v1: formatHourLabel(status.opensAt) })
+            : tc("closed_today")}
+      </span>
+    </span>
+  );
+}
+
+/** What booking here means, before anyone starts: is it instant, and when to pay. */
+export function BookingPromise({ automatic }: { automatic: boolean }) {
+  const { t: tc } = useTranslation("client");
+  const Icon = automatic ? CalendarCheck : Hourglass;
+  return (
+    <ul className="space-y-2.5">
+      <li className="flex gap-2.5">
+        <Icon aria-hidden className="mt-0.5 size-5 shrink-0" />
+        {tc(automatic ? "promise_instant" : "promise_request")}
+      </li>
+      <li className="flex gap-2.5">
+        <Wallet aria-hidden className="mt-0.5 size-5 shrink-0" />
+        {tc("promise_pay")}
+      </li>
+    </ul>
+  );
+}
+
+function Gallery({ name, photos }: { name: string; photos: ProfilePhoto[] }) {
+  const { t: tc } = useTranslation("client");
+  const [open, setOpen] = useState<number | null>(null);
+  const [current, setCurrent] = useState(0);
+  const mosaic = photos.length >= 3;
+  const tiles = photos.slice(0, photos.length >= 5 ? 5 : 3);
+
+  return (
+    <div className="relative -mx-4 -mt-19 sm:-mx-6 lg:mx-0 lg:mt-5">
+      {/* Phones and tablets: swipe. */}
+      <div
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          setCurrent(Math.round(Math.abs(el.scrollLeft) / el.clientWidth));
+        }}
+        className={`scrollbar-hide flex h-80 snap-x snap-mandatory overflow-x-auto sm:h-96 ${mosaic ? "lg:hidden" : "lg:h-[26rem] lg:rounded-4xl"}`}
+      >
+        {photos.map((p, i) => (
+          <button
+            key={p.id}
+            type="button"
+            onClick={() => setOpen(i)}
+            aria-label={p.caption ?? tc("open_photo", { v1: i + 1 })}
+            className="h-full w-full shrink-0 snap-center"
+          >
+            <img
+              src={p.src}
+              alt={i === 0 ? tc("main_photo", { v1: name }) : ""}
+              loading={i === 0 ? "eager" : "lazy"}
+              fetchPriority={i === 0 ? "high" : undefined}
+              className="size-full object-cover"
+            />
+          </button>
+        ))}
+      </div>
+      {photos.length > 1 && (
+        <span className="pointer-events-none absolute bottom-4 end-4 rounded-full bg-black/60 px-3 py-1 text-sm font-semibold text-white lg:hidden">
+          {current + 1} / {photos.length}
+        </span>
+      )}
+
+      {/* Computers: one large photo and the next ones beside it. */}
+      {mosaic && (
+        <div
+          className={`hidden h-[27rem] grid-rows-2 gap-2 overflow-hidden rounded-4xl lg:grid ${tiles.length === 5 ? "grid-cols-4" : "grid-cols-3"}`}
+        >
+          {tiles.map((p, i) => (
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => setOpen(i)}
+              aria-label={p.caption ?? tc("open_photo", { v1: i + 1 })}
+              className={`overflow-hidden bg-muted ${i === 0 ? "col-span-2 row-span-2" : ""}`}
+            >
+              <img
+                src={p.src}
+                alt=""
+                className="size-full object-cover transition-transform duration-300 hover:scale-[1.03]"
+              />
+            </button>
+          ))}
+        </div>
+      )}
+      {mosaic && (
+        <Button
+          variant="outline"
+          onClick={() => setOpen(0)}
+          className="absolute bottom-4 end-4 hidden bg-card lg:inline-flex"
+        >
+          <Images />
+          {tc("see_all_photos", { v1: photos.length })}
+        </Button>
+      )}
+      <PhotoViewer photos={photos} index={open} onClose={() => setOpen(null)} />
+    </div>
+  );
+}
+
+/** The salon's photos across the top; its cover when it has no gallery. */
+export function BusinessGallery({ business }: { business: BusinessProfile }) {
+  const { lang } = useLocale();
+  const gallery = useBusinessGallery(business.id);
+  const cover = business.cover_url ?? business.image_url;
+  const photos: ProfilePhoto[] = gallery.data?.length
+    ? gallery.data
+    : [{ id: "cover", src: cover ?? "/salons/hair.jpg", caption: null }];
+  return <Gallery name={(lang === "ar" && business.name_ar) || business.name} photos={photos} />;
+}
+
+/** Top of a salon's page: who they are, are they good, are they open, where. */
+export function BusinessIdentity({
   business,
   categories,
-  lang,
-  todayHours,
+  hours,
 }: {
-  business: BusinessRow;
+  business: BusinessProfile;
   categories: Category[];
-  lang: string;
-  todayHours: BranchHoursRow[];
+  hours: BranchHoursRow[] | undefined;
 }) {
   const { t: tc } = useTranslation("client");
   const { t } = useTranslation("marketplace");
+  const { lang } = useLocale();
+  const [long, setLong] = useState(false);
 
-  const galleryQuery = useQuery({
-    queryKey: ["business-gallery", business.id],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("business_gallery")
-        .select("id, url")
-        .eq("business_id", business.id)
-        .order("sort_order");
-      if (error) throw error;
-      return data as { id: string; url: string }[];
-    },
-  });
-
-  const fallback = business.cover_url ?? business.image_url ?? "/salons/hair.jpg";
-  const [resolvedUrls, setResolvedUrls] = useState<string[]>([]);
-  useEffect(() => {
-    const rows = galleryQuery.data;
-    if (!rows || rows.length === 0) {
-      setResolvedUrls([fallback]);
-      return;
-    }
-    let cancelled = false;
-    Promise.all(rows.map((r) => signedUrl("review-photos", r.url))).then((urls) => {
-      if (cancelled) return;
-      const clean = urls.filter((u): u is string => Boolean(u));
-      setResolvedUrls(clean.length ? clean : [fallback]);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [galleryQuery.data, fallback]);
-
-  const images = resolvedUrls.length ? resolvedUrls : [fallback];
-  const [activeIndex, setActiveIndex] = useState(0);
-  const scrollerRef = useRef<HTMLDivElement>(null);
-
-  function handleScroll() {
-    const el = scrollerRef.current;
-    if (!el || el.clientWidth === 0) return;
-    setActiveIndex(Math.round(el.scrollLeft / el.clientWidth));
-  }
-
-  const weekday = todayWeekdayInTimezone(business.timezone);
-  const todayRow = todayHours.find((h) => h.weekday === weekday);
-  const status = todayOpenStatus(todayRow, business.timezone);
-  const address = [business.address, business.area, business.city].filter(Boolean).join(", ");
-  const categoryLabel = businessCategoryLabel(
+  const name = (lang === "ar" && business.name_ar) || business.name;
+  const about = (lang === "ar" && business.description_ar) || business.description;
+  const category = businessCategoryLabel(
     categories,
     business.categories,
     lang,
     t("business_type_fallback"),
   );
+  const links = [
+    { icon: InstagramLogo, label: "Instagram", href: safeUrl(business.instagram_url) },
+    { icon: TikTokLogo, label: "TikTok", href: safeUrl(business.tiktok_url) },
+    { icon: FacebookLogo, label: "Facebook", href: safeUrl(business.facebook_url) },
+    { icon: Globe, label: tc("website"), href: safeUrl(business.website_url) },
+  ].filter((l) => l.href);
 
   return (
-    <section className="mt-4">
-      <div className="relative overflow-hidden rounded-3xl">
-        <div
-          ref={scrollerRef}
-          onScroll={handleScroll}
-          className="flex snap-x snap-mandatory overflow-x-auto scroll-smooth"
-        >
-          {images.map((src, i) => (
-            <img
-              key={src + i}
-              src={src}
-              alt={
-                i === 0
-                  ? tc("main_photo", { v1: business.name })
-                  : tc("photo_2", { v1: business.name, v2: i + 1 })
-              }
-              width={1200}
-              height={800}
-              loading={i === 0 ? "eager" : "lazy"}
-              className="h-56 w-full shrink-0 snap-center object-cover sm:h-72"
-            />
-          ))}
+    <div className="relative">
+      <ProfileAvatar
+        name={name}
+        src={business.logo_url}
+        className="-mt-12 size-24 ring-4 ring-background lg:ms-6 lg:-mt-14 lg:size-28"
+      />
+      <h1 className="mt-4 text-balance text-h1">
+        {name}
+        {business.is_verified && <VerifiedBadge className="ms-2 size-6 align-baseline" />}
+      </h1>
+      <p className="mt-1 text-lg text-muted-foreground">
+        {category} · {placeLine(business, lang)}
+      </p>
+      <p className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
+        <a href="#reviews" className="inline-flex min-h-6 items-center">
+          <RatingLine rating={Number(business.rating)} count={business.review_count} />
+        </a>
+        <OpenNow hours={hours} timezone={business.timezone} />
+      </p>
+
+      {about && (
+        <div className="mt-4 max-w-2xl">
+          <p className={`text-pretty ${long ? "whitespace-pre-line" : "line-clamp-3"}`}>{about}</p>
+          {about.length > 180 && (
+            <button
+              type="button"
+              aria-expanded={long}
+              onClick={() => setLong((v) => !v)}
+              className="min-h-11 font-semibold underline underline-offset-4"
+            >
+              {tc(long ? "show_less" : "read_more")}
+            </button>
+          )}
         </div>
-        {images.length > 1 && (
-          <span className="absolute end-3 bottom-3 rounded-full bg-foreground/70 px-2.5 py-1 text-xs font-bold text-background">
-            {activeIndex + 1}/{images.length}
-          </span>
-        )}
+      )}
+
+      <div className="scrollbar-hide -mx-4 mt-5 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
+        <Button asChild variant="outline">
+          <a href={directionsUrl(business)} target="_blank" rel="noreferrer noopener">
+            <Navigation />
+            {tc("get_directions")}
+          </a>
+        </Button>
+        <ShareButton title={name} path={`/business/${business.slug}`} />
+        {links.map(({ icon: Icon, label, href }) => (
+          <Button key={label} asChild variant="outline">
+            <a href={href!} target="_blank" rel="noreferrer noopener">
+              <Icon />
+              {label}
+            </a>
+          </Button>
+        ))}
       </div>
 
-      {/* Plain summary card below the (now clean) image — matches the reference exactly:
-          name, category, rating + open status inline, address with a pin icon. */}
-      <div className="mt-4 space-y-3">
-        <div>
-          <h1 className="flex items-center gap-1.5 text-2xl font-extrabold leading-tight">
-            <span className="truncate">{business.name}</span>
-            {business.is_verified && (
-              <BadgeCheck
-                className="size-5 shrink-0 text-pink-strong"
-                aria-label={tc("verified_by_dallty")}
-              />
-            )}
-          </h1>
-          {categoryLabel ? (
-            <p className="mt-0.5 text-sm text-muted-foreground">{categoryLabel}</p>
-          ) : null}
-        </div>
-
-        <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm font-semibold">
-          <Star className="size-4 fill-gold text-gold" />
-          {Number(business.rating).toFixed(1)} ({business.review_count})
-          <span className="text-muted-foreground">·</span>
-          <Clock className="size-4 text-muted-foreground" />
-          <span className={status.open ? "text-foreground" : "text-muted-foreground"}>
-            {status.open
-              ? tc("open_until", { v1: formatHourLabel(status.closesAt) })
-              : status.opensAt
-                ? tc("opens", { v1: formatHourLabel(status.opensAt) })
-                : tc("closed_today")}
-          </span>
-        </p>
-
-        {address ? (
-          <p className="flex items-start gap-1.5 text-sm text-muted-foreground">
-            <MapPin className="mt-0.5 size-4 shrink-0" />
-            {address}
-          </p>
-        ) : null}
+      <div className="mt-6 rounded-3xl bg-secondary p-5 lg:hidden">
+        <BookingPromise automatic={business.booking_confirmation === "automatic"} />
       </div>
-    </section>
+    </div>
+  );
+}
+
+export function AddressLine({ business }: { business: BusinessProfile }) {
+  const { lang } = useLocale();
+  return (
+    <p className="flex gap-2.5">
+      <MapPin aria-hidden className="mt-0.5 size-5 shrink-0" />
+      {placeLine(business, lang, true)}
+    </p>
   );
 }

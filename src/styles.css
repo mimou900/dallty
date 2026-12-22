@@ -400,8 +400,10 @@
    * DALLTY PALETTE. Keep the balance: no screen should be all one colour.
    *   green  main colour: solid buttons, whatever is selected, brand areas
    *   lime   the one button we want pressed (search, book, continue)
-   *   pink   accent that breaks up the green: badges, saved, verified,
-   *          the next-appointment card, one panel per page at most
+   *   pink   accent that breaks up the green: "new" labels, the
+   *          next-appointment card, one panel per page at most
+   * Signs people already know keep their usual colour, never ours: blue
+   * verified badge, red heart, red alert count, yellow stars, network logos.
    *   text, backgrounds and borders are neutral, never tinted
    * Lime and pink are light, so text on them is always dark.
    */
@@ -446,7 +448,7 @@
   --cream: #fefefc;
   --cream-foreground: #1b2620;
 
-  --gold: oklch(0.78 0.115 85);
+  --gold: #fbb306;
   --gold-foreground: oklch(0.28 0.05 85);
   /* Lime — primary action / energy. CTA buttons only. */
   --lime: #c6e83a; /* master system: Fresh Lime — Signature CTA/accent */
@@ -987,9 +989,9 @@
 }
 .map-pin-selected > span,
 .map-pin-selected:hover > span {
-  background: var(--pink);
-  border-color: var(--pink);
-  color: var(--pink-foreground);
+  background: var(--foreground);
+  border-color: var(--foreground);
+  color: var(--background);
 }
 .map-pin-group > span {
   display: grid;

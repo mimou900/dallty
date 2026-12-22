@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bookmark, Loader2 } from "lucide-react";
+import { Heart, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
@@ -86,7 +86,7 @@ export function FavoriteButton({
       {toggle.isPending ? (
         <Loader2 className="size-5 animate-spin text-foreground" />
       ) : (
-        <Bookmark className={`size-5 ${active ? "fill-pink" : ""}`} />
+        <Heart className={`size-5 ${active ? "fill-[#ff385c] text-[#ff385c]" : ""}`} />
       )}
     </button>
   );

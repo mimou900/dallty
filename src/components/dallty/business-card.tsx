@@ -1,6 +1,7 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { BadgeCheck, Star } from "lucide-react";
+import { Star } from "lucide-react";
 
+import { VerifiedBadge } from "@/components/dallty/verified-badge";
 import type { Lang } from "@/lib/dallty-content";
 import type { LiveBusiness } from "@/hooks/use-live-businesses";
 import { useCatalogLabels } from "@/lib/catalog-labels";
@@ -35,7 +36,7 @@ export function Rating({
   }).format(rating);
   return (
     <span className={`inline-flex items-center gap-1 ${className}`}>
-      <Star aria-hidden className="size-4 shrink-0 fill-current" />
+      <Star aria-hidden className="size-4 shrink-0 fill-gold text-gold" />
       <span className="font-semibold">{value}</span>
       <span className="text-muted-foreground">
         ({reviews}
@@ -117,12 +118,7 @@ export function BusinessCard({
           <h3 className="min-w-0 font-sans text-base font-semibold leading-snug group-hover:underline">
             <span className="line-clamp-2">
               {s.name}
-              {business.verified && (
-                <BadgeCheck
-                  aria-label={t("verified_aria")}
-                  className="ms-1 inline size-4 align-[-2px] text-pink-strong"
-                />
-              )}
+              {business.verified && <VerifiedBadge className="ms-1 align-[-3px]" />}
             </span>
           </h3>
           <Rating

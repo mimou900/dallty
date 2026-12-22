@@ -1,0 +1,396 @@
+import { useMemo, type ComponentType } from "react";
+import { createFileRoute, Link, notFound, useRouter } from "@tanstack/react-router";
+import { ArrowLeft, Globe, MapPin, Star } from "lucide-react";
+
+import { FacebookLogo, InstagramLogo, TikTokLogo } from "@/components/dallty/brand-icons";
+import { BottomNav } from "@/components/dallty/bottom-nav";
+import { BookingPromise } from "@/components/dallty/business-profile-hero";
+import { EmptyState } from "@/components/dallty/empty-state";
+import { FavoriteButton } from "@/components/dallty/favorite-button";
+import {
+  MadeWithDallty,
+  PhotoGrid,
+  ProfileAvatar,
+  ProfileNav,
+  ProfileSection,
+  ServiceList,
+  ShareButton,
+  StickyBook,
+  type ProfileService,
+} from "@/components/dallty/profile-kit";
+import { Button } from "@/components/ui/button";
+import { useAuth } from "@/hooks/use-auth";
+import { useDateFormat } from "@/hooks/use-date-format";
+import { supabase } from "@/integrations/supabase/client";
+import { useLocale } from "@/lib/i18n";
+import { useTranslation } from "@/lib/i18n/hooks";
+import { proIdRange, proParam, profileHead, safeUrl } from "@/lib/public-profile";
+import { DEFAULT_SEARCH } from "@/lib/search-params";
+
+/** Only columns the public may read; email and phone are not among them. */
+async function fetchPro(param: string) {
+  const range = proIdRange(param);
+  if (!range) return null;
+  const { data, error } = await supabase
+    .from("staff")
+    .select(
+      "id, full_name, full_name_ar, title, title_ar, avatar_url, bio, experience_years, languages, certificates, portfolio, social_links, businesses(id, slug, name, name_ar, area, area_ar, city, address, currency, image_url, cover_url, logo_url, is_active, booking_confirmation)",
+    )
+    .gte("id", range.from)
+    .lte("id", range.to)
+    .eq("is_active", true)
+    .limit(5);
+  if (error) throw error;
+  // Two people could share the first characters of an id: the name settles it.
+  const pro = data.find((p) => proParam(p.full_name, p.id) === param) ?? data[0];
+  if (!pro?.businesses?.is_active) return null;
+
+  const [links, reviews] = await Promise.all([
+    supabase.from("staff_services").select("service_id").eq("staff_id", pro.id),
+    supabase
+      .from("reviews")
+      .select("id, rating, body, created_at")
+      .eq("staff_id", pro.id)
+      .eq("is_hidden", false)
+      .order("created_at", { ascending: false })
+      .limit(100),
+  ]);
+  if (links.error) throw links.error;
+  if (reviews.error) throw reviews.error;
+  const ids = links.data.map((l) => l.service_id);
+  const services = ids.length
+    ? await supabase
+        .from("services")
+        .select("id, name, name_ar, description, category, duration_minutes, price, discount_price")
+        .in("id", ids)
+        .eq("is_active", true)
+        .order("price")
+    : { data: [], error: null };
+  if (services.error) throw services.error;
+
+  return {
+    ...pro,
+    salon: pro.businesses,
+    services: services.data as ProfileService[],
+    reviews: reviews.data,
+  };
+}
+
+function average(reviews: { rating: number }[]) {
+  return reviews.length ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length : 0;
+}
+
+export const Route = createFileRoute("/pro/$proId")({
+  staleTime: 60_000,
+  loader: async ({ params }) => {
+    const pro = await fetchPro(params.proId);
+    if (!pro) throw notFound();
+    return pro;
+  },
+  head: ({ loaderData: pro, match }) => {
+    if (!pro) return { meta: [{ title: "Dallty" }] };
+    const { lang } = match.context;
+    const ar = lang === "ar";
+    const name = (ar && pro.full_name_ar) || pro.full_name;
+    const title = (ar && pro.title_ar) || pro.title;
+    const salon = (ar && pro.salon.name_ar) || pro.salon.name;
+    return profileHead({
+      lang,
+      title: [name, title, salon].filter(Boolean).join(" · "),
+      description: pro.bio,
+      image: pro.portfolio?.[0] ?? pro.avatar_url ?? pro.salon.cover_url ?? pro.salon.image_url,
+      path: `/pro/${proParam(pro.full_name, pro.id)}`,
+      jsonLd: {
+        "@type": "Person",
+        name: pro.full_name,
+        jobTitle: pro.title || undefined,
+        worksFor: { "@type": "HealthAndBeautyBusiness", name: pro.salon.name },
+      },
+    });
+  },
+  errorComponent: () => <ProProblem />,
+  notFoundComponent: () => <ProProblem />,
+  component: ProPage,
+});
+
+function ProProblem() {
+  const { t: tc } = useTranslation("client");
+  return (
+    <main className="grid min-h-dvh place-items-center">
+      <EmptyState
+        prop="chair"
+        title={tc("pro_not_found")}
+        subtitle={tc("the_link_may_be_out_of")}
+        action={
+          <Button asChild variant="lime" size="lg">
+            <Link to="/search" search={DEFAULT_SEARCH}>
+              {tc("browse_shops")}
+            </Link>
+          </Button>
+        }
+      />
+    </main>
+  );
+}
+
+const SOCIAL: Record<string, { icon: ComponentType; label: string }> = {
+  instagram: { icon: InstagramLogo, label: "Instagram" },
+  facebook: { icon: FacebookLogo, label: "Facebook" },
+  tiktok: { icon: TikTokLogo, label: "TikTok" },
+};
+
+/** One person's page, made to be shared: who, their work, book with them. */
+function ProPage() {
+  const pro = Route.useLoaderData();
+  const { t: tc } = useTranslation("client");
+  const { t } = useTranslation("common");
+  const { lang } = useLocale();
+  const { user } = useAuth();
+  const router = useRouter();
+  const navigate = Route.useNavigate();
+  const formatDate = useDateFormat();
+  const ar = lang === "ar";
+
+  const { salon, services, reviews } = pro;
+  const name = (ar && pro.full_name_ar) || pro.full_name;
+  const firstName = name.split(" ")[0];
+  const title = (ar && pro.title_ar) || pro.title;
+  const salonName = (ar && salon.name_ar) || salon.name;
+  const area = (ar && salon.area_ar) || salon.area;
+  const path = `/pro/${proParam(pro.full_name, pro.id)}`;
+  const instant = salon.booking_confirmation === "automatic";
+  const photos = useMemo(
+    () => (pro.portfolio ?? []).map((src) => ({ id: src, src, caption: null })),
+    [pro.portfolio],
+  );
+  const socials = Object.entries((pro.social_links ?? {}) as Record<string, string>)
+    .map(([key, url]) => ({ key, url: safeUrl(url) }))
+    .filter((s) => s.url);
+  const facts = [
+    reviews.length > 0 && {
+      value: average(reviews).toFixed(1),
+      label: reviews.length === 1 ? tc("reviews_one") : tc("reviews_count", { v1: reviews.length }),
+      star: true,
+    },
+    pro.experience_years != null &&
+      pro.experience_years > 0 && {
+        value: String(pro.experience_years),
+        label: tc("years_experience"),
+      },
+    services.length > 0 && { value: String(services.length), label: tc("services") },
+  ].filter((f) => !!f);
+  const details = [
+    { label: tc("languages_spoken"), value: pro.languages?.join(", ") },
+    { label: tc("certifications"), value: pro.certificates?.join(", ") },
+  ].filter((d) => d.value);
+  const sections = [
+    { id: "work", label: tc("my_work"), hide: photos.length === 0 },
+    { id: "services", label: tc("services") },
+    { id: "reviews", label: tc("reviews"), hide: reviews.length === 0 },
+    { id: "where", label: tc("location") },
+  ].filter((s) => !s.hide);
+
+  const bookLink = (service?: string) => ({
+    to: "/business/$businessSlug" as const,
+    params: { businessSlug: salon.slug },
+    search: { book: true, tab: "book" as const, staff: pro.id, service },
+  });
+
+  return (
+    <div className="min-h-dvh pb-nav-safe lg:pb-0">
+      <header className="sticky top-0 z-40 px-3 pt-3 sm:px-4">
+        <div className="glass-chrome mx-auto flex max-w-5xl items-center gap-1 rounded-4xl p-1.5">
+          <button
+            type="button"
+            onClick={() =>
+              router.history.canGoBack()
+                ? router.history.back()
+                : void navigate({
+                    to: "/business/$businessSlug",
+                    params: { businessSlug: salon.slug },
+                  })
+            }
+            aria-label={tc("back")}
+            className="grid size-11 shrink-0 place-items-center rounded-full transition-colors hover:bg-secondary"
+          >
+            <ArrowLeft className="size-5 rtl:rotate-180" />
+          </button>
+          <p className="me-auto truncate font-semibold">{name}</p>
+          <ShareButton compact title={name} path={path} />
+          {user && <FavoriteButton kind="staff" targetId={pro.id} label={name} />}
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-5xl px-4 pb-24 sm:px-6 lg:pb-0">
+        <div className="mt-6 grid items-start gap-x-12 gap-y-8 lg:mt-10 lg:grid-cols-[19rem_minmax(0,1fr)]">
+          <div className="flex flex-col items-center text-center lg:sticky lg:top-24 lg:rounded-4xl lg:border lg:bg-card lg:p-6">
+            <ProfileAvatar person name={name} src={pro.avatar_url} className="size-32" />
+            <h1 className="mt-4 text-balance text-h1 lg:text-h2">{name}</h1>
+            <p className="mt-1 text-lg text-muted-foreground">
+              {title && <>{title} · </>}
+              <Link
+                to="/business/$businessSlug"
+                params={{ businessSlug: salon.slug }}
+                className="font-semibold text-foreground underline underline-offset-4"
+              >
+                {salonName}
+              </Link>
+            </p>
+
+            {facts.length > 0 && (
+              <dl className="mt-5 flex w-full max-w-sm justify-center divide-x">
+                {facts.map((f) => (
+                  <div key={f.label} className="flex flex-1 flex-col-reverse justify-end px-2">
+                    <dt className="text-sm leading-tight text-muted-foreground">{f.label}</dt>
+                    <dd className="flex items-center justify-center gap-1 text-h3">
+                      {"star" in f && <Star aria-hidden className="size-5 fill-gold text-gold" />}
+                      {f.value}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+
+            {pro.bio && <p className="mt-5 max-w-md whitespace-pre-line text-pretty">{pro.bio}</p>}
+
+            {services.length > 0 && (
+              <Button
+                asChild
+                variant="lime"
+                size="lg"
+                className="mt-6 hidden w-full lg:inline-flex"
+              >
+                <Link {...bookLink()}>{tc("book_with", { v1: firstName })}</Link>
+              </Button>
+            )}
+            <div className="mt-5 flex w-full flex-wrap justify-center gap-2 lg:mt-3 lg:[&>*]:flex-1">
+              <ShareButton title={name} path={path} />
+              {socials.map(({ key, url }) => {
+                const { icon: Icon, label } = SOCIAL[key.toLowerCase()] ?? {
+                  icon: Globe,
+                  label: key,
+                };
+                return (
+                  <Button key={key} asChild variant="outline">
+                    <a href={url!} target="_blank" rel="noreferrer noopener">
+                      <Icon />
+                      {label}
+                    </a>
+                  </Button>
+                );
+              })}
+            </div>
+            {services.length > 0 && (
+              <div className="mt-6 w-full rounded-3xl bg-secondary p-5 text-start">
+                <BookingPromise automatic={instant} />
+              </div>
+            )}
+          </div>
+
+          <div className="min-w-0 space-y-12 pb-12">
+            <ProfileNav sections={sections} />
+
+            {photos.length > 0 && (
+              <ProfileSection id="work" title={tc("my_work")}>
+                <PhotoGrid photos={photos} />
+              </ProfileSection>
+            )}
+
+            <ProfileSection id="services" title={tc("services_prices")}>
+              {services.length > 0 ? (
+                <ServiceList
+                  services={services}
+                  currency={salon.currency}
+                  renderBook={(s, label) => (
+                    <Button asChild>
+                      <Link {...bookLink(s.id)} aria-label={label}>
+                        {tc("book")}
+                      </Link>
+                    </Button>
+                  )}
+                />
+              ) : (
+                <p className="text-muted-foreground">
+                  {tc("doesnt_have_any_services_assigned_yet", { v1: name })}
+                </p>
+              )}
+            </ProfileSection>
+
+            {reviews.length > 0 && (
+              <ProfileSection id="reviews" title={tc("reviews")}>
+                <ul className="grid gap-3 sm:grid-cols-2">
+                  {reviews.slice(0, 6).map((r) => (
+                    <li key={r.id} className="rounded-3xl border bg-card p-5">
+                      <p className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 font-semibold">
+                          <Star aria-hidden className="size-4.5 fill-gold text-gold" />
+                          {r.rating} / 5
+                        </span>
+                        <span className="text-sm text-muted-foreground">
+                          {formatDate(new Date(r.created_at), "d MMM yyyy")}
+                        </span>
+                      </p>
+                      {r.body && <p className="mt-2 text-pretty">{r.body}</p>}
+                    </li>
+                  ))}
+                </ul>
+              </ProfileSection>
+            )}
+
+            <ProfileSection id="where" title={tc("location")}>
+              <Link
+                to="/business/$businessSlug"
+                params={{ businessSlug: salon.slug }}
+                className="flex items-center gap-4 rounded-3xl border bg-card p-4 transition-colors hover:border-primary/50"
+              >
+                <img
+                  src={salon.cover_url ?? salon.image_url ?? "/salons/hair.jpg"}
+                  alt=""
+                  loading="lazy"
+                  className="size-20 shrink-0 rounded-2xl object-cover"
+                />
+                <span className="min-w-0">
+                  <span className="block text-lg font-semibold">{salonName}</span>
+                  <span className="mt-0.5 flex gap-1.5 text-muted-foreground">
+                    <MapPin aria-hidden className="mt-0.5 size-4.5 shrink-0" />
+                    {[salon.address, area, salon.city === salon.area ? null : salon.city]
+                      .filter(Boolean)
+                      .join(", ")}
+                  </span>
+                </span>
+              </Link>
+              {details.length > 0 && (
+                <dl className="mt-6 space-y-3">
+                  {details.map((d) => (
+                    <div key={d.label}>
+                      <dt className="font-semibold">{d.label}</dt>
+                      <dd className="text-muted-foreground">{d.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+            </ProfileSection>
+          </div>
+        </div>
+        <MadeWithDallty />
+      </main>
+
+      {services.length > 0 && (
+        <StickyBook aboveNav>
+          <Button asChild variant="lime" size="lg">
+            <Link {...bookLink()}>{tc("book_with", { v1: firstName })}</Link>
+          </Button>
+        </StickyBook>
+      )}
+      <BottomNav
+        tabs={[
+          t("nav.home"),
+          t("nav.search"),
+          t("nav.bookings"),
+          t("nav.favorites"),
+          t("nav.profile"),
+        ]}
+      />
+    </div>
+  );
+}

@@ -30,6 +30,7 @@ import { Route as AuthSmsHookRouteImport } from './routes/auth/sms-hook'
 import { Route as BusinessIdBusinessIdRouteImport } from './routes/business-id.$businessId'
 import { Route as BusinessBusinessSlugRouteImport } from './routes/business.$businessSlug'
 import { Route as BusinessSignupRouteImport } from './routes/business/signup'
+import { Route as ProProIdRouteImport } from './routes/pro.$proId'
 import { Route as SalonSalonIdRouteImport } from './routes/salon.$salonId'
 import { Route as StaffSignupRouteImport } from './routes/staff/signup'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin/index'
@@ -166,6 +167,11 @@ const BusinessBusinessSlugRoute = BusinessBusinessSlugRouteImport.update({
 const BusinessSignupRoute = BusinessSignupRouteImport.update({
   id: '/business/signup',
   path: '/business/signup',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProProIdRoute = ProProIdRouteImport.update({
+  id: '/pro/$proId',
+  path: '/pro/$proId',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SalonSalonIdRoute = SalonSalonIdRouteImport.update({
@@ -378,6 +384,7 @@ export interface FileRoutesByFullPath {
   '/business-id/$businessId': typeof BusinessIdBusinessIdRoute
   '/business/$businessSlug': typeof BusinessBusinessSlugRoute
   '/business/signup': typeof BusinessSignupRoute
+  '/pro/$proId': typeof ProProIdRoute
   '/salon/$salonId': typeof SalonSalonIdRoute
   '/staff/signup': typeof StaffSignupRoute
   '/admin/appointments': typeof AuthenticatedAdminAppointmentsRoute
@@ -431,6 +438,7 @@ export interface FileRoutesByTo {
   '/business-id/$businessId': typeof BusinessIdBusinessIdRoute
   '/business/$businessSlug': typeof BusinessBusinessSlugRoute
   '/business/signup': typeof BusinessSignupRoute
+  '/pro/$proId': typeof ProProIdRoute
   '/salon/$salonId': typeof SalonSalonIdRoute
   '/staff/signup': typeof StaffSignupRoute
   '/admin/appointments': typeof AuthenticatedAdminAppointmentsRoute
@@ -487,6 +495,7 @@ export interface FileRoutesById {
   '/business-id/$businessId': typeof BusinessIdBusinessIdRoute
   '/business/$businessSlug': typeof BusinessBusinessSlugRoute
   '/business/signup': typeof BusinessSignupRoute
+  '/pro/$proId': typeof ProProIdRoute
   '/salon/$salonId': typeof SalonSalonIdRoute
   '/staff/signup': typeof StaffSignupRoute
   '/_authenticated/admin/appointments': typeof AuthenticatedAdminAppointmentsRoute
@@ -543,6 +552,7 @@ export interface FileRouteTypes {
     | '/business-id/$businessId'
     | '/business/$businessSlug'
     | '/business/signup'
+    | '/pro/$proId'
     | '/salon/$salonId'
     | '/staff/signup'
     | '/admin/appointments'
@@ -596,6 +606,7 @@ export interface FileRouteTypes {
     | '/business-id/$businessId'
     | '/business/$businessSlug'
     | '/business/signup'
+    | '/pro/$proId'
     | '/salon/$salonId'
     | '/staff/signup'
     | '/admin/appointments'
@@ -651,6 +662,7 @@ export interface FileRouteTypes {
     | '/business-id/$businessId'
     | '/business/$businessSlug'
     | '/business/signup'
+    | '/pro/$proId'
     | '/salon/$salonId'
     | '/staff/signup'
     | '/_authenticated/admin/appointments'
@@ -700,6 +712,7 @@ export interface RootRouteChildren {
   BusinessIdBusinessIdRoute: typeof BusinessIdBusinessIdRoute
   BusinessBusinessSlugRoute: typeof BusinessBusinessSlugRoute
   BusinessSignupRoute: typeof BusinessSignupRoute
+  ProProIdRoute: typeof ProProIdRoute
   SalonSalonIdRoute: typeof SalonSalonIdRoute
   StaffSignupRoute: typeof StaffSignupRoute
 }
@@ -851,6 +864,13 @@ declare module '@tanstack/react-router' {
       path: '/business/signup'
       fullPath: '/business/signup'
       preLoaderRoute: typeof BusinessSignupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pro/$proId': {
+      id: '/pro/$proId'
+      path: '/pro/$proId'
+      fullPath: '/pro/$proId'
+      preLoaderRoute: typeof ProProIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/salon/$salonId': {
@@ -1210,6 +1230,7 @@ const rootRouteChildren: RootRouteChildren = {
   BusinessIdBusinessIdRoute: BusinessIdBusinessIdRoute,
   BusinessBusinessSlugRoute: BusinessBusinessSlugRoute,
   BusinessSignupRoute: BusinessSignupRoute,
+  ProProIdRoute: ProProIdRoute,
   SalonSalonIdRoute: SalonSalonIdRoute,
   StaffSignupRoute: StaffSignupRoute,
 }

@@ -3,7 +3,6 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { format } from "date-fns";
 import {
-  BadgeCheck,
   BellRing,
   CalendarClock,
   CalendarDays,
@@ -15,6 +14,7 @@ import {
   Star,
   X,
 } from "lucide-react";
+import { VerifiedBadge } from "@/components/dallty/verified-badge";
 import { toast } from "sonner";
 
 import { formatMoney } from "@/lib/countries";
@@ -25,6 +25,7 @@ import { useManagedBusinesses } from "@/lib/admin";
 import { claimGuestBookingsForCurrentUser } from "@/lib/account.functions";
 import { ClientShell } from "@/components/dallty/client-shell";
 import { LoggedOutCard } from "@/components/dallty/logged-out-card";
+import { useLocale } from "@/lib/i18n";
 import { useTranslation } from "@/lib/i18n/hooks";
 import type { NamespaceKeyMap } from "@/lib/i18n/keys.gen";
 import {
@@ -39,6 +40,11 @@ import {
 } from "@/components/ui/alert-dialog";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { Button } from "@/components/ui/button";
+import {
+  StatusBanner,
+  StatusPill,
+  useBookingStatusLabel,
+} from "@/components/dallty/booking-status";
 import { EmptyState } from "@/components/dallty/empty-state";
 import { useDateFormat } from "@/hooks/use-date-format";
 
@@ -139,29 +145,8 @@ const PAYMENT_TONE: Record<string, string> = {
   refunded: "bg-muted text-muted-foreground",
   payment_pending: "bg-gold/25 text-foreground",
   deposit_pending: "bg-gold/25 text-foreground",
-  deposit_required: "bg-gold/15 text-gold",
+  deposit_required: "bg-gold/25 text-foreground",
   unpaid: "bg-secondary text-foreground",
-};
-
-// One universal booking-status vocabulary (brief §15) — the tab bar, every
-// card, and the detail drawer all read from this same pair of maps, so the
-// label and tone can never drift between the filter and what a card shows.
-// `no_show` shares Cancelled's tone/bucket (see STATUS_TO_TAB) rather than
-// getting a 6th tab — it's real, but rare enough not to earn its own tab.
-const STATUS_LABEL_KEY: Record<string, NamespaceKeyMap["booking"]> = {
-  confirmed: "status.confirmed",
-  pending: "status.pending",
-  cancelled: "status.cancelled",
-  completed: "status.completed",
-  no_show: "status.no_show",
-};
-
-const STATUS_TONE: Record<string, string> = {
-  confirmed: "bg-success/15 text-foreground",
-  pending: "bg-gold/25 text-foreground",
-  cancelled: "bg-destructive/10 text-destructive",
-  no_show: "bg-destructive/10 text-destructive",
-  completed: "bg-sky/20 text-sky-foreground",
 };
 
 /** A negative-outcome, terminal booking — no Reschedule/Cancel makes sense
@@ -170,38 +155,26 @@ function isTerminalNegative(status: string) {
   return status === "cancelled" || status === "no_show";
 }
 
-function StatusPill({ status, inverted }: { status: string; inverted?: boolean }) {
-  const { t } = useTranslation("booking");
-  const label = t(STATUS_LABEL_KEY[status] ?? "status.completed");
-  const tone = inverted
-    ? "bg-card text-foreground"
-    : (STATUS_TONE[status] ?? "bg-secondary text-foreground");
-  return (
-    <span
-      className={`inline-flex w-fit items-center rounded-full px-2.5 py-1 text-xs font-semibold ${tone}`}
-    >
-      {label}
-    </span>
-  );
-}
-
 /** Horizontally-scrollable status nav (brief §1/§2/§16/§26) — replaces the old
  *  role pill. Never shrinks its own text to fit; on narrow phones it scrolls
  *  instead (same pattern as the search page's date-nav row). */
 function StatusTabs({
   active,
   onChange,
+  isManager,
 }: {
+  isManager: boolean;
   active: StatusFilter;
   onChange: (next: StatusFilter) => void;
 }) {
   const { t } = useTranslation("booking");
+  const label = useBookingStatusLabel(isManager);
   const tabs: { key: StatusFilter; label: string }[] = [
     { key: "all", label: t("customer.filter_all") },
-    { key: "confirmed", label: t("status.confirmed") },
-    { key: "pending", label: t("status.pending") },
-    { key: "cancelled", label: t("status.cancelled") },
-    { key: "completed", label: t("status.completed") },
+    { key: "confirmed", label: label("confirmed") },
+    { key: "pending", label: label("pending") },
+    { key: "cancelled", label: label("cancelled") },
+    { key: "completed", label: label("completed") },
   ];
   return (
     <div
@@ -489,7 +462,7 @@ function BookingsPage() {
       surface={isManager ? "default" : "cream"}
     >
       <div>
-        <StatusTabs active={statusFilter} onChange={setStatusFilter} />
+        <StatusTabs isManager={isManager} active={statusFilter} onChange={setStatusFilter} />
 
         {bookingsQuery.isLoading ? (
           <div className="mt-6 space-y-3">
@@ -511,6 +484,7 @@ function BookingsPage() {
           nextUp ? (
             <>
               <NextAppointmentCard
+                isManager={isManager}
                 booking={nextUp}
                 onRequestCancel={setPendingCancel}
                 onOpenDetail={setDetailId}
@@ -644,6 +618,7 @@ function BookingsPage() {
         </AlertDialog>
 
         <BookingDetailDrawer
+          isManager={isManager}
           booking={detailBooking}
           open={Boolean(detailId)}
           onClose={closeDetail}
@@ -658,10 +633,12 @@ function BookingsPage() {
  *  the two prominent actions; Reschedule/Cancel drop to small text-style
  *  secondary links below them (brief §9) — not four equal buttons. */
 function NextAppointmentCard({
+  isManager,
   booking,
   onRequestCancel,
   onOpenDetail,
 }: {
+  isManager: boolean;
   booking: BookingRow;
   onRequestCancel: (booking: BookingRow) => void;
   onOpenDetail: (id: string) => void;
@@ -674,29 +651,25 @@ function NextAppointmentCard({
 
   return (
     <section className="mt-4 overflow-hidden rounded-3xl bg-pink-soft">
-      <div
-        role="button"
-        tabIndex={0}
+      {!isManager && <StatusBanner status={booking.status} />}
+      <button
+        type="button"
         onClick={() => onOpenDetail(booking.id)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" || e.key === " ") onOpenDetail(booking.id);
-        }}
-        className="cursor-pointer p-5 pb-0"
+        className="block w-full p-5 pb-0 text-start"
       >
-        <p className="font-semibold opacity-80">{t("customer.next_appointment")}</p>
-        <h2 className="mt-2 truncate text-lg font-extrabold">{booking.services?.name}</h2>
-        <div className="mt-1.5">
-          <StatusPill status={booking.status} inverted />
-        </div>
-        <p className="mt-2 truncate text-sm opacity-90">
+        <span className="block font-semibold">{t("customer.next_appointment")}</span>
+        <span className="mt-1 block text-h2 first-letter:uppercase">
+          {formatDate(new Date(booking.starts_at), "EEEE d MMMM")}
+        </span>
+        <span className="block text-h2 tabular-nums">
+          {formatDate(new Date(booking.starts_at), "HH:mm")}
+        </span>
+        <span className="mt-3 block text-lg font-semibold">{booking.services?.name}</span>
+        <span className="block">
           {booking.businesses?.name}
           {booking.staff?.full_name ? ` · ${booking.staff.full_name}` : ""}
-        </p>
-        <p className="mt-2 flex items-center gap-2 text-sm font-bold">
-          <CalendarDays className="size-4" />
-          {formatDate(new Date(booking.starts_at), "EEE d MMM · HH:mm")}
-        </p>
-      </div>
+        </span>
+      </button>
 
       <div className="p-5 pt-4">
         {(phone || directionsHref) && (
@@ -760,6 +733,7 @@ function Section({
   onOpenDetail: (id: string) => void;
   isManager: boolean;
 }) {
+  const { lang } = useLocale();
   const { t: tc } = useTranslation("client");
   const formatDate = useDateFormat();
   const { t } = useTranslation("booking");
@@ -782,7 +756,7 @@ function Section({
             <div className="min-w-0">
               <h3 className="truncate text-base font-extrabold">{b.services?.name}</h3>
               <div className="mt-1.5">
-                <StatusPill status={b.status} />
+                <StatusPill status={b.status} forStaff={isManager} />
               </div>
               <p className="mt-2 truncate text-sm text-muted-foreground">
                 {b.businesses?.name}
@@ -803,11 +777,11 @@ function Section({
               <div className="flex flex-wrap items-baseline gap-2">
                 {b.original_price != null && b.original_price > b.total_price && (
                   <span className="text-sm text-muted-foreground line-through">
-                    {formatMoney(b.original_price, b.businesses?.currency ?? undefined)}
+                    {formatMoney(b.original_price, b.businesses?.currency ?? undefined, lang)}
                   </span>
                 )}
                 <span className="text-lg font-extrabold">
-                  {formatMoney(b.total_price, b.businesses?.currency ?? undefined)}
+                  {formatMoney(b.total_price, b.businesses?.currency ?? undefined, lang)}
                 </span>
                 {!isTerminalNegative(b.status) && PAYMENT_KEY[b.payment_status] && (
                   <span
@@ -842,16 +816,19 @@ const DRAWER_ACTION =
   "flex min-h-11 items-center justify-center gap-1.5 rounded-2xl glass-soft px-3 text-sm font-semibold";
 
 function BookingDetailDrawer({
+  isManager,
   booking,
   open,
   onClose,
   onRequestCancel,
 }: {
+  isManager: boolean;
   booking: BookingRow | null;
   open: boolean;
   onClose: () => void;
   onRequestCancel: (booking: BookingRow) => void;
 }) {
+  const { lang } = useLocale();
   const { t: tc } = useTranslation("client");
   const formatDate = useDateFormat();
   const { t } = useTranslation("booking");
@@ -863,28 +840,17 @@ function BookingDetailDrawer({
     >
       {booking && (
         <div>
-          <div className="relative h-40 overflow-hidden rounded-2xl bg-muted">
-            <img
-              src={booking.businesses?.image_url || "/salons/hair.jpg"}
-              alt={booking.businesses?.name ?? ""}
-              className="size-full object-cover"
-            />
-            <div aria-hidden className="photo-scrim absolute inset-0" />
-            <div className="absolute inset-x-0 bottom-0 p-4">
-              <StatusPill status={booking.status} />
-            </div>
-          </div>
+          {isManager ? (
+            <StatusPill status={booking.status} forStaff />
+          ) : (
+            <StatusBanner status={booking.status} className="rounded-3xl" />
+          )}
 
           <div className="space-y-5 pb-4 pt-5">
             <div>
               <h2 className="flex items-center gap-1.5 text-xl font-extrabold">
                 {booking.services?.name}
-                {booking.businesses?.is_verified && (
-                  <BadgeCheck
-                    className="size-4 shrink-0 text-pink-strong"
-                    aria-label={tc("verified_by_dallty")}
-                  />
-                )}
+                {booking.businesses?.is_verified && <VerifiedBadge />}
               </h2>
               <p className="mt-0.5 text-sm text-muted-foreground">
                 {booking.businesses?.name} · {booking.staff?.full_name}
@@ -922,6 +888,7 @@ function BookingDetailDrawer({
                     {formatMoney(
                       booking.original_price ?? booking.total_price,
                       booking.businesses?.currency ?? undefined,
+                      lang,
                     )}
                   </span>
                 </div>
@@ -933,6 +900,7 @@ function BookingDetailDrawer({
                       {formatMoney(
                         booking.discount_amount,
                         booking.businesses?.currency ?? undefined,
+                        lang,
                       )}
                     </span>
                   </div>
@@ -940,7 +908,11 @@ function BookingDetailDrawer({
                 <div className="flex items-center justify-between border-t border-border/60 pt-2 text-base font-extrabold">
                   <span>{tc("total")}</span>
                   <span>
-                    {formatMoney(booking.total_price, booking.businesses?.currency ?? undefined)}
+                    {formatMoney(
+                      booking.total_price,
+                      booking.businesses?.currency ?? undefined,
+                      lang,
+                    )}
                   </span>
                 </div>
                 {PAYMENT_KEY[booking.payment_status] && (

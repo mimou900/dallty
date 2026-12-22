@@ -177,7 +177,7 @@ export function NotificationCenter({
     >
       <Bell className="size-[1.05rem]" />
       {unread > 0 && (
-        <span className="absolute -end-1 -top-1 grid min-w-5 place-items-center rounded-full bg-pink px-1 text-xs font-bold leading-5 text-pink-foreground">
+        <span className="absolute -end-1 -top-1 grid min-w-5 place-items-center rounded-full bg-[#e0162b] px-1 text-xs font-bold leading-5 text-white">
           {unread > 9 ? "9+" : unread}
         </span>
       )}
@@ -205,11 +205,11 @@ export function NotificationCenter({
                 if (n.deep_link && (e.key === "Enter" || e.key === " ")) openNotification(n);
               }}
               className={`relative rounded-2xl border px-3 py-3 ${n.deep_link ? "cursor-pointer" : ""} ${
-                n.read_at ? "border-border/60 bg-card/40" : "border-pink/40 bg-pink/10"
+                n.read_at ? "border-border/60 bg-card/40" : "border-[#0095f6]/30 bg-[#0095f6]/8"
               }`}
             >
               {!n.read_at && (
-                <span className="absolute start-1.5 top-1.5 size-1.5 rounded-full bg-pink" />
+                <span className="absolute start-1.5 top-1.5 size-1.5 rounded-full bg-[#0095f6]" />
               )}
               <div className="flex items-start gap-3">
                 <div

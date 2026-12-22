@@ -10,7 +10,10 @@ import { EmptyState } from "@/components/dallty/empty-state";
 import { LoggedOutCard } from "@/components/dallty/logged-out-card";
 import { Skeleton } from "@/components/dallty/skeleton";
 import { Button } from "@/components/ui/button";
+import { useLocale } from "@/lib/i18n";
 import { useTranslation } from "@/lib/i18n/hooks";
+import { proParam } from "@/lib/public-profile";
+import { Star } from "lucide-react";
 import { DEFAULT_SEARCH } from "@/lib/search-params";
 
 // Intentionally NOT nested under `_authenticated` — a signed-out visitor
@@ -39,6 +42,7 @@ export const Route = createFileRoute("/favorites")({
 
 function FavoritesPage() {
   const { t: tc } = useTranslation("client");
+  const { lang } = useLocale();
   const { user, loading: authLoading } = useAuth();
   const { t } = useTranslation("marketplace");
   const favorites = useFavorites();
@@ -210,7 +214,14 @@ function FavoritesPage() {
                     <span className="block truncate font-semibold">{business.name}</span>
                     <span className="block truncate text-sm text-muted-foreground">
                       {business.area}
-                      {business.city ? `, ${business.city}` : ""} · ★{" "}
+                      {business.city && business.city !== business.area
+                        ? `, ${business.city}`
+                        : ""}{" "}
+                      ·{" "}
+                      <Star
+                        aria-hidden
+                        className="inline size-3.5 fill-gold align-[-2px] text-gold"
+                      />{" "}
                       {Number(business.rating).toFixed(1)}
                     </span>
                   </span>
@@ -232,8 +243,8 @@ function FavoritesPage() {
                 className="flex min-w-0 items-center gap-3 rounded-3xl glass p-4"
               >
                 <Link
-                  to="/business/$businessSlug"
-                  params={{ businessSlug: member.businesses?.slug ?? "" }}
+                  to="/pro/$proId"
+                  params={{ proId: proParam(member.full_name, member.id) }}
                   className="min-w-0 flex-1"
                 >
                   <span className="block truncate font-semibold">{member.full_name}</span>
@@ -272,6 +283,7 @@ function FavoritesPage() {
                       v2: formatMoney(
                         service.discount_price ?? service.price,
                         (service as { businesses?: { currency?: string } }).businesses?.currency,
+                        lang,
                       ),
                     })}
                   </span>

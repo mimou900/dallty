@@ -345,7 +345,7 @@ function ProfilePage() {
                 </p>
                 <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-muted">
                   <div
-                    className="h-full rounded-full bg-pink transition-[width] duration-500"
+                    className="h-full rounded-full bg-primary transition-[width] duration-500"
                     style={{ width: `${completionPct}%` }}
                   />
                 </div>

@@ -1,97 +1,54 @@
-import { useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { Star } from "lucide-react";
 
-import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
-import { useTranslation } from "@/lib/i18n/hooks";
+import { ProfileAvatar } from "@/components/dallty/profile-kit";
+import { useLocale } from "@/lib/i18n";
+import { proParam } from "@/lib/public-profile";
 
-type StaffRow = {
+export type TeamMember = {
   id: string;
   full_name: string;
-  title: string;
+  full_name_ar: string | null;
+  title: string | null;
+  title_ar: string | null;
   avatar_url: string | null;
 };
 
-const VISIBLE_LIMIT = 6;
-
-// Circular avatar + name + role, no card background — matches the reference's plain
-// "Équipe" row exactly (it was a bordered/glass card before feedback that the page was
-// "still far from the target").
-function StaffCard({ member, onOpen }: { member: StaffRow; onOpen: (id: string) => void }) {
-  return (
-    <button
-      type="button"
-      onClick={() => onOpen(member.id)}
-      className="press w-20 shrink-0 text-center"
-    >
-      {member.avatar_url ? (
-        <img
-          src={member.avatar_url}
-          alt={member.full_name}
-          loading="lazy"
-          className="mx-auto size-16 rounded-full object-cover"
-        />
-      ) : (
-        <div className="mx-auto grid size-16 place-items-center rounded-full bg-primary-surface text-lg font-extrabold text-foreground">
-          {member.full_name.slice(0, 1)}
-        </div>
-      )}
-      <p className="mt-2 truncate text-xs font-bold">{member.full_name}</p>
-      <p className="truncate text-xs text-muted-foreground">{member.title}</p>
-    </button>
-  );
-}
-
-/** "Meet the team" (brief §16) — a compact horizontal strip capped at 6 with a "See all"
- *  sheet for the rest, so a business with 20 specialists doesn't turn this into a wall of
- *  cards (brief §49's large-data test case). Tapping any card, in the strip or the sheet,
- *  opens the same existing StaffDetailDrawer the old Overview tab already used — unchanged. */
+/** The people who work here. Each one opens their own page. */
 export function BusinessTeam({
   staff,
-  onOpenStaff,
+  ratings,
 }: {
-  staff: StaffRow[];
-  onOpenStaff: (staffId: string) => void;
+  staff: TeamMember[];
+  ratings: Map<string, { avg: number; count: number }>;
 }) {
-  const { t: tc } = useTranslation("client");
-  const [seeAllOpen, setSeeAllOpen] = useState(false);
-  if (staff.length === 0) return null;
-
-  const visible = staff.slice(0, VISIBLE_LIMIT);
-  const hasMore = staff.length > VISIBLE_LIMIT;
-
+  const { lang } = useLocale();
   return (
-    <section id="team" className="scroll-mt-32">
-      <div className="flex items-end justify-between gap-3">
-        <h2 className="text-xl font-extrabold">{tc("meet_the_team")}</h2>
-        {hasMore && (
-          <button
-            type="button"
-            onClick={() => setSeeAllOpen(true)}
-            className="min-h-11 font-semibold text-foreground"
-          >
-            {tc("see_all")}
-          </button>
-        )}
-      </div>
-      <div className="mt-4 flex gap-3 overflow-x-auto pb-1">
-        {visible.map((m) => (
-          <StaffCard key={m.id} member={m} onOpen={onOpenStaff} />
-        ))}
-      </div>
-
-      <ResponsiveSheet open={seeAllOpen} onOpenChange={setSeeAllOpen} title={tc("meet_the_team")}>
-        <div className="grid grid-cols-3 gap-4 pb-4 sm:grid-cols-4">
-          {staff.map((m) => (
-            <StaffCard
-              key={m.id}
-              member={m}
-              onOpen={(id) => {
-                setSeeAllOpen(false);
-                onOpenStaff(id);
-              }}
-            />
-          ))}
-        </div>
-      </ResponsiveSheet>
-    </section>
+    <ul className="scrollbar-hide -mx-4 flex snap-x gap-3 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-3 sm:px-0 xl:grid-cols-4">
+      {staff.map((m) => {
+        const name = (lang === "ar" && m.full_name_ar) || m.full_name;
+        const title = (lang === "ar" && m.title_ar) || m.title;
+        const rating = ratings.get(m.id);
+        return (
+          <li key={m.id} className="w-40 shrink-0 snap-start scroll-ms-4 sm:w-auto">
+            <Link
+              to="/pro/$proId"
+              params={{ proId: proParam(m.full_name, m.id) }}
+              className="flex h-full flex-col items-center rounded-3xl border bg-card p-5 text-center transition-colors hover:border-primary/50"
+            >
+              <ProfileAvatar person name={name} src={m.avatar_url} className="size-20" />
+              <span className="mt-3 line-clamp-2 font-semibold leading-snug">{name}</span>
+              {title && <span className="mt-0.5 text-muted-foreground">{title}</span>}
+              {rating && (
+                <span className="mt-1.5 inline-flex items-center gap-1 text-sm">
+                  <Star aria-hidden className="size-4 fill-gold text-gold" />
+                  {rating.avg.toFixed(1)} ({rating.count})
+                </span>
+              )}
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

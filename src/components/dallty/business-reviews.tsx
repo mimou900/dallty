@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { format } from "date-fns";
 import { Flag, ImagePlus, Loader2, Pencil, Star, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { signedUrl, uploadTo } from "@/lib/storage";
 import { prepareImageForUpload } from "@/lib/image-upload";
@@ -103,6 +103,7 @@ export function BusinessReviews({ businessId, isOwner }: { businessId: string; i
   const [replyFor, setReplyFor] = useState<string | null>(null);
   const [replyText, setReplyText] = useState("");
   const [composing, setComposing] = useState(false);
+  const [shown, setShown] = useState(4);
 
   const reviewsQuery = useQuery({
     queryKey: ["reviews", businessId],
@@ -244,8 +245,8 @@ export function BusinessReviews({ businessId, isOwner }: { businessId: string; i
   });
 
   return (
-    <section className="mt-7 animate-fade-up space-y-5">
-      <div className="rounded-2xl border border-border bg-card p-5">
+    <div className="space-y-5">
+      <div className="rounded-3xl border bg-card p-5">
         <div className="flex items-center gap-5">
           <div>
             <p className="text-4xl font-extrabold">{average ? average.toFixed(1) : "—"}</p>
@@ -297,7 +298,7 @@ export function BusinessReviews({ businessId, isOwner }: { businessId: string; i
             e.preventDefault();
             saveReview.mutate();
           }}
-          className="rounded-2xl border border-border bg-card p-5"
+          className="rounded-3xl border bg-card p-5"
         >
           <div className="flex items-center justify-between">
             <h3 className="text-base font-extrabold">
@@ -349,10 +350,10 @@ export function BusinessReviews({ businessId, isOwner }: { businessId: string; i
       )}
 
       <div className="space-y-4">
-        {reviews.map((review) => {
+        {reviews.slice(0, shown).map((review) => {
           const mine = review.customer_id === user?.id;
           return (
-            <article key={review.id} className="rounded-2xl border border-border bg-card p-5">
+            <article key={review.id} className="rounded-3xl border bg-card p-5">
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <Stars value={review.rating} size="size-4" />
@@ -401,7 +402,7 @@ export function BusinessReviews({ businessId, isOwner }: { businessId: string; i
                 </div>
               </div>
 
-              {review.body && <p className="mt-3 text-sm leading-relaxed">{review.body}</p>}
+              {review.body && <p className="mt-3 text-pretty">{review.body}</p>}
               <ReviewPhotos paths={review.photos ?? []} />
 
               {review.owner_reply && (
@@ -455,7 +456,12 @@ export function BusinessReviews({ businessId, isOwner }: { businessId: string; i
             {tc("no_reviews_yet_be_the_first")}
           </p>
         )}
+        {reviews.length > shown && (
+          <Button variant="outline" className="w-full" onClick={() => setShown(reviews.length)}>
+            {tc("show_all_count", { v1: reviews.length })}
+          </Button>
+        )}
       </div>
-    </section>
+    </div>
   );
 }

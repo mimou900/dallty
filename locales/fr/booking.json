@@ -5,7 +5,7 @@
     "keep": "Conserver la réservation",
     "confirm": "Annuler le rendez-vous",
     "page_title": "Vos réservations",
-    "page_subtitle": "Le statut en direct de chaque rendez-vous réservé.",
+    "page_subtitle": "Voyez ici si chaque rendez-vous est confirmé.",
     "filter_all": "Tout",
     "next_appointment": "Prochain rendez-vous",
     "upcoming": "À venir",
@@ -104,5 +104,25 @@
     "error_generic": "Une erreur est survenue lors de la confirmation. Veuillez réessayer.",
     "error_customer_account_required": "Vous êtes connecté avec un compte professionnel ou administrateur. La réservation client nécessite un compte client.",
     "sign_out_continue_as_customer": "Se déconnecter et continuer en tant que client"
+  },
+  "customer_status": {
+    "confirmed": "Confirmé",
+    "pending": "En attente du salon",
+    "cancelled": "Annulé",
+    "completed": "Terminé",
+    "no_show": "Manqué"
+  },
+  "customer_status_help": {
+    "confirmed": "Le salon vous attend. Venez à l'heure prévue.",
+    "pending": "Pas encore confirmé. Le salon doit accepter. Vous n'avez rien à faire.",
+    "cancelled": "Ce rendez-vous n'aura pas lieu.",
+    "completed": "Ce rendez-vous est passé.",
+    "no_show": "Le salon a noté que vous n'êtes pas venu."
+  },
+  "done": {
+    "confirmed_title": "C'est réservé !",
+    "request_title": "Demande envoyée",
+    "pay": "{{price}}, à payer au salon",
+    "see_booking": "Voir mon rendez-vous"
   }
 }

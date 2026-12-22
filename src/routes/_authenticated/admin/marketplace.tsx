@@ -173,7 +173,7 @@ function MarketplacePage() {
 
         <div className="rounded-3xl glass p-5">
           <div className="flex items-center gap-2">
-            <BadgeCheck className="size-4 text-gold" />
+            <BadgeCheck className="size-4 fill-[#0095f6] text-white" />
             <p className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
               Verification
             </p>

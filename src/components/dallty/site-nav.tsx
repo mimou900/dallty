@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
-  Bookmark,
+  Heart,
   Briefcase,
   Calendar,
   ChevronDown,
@@ -79,7 +79,7 @@ function useNavLinks(lang: Lang) {
     { to: "/" as const, label: m.explore, icon: Home },
     { to: "/search" as const, label: m.search, icon: Search },
     { to: "/bookings" as const, label: m.bookings, icon: Calendar },
-    { to: "/favorites" as const, label: m.favorites, icon: Bookmark },
+    { to: "/favorites" as const, label: m.favorites, icon: Heart },
     { to: "/profile" as const, label: m.account, icon: User },
   ];
 

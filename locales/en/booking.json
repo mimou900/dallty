@@ -5,7 +5,7 @@
     "keep": "Keep booking",
     "confirm": "Cancel appointment",
     "page_title": "Your bookings",
-    "page_subtitle": "Live status for every appointment you booked.",
+    "page_subtitle": "See here whether each appointment is confirmed.",
     "filter_all": "All",
     "next_appointment": "Next appointment",
     "upcoming": "Upcoming",
@@ -104,5 +104,25 @@
     "error_generic": "Something went wrong confirming your booking. Please try again.",
     "error_customer_account_required": "You're signed in with a business or admin account. Customer bookings require a customer account.",
     "sign_out_continue_as_customer": "Sign out and continue as customer"
+  },
+  "customer_status": {
+    "confirmed": "Confirmed",
+    "pending": "Waiting for the salon",
+    "cancelled": "Cancelled",
+    "completed": "Finished",
+    "no_show": "Missed"
+  },
+  "customer_status_help": {
+    "confirmed": "The salon is expecting you. Just come on time.",
+    "pending": "Not confirmed yet. The salon still has to accept. You have nothing to do.",
+    "cancelled": "This appointment will not take place.",
+    "completed": "This appointment is over.",
+    "no_show": "The salon marked that you did not come."
+  },
+  "done": {
+    "confirmed_title": "You're booked!",
+    "request_title": "Request sent",
+    "pay": "{{price}}, paid at the salon",
+    "see_booking": "See my booking"
   }
 }

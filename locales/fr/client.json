@@ -417,5 +417,36 @@
     "laser": "Laser",
     "massage": "Massage",
     "general": "Général"
-  }
+  },
+  "share": "Partager",
+  "website": "Site web",
+  "back_to_home": "Retour à l'accueil",
+  "new_on_dallty": "Nouveau sur Dallty",
+  "reviews_count": "{{v1}} avis",
+  "book_named": "Réserver : {{v1}}",
+  "show_all_count": "Tout afficher ({{v1}})",
+  "open_photo": "Ouvrir la photo {{v1}}",
+  "see_all_photos": "Voir les {{v1}} photos",
+  "practical_info": "Adresse et horaires",
+  "online_booking_by": "Réservation en ligne avec",
+  "promise_instant": "Votre rendez-vous est confirmé tout de suite.",
+  "promise_request": "Vous envoyez une demande, puis le salon la confirme.",
+  "promise_pay": "Vous payez au salon, après votre visite.",
+  "send_request": "Envoyer ma demande",
+  "my_work": "Mes réalisations",
+  "years_experience": "ans d'expérience",
+  "pro_not_found": "Ce profil n'est plus disponible",
+  "amenity": {
+    "wifi": "Wi-Fi gratuit",
+    "parking": "Parking",
+    "coffee": "Café offert",
+    "wheelchair": "Accès fauteuil roulant",
+    "pet_friendly": "Animaux acceptés",
+    "home_service": "Service à domicile",
+    "hotel_service": "Service à l'hôtel",
+    "women_only": "Réservé aux femmes",
+    "men_only": "Réservé aux hommes",
+    "kids": "Enfants bienvenus"
+  },
+  "reviews_one": "1 avis"
 }

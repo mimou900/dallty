@@ -146,7 +146,9 @@ function PlatformMarketplacePage() {
                   <div className="min-w-0">
                     <h2 className="flex items-center gap-2 truncate text-lg font-extrabold">
                       {s.name}
-                      {s.is_verified ? <BadgeCheck className="size-4 text-gold" /> : null}
+                      {s.is_verified ? (
+                        <BadgeCheck className="size-4 fill-[#0095f6] text-white" />
+                      ) : null}
                     </h2>
                     <p className="mt-0.5 text-sm text-muted-foreground">
                       {s.city}
