@@ -156,7 +156,7 @@ export function AvailabilityCalendar({
         <p
           className={`mt-4 rounded-2xl px-4 py-3 text-sm font-semibold ${
             selected.status === "open" || selected.status === "limited"
-              ? "bg-primary-surface text-primary"
+              ? "bg-primary-surface text-foreground"
               : "bg-gold/15 text-foreground"
           }`}
         >

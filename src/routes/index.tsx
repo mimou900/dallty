@@ -198,7 +198,7 @@ function Index() {
             </section>
             <section className="relative flex flex-col items-start justify-end overflow-hidden rounded-4xl bg-gold/25 p-6 pt-40 sm:p-8 sm:pt-48 md:col-span-2">
               <PropImage
-                name="chair"
+                name="celebrate"
                 className="absolute -top-1 end-1 size-36 lg:end-4 lg:top-2 lg:size-44"
               />
               <h2 className="text-h2 max-w-[12ch] text-balance">{t("professional_title")}</h2>

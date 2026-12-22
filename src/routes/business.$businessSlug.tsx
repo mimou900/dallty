@@ -1422,7 +1422,7 @@ function BookingFlow() {
             <span className="truncate">{business?.name ?? tc("loading")}</span>
             {business?.is_verified ? (
               <BadgeCheck
-                className="size-4 shrink-0 text-primary"
+                className="size-4 shrink-0 text-pink-strong"
                 aria-label={tc("verified_by_dallty")}
               />
             ) : null}
@@ -1701,7 +1701,7 @@ function BookingFlow() {
                 ) : (
                   <>
                     {eligibleStaff.length === 1 && (
-                      <p className="mt-3 rounded-2xl bg-primary-surface px-4 py-2.5 text-sm font-semibold text-primary">
+                      <p className="mt-3 rounded-2xl bg-primary-surface px-4 py-2.5 text-sm font-semibold text-foreground">
                         {tc("is_the_only_specialist_for_this", { v1: eligibleStaff[0].full_name })}
                       </p>
                     )}
@@ -1766,7 +1766,7 @@ function BookingFlow() {
                                     selected
                                       ? "bg-card/70 text-foreground"
                                       : open > 0
-                                        ? "bg-primary-surface text-primary"
+                                        ? "bg-primary-surface text-foreground"
                                         : "bg-gold/20 text-foreground"
                                   }`}
                                 >
@@ -1845,7 +1845,7 @@ function BookingFlow() {
                       {tc("no_times_left_on_this_day")}
                     </p>
                     {waitlistEntry ? (
-                      <p className="flex items-center gap-2 text-sm font-bold text-primary">
+                      <p className="flex items-center gap-2 text-sm font-bold text-foreground">
                         <BellRing className="size-4" />
                         {tc("youre_on_the_waitlist_for_this")}
                       </p>
@@ -2433,7 +2433,7 @@ function BookingFlow() {
                               <span>{tc("original_price")}</span>
                               <span>{formatMoney(basePrice, currency, lang)}</span>
                             </div>
-                            <div className="flex items-center justify-between text-sm font-bold text-primary">
+                            <div className="flex items-center justify-between text-sm font-bold text-foreground">
                               <span>{tc("discount_2", { v1: promo.code })}</span>
                               <span>-{formatMoney(promo.discount, currency, lang)}</span>
                             </div>
@@ -2487,7 +2487,7 @@ function BookingFlow() {
                         <p className="mt-2 text-xs font-semibold text-destructive">{couponError}</p>
                       )}
                       {promo && (
-                        <p className="mt-2 text-xs font-semibold text-primary">
+                        <p className="mt-2 text-xs font-semibold text-foreground">
                           {tc("applied_you_save", {
                             v1: promo.code,
                             v2: formatMoney(promo.discount, currency, lang),

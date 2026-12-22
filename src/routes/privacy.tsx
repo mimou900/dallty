@@ -19,7 +19,7 @@ const LAST_UPDATED = "August 20, 2026";
 function PrivacyPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
-      <Link to="/" className="text-sm font-semibold text-primary hover:underline">
+      <Link to="/" className="text-sm font-semibold text-foreground hover:underline">
         ← Back to Dallty
       </Link>
 
@@ -163,7 +163,7 @@ function PrivacyPage() {
           </ul>
           <p className="mt-2">
             To exercise any of these rights, contact us at{" "}
-            <a href="mailto:support@dallty.com" className="text-primary hover:underline">
+            <a href="mailto:support@dallty.com" className="text-foreground hover:underline">
               support@dallty.com
             </a>
             .
@@ -191,7 +191,7 @@ function PrivacyPage() {
           <h2 className="text-lg font-bold">10. Contact us</h2>
           <p>
             Questions about this policy or your personal information can be sent to{" "}
-            <a href="mailto:support@dallty.com" className="text-primary hover:underline">
+            <a href="mailto:support@dallty.com" className="text-foreground hover:underline">
               support@dallty.com
             </a>
             .

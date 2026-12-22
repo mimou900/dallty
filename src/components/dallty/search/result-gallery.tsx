@@ -121,7 +121,7 @@ export function ResultGallery({
               onClick={(e) => go(-1, e)}
               disabled={!canPrev}
               aria-label={t("gallery_prev_aria")}
-              className="press pointer-events-auto grid size-9 place-items-center rounded-full bg-card text-primary shadow-sm disabled:pointer-events-none disabled:opacity-0"
+              className="press pointer-events-auto grid size-9 place-items-center rounded-full bg-card text-foreground shadow-sm disabled:pointer-events-none disabled:opacity-0"
             >
               <ChevronLeft className="size-4 rtl:rotate-180" />
             </button>
@@ -130,7 +130,7 @@ export function ResultGallery({
               onClick={(e) => go(1, e)}
               disabled={!canNext}
               aria-label={t("gallery_next_aria")}
-              className="press pointer-events-auto grid size-9 place-items-center rounded-full bg-card text-primary shadow-sm disabled:pointer-events-none disabled:opacity-0"
+              className="press pointer-events-auto grid size-9 place-items-center rounded-full bg-card text-foreground shadow-sm disabled:pointer-events-none disabled:opacity-0"
             >
               <ChevronRight className="size-4 rtl:rotate-180" />
             </button>

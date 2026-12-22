@@ -413,7 +413,7 @@ function SearchPage() {
     <Suspense
       fallback={
         <div className="grid size-full place-items-center bg-primary-surface lg:rounded-4xl">
-          <Loader2 className="size-6 animate-spin text-primary" />
+          <Loader2 className="size-6 animate-spin text-foreground" />
         </div>
       }
     >
@@ -611,7 +611,7 @@ function SearchPage() {
                   <div ref={sentinelRef} className="h-1" />
                   {results.isFetchingNextPage && (
                     <div className="mt-6 flex justify-center">
-                      <Loader2 className="size-6 animate-spin text-primary" />
+                      <Loader2 className="size-6 animate-spin text-foreground" />
                     </div>
                   )}
                 </>

@@ -80,7 +80,7 @@ function Chips({ items, icon: Icon }: { items: string[]; icon: typeof Award }) {
           key={item}
           className="flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs font-semibold"
         >
-          <Icon className="size-3.5 text-primary" />
+          <Icon className="size-3.5 text-foreground" />
           {item}
         </span>
       ))}
@@ -102,7 +102,7 @@ function Card({ children }: { children: React.ReactNode }) {
 function AmenityRow({ label, icon: Icon }: { label: string; icon: typeof Wifi }) {
   return (
     <div className="flex items-center gap-2.5 rounded-xl border border-border px-4 py-3">
-      <Icon className="size-4 shrink-0 text-primary" />
+      <Icon className="size-4 shrink-0 text-foreground" />
       <span className="text-sm font-semibold">{label}</span>
     </div>
   );

@@ -406,7 +406,7 @@ export function BusinessReviews({ businessId, isOwner }: { businessId: string; i
 
               {review.owner_reply && (
                 <div className="mt-4 rounded-2xl bg-muted p-4">
-                  <p className="text-sm font-semibold text-primary">
+                  <p className="text-sm font-semibold text-foreground">
                     {tc("reply_from_the_business")}
                   </p>
                   <p className="mt-1 text-sm leading-relaxed">{review.owner_reply}</p>

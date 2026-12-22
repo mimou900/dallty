@@ -75,7 +75,7 @@ export function ProfessionalCard({
                 className="size-full object-cover"
               />
             ) : (
-              <span className="grid size-full place-items-center bg-primary-surface text-lg font-bold text-primary">
+              <span className="grid size-full place-items-center bg-primary-surface text-lg font-bold text-foreground">
                 {name.charAt(0).toUpperCase() || <User className="size-6" />}
               </span>
             )}

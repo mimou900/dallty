@@ -75,7 +75,7 @@ const SelectItem = React.forwardRef<
     )}
     {...props}
   >
-    <span className="absolute end-3 flex size-4 items-center justify-center text-primary">
+    <span className="absolute end-3 flex size-4 items-center justify-center text-foreground">
       <SelectPrimitive.ItemIndicator>
         <Check className="size-4" />
       </SelectPrimitive.ItemIndicator>

@@ -96,7 +96,7 @@ export function BusinessCard({
           }
         />
         {offer && (
-          <span className="pointer-events-none absolute start-3 top-3 rounded-full bg-pink px-3 py-1 text-sm font-semibold text-primary-active">
+          <span className="pointer-events-none absolute start-3 top-3 rounded-full bg-pink px-3 py-1 text-sm font-semibold text-foreground">
             {t("badge_offer")}
           </span>
         )}
@@ -120,7 +120,7 @@ export function BusinessCard({
               {business.verified && (
                 <BadgeCheck
                   aria-label={t("verified_aria")}
-                  className="ms-1 inline size-4 align-[-2px] text-primary"
+                  className="ms-1 inline size-4 align-[-2px] text-pink-strong"
                 />
               )}
             </span>
@@ -137,7 +137,7 @@ export function BusinessCard({
         </span>
         {(km != null || business.open) && (
           <span className="mt-0.5 block text-sm">
-            {business.open && <span className="font-semibold text-primary">{t("open")}</span>}
+            {business.open && <span className="font-semibold text-foreground">{t("open")}</span>}
             {business.open && km != null && " · "}
             {km != null && (
               <span className="text-muted-foreground">

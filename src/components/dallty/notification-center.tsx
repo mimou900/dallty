@@ -39,7 +39,7 @@ type NotificationRow = {
 type Tone = "primary" | "gold" | "destructive" | "lime" | "muted";
 
 const TONE_CLASSES: Record<Tone, string> = {
-  primary: "bg-primary-surface text-primary",
+  primary: "bg-primary-surface text-foreground",
   gold: "bg-gold/15 text-gold",
   destructive: "bg-destructive/10 text-destructive",
   lime: "bg-lime/30 text-foreground",

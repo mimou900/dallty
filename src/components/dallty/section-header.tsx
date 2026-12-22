@@ -10,7 +10,7 @@ export function SectionHeader({ title, seeAllLabel }: { title: string; seeAllLab
         <Link
           to="/search"
           search={DEFAULT_SEARCH}
-          className="-my-2 shrink-0 py-2 font-semibold text-primary underline-offset-4 hover:underline"
+          className="-my-2 shrink-0 py-2 font-semibold text-foreground underline-offset-4 hover:underline"
         >
           {seeAllLabel}
         </Link>

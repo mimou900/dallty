@@ -26,7 +26,7 @@ export function BusinessDescription({ description }: { description: string | nul
         <button
           type="button"
           onClick={() => setExpanded((v) => !v)}
-          className="press mt-1 text-sm font-bold text-primary"
+          className="press mt-1 text-sm font-bold text-foreground"
         >
           {expanded ? tc("show_less") : tc("read_more")}
         </button>

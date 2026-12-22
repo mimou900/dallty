@@ -185,7 +185,7 @@ export function SearchBar({
           hero ? "min-h-15 ps-5 pe-1.5 shadow-elevation-high" : "min-h-12 border px-4"
         }`}
       >
-        {!hero && <Search aria-hidden className="size-5 shrink-0 text-primary" />}
+        {!hero && <Search aria-hidden className="size-5 shrink-0 text-foreground" />}
         <span className="min-w-0 flex-1">
           <span className="block truncate font-semibold leading-tight">
             {committed.what ?? t("search_prompt")}

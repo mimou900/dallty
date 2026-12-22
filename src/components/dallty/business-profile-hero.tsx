@@ -149,7 +149,7 @@ export function BusinessProfileHero({
             <span className="truncate">{business.name}</span>
             {business.is_verified && (
               <BadgeCheck
-                className="size-5 shrink-0 text-primary"
+                className="size-5 shrink-0 text-pink-strong"
                 aria-label={tc("verified_by_dallty")}
               />
             )}
@@ -164,7 +164,7 @@ export function BusinessProfileHero({
           {Number(business.rating).toFixed(1)} ({business.review_count})
           <span className="text-muted-foreground">·</span>
           <Clock className="size-4 text-muted-foreground" />
-          <span className={status.open ? "text-primary" : "text-muted-foreground"}>
+          <span className={status.open ? "text-foreground" : "text-muted-foreground"}>
             {status.open
               ? tc("open_until", { v1: formatHourLabel(status.closesAt) })
               : status.opensAt

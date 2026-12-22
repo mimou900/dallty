@@ -137,7 +137,7 @@ export function StaffDetailDrawer({
       {!profile ? (
         <div className="grid min-h-60 place-items-center">
           {profileQuery.isLoading ? (
-            <Loader2 className="size-6 animate-spin text-primary" />
+            <Loader2 className="size-6 animate-spin text-foreground" />
           ) : (
             <p className="text-muted-foreground">{tc("this_page_didnt_load")}</p>
           )}
@@ -154,7 +154,7 @@ export function StaffDetailDrawer({
             ) : (
               <span
                 aria-hidden
-                className="grid size-20 shrink-0 place-items-center rounded-full bg-primary-surface text-3xl font-semibold text-primary"
+                className="grid size-20 shrink-0 place-items-center rounded-full bg-primary-surface text-3xl font-semibold text-foreground"
               >
                 {profile.full_name.slice(0, 1)}
               </span>

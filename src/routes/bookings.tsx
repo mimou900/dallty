@@ -134,8 +134,8 @@ const PAYMENT_KEY: Record<string, NamespaceKeyMap["client"]> = {
 };
 
 const PAYMENT_TONE: Record<string, string> = {
-  paid: "bg-primary-surface text-primary",
-  deposit_paid: "bg-primary-surface text-primary",
+  paid: "bg-primary-surface text-foreground",
+  deposit_paid: "bg-primary-surface text-foreground",
   refunded: "bg-muted text-muted-foreground",
   payment_pending: "bg-gold/25 text-foreground",
   deposit_pending: "bg-gold/25 text-foreground",
@@ -157,7 +157,7 @@ const STATUS_LABEL_KEY: Record<string, NamespaceKeyMap["booking"]> = {
 };
 
 const STATUS_TONE: Record<string, string> = {
-  confirmed: "bg-success/15 text-[#0b5a3c]",
+  confirmed: "bg-success/15 text-foreground",
   pending: "bg-gold/25 text-foreground",
   cancelled: "bg-destructive/10 text-destructive",
   no_show: "bg-destructive/10 text-destructive",
@@ -793,7 +793,7 @@ function Section({
               )}
             </div>
             <p className="mt-3 flex items-center gap-2 text-sm font-semibold">
-              <CalendarDays className="size-4 text-primary" />
+              <CalendarDays className="size-4 text-foreground" />
               {formatDate(new Date(b.starts_at), "EEE d MMM · HH:mm")} –{" "}
               {formatDate(new Date(b.ends_at), "HH:mm")}
             </p>
@@ -879,7 +879,7 @@ function BookingDetailDrawer({
                 {booking.services?.name}
                 {booking.businesses?.is_verified && (
                   <BadgeCheck
-                    className="size-4 shrink-0 text-primary"
+                    className="size-4 shrink-0 text-pink-strong"
                     aria-label={tc("verified_by_dallty")}
                   />
                 )}
@@ -897,7 +897,7 @@ function BookingDetailDrawer({
 
             <div className="rounded-2xl bg-muted/60 p-4">
               <p className="flex items-center gap-2 text-sm font-bold">
-                <CalendarDays className="size-4 text-primary" />
+                <CalendarDays className="size-4 text-foreground" />
                 {formatDate(new Date(booking.starts_at), "EEEE d MMMM · HH:mm")} –{" "}
                 {formatDate(new Date(booking.ends_at), "HH:mm")}
               </p>
@@ -924,7 +924,7 @@ function BookingDetailDrawer({
                   </span>
                 </div>
                 {booking.discount_amount > 0 && (
-                  <div className="flex items-center justify-between text-primary">
+                  <div className="flex items-center justify-between text-foreground">
                     <span>{tc("discount")}</span>
                     <span className="font-semibold">
                       -

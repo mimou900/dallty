@@ -19,7 +19,7 @@ const LAST_UPDATED = "August 20, 2026";
 function TermsPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
-      <Link to="/" className="text-sm font-semibold text-primary hover:underline">
+      <Link to="/" className="text-sm font-semibold text-foreground hover:underline">
         ← Back to Dallty
       </Link>
 
@@ -181,7 +181,7 @@ function TermsPage() {
           <h2 className="text-lg font-bold">11. Contact us</h2>
           <p>
             Questions about these Terms can be sent to{" "}
-            <a href="mailto:support@dallty.com" className="text-primary hover:underline">
+            <a href="mailto:support@dallty.com" className="text-foreground hover:underline">
               support@dallty.com
             </a>
             .

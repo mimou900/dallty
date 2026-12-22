@@ -240,6 +240,7 @@
   --color-lime-subtle: var(--lime-subtle);
   --color-pink: var(--pink);
   /* Large areas only: the full pink is for small accents. */
+  --color-pink-strong: var(--pink-strong);
   --color-pink-soft: color-mix(in oklab, var(--pink) 30%, var(--card));
   --color-pink-foreground: var(--pink-foreground);
   --color-rose: var(--rose);
@@ -302,11 +303,11 @@
   --color-risk-4: var(--destructive);
   --color-risk-4-foreground: var(--destructive-foreground);
 
-  --shadow-soft: 0 1px 2px oklch(0.25 0.05 161 / 0.06);
+  --shadow-soft: 0 1px 2px oklch(0.25 0.03 350 / 0.06);
   --shadow-glass:
-    0 2px 6px oklch(0.25 0.05 161 / 0.06), 0 12px 28px -12px oklch(0.25 0.06 161 / 0.2);
+    0 2px 6px oklch(0.25 0.03 350 / 0.06), 0 12px 28px -12px oklch(0.25 0.03 350 / 0.2);
   --shadow-float:
-    0 4px 12px oklch(0.25 0.05 161 / 0.08), 0 24px 56px -20px oklch(0.25 0.06 161 / 0.32);
+    0 4px 12px oklch(0.25 0.03 350 / 0.08), 0 24px 56px -20px oklch(0.25 0.03 350 / 0.32);
   /* Semantic elevation aliases — same three values, named by purpose so a
      component picks an elevation level, not a raw shadow. */
   --shadow-elevation-low: var(--shadow-soft);
@@ -455,6 +456,7 @@
   /* Pink — accent / highlight / selected moments (brand #FF78DB). */
   --pink: oklch(0.7613 0.1982 338.76);
   --pink-foreground: #2a1b25;
+  --pink-strong: #b62a86; /* pink that is dark enough for icons, text and focus rings on white */
   --rose: oklch(0.74 0.115 15);
   /* Dark, not white — rose/sky are both light, low-mid-chroma bases (like
      gold/amber), so a solid fill or light tint needs dark text to read,
@@ -476,7 +478,7 @@
   --destructive-foreground: oklch(0.99 0.005 150);
   --border: #ece2e7;
   --input: #94848c;
-  --ring: #0e5a43;
+  --ring: var(--pink-strong);
 
   /* Glass — Level 2 (see the .glass utilities below). Base surface is a warm
      near-white rather than green-tinted, so translucent cards stay legible
@@ -504,14 +506,13 @@
      flat gray, so primary/lime surfaces visibly "glow" rather than just
      sitting flat on the canvas. Kept low-opacity/large-blur so it reads as
      depth, not a neon halo. */
-  --shadow-glow-primary: 0 1px 2px oklch(0.2 0.02 160 / 0.12);
-  --shadow-glow-lime: 0 1px 2px oklch(0.2 0.02 160 / 0.12);
+  --shadow-glow-primary: 0 1px 2px oklch(0.2 0.02 350 / 0.12);
+  --shadow-glow-lime: 0 1px 2px oklch(0.2 0.02 350 / 0.12);
 
   /* Two-layer card shadow (brief §8) — a tight, near-black contact shadow
      for grounding + a soft primary-tinted glow for lift, so cards visibly
      separate from the now-glowing canvas instead of blending into it. */
-  --shadow-card:
-    0 1px 2px oklch(0.2 0.02 160 / 0.06), 0 16px 40px -20px oklch(0.3811 0.0771 161.08 / 0.22);
+  --shadow-card: 0 1px 2px oklch(0.2 0.02 350 / 0.06), 0 16px 40px -20px oklch(0.3 0.03 350 / 0.16);
 
   /* Ambient glow blob (the pass's one signature element) — large, soft,
      blurred radial gradient anchored behind hero/key moments. Strength
@@ -568,6 +569,7 @@
   --lime-subtle: oklch(0.32 0.05 119);
   --pink: oklch(0.78 0.19 339);
   --pink-foreground: oklch(0.16 0.02 165);
+  --pink-strong: var(--pink);
   --rose: oklch(0.76 0.12 15);
   --rose-foreground: oklch(0.2 0.05 15);
   --sky: oklch(0.75 0.09 235);

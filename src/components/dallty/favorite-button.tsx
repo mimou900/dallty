@@ -84,7 +84,7 @@ export function FavoriteButton({
       className={`grid size-11 shrink-0 place-items-center rounded-full bg-card/90 text-foreground transition-colors hover:bg-card disabled:opacity-60 ${className}`}
     >
       {toggle.isPending ? (
-        <Loader2 className="size-5 animate-spin text-primary" />
+        <Loader2 className="size-5 animate-spin text-foreground" />
       ) : (
         <Bookmark className={`size-5 ${active ? "fill-pink" : ""}`} />
       )}

@@ -141,7 +141,7 @@ export function LocationPickerPanel({
             type="button"
             onClick={() => void pickCurrent()}
             disabled={requesting}
-            className="mt-2 flex min-h-12 w-full items-center gap-3 rounded-xl px-2 text-start font-semibold text-primary hover:bg-secondary disabled:opacity-60"
+            className="mt-2 flex min-h-12 w-full items-center gap-3 rounded-xl px-2 text-start font-semibold text-foreground hover:bg-secondary disabled:opacity-60"
           >
             {requesting ? (
               <Loader2 aria-hidden className="size-5 animate-spin" />

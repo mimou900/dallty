@@ -397,7 +397,7 @@ export function ResultsMap({
                     .join(" · ")}
                 </span>
                 {b.open && (
-                  <span className="block text-sm font-semibold text-primary">{t("open")}</span>
+                  <span className="block text-sm font-semibold text-foreground">{t("open")}</span>
                 )}
               </span>
             </Link>

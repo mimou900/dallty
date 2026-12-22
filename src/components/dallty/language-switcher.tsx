@@ -50,7 +50,7 @@ export function LanguageSwitcher({
               className="flex items-center justify-between font-semibold"
             >
               {l.native}
-              {lang === l.code && <Check className="size-4 shrink-0 text-primary" />}
+              {lang === l.code && <Check className="size-4 shrink-0 text-foreground" />}
             </DropdownMenuItem>
           ))}
         </DropdownMenuContent>
@@ -79,7 +79,7 @@ export function LanguageSwitcher({
               className="flex items-center justify-between font-semibold"
             >
               {l.native}
-              {lang === l.code && <Check className="size-4 shrink-0 text-primary" />}
+              {lang === l.code && <Check className="size-4 shrink-0 text-foreground" />}
             </DropdownMenuItem>
           ))}
         </DropdownMenuContent>

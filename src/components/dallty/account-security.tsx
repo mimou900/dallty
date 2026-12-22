@@ -408,7 +408,7 @@ export function AccountSecurity() {
           <div className="rounded-2xl bg-muted/60 p-4">
             <div className="flex items-center gap-3">
               {emailVerified ? (
-                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary-surface text-primary">
+                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary-surface text-foreground">
                   <BadgeCheck className="size-5" />
                 </span>
               ) : (
@@ -476,7 +476,7 @@ export function AccountSecurity() {
           <div className="rounded-2xl bg-muted/60 p-4">
             <div className="flex items-center gap-3">
               {phoneVerified ? (
-                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary-surface text-primary">
+                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary-surface text-foreground">
                   <BadgeCheck className="size-5" />
                 </span>
               ) : (
@@ -710,7 +710,7 @@ export function AccountSecurity() {
           <div className="mt-4 space-y-3">
             <p className="text-sm text-muted-foreground">{tc("this_account_has_never_had_a")}</p>
             {recoveryEmailSent ? (
-              <p className="flex items-center gap-2 rounded-2xl bg-primary-surface px-4 py-3 text-sm font-semibold text-primary">
+              <p className="flex items-center gap-2 rounded-2xl bg-primary-surface px-4 py-3 text-sm font-semibold text-foreground">
                 <ShieldCheck className="size-4 shrink-0" />
                 {tc("check")} {user.email} {tc("for_a_link_to_set_your")}
               </p>
@@ -835,7 +835,7 @@ export function AccountSecurity() {
       <section className="rounded-4xl border border-border/60 bg-card p-5 shadow-elevation-low sm:p-6">
         <h2 className="text-sm font-semibold text-muted-foreground">{tc("sessions_devices")}</h2>
         <div className="mt-4 flex items-start gap-3 rounded-2xl bg-muted/60 p-4">
-          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary-surface text-primary">
+          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary-surface text-foreground">
             <MonitorSmartphone className="size-5" />
           </span>
           <div className="min-w-0">

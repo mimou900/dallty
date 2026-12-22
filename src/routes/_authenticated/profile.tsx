@@ -312,7 +312,7 @@ function ProfilePage() {
                     className="size-16 rounded-3xl object-cover sm:size-[4.5rem]"
                   />
                 ) : (
-                  <div className="grid size-16 place-items-center rounded-3xl bg-primary-surface text-lg font-extrabold text-primary sm:size-[4.5rem]">
+                  <div className="grid size-16 place-items-center rounded-3xl bg-primary-surface text-lg font-extrabold text-foreground sm:size-[4.5rem]">
                     {initials}
                   </div>
                 )}
@@ -360,7 +360,7 @@ function ProfilePage() {
                     .getElementById("personal-info")
                     ?.scrollIntoView({ behavior: "smooth", block: "start" })
                 }
-                className="press mt-4 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-2xl bg-primary-surface text-sm font-bold text-primary"
+                className="press mt-4 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-2xl bg-primary-surface text-sm font-bold text-foreground"
               >
                 {tc("complete_profile")}
                 <ArrowRight className="size-4 rtl:rotate-180" />
