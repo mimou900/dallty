@@ -37,7 +37,8 @@ export async function emailExists(supabaseAdmin: AnySupabase, email: string): Pr
 export async function verifyPassword(email: string, password: string): Promise<boolean> {
   const { createClient } = await import("@supabase/supabase-js");
   const SUPABASE_URL = process.env.SUPABASE_URL!;
-  const SUPABASE_PUBLISHABLE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY!;
+  const SUPABASE_PUBLISHABLE_KEY =
+    import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_PUBLISHABLE_KEY!;
   const client = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
     auth: { persistSession: false, autoRefreshToken: false },
   });

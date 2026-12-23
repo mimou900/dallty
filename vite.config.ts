@@ -15,8 +15,12 @@ Object.assign(process.env, serverEnv);
 
 // The browser gets the same publishable key as the server, so it only has to be set once.
 // This value is public: stop the build rather than ship a secret key to visitors.
+// The Supabase integration for Vercel provides the NEXT_PUBLIC_ one and keeps it up to date.
 const publishableKey =
-  process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_PUBLISHABLE_KEY || "";
+  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+  process.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
+  process.env.SUPABASE_PUBLISHABLE_KEY ||
+  "";
 const legacyKeyPayload = Buffer.from(publishableKey.split(".")[1] ?? "", "base64url").toString();
 if (publishableKey.startsWith("sb_secret_") || legacyKeyPayload.includes("service_role")) {
   throw new Error("SUPABASE_PUBLISHABLE_KEY holds a secret key. Use the publishable key.");
