@@ -1,4 +1,5 @@
 import type { ProxyAgent } from "undici";
+import { PhoneSmsProvider } from "./phone-sms-provider";
 
 /**
  * Dallty's own SMS abstraction — same shape as `email/email-provider.ts`: callers depend on
@@ -169,25 +170,34 @@ class NullSmsProvider implements SmsProvider {
   }
 }
 
+/** Ooredoo once its keys are set; until then our own phone, if there is one. */
+function createProvider(): SmsProvider {
+  const clientId = process.env["OOREDOO_CLIENT_ID"];
+  const clientSecret = process.env["OOREDOO_CLIENT_SECRET"];
+  const senderName = process.env["OOREDOO_SMS_SENDER"];
+  if (clientId && clientSecret && senderName) {
+    return new OoredooSmsProvider(
+      clientId,
+      clientSecret,
+      senderName,
+      process.env["OOREDOO_API_BASE_URL"] || OOREDOO_BASE_URL,
+      process.env["FIXIE_URL"],
+    );
+  }
+  const username = process.env["SMSGATE_USERNAME"];
+  const password = process.env["SMSGATE_PASSWORD"];
+  const passphrase = process.env["SMSGATE_PASSPHRASE"];
+  if (username && password && passphrase) {
+    return new PhoneSmsProvider(username, password, passphrase);
+  }
+  return new NullSmsProvider();
+}
+
 let cached: SmsProvider | undefined;
 
 /** Resolved lazily, once, on first actual send attempt — never at module load. */
 export function getSmsProvider(): SmsProvider {
-  if (cached) return cached;
-  const clientId = process.env["OOREDOO_CLIENT_ID"];
-  const clientSecret = process.env["OOREDOO_CLIENT_SECRET"];
-  const senderName = process.env["OOREDOO_SMS_SENDER"];
-  cached =
-    clientId && clientSecret && senderName
-      ? new OoredooSmsProvider(
-          clientId,
-          clientSecret,
-          senderName,
-          process.env["OOREDOO_API_BASE_URL"] || OOREDOO_BASE_URL,
-          process.env["FIXIE_URL"],
-        )
-      : new NullSmsProvider();
-  return cached;
+  return (cached ??= createProvider());
 }
 
 /** Whether the notification engine may send booking SMS. Off: no such channel is built yet. */

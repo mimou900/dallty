@@ -148,10 +148,10 @@ function PrivacyPage() {
             <li>
               <strong>Service providers</strong> who process data on our behalf under contract,
               including Supabase (database, authentication, and file storage), Resend (transactional
-              email delivery), Meta (WhatsApp verification codes), Ooredoo (SMS verification codes),
-              Vercel (website hosting), Mapbox (maps), Google (maps, travel-time estimates, and
-              Google sign-in), and Apple (Apple sign-in). Each is used only for the specific
-              function it performs for Dallty.
+              email delivery), Meta (WhatsApp verification codes), Ooredoo and SMSGate (SMS
+              verification codes), Vercel (website hosting), Mapbox (maps), Google (maps,
+              travel-time estimates, and Google sign-in), and Apple (Apple sign-in). Each is used
+              only for the specific function it performs for Dallty.
             </li>
             <li>
               <strong>Legal and safety purposes:</strong> if required by law, or to protect the
