@@ -32,7 +32,8 @@ async function listAllPaths(bucket) {
     if (error) throw new Error(`list(${prefix}) failed: ${error.message}`);
     for (const entry of data ?? []) {
       const full = prefix ? `${prefix}/${entry.name}` : entry.name;
-      if (entry.id === null) await walk(full); // folder marker
+      if (entry.id === null)
+        await walk(full); // folder marker
       else paths.push(full);
     }
   }
@@ -67,7 +68,11 @@ async function main() {
     // Matching on "/salon-media/<path>?" is specific enough to identify the
     // row without touching the /salons/hair.jpg-style static asset paths
     // (those never contain "/storage/v1/object/sign/").
-    rewrites.push({ path, oldUrlSubstring: `/sign/${OLD_BUCKET}/${path}?`, newSignedUrl: signed.signedUrl });
+    rewrites.push({
+      path,
+      oldUrlSubstring: `/sign/${OLD_BUCKET}/${path}?`,
+      newSignedUrl: signed.signedUrl,
+    });
     console.log(`Copied ${path}`);
   }
 
@@ -84,7 +89,8 @@ async function main() {
           .from("businesses")
           .update({ [col]: r.newSignedUrl })
           .eq("id", row.id);
-        if (updError) throw new Error(`update businesses.${row.id}.${col} failed: ${updError.message}`);
+        if (updError)
+          throw new Error(`update businesses.${row.id}.${col} failed: ${updError.message}`);
         updated++;
         console.log(`Rewrote businesses.${row.id}.${col}`);
       }
@@ -101,7 +107,8 @@ async function main() {
         .from("business_gallery")
         .update({ url: r.newSignedUrl })
         .eq("id", row.id);
-      if (updError) throw new Error(`update business_gallery.${row.id}.url failed: ${updError.message}`);
+      if (updError)
+        throw new Error(`update business_gallery.${row.id}.url failed: ${updError.message}`);
       updated++;
       console.log(`Rewrote business_gallery.${row.id}.url`);
     }

@@ -109,6 +109,8 @@ export const createMyAppointment = createServerFn({ method: "POST" })
     if (serviceError) throw new Error(sanitizeDbError(serviceError));
     if (service.business_id !== businessId)
       throw new Error("That service belongs to another business");
+    const { assertKnownCustomer } = await import("@/features/booking/server/booking-engine.server");
+    await assertKnownCustomer(supabaseAdmin, businessId, data.customerId);
 
     const starts = new Date(data.startsAt);
     if (Number.isNaN(starts.getTime())) throw new Error("Invalid start time");

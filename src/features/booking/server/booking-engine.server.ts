@@ -50,7 +50,7 @@ export async function assertCustomerAccount(supabase: Db, userId: string) {
  * authoritative for which branch a booking lands in (Project 10 brief §2) — this re-validates
  * that the id, if supplied, is actually an active branch of THIS business before using it.
  */
-async function resolveBranchId(
+export async function resolveBranchId(
   supabaseAdmin: Db,
   businessId: string,
   requestedBranchId: string | null | undefined,
@@ -69,6 +69,25 @@ async function resolveBranchId(
   if (error) throw new Error(sanitizeDbError(error));
   if (!data) throw new Error("INVALID_BOOKING_CONTEXT");
   return data.id;
+}
+
+/**
+ * A salon may only attach an account to a booking when that person already booked there.
+ * Otherwise any salon could book a stranger's id and read their name and phone number.
+ */
+export async function assertKnownCustomer(
+  supabaseAdmin: Db,
+  businessId: string,
+  customerId: string,
+) {
+  const { data, error } = await supabaseAdmin
+    .from("bookings")
+    .select("id")
+    .eq("business_id", businessId)
+    .eq("customer_id", customerId)
+    .limit(1);
+  if (error) throw new Error(sanitizeDbError(error));
+  if (!data?.length) throw new Error("INVALID_BOOKING_CONTEXT");
 }
 
 /**

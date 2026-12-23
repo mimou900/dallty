@@ -98,10 +98,10 @@ const recordCallInput = z.object({
 });
 
 /**
- * Records one confirmation-call attempt (brief §5-7: full call queue history, not the single
- * overwritten summary column recordBookingConfirmation left behind). Also updates the
+ * Records one confirmation-call attempt (brief §5-7: full call queue history, not a single
+ * overwritten summary column). Also updates the
  * booking's summary confirmation_status to keep it consistent with the richer call-level
- * outcome, using the same summary enum recordBookingConfirmation already writes
+ * outcome, using the summary enum
  * (not_required/pending/confirmed/unreachable/declined) — reschedule_requested and cancelled
  * outcomes intentionally leave the summary at 'pending' (a reschedule/cancellation is a
  * separate action the UI triggers next, not something this call alone performs).

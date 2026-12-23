@@ -36,7 +36,7 @@ it can do. This was already the architecture before Project 02; nothing needed f
 **Customer/business separation (§19 of the brief):** confirmed unchanged and correct.
 `handle_new_user()` assigns exactly one role from signup metadata — a business owner never
 automatically gets a `client` role, and vice versa. `user_roles` technically allows multiple
-roles per user (`UNIQUE(user_id, role)`, not `UNIQUE(user_id)`), so a person *can* hold both
+roles per user (`UNIQUE(user_id, role)`, not `UNIQUE(user_id)`), so a person _can_ hold both
 identities, but nothing does it automatically. **No account-merging feature exists or was
 built** — per the brief's explicit instruction not to implement one.
 
@@ -79,7 +79,7 @@ framework's automatic CSRF middleware). No custom JWT signing/verification was i
 time-compared OTP engine already existed (`auth_otp_codes`, `auth_settings`,
 `auth_role_policies`, `src/features/auth/server/otp.server.ts`) for `login_step_up` / `change_email` /
 `change_email_new` / `change_password` purposes, with real per-role configurability. But
-enforcement of the *login* step-up was a client-side redirect only
+enforcement of the _login_ step-up was a client-side redirect only
 (`dallty:otp-pending` in `localStorage`, checked in `/_authenticated`'s `beforeLoad`) — the
 access token issued by `signInWithPassword` was already fully valid before OTP was even
 checked, so a caller that skipped the `/verify-otp` UI (or called a server function
@@ -129,7 +129,7 @@ common-password blocklist is checked regardless of tier. Both the signup form an
 server-side password mutation (`changeMyPassword`, `confirmPasswordChange`) resolve the
 policy from this single shared module — no drift between client and server validation.
 
-**Gap noted, not fixed:** the brief asks for Super Admin to have the *strongest* policy,
+**Gap noted, not fixed:** the brief asks for Super Admin to have the _strongest_ policy,
 stronger than other privileged roles — today `super_admin` shares the same `privileged` tier
 as `business_owner`/`manager`/etc. A third, stricter tier (e.g. minimum length 12,
 no-repeat-characters, mandatory rotation) was not built this pass — low blast radius, but
@@ -157,13 +157,13 @@ to, preventing an open-redirect via a forged `origin`.
 Both fully implemented, pre-existing, verified matching the brief's spec closely:
 
 - **Email change** (`src/features/account/api/account.functions.ts`): three-step flow —
-  `requestEmailChange` (rejects a duplicate target, sends OTP to the *current* address) →
-  `verifyOldEmailForChange` (proves ownership of the old address, sends OTP to the *new*
+  `requestEmailChange` (rejects a duplicate target, sends OTP to the _current_ address) →
+  `verifyOldEmailForChange` (proves ownership of the old address, sends OTP to the _new_
   one) → `confirmEmailChange` (applies the change using the OTP row's own stored target,
   never a client-resupplied value — closing a class of "tamper the redirect target" bug).
   Sends a security-alert email to the old address afterward, logs
   `security.email_changed` to `admin_audit_log`.
-- **Phone change** (`notifyPhoneChanged`): the brief explicitly says phone change does *not*
+- **Phone change** (`notifyPhoneChanged`): the brief explicitly says phone change does _not_
   need phone OTP — matches the existing design, which layers on top of Supabase's native
   SMS-OTP `phone_change` flow (client-side) and adds a server-side confirmation-email +
   audit-log step (`security.phone_changed`) this app owns.
@@ -185,7 +185,7 @@ not an oversight. Retrofitting a single-active-business picker would mean rearch
 all of those pages' data-fetching, which is out of proportion for this project and risks
 regressing working functionality the brief itself says not to touch.
 
-What *is* the security-critical part of §18 — "never trust a client-supplied business ID,
+What _is_ the security-critical part of §18 — "never trust a client-supplied business ID,
 verify membership server-side" — was already true and remains true: `useManagedBusinesses()`
 only ever returns RLS-verified businesses (the query itself is scoped by `owner_id`/
 `is_platform_admin`), and every mutation independently re-verifies via
@@ -243,7 +243,7 @@ into the four previously-unprotected endpoints Project 00 flagged: `checkEmailHa
 `checkPhoneHasAccount` (20 requests / 10 min per IP — these intentionally still return
 `{exists: boolean}`, since revealing existence at signup-duplicate-check time is normal,
 expected UX distinct from the password-reset-enumeration risk the brief warns about
-specifically; the fix needed was rate limiting the *volume*, not hiding the boolean),
+specifically; the fix needed was rate limiting the _volume_, not hiding the boolean),
 `checkSignupPassword` (60/10min, generous since it's a benign strength check), and
 `createGuestBooking` (5/10min, tighter since it writes real data). All fail open (allow the
 request) if the rate-limit check itself errors, so an outage in this table degrades abuse

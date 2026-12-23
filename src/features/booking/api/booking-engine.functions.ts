@@ -5,7 +5,9 @@ import { sanitizeDbError } from "@/lib/server/db-error.server";
 import {
   assertCustomerAccount,
   resolveServiceLines,
+  assertKnownCustomer,
   eligibleStaffIds,
+  resolveBranchId,
   holdCore,
   confirmCore,
 } from "@/features/booking/server/booking-engine.server";
@@ -232,72 +234,6 @@ export const rescheduleBooking = createServerFn({ method: "POST" })
     return result;
   });
 
-const recordConfirmationInput = z.object({
-  bookingId: z.string().uuid(),
-  outcome: z.enum(["confirmed", "unreachable", "declined"]),
-  notes: z.string().trim().max(1000).optional(),
-});
-
-/**
- * Records the outcome of a pre-appointment confirmation call (Project 09 Phase 4). Any staff
- * member or the owner of the booking's business can record it — front-desk staff typically
- * make these calls, not necessarily the assigned specialist. Refuses bookings whose
- * confirmation_status is 'not_required': either the business never opted into confirmation
- * calls, or this booking predates that opt-in — recording an outcome for either would be
- * meaningless and could mask the real state to whoever reads it next.
- */
-export const recordBookingConfirmation = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .validator((input: unknown) => recordConfirmationInput.parse(input))
-  .handler(async ({ data, context }) => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-
-    const { data: booking, error: bookingErr } = await supabaseAdmin
-      .from("bookings")
-      .select("id, business_id, confirmation_status")
-      .eq("id", data.bookingId)
-      .maybeSingle();
-    if (bookingErr) throw new Error(sanitizeDbError(bookingErr));
-    if (!booking) throw new Error("BOOKING_NOT_MODIFIABLE");
-    if (booking.confirmation_status === "not_required") throw new Error("BOOKING_NOT_MODIFIABLE");
-
-    const [{ data: owns }, { data: staffRow }] = await Promise.all([
-      supabaseAdmin.rpc("owns_business", {
-        _user_id: context.userId,
-        _salon_id: booking.business_id,
-      }),
-      supabaseAdmin
-        .from("staff")
-        .select("id")
-        .eq("user_id", context.userId)
-        .eq("business_id", booking.business_id)
-        .maybeSingle(),
-    ]);
-    if (!owns && !staffRow) throw new Error("BOOKING_NOT_MODIFIABLE");
-
-    const { error } = await supabaseAdmin
-      .from("bookings")
-      .update({
-        confirmation_status: data.outcome,
-        confirmation_attempted_at: new Date().toISOString(),
-        confirmed_by: context.userId,
-        confirmation_notes: data.notes ?? null,
-      } as never)
-      .eq("id", data.bookingId);
-    if (error) throw new Error(sanitizeDbError(error));
-
-    await supabaseAdmin.from("admin_audit_log").insert({
-      actor_id: context.userId,
-      action: "booking.confirmation_recorded",
-      target_type: "booking",
-      target_id: data.bookingId,
-      business_id: booking.business_id,
-      details: { outcome: data.outcome } as never,
-    } as never);
-
-    return { ok: true };
-  });
-
 const walkInInput = z
   .object({
     businessId: z.string().uuid(),
@@ -339,8 +275,7 @@ export const createWalkInBooking = createServerFn({ method: "POST" })
   .validator((input: unknown) => walkInInput.parse(input))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { resolveMainBranchId } = await import("@/features/business/server/branch.server");
-    const branchId = data.branchId ?? (await resolveMainBranchId(supabaseAdmin, data.businessId));
+    const branchId = await resolveBranchId(supabaseAdmin, data.businessId, data.branchId);
 
     const { hasPermission } = await import("@/lib/server/permissions.server");
     const [permitted, { data: owns }, { data: staffRow }] = await Promise.all([
@@ -357,6 +292,7 @@ export const createWalkInBooking = createServerFn({ method: "POST" })
         .maybeSingle(),
     ]);
     if (!permitted && !owns && !staffRow) throw new Error("NOT_AUTHORIZED");
+    if (data.customerId) await assertKnownCustomer(supabaseAdmin, data.businessId, data.customerId);
 
     // Resolve candidate specialist(s): the one explicit choice, or every eligible "any
     // specialist" candidate (brief §17) — same eligibility + retry-until-one-succeeds
@@ -366,9 +302,11 @@ export const createWalkInBooking = createServerFn({ method: "POST" })
     if (data.staffId) {
       const { data: staffBranch } = await supabaseAdmin
         .from("staff_branches")
-        .select("staff_id")
+        .select("staff_id, staff:staff_id!inner(business_id, is_active)")
         .eq("staff_id", data.staffId)
         .eq("branch_id", branchId)
+        .eq("staff.business_id", data.businessId)
+        .eq("staff.is_active", true)
         .maybeSingle();
       if (!staffBranch) throw new Error("SPECIALIST_UNAVAILABLE");
       candidates = [data.staffId];

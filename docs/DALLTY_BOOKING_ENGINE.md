@@ -33,7 +33,7 @@ HTTP endpoints instead of testing the database layer in isolation.
    doesn't work at the selected branch at all.
 
 3. **Coupons move to confirm time.** The pre-existing UI applies a promo code at the
-   confirmation step, which now comes *after* hold creation — so the discount is resolved
+   confirmation step, which now comes _after_ hold creation — so the discount is resolved
    fresh from `check_promo_code` at confirm, not carried over from hold creation (a code valid
    when the hold was created could have expired or exhausted its uses minutes later; confirm
    is where it's re-verified, same principle as re-verifying the slot itself).
@@ -59,7 +59,7 @@ HTTP endpoints instead of testing the database layer in isolation.
    `confirmBookingHold` has existed since Project 09 Phase 3; nothing had ever actually called
    it end-to-end until this project wired a UI (and, for verification, a script) to it.
    - `guard_bookings_customer_update()` (Project 03's anti-mass-assignment trigger) fires for
-     `service_role` UPDATEs too — `BYPASSRLS` skips RLS *policy* checks, not table *triggers*.
+     `service_role` UPDATEs too — `BYPASSRLS` skips RLS _policy_ checks, not table _triggers_.
      Its non-privileged branch only ever allowed `status → 'cancelled'`; every hold→confirm
      transition (`held→pending/confirmed`, and `held→expired` via cancel/sweep) was silently
      rejected with "You may only cancel or reschedule your own booking". **Confirming a hold
@@ -87,10 +87,8 @@ HTTP endpoints instead of testing the database layer in isolation.
      nonexistent hold id → `BOOKING_NOT_FOUND`; a hold whose `hold_expires_at` was forced into
      the past → `HOLD_EXPIRED`, and the row correctly flips to `status = 'expired'`.
 
-**Still not built, carried forward honestly**: a dedicated confirmation-call UI and a dedicated
-walk-in-booking UI for the staff/business dashboard — the server functions
-(`recordBookingConfirmation`, `createWalkInBooking`) have existed since Project 09 and remain
-callable, but no dashboard screen drives them yet.
+**Built since:** the confirmation-call queue (`recordConfirmationCall`) and the desk's "add booking"
+(`createWalkInBooking`).
 
 ## Project 09 update (2026-08-19) — branches, availability rewrite, confirmation state machine
 
@@ -141,15 +139,19 @@ and Preview-verified before the next started:
    (`not_required`/`pending`/`confirmed`/`unreachable`/`declined`), opt-in per business
    (`businesses.require_confirmation_call`), initialized by a trigger the moment a booking
    first becomes real — never re-touched by a later reschedule or status change once set, so an
-   in-progress or completed call record can't be silently reset. `recordBookingConfirmation`
-   lets any staff member or the business owner record the outcome.
+   in-progress or completed call record can't be silently reset. The outcome is
+   recorded by `recordConfirmationCall`, which needs the `booking.confirm` permission, ownership, or
+   being the assigned specialist. (The older `recordBookingConfirmation`, open to any staff member,
+   was removed on 2026-12-23.)
 
 5. **Walk-ins / guest-creation flow.** `createWalkInBooking` — any staff member or the business
    owner can book any specialist at the business (not just their own calendar, unlike
    `createMyAppointment`) for either an existing customer or a brand-new guest (name + phone,
    matching the `bookings_identity_present` check constraint). Skips the hold phase entirely
    (goes straight to `confirmed`) since the customer is already present; still protected by the
-   same exclusion constraint against a concurrent online booking.
+   same exclusion constraint against a concurrent online booking. The branch and the specialist must
+   belong to that business, and an existing account can only be used if that person already booked
+   there; anyone else needs a name and phone number.
 
 6. **Customer branch-selection UI.** `business.$businessSlug.tsx` gained a branch-choice screen
    (Business → Branch → Services → ... ) shown only when a business has more than one active
@@ -198,7 +200,7 @@ from reading SQL.** Results are reported verbatim below, not summarized optimist
 ## The concurrency mechanism — read this first
 
 Before this project, the only overlap protection was a `UNIQUE INDEX` on
-`(staff_id, starts_at)` — it caught two bookings sharing the *exact same* start timestamp
+`(staff_id, starts_at)` — it caught two bookings sharing the _exact same_ start timestamp
 only. Two bookings for the same staff member with different-but-overlapping times (the
 common case — variable-duration services, or any hold/booking race) could both succeed. This
 was a documented, known gap carried forward from Project 00's audit.
@@ -219,7 +221,7 @@ ALTER TABLE public.bookings
 This means: **no two rows for the same `staff_id` may have overlapping `[starts_at, ends_at)`
 ranges while in a "live" status, ever, enforced by Postgres itself at write time.** This is
 not an application-level check-then-insert (vulnerable to TOCTOU races — "we check
-availability before insert" is explicitly *not* sufficient, per the brief's own §75) — it's
+availability before insert" is explicitly _not_ sufficient, per the brief's own §75) — it's
 the database's own atomicity guarantee, the same class of mechanism used for e.g. preventing
 two people from taking the same airline seat.
 
@@ -228,7 +230,7 @@ two people from taking the same airline seat.
 **Test 1 — single specialist, overlapping-but-offset times:** 20 concurrent `INSERT`
 requests fired via `Promise.allSettled` against the real database, for the same staff
 member, at 20 different start times each 1 minute apart (all overlapping the same 30-minute
-service window — deliberately *not* identical timestamps, to prove this catches real
+service window — deliberately _not_ identical timestamps, to prove this catches real
 overlap, not just exact-match duplicates).
 
 ```
@@ -257,7 +259,7 @@ inferred from reading the constraint definition.
 ### Why folded into `bookings`, not a separate `booking_holds` table
 
 A "hold" is a `bookings` row with `status = 'held'` and `hold_expires_at` set — not a second
-table. This means the *same* exclusion constraint that protects confirmed bookings from each
+table. This means the _same_ exclusion constraint that protects confirmed bookings from each
 other also protects them from holds, and holds from each other, with zero additional code
 and zero risk of the two systems disagreeing about whether a slot is taken. The brief itself
 warns against duplicate booking/availability systems (§83); this is that principle applied to
@@ -297,7 +299,7 @@ for the trigger design and its re-trigger-avoidance guarantee.
   `services`/`staff_services` (never from the client — the input schema has no price or
   duration field at all, so client-side price injection is structurally impossible, not just
   checked), computes buffer, and inserts a `held` row with `hold_expires_at = now() + 15
-  minutes`. Rate-limited per-user and per-IP (reuses Project 03's generic limiter) against
+minutes`. Rate-limited per-user and per-IP (reuses Project 03's generic limiter) against
   repeated-hold abuse.
 - **Expiration**: lazy, not a scheduled job (no `pg_cron` or equivalent exists in this
   project). Every hold-creation call first runs `sweep_expired_holds()`, which flips
@@ -405,14 +407,14 @@ manual UTC-offset arithmetic, in this codebase or after this project.
 
 `createMyAppointment` (`src/features/desk/api/staff-desk.functions.ts`) still inserts directly into
 `bookings` with a live status, protected identically by `bookings_no_overlap` — staff-facing,
-out of Project 10's scope (see the Project 10 update at the top: only the *customer*-facing
+out of Project 10's scope (see the Project 10 update at the top: only the _customer_-facing
 direct-insert path was in scope, staff/walk-in paths are explicitly exempted). Guest checkout
 no longer does: `createGuestBooking` (`src/features/account/api/account.functions.ts`) is deleted as of Project
 10, replaced by `createGuestBookingHold`/`confirmGuestBookingHold` — see the Project 10 update
 at the top.
 
 **As of Project 09**, a real gap this left is closed: `createMyAppointment` only ever books
-the *signed-in specialist's own* calendar for an *existing* customer — there was no path for
+the _signed-in specialist's own_ calendar for an _existing_ customer — there was no path for
 reception to book a walk-in against any specialist at the business, or for a customer with no
 account at all. `createWalkInBooking` (`src/features/booking/api/booking-engine.functions.ts`) covers both:
 any staff member or the business owner, any specialist at the business, existing customer or
@@ -431,10 +433,6 @@ the table was empty).
 **As of Project 10**, the item that lived here through Project 05 and Project 09 — "the
 customer-facing booking UI was not rewired to the hold→confirm flow" — is done; see the
 Project 10 update at the top. What's still genuinely open:
-
-**No dedicated dashboard UI for the confirmation-call queue or for launching a walk-in
-booking.** `recordBookingConfirmation` and `createWalkInBooking` (Project 09) are real,
-callable, tested server functions with no screen driving them yet.
 
 **Reminders** (§56): need a server-side scheduled job (24h/1h/15min before); no `pg_cron` or
 equivalent exists in this project. Not built — would be theater without a real scheduler.
