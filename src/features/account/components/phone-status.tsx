@@ -6,6 +6,7 @@ import { BadgeCheck, Loader, Phone } from "@/components/icons";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/features/auth/use-auth";
 import { checkPhoneHasAccount, notifyPhoneChanged } from "@/features/account/api/account.functions";
+import { PHONE_SIGN_IN } from "@/features/auth/phone-sign-in";
 import { requestOtp, verifyOtp } from "@/features/auth/api/otp.functions";
 import { OtpCodeInput } from "@/features/auth/components/otp-code-input";
 import { IconTile } from "@/components/shared/tiles";
@@ -118,6 +119,9 @@ export function PhoneStatus() {
   }
   const { phoneVerified, savedPhone } = useAccountStatus();
 
+  // Without SMS a number can only be shown, not added or verified here.
+  if (!PHONE_SIGN_IN && !savedPhone) return null;
+
   return (
     <div className="rounded-2xl bg-muted/60 p-4">
       <div className="flex items-center gap-3">
@@ -130,12 +134,12 @@ export function PhoneStatus() {
             ) : (
               tc("add_a_number_for_sms_alerts")
             )}{" "}
-            {savedPhone && !phoneVerified && tc("not_verified_yet")}
+            {PHONE_SIGN_IN && savedPhone && !phoneVerified && tc("not_verified_yet")}
           </p>
         </div>
       </div>
 
-      {phoneStep === "idle" && (
+      {PHONE_SIGN_IN && phoneStep === "idle" && (
         <button
           type="button"
           onClick={startPhoneChange}

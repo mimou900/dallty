@@ -208,7 +208,7 @@ unrelated systems). Flagged here as a legitimate future follow-up, not silently 
 | Email | **Real** — Dallty EmailProvider (Resend), i18n-rendered, idempotency-keyed per (outbox event, recipient) |
 | Push | **Architecture-ready** — `device_tokens` schema + RLS + registration/revocation server functions all real and tested; no push provider (FCM/APNs) configured anywhere in this environment. Dispatch records an honest `failed`/`no_device_token`/`no_push_provider` delivery row rather than pretending to send. |
 | WhatsApp | **Architecture-ready** — `WhatsAppProvider` interface (`src/features/notifications/server/whatsapp-provider.ts`) mirrors `PaymentProvider`'s exact pattern from Project 06. No credentials for any provider exist. `isWhatsAppAvailable()` is the single flip point for when one is wired up. |
-| SMS | **Login codes only, built but not live.** `OoredooSmsProvider` (`src/features/notifications/server/sms-provider.ts`) delivers Supabase Auth codes via `/auth/sms-hook` once configured. Ooredoo only accepts calls from approved server addresses, so they go through a proxy with fixed ones (Fixie, `FIXIE_URL`; not set up yet). Booking and marketing SMS are not built. |
+| SMS | **Login codes only, built but not live.** `OoredooSmsProvider` (`src/features/notifications/server/sms-provider.ts`) delivers Supabase Auth codes via `/auth/sms-hook` once configured. Ooredoo only accepts calls from approved server addresses, so they go through a proxy with fixed ones (Fixie, `FIXIE_URL`; not set up yet). Until a real code arrives, `PHONE_SIGN_IN` (`src/features/auth/phone-sign-in.ts`) is `false`: email comes first and no screen offers an SMS. Booking and marketing SMS are not built. |
 
 ## Deep links (brief §16-17, §57)
 

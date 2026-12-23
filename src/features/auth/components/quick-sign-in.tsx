@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowLeft, Loader, Mail } from "@/components/icons";
 
 import { SocialButtons } from "@/features/auth/components/social-buttons";
+import { PHONE_SIGN_IN } from "@/features/auth/phone-sign-in";
 import { appleName } from "@/features/auth/social/apple";
 import { OtpCodeInput } from "@/features/auth/components/otp-code-input";
 import { PhoneField, type PhoneFieldValue } from "@/components/shared/phone-field";
@@ -16,6 +17,9 @@ import { formatPhoneDisplay, guessCountryCode, isValidNational, toE164 } from "@
 import { getCountryByCode, getDefaultCountry } from "@/lib/reference-data";
 
 type AuthKey = NamespaceKeyMap["auth"];
+
+/** The method on the first screen, next to Google and Apple. */
+const FIRST_METHOD = PHONE_SIGN_IN ? "phone" : "email";
 
 /** Supabase refuses a second code within a minute. */
 const RESEND_SECONDS = 60;
@@ -39,13 +43,13 @@ function Problem({ id, message }: { id: string; message: AuthKey | null }) {
   );
 }
 
-/** The one way into Dallty: phone first, one question per screen. A new and a
+/** The one way into Dallty: one question per screen, phone first once SMS works. A new and a
  *  returning customer do exactly the same thing, so nobody has to choose. */
 export function QuickSignIn({ title }: { title: string }) {
   const { t } = useTranslation("auth");
   const { t: tc } = useTranslation("common");
   const { lang } = useLocale();
-  const [method, setMethod] = useState<"phone" | "email">("phone");
+  const [method, setMethod] = useState<"phone" | "email">(FIRST_METHOD);
   const [phone, setPhone] = useState<PhoneFieldValue>(() => ({
     countryCode: guessCountryCode(),
     national: "",
@@ -201,10 +205,10 @@ export function QuickSignIn({ title }: { title: string }) {
           void send();
         }}
       >
-        {method === "email" && (
+        {method !== FIRST_METHOD && (
           <button
             type="button"
-            onClick={() => restart("phone")}
+            onClick={() => restart(FIRST_METHOD)}
             className="-ms-1 inline-flex min-h-11 items-center gap-2 font-semibold"
           >
             <ArrowLeft className="size-5 rtl:rotate-180" />
@@ -234,7 +238,7 @@ export function QuickSignIn({ title }: { title: string }) {
               id="signin-email"
               type="email"
               required
-              autoFocus
+              autoFocus={method !== FIRST_METHOD}
               autoComplete="email"
               dir="ltr"
               value={email}
@@ -251,7 +255,7 @@ export function QuickSignIn({ title }: { title: string }) {
         </Button>
       </form>
 
-      {method === "phone" && (
+      {method === FIRST_METHOD && (
         <>
           <div className="my-6 flex items-center gap-3 text-muted-foreground">
             <span className="h-px flex-1 bg-border" />
@@ -271,16 +275,18 @@ export function QuickSignIn({ title }: { title: string }) {
                 setBusy(false);
               }}
             />
-            <Button
-              variant="outline"
-              size="lg"
-              className="w-full [&_svg]:size-5"
-              disabled={busy}
-              onClick={() => restart("email")}
-            >
-              <Mail />
-              {t("continue_with_email")}
-            </Button>
+            {PHONE_SIGN_IN && (
+              <Button
+                variant="outline"
+                size="lg"
+                className="w-full [&_svg]:size-5"
+                disabled={busy}
+                onClick={() => restart("email")}
+              >
+                <Mail />
+                {t("continue_with_email")}
+              </Button>
+            )}
           </div>
         </>
       )}
