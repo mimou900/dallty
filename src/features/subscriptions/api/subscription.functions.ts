@@ -458,7 +458,7 @@ export const recordSubscriptionPayment = createServerFn({ method: "POST" })
 
           if (pendingAffiliateReferral) {
             const { activateAffiliateReferralCore } =
-              await import("@/features/subscriptions/api/affiliate.functions");
+              await import("@/features/subscriptions/server/affiliate.server");
             await activateAffiliateReferralCore(supabaseAdmin, {
               referralId: pendingAffiliateReferral.id,
               subscriptionAmount: data.amount,
@@ -478,7 +478,7 @@ export const recordSubscriptionPayment = createServerFn({ method: "POST" })
             const rewardAmount = Math.round(data.amount * (rewardPercent / 100) * 100) / 100;
             if (rewardAmount > 0) {
               const { activateBusinessReferralCore } =
-                await import("@/features/subscriptions/api/business-referral.functions");
+                await import("@/features/subscriptions/server/business-referral.server");
               await activateBusinessReferralCore(supabaseAdmin, {
                 referralId: pendingBusinessReferral.id,
                 rewardAmount,

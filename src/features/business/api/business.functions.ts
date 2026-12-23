@@ -43,7 +43,7 @@ export const registerBusiness = createServerFn({ method: "POST" })
     // Project 13: trial length now comes from the chosen plan's own configured
     // trial_duration_days (Super-Admin-editable), not a hardcoded 14 days.
     const { resolvePlanTrialEndsAt } =
-      await import("@/features/subscriptions/api/subscription.functions");
+      await import("@/features/subscriptions/server/subscription.server");
     const b = data.business;
     const resolvedTrial = await resolvePlanTrialEndsAt(supabaseAdmin, b.plan);
     const trialEnds = resolvedTrial.trialEndsAt;
@@ -129,7 +129,7 @@ export const registerBusiness = createServerFn({ method: "POST" })
     if (roleError) throw new Error(sanitizeDbError(roleError));
 
     const { createSubscriptionForNewBusiness } =
-      await import("@/features/subscriptions/api/subscription.functions");
+      await import("@/features/subscriptions/server/subscription.server");
     await createSubscriptionForNewBusiness(supabaseAdmin, {
       businessId: business.id,
       planKey: resolvedTrial.planKey,
