@@ -4,21 +4,22 @@ import {
   verifyStandardWebhook,
   WebhookVerificationError,
 } from "@/lib/server/webhooks/standard-webhook";
-import { getSmsProvider } from "@/features/notifications/server/sms-provider";
+import { sendVerificationCode } from "@/features/notifications/server/verification-code";
+import { isLang } from "@/lib/i18n";
 
 /**
- * Supabase Auth "Send SMS" hook — delivers phone login/signup/phone-change codes through
- * Dallty's `SmsProvider` (Ooredoo). Supabase still generates and verifies every code.
+ * Supabase Auth "Send SMS" hook — delivers phone login/signup/phone-change codes by
+ * WhatsApp, or by SMS (Ooredoo) when WhatsApp cannot. Supabase still generates and verifies every code.
  *
- * NOT LIVE until an operator sets SUPABASE_AUTH_SMS_HOOK_SECRET and the OOREDOO_* variables
- * in production and enables the hook in Supabase. Once enabled it replaces Supabase's own
- * SMS delivery for ALL numbers, and non-Algerian numbers are refused by the provider.
+ * NOT LIVE until an operator sets SUPABASE_AUTH_SMS_HOOK_SECRET and the WHATSAPP_* or
+ * OOREDOO_* variables in production and enables the hook in Supabase. Once enabled it replaces Supabase's own
+ * SMS delivery for ALL numbers, and non-Algerian numbers are refused.
  *
  * https://supabase.com/docs/guides/auth/auth-hooks/send-sms-hook
  */
 
 interface SupabaseSmsHookPayload {
-  user?: { phone?: string; new_phone?: string };
+  user?: { phone?: string; new_phone?: string; user_metadata?: { locale?: unknown } };
   sms?: { otp?: string; phone?: string };
 }
 
@@ -62,10 +63,8 @@ export const Route = createFileRoute("/auth/sms-hook")({
         const otp = payload.sms?.otp;
         if (!to || !otp) return hookError(400, "missing phone or otp");
 
-        const result = await getSmsProvider().send({
-          to,
-          text: `${otp} is your Dallty verification code. Do not share it with anyone.`,
-        });
+        const locale = payload.user?.user_metadata?.locale;
+        const result = await sendVerificationCode(to, otp, isLang(locale) ? locale : "en");
         if (!result.sent) {
           // Never log the number or the code.
           console.error("[auth-sms-hook] send failed:", result.reason, result.error ?? "");

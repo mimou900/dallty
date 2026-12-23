@@ -27,6 +27,7 @@ import { Route as AuthenticatedDashboardRouteImport } from './routes/_authentica
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthEmailHookRouteImport } from './routes/auth/email-hook'
 import { Route as AuthSmsHookRouteImport } from './routes/auth/sms-hook'
+import { Route as AuthWhatsappWebhookRouteImport } from './routes/auth/whatsapp-webhook'
 import { Route as BusinessIdBusinessIdRouteImport } from './routes/business-id.$businessId'
 import { Route as BusinessBusinessSlugRouteImport } from './routes/business.$businessSlug'
 import { Route as BusinessSignupRouteImport } from './routes/business/signup'
@@ -152,6 +153,11 @@ const AuthEmailHookRoute = AuthEmailHookRouteImport.update({
 const AuthSmsHookRoute = AuthSmsHookRouteImport.update({
   id: '/sms-hook',
   path: '/sms-hook',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthWhatsappWebhookRoute = AuthWhatsappWebhookRouteImport.update({
+  id: '/whatsapp-webhook',
+  path: '/whatsapp-webhook',
   getParentRoute: () => AuthRoute,
 } as any)
 const BusinessIdBusinessIdRoute = BusinessIdBusinessIdRouteImport.update({
@@ -381,6 +387,7 @@ export interface FileRoutesByFullPath {
   '/profile': typeof AuthenticatedProfileRoute
   '/auth/email-hook': typeof AuthEmailHookRoute
   '/auth/sms-hook': typeof AuthSmsHookRoute
+  '/auth/whatsapp-webhook': typeof AuthWhatsappWebhookRoute
   '/business-id/$businessId': typeof BusinessIdBusinessIdRoute
   '/business/$businessSlug': typeof BusinessBusinessSlugRoute
   '/business/signup': typeof BusinessSignupRoute
@@ -435,6 +442,7 @@ export interface FileRoutesByTo {
   '/profile': typeof AuthenticatedProfileRoute
   '/auth/email-hook': typeof AuthEmailHookRoute
   '/auth/sms-hook': typeof AuthSmsHookRoute
+  '/auth/whatsapp-webhook': typeof AuthWhatsappWebhookRoute
   '/business-id/$businessId': typeof BusinessIdBusinessIdRoute
   '/business/$businessSlug': typeof BusinessBusinessSlugRoute
   '/business/signup': typeof BusinessSignupRoute
@@ -492,6 +500,7 @@ export interface FileRoutesById {
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/auth/email-hook': typeof AuthEmailHookRoute
   '/auth/sms-hook': typeof AuthSmsHookRoute
+  '/auth/whatsapp-webhook': typeof AuthWhatsappWebhookRoute
   '/business-id/$businessId': typeof BusinessIdBusinessIdRoute
   '/business/$businessSlug': typeof BusinessBusinessSlugRoute
   '/business/signup': typeof BusinessSignupRoute
@@ -549,6 +558,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/auth/email-hook'
     | '/auth/sms-hook'
+    | '/auth/whatsapp-webhook'
     | '/business-id/$businessId'
     | '/business/$businessSlug'
     | '/business/signup'
@@ -603,6 +613,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/auth/email-hook'
     | '/auth/sms-hook'
+    | '/auth/whatsapp-webhook'
     | '/business-id/$businessId'
     | '/business/$businessSlug'
     | '/business/signup'
@@ -659,6 +670,7 @@ export interface FileRouteTypes {
     | '/_authenticated/profile'
     | '/auth/email-hook'
     | '/auth/sms-hook'
+    | '/auth/whatsapp-webhook'
     | '/business-id/$businessId'
     | '/business/$businessSlug'
     | '/business/signup'
@@ -843,6 +855,13 @@ declare module '@tanstack/react-router' {
       path: '/sms-hook'
       fullPath: '/auth/sms-hook'
       preLoaderRoute: typeof AuthSmsHookRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/auth/whatsapp-webhook': {
+      id: '/auth/whatsapp-webhook'
+      path: '/whatsapp-webhook'
+      fullPath: '/auth/whatsapp-webhook'
+      preLoaderRoute: typeof AuthWhatsappWebhookRouteImport
       parentRoute: typeof AuthRoute
     }
     '/business-id/$businessId': {
@@ -1206,11 +1225,13 @@ const AuthenticatedRouteRouteWithChildren =
 interface AuthRouteChildren {
   AuthEmailHookRoute: typeof AuthEmailHookRoute
   AuthSmsHookRoute: typeof AuthSmsHookRoute
+  AuthWhatsappWebhookRoute: typeof AuthWhatsappWebhookRoute
 }
 
 const AuthRouteChildren: AuthRouteChildren = {
   AuthEmailHookRoute: AuthEmailHookRoute,
   AuthSmsHookRoute: AuthSmsHookRoute,
+  AuthWhatsappWebhookRoute: AuthWhatsappWebhookRoute,
 }
 
 const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)

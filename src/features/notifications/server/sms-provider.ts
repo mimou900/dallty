@@ -5,7 +5,7 @@ import type { ProxyAgent } from "undici";
  * `SmsProvider` only, nothing throws at import time, and an unconfigured provider is an
  * honest `{ sent: false }`, never a crash.
  *
- * Today the only caller is the Supabase "Send SMS" auth hook (`routes/auth/sms-hook.ts`).
+ * Today it only carries sign-in codes that WhatsApp does not (`verification-code.ts`).
  * Booking notifications by SMS are still off — see `isSmsAvailable()`.
  */
 
@@ -13,6 +13,8 @@ export interface SendSmsParams {
   /** E.164; a missing leading "+" (how Supabase stores phones) is accepted. */
   to: string;
   text: string;
+  /** Gives up when this fires, instead of after the provider's own time limit. */
+  signal?: AbortSignal;
 }
 
 export type SendSmsResult =
@@ -26,6 +28,10 @@ export type SendSmsResult =
 export interface SmsProvider {
   readonly code: string;
   send(params: SendSmsParams): Promise<SendSmsResult>;
+}
+
+export function isAlgerianMobile(phone: string): boolean {
+  return /^213[5679]\d{8}$/.test(phone.replace(/\D/g, ""));
 }
 
 const OOREDOO_BASE_URL = "https://api.ooredoo.com";
@@ -121,13 +127,14 @@ class OoredooSmsProvider implements SmsProvider {
     });
   }
 
-  async send({ to, text }: SendSmsParams): Promise<SendSmsResult> {
+  async send({
+    to,
+    text,
+    signal = AbortSignal.timeout(OOREDOO_TIMEOUT_MS),
+  }: SendSmsParams): Promise<SendSmsResult> {
+    if (!isAlgerianMobile(to)) return { sent: false, reason: "unsupported_destination" };
     const phoneNumber = to.replace(/\D/g, "");
-    if (!/^213[5679]\d{8}$/.test(phoneNumber)) {
-      return { sent: false, reason: "unsupported_destination" };
-    }
     try {
-      const signal = AbortSignal.timeout(OOREDOO_TIMEOUT_MS);
       let response = await this.post(phoneNumber, text, signal);
       if (response.status === 401) {
         // Token revoked before its stated expiry. Nothing was sent, so one retry is safe.
