@@ -1,3 +1,4 @@
+import type { Db } from "@/integrations/supabase/db";
 import { sanitizeDbError } from "@/lib/server/db-error.server";
 
 /**
@@ -9,8 +10,7 @@ import { sanitizeDbError } from "@/lib/server/db-error.server";
  * comment said a real handler should call once one existed.
  */
 export async function activateBusinessReferralCore(
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- service-role client, shared across callers with slightly different generic bindings
-  supabaseAdmin: any,
+  supabaseAdmin: Db,
   params: { referralId: string; rewardAmount: number; currency: string; actorId: string | null },
 ): Promise<{ ok: true }> {
   const { postLedgerGroup } = await import("@/features/payments/server/ledger.server");

@@ -8,7 +8,7 @@ import { ListState } from "@/features/desk/components/form-parts";
 import { PropImage, type PropName } from "@/components/shared/prop-image";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
-import { useActiveBusiness } from "@/features/desk/admin";
+import { useActiveBusiness } from "@/features/desk/queries/businesses";
 import { useTranslation } from "@/lib/i18n/hooks";
 import type { NamespaceKeyMap } from "@/lib/i18n/keys.gen";
 import {

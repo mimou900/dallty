@@ -1,9 +1,8 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Db } from "@/integrations/supabase/db";
 
 import type { Database } from "@/integrations/supabase/types";
 import { sanitizeDbError } from "@/lib/server/db-error.server";
 
-type AnySupabase = SupabaseClient<Database>;
 type AccountType = Database["public"]["Enums"]["ledger_account_type"];
 type Direction = Database["public"]["Enums"]["ledger_direction"];
 
@@ -23,7 +22,7 @@ export type LedgerPosting = {
  * (currency has 2 decimal places for DZD) rather than a balance mismatch.
  */
 export async function postLedgerGroup(
-  supabaseAdmin: AnySupabase,
+  supabaseAdmin: Db,
   params: {
     postings: LedgerPosting[];
     currency: string;
@@ -78,7 +77,7 @@ export async function postLedgerGroup(
 
 /** Resolves the applicable commission rate: business override -> country -> global default. */
 export async function resolveCommissionRate(
-  supabaseAdmin: AnySupabase,
+  supabaseAdmin: Db,
   businessId: string,
 ): Promise<number> {
   const { data: business } = await supabaseAdmin
@@ -131,7 +130,7 @@ export async function resolveCommissionRate(
 
 /** Resolves the staff payout rule: staff+service specific -> staff-wide -> business default. */
 export async function resolveStaffPayoutRule(
-  supabaseAdmin: AnySupabase,
+  supabaseAdmin: Db,
   businessId: string,
   staffId: string,
   serviceId: string,

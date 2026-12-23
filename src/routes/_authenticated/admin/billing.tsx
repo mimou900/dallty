@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { ListState } from "@/features/desk/components/form-parts";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
-import { money, useActiveBusiness } from "@/features/desk/admin";
+import { money, useActiveBusiness } from "@/features/desk/queries/businesses";
 import { useDeskDate } from "@/features/desk/desk-date";
 import { useTranslation } from "@/lib/i18n/hooks";
 import {

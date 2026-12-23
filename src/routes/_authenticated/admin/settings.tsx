@@ -19,7 +19,6 @@ import {
   type Icon,
 } from "@/components/icons";
 import { toast } from "sonner";
-
 import {
   Choices,
   ListState,
@@ -36,7 +35,8 @@ import { IconTile } from "@/components/shared/tiles";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/features/auth/use-auth";
 import { useHere } from "@/hooks/use-here";
-import { invalidateCatalogue, useActiveBusiness } from "@/features/desk/admin";
+import { useActiveBusiness } from "@/features/desk/queries/businesses";
+import { invalidateCatalogue } from "@/features/desk/queries/services";
 import { citiesFor } from "@/features/search/arab-cities";
 import { businessTypeFor } from "@/features/business/business-schema";
 import {
@@ -44,17 +44,16 @@ import {
   saveBusinessSettings,
   type BusinessSettingsPatch,
 } from "@/features/business/api/business-settings.functions";
-import { updateBusinessSlug } from "@/features/business/api/business-slug.functions";
-import { timeList, useDeskDate } from "@/features/desk/desk-date";
 import { useLocale } from "@/lib/i18n";
 import { useTranslation } from "@/lib/i18n/hooks";
 import type { NamespaceKeyMap } from "@/lib/i18n/keys.gen";
 import { translate, useCategories } from "@/lib/reference-data";
-import { validateSlugFormat } from "@/features/business/slug";
 import { uploadAndSign } from "@/lib/storage";
 import { asOptions, SelectField } from "@/components/shared/select-field";
+import { type Hours, Week } from "@/features/desk/components/opening-hours-editor";
+import { SalonLink } from "@/features/desk/components/salon-link";
 
-type DeskKey = NamespaceKeyMap["desk"];
+export type DeskKey = NamespaceKeyMap["desk"];
 
 const TABS = [
   { key: "salon", label: "set_salon", icon: Store },
@@ -69,6 +68,7 @@ const TABS = [
   { key: "link", label: "set_link", icon: Link2 },
   { key: "pause", label: "set_pause", icon: Pause },
 ] as const satisfies readonly { key: string; label: DeskKey; icon: Icon }[];
+
 type TabKey = (typeof TABS)[number]["key"];
 
 export const Route = createFileRoute("/_authenticated/admin/settings")({
@@ -80,7 +80,6 @@ export const Route = createFileRoute("/_authenticated/admin/settings")({
   component: SettingsPage,
 });
 
-type Hours = { weekday: number; is_closed: boolean; opens_at: string; closes_at: string };
 type Saved = Awaited<ReturnType<typeof getBusinessSettings>>;
 
 /** One subject at a time: a list of big rows, each opening one short form. */
@@ -102,7 +101,7 @@ function SettingsPage() {
       <div className="mx-auto max-w-2xl space-y-3">
         <SalonSelect salons={businesses} value={businessId} onChange={setChosen} />
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {TABS.map(({ key, label, icon }, i) => (
+          {TABS.map(({ key, label, icon }) => (
             <li key={key}>
               <Link
                 to="/admin/settings"
@@ -588,130 +587,6 @@ function SettingsForm({
 
       <Problem message={problem} />
       <Button type="submit" variant="lime" size="lg" className="w-full" disabled={save.isPending}>
-        {save.isPending && <Loader className="animate-spin" />}
-        {t("save")}
-      </Button>
-    </form>
-  );
-}
-
-function Week({ week, onChange }: { week: Hours[]; onChange: (week: Hours[]) => void }) {
-  const { t } = useTranslation("desk");
-  const show = useDeskDate();
-  const change = (weekday: number, values: Partial<Hours>) =>
-    onChange(week.map((d) => (d.weekday === weekday ? { ...d, ...values } : d)));
-  const first = week.find((d) => !d.is_closed);
-
-  return (
-    <div className="space-y-3">
-      {week.map((d) => {
-        const name = show.weekday(new Date(2026, 1, 1 + d.weekday));
-        return (
-          <div key={d.weekday} className="rounded-2xl border bg-card p-1.5">
-            <button
-              type="button"
-              role="switch"
-              aria-checked={!d.is_closed}
-              onClick={() => change(d.weekday, { is_closed: !d.is_closed })}
-              className="press flex min-h-13 w-full items-center justify-between rounded-xl px-3 text-lg font-semibold"
-            >
-              <span className="first-letter:uppercase">{name}</span>
-              <span
-                className={
-                  d.is_closed
-                    ? "rounded-full bg-secondary px-4 py-1.5"
-                    : "rounded-full bg-primary px-4 py-1.5 text-primary-foreground"
-                }
-              >
-                {t(d.is_closed ? "closed" : "open")}
-              </span>
-            </button>
-            {!d.is_closed && (
-              <div className="grid grid-cols-2 gap-2 p-1.5">
-                {(["opens_at", "closes_at"] as const).map((key) => (
-                  <SelectField
-                    key={key}
-                    hideLabel
-                    label={`${name}, ${t(key === "opens_at" ? "from" : "to")}`}
-                    value={d[key]}
-                    onChange={(v) => change(d.weekday, { [key]: v })}
-                    options={asOptions(timeList(d[key]))}
-                    className="h-14 text-lg tabular-nums"
-                  />
-                ))}
-              </div>
-            )}
-          </div>
-        );
-      })}
-      {first && (
-        <Button
-          type="button"
-          variant="outline"
-          size="lg"
-          className="w-full"
-          onClick={() =>
-            onChange(
-              week.map((d) =>
-                d.is_closed ? d : { ...d, opens_at: first.opens_at, closes_at: first.closes_at },
-              ),
-            )
-          }
-        >
-          {t("same_hours")}
-        </Button>
-      )}
-    </div>
-  );
-}
-
-/** The salon's address on the internet. The old link keeps working. */
-function SalonLink({ businessId, slug }: { businessId: string; slug: string }) {
-  const { t } = useTranslation("desk");
-  const queryClient = useQueryClient();
-  const [value, setValue] = useState(slug);
-  const [problem, setProblem] = useState<DeskKey | null>(null);
-  const save = useMutation({
-    mutationFn: () =>
-      updateBusinessSlug({ data: { businessId, newSlug: value, redirectType: "owner_rename" } }),
-    onSuccess: () => {
-      toast.success(t("saved"));
-      void queryClient.invalidateQueries({ queryKey: ["business-settings", businessId] });
-      invalidateCatalogue(queryClient);
-    },
-    // Taken, or changed too often.
-    onError: () => setProblem("set_link_refused"),
-  });
-
-  return (
-    <form
-      noValidate
-      className="space-y-5"
-      onSubmit={(e) => {
-        e.preventDefault();
-        const ok = validateSlugFormat(value).valid;
-        setProblem(ok ? null : "set_link_bad");
-        if (ok) save.mutate();
-      }}
-    >
-      <p dir="ltr" className="break-all rounded-2xl bg-secondary p-4 text-lg">
-        dallty.com/business/<strong>{value}</strong>
-      </p>
-      <TextInput
-        label={t("set_link_name")}
-        dir="ltr"
-        maxLength={60}
-        value={value}
-        onChange={(next) => setValue(next.toLowerCase().replace(/\s+/g, "-"))}
-      />
-      <Problem message={problem} />
-      <Button
-        type="submit"
-        variant="lime"
-        size="lg"
-        className="w-full"
-        disabled={save.isPending || value === slug}
-      >
         {save.isPending && <Loader className="animate-spin" />}
         {t("save")}
       </Button>

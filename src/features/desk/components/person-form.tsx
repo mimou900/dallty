@@ -15,13 +15,12 @@ import { ImageDrop } from "@/components/shared/image-drop";
 import { PhoneField } from "@/components/shared/phone-field";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/features/auth/use-auth";
+import { money } from "@/features/desk/queries/businesses";
+import { useDeleteStaff, useSaveStaff } from "@/features/desk/queries/staff";
 import {
-  money,
-  useDeleteStaff,
-  useSaveStaff,
   useSaveStaffServices,
   type StaffServiceAssignment,
-} from "@/features/desk/admin";
+} from "@/features/desk/queries/services";
 import { useTranslation } from "@/lib/i18n/hooks";
 import type { NamespaceKeyMap } from "@/lib/i18n/keys.gen";
 import { guessCountryCode, isValidNational, splitE164, toE164 } from "@/lib/phone";

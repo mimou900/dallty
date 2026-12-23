@@ -13,15 +13,13 @@ import { Avatar } from "@/components/shared/tiles";
 import { ListSkeleton } from "@/components/shared/skeletons";
 import { Button } from "@/components/ui/button";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
+import { useActiveCurrency, useManagedBusinesses } from "@/features/desk/queries/businesses";
 import {
-  useActiveCurrency,
-  useManagedBusinesses,
-  useManagedServices,
   useManagedStaff,
   useStaffDayRules,
   useStaffSchedules,
-  useStaffServices,
-} from "@/features/desk/admin";
+} from "@/features/desk/queries/staff";
+import { useManagedServices, useStaffServices } from "@/features/desk/queries/services";
 import { dayKey } from "@/features/desk/desk-date";
 import { useTranslation } from "@/lib/i18n/hooks";
 import {

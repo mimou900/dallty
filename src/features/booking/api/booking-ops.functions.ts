@@ -1,12 +1,9 @@
+import type { Db } from "@/integrations/supabase/db";
 import { createServerFn } from "@tanstack/react-start";
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { sanitizeDbError } from "@/lib/server/db-error.server";
-import type { Database } from "@/integrations/supabase/types";
-
-type AnySupabase = SupabaseClient<Database>;
 
 /**
  * Project 11 Phase 2: the operational booking actions the Confirmation Center / calendar /
@@ -43,7 +40,7 @@ type AnySupabase = SupabaseClient<Database>;
  * assignment, closing the over-grant rather than just re-scoping it.
  */
 async function assertBookingAction(
-  supabaseAdmin: AnySupabase,
+  supabaseAdmin: Db,
   context: { userId: string },
   businessId: string,
   branchId: string | null,

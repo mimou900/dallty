@@ -3,7 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { BadgeCheck, CircleCheck, CircleAlert, ShieldAlert, Store } from "@/components/icons";
+import { CircleCheck, CircleAlert, ShieldAlert, Store } from "@/components/icons";
 
 import { ProfileAvatar } from "@/features/business/components/profile-kit";
 import { VerifiedBadge } from "@/components/shared/verified-badge";

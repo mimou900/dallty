@@ -14,7 +14,13 @@ cp .env.example .env   # fill in real values locally, never commit .env
 npm run dev
 ```
 
-Other scripts: `npm run build` (production build), `npm run lint`, `npx tsc --noEmit` (type-check).
+Before pushing, run `npm run check`: types, lint, tests and build. GitHub runs the same on every
+push.
+
+## Where things are
+
+One folder per feature in `src/features/`, thin pages in `src/routes/`. The rules, and how to add
+a feature, are in [`docs/DALLTY_CODE_STRUCTURE.md`](docs/DALLTY_CODE_STRUCTURE.md).
 
 ## Architecture
 

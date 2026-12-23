@@ -1,6 +1,5 @@
 declare global {
   interface Window {
-    google?: any;
     __dalltyMapsReady?: () => void;
   }
 }
@@ -10,7 +9,7 @@ let loader: Promise<void> | null = null;
 /** Loads the Maps JS API once, asynchronously, with Dallty's own browser key. */
 export function loadMaps(): Promise<void> {
   if (typeof window === "undefined") return Promise.resolve();
-  if (window.google?.maps?.importLibrary) return Promise.resolve();
+  if (typeof window.google?.maps?.importLibrary === "function") return Promise.resolve();
   if (loader) return loader;
 
   const key = import.meta.env["VITE_GOOGLE_MAPS_BROWSER_KEY"];

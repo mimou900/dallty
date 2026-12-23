@@ -4,23 +4,17 @@ import { addDays, endOfDay, isSameDay, startOfDay } from "date-fns";
 import { Check, Phone, Plus } from "@/components/icons";
 
 import { useAddBooking } from "@/features/desk/components/add-booking";
-import {
-  BookingSheet,
-  useBookingChanges,
-  useBookingItem,
-} from "@/features/desk/components/booking-sheet";
+import { BookingSheet, useBookingChanges } from "@/features/desk/components/booking-sheet";
+import { useBookingItem } from "@/features/desk/use-booking-item";
 import { DayStrip } from "@/features/desk/components/day-strip";
 import { StatusPill } from "@/features/booking/components/booking-status";
 import { PropImage } from "@/components/shared/prop-image";
 import { Avatar } from "@/components/shared/tiles";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
-import {
-  useBookingContacts,
-  useManagedBookings,
-  useManagedBusinesses,
-  useMyStaffRecord,
-} from "@/features/desk/admin";
+import { useManagedBusinesses } from "@/features/desk/queries/businesses";
+import { useMyStaffRecord } from "@/features/desk/queries/staff";
+import { useBookingContacts, useManagedBookings } from "@/features/desk/queries/bookings";
 import { useDeskDate } from "@/features/desk/desk-date";
 import { useTranslation } from "@/lib/i18n/hooks";
 import { telHref } from "@/lib/phone";

@@ -3,11 +3,12 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader, Plus } from "@/components/icons";
 import { toast } from "sonner";
 
-import type { BookingItem } from "@/features/desk/components/booking-sheet";
+import type { BookingItem } from "@/features/desk/use-booking-item";
 import { Choices, Problem, TextInput } from "@/features/desk/components/form-parts";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
-import { money, useActiveCurrency, useManagedServices } from "@/features/desk/admin";
+import { money, useActiveCurrency } from "@/features/desk/queries/businesses";
+import { useManagedServices } from "@/features/desk/queries/services";
 import {
   addExtraService,
   collectDepositPayment,

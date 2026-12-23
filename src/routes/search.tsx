@@ -167,7 +167,6 @@ function SearchPage() {
   // old bounding box.
   useEffect(() => {
     setMapBounds(undefined);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params.city, params.state, params.service, params.category, params.sort, params.mode]);
 
   function update(patch: Partial<SearchParams>) {
@@ -530,7 +529,7 @@ function SearchPage() {
     <div dir={dirFor(lang)} className="min-h-dvh bg-background">
       {phoneMap && <div className="fixed inset-0 z-0">{map}</div>}
 
-      <SiteHeader lang={lang}>
+      <SiteHeader>
         <div className="flex items-center gap-1.5">
           <div className="min-w-0 flex-1">
             <SearchBar variant="compact" value={selection} geo={geo} onSearch={applySearch} />

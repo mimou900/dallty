@@ -88,10 +88,10 @@ redirects an unauthenticated visitor to `/auth?next=...` rather than crashing) c
 against this exact commit. See §19 for the full deployment architecture and §20 for
 Lovable-independence verification.
 
-**No CI pipeline exists** (`.github/workflows` — confirmed absent). `npm run lint` and
-`npx tsc --noEmit` and `npm run build` are run manually before every push; there is no
-automated gate. `package.json` has no `test` script — no automated test suite exists anywhere
-in this repository (confirmed by reading `package.json`'s `scripts` block directly).
+**Checks run on GitHub for every push** (`.github/workflows/check.yml`: types, lint, tests,
+build). Locally, `npm run check` does the same. Vercel deploys `main` on its own and does not
+wait for these checks, so run them before pushing. Tests are plain-logic unit tests
+(`*.test.ts`, Vitest); no browser tests exist yet.
 
 ---
 
@@ -101,6 +101,9 @@ Single repository, TypeScript throughout: **TanStack Start** (file-based routing
 **React 19**, **Supabase** (Postgres + Auth + Storage + Realtime) as the sole backend,
 **Tailwind v4** + **shadcn/ui** for styling, **Vite** as the build tool with Nitro's `vercel`
 preset for the production build target.
+
+**Code structure — read [`DALLTY_CODE_STRUCTURE.md`](DALLTY_CODE_STRUCTURE.md) before adding a
+file:** one folder per feature under `src/features/`, thin pages in `src/routes/`.
 
 **Route structure (verified against `src/routes/`):**
 - Public marketplace: `/`, `/search`, `/business/$businessSlug` (canonical), plus legacy
@@ -707,9 +710,7 @@ restructure; `DALLTY_VENDOR_INDEPENDENCE.md` records it as unset as of the Lovab
 project, meaning `NullEmailProvider` may still be the active email path in production unless
 it was set since.
 
-**No CI exists** (`.github/workflows` confirmed absent). Verification before every push is
-manual: `npx tsc --noEmit`, `npm run lint` (`eslint .`), `npm run build`. No automated test
-suite exists (`package.json` has no `test` script).
+**Checks:** `npm run check` before pushing; GitHub runs the same on every push (see §2).
 
 ---
 
@@ -780,7 +781,7 @@ re-listed per-section:**
   (sitemaps, JSON-LD, locale-prefixed SEO URLs — §12, §14).
 - CMS (§15), Sponsored/Advertising (§16), Affiliate (§17), Mobile app (§21) — none started.
 - CI pipeline (§2, §19) — no automated lint/typecheck/build gate exists anywhere.
-- Automated test suite — `package.json` has no `test` script; no test infrastructure exists.
+- Browser (end-to-end) tests — only plain-logic unit tests exist.
 - Observability — no error monitoring, APM, or uptime monitoring exists; `admin_audit_log`
   is a real but minimal foundation.
 - Legal/compliance flows (privacy policy, terms, cookie consent, data export, account

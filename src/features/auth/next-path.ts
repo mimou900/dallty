@@ -5,8 +5,11 @@
  */
 const KEY = "dallty:next";
 
+/** Only a page of this site. Browsers read "/\\" like "//", and drop tabs and line breaks. */
 export function isSafePath(path: string | null | undefined): path is string {
-  return Boolean(path && path.startsWith("/") && !path.startsWith("//"));
+  if (!path || !path.startsWith("/") || path.startsWith("//")) return false;
+  // eslint-disable-next-line no-control-regex
+  return !/[\\\u0000-\u001f]/.test(path);
 }
 
 export function saveNextPath(path: string) {

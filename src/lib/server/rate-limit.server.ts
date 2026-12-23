@@ -1,8 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
-
-import type { Database } from "@/integrations/supabase/types";
-
-type AnySupabase = SupabaseClient<Database>;
+import type { Db } from "@/integrations/supabase/db";
 
 /**
  * Best-effort client IP for rate-limiting unauthenticated endpoints. Deployment is
@@ -26,7 +22,7 @@ export function clientIpFromHeaders(headers: Headers): string {
  * this table must never take down signup/booking, only degrade its abuse protection.
  */
 export async function assertRateLimit(
-  supabaseAdmin: AnySupabase,
+  supabaseAdmin: Db,
   bucket: string,
   maxHits: number,
   windowMinutes: number,

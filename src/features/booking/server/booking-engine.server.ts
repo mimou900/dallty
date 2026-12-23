@@ -1,0 +1,462 @@
+import type { Db } from "@/integrations/supabase/db";
+import { sanitizeDbError } from "@/lib/server/db-error.server";
+
+const HOLD_DURATION_MINUTES = 15;
+
+/**
+ * Public customer booking is customer-only (brief: privileged identities must never be
+ * silently treated as a customer). Checked globally, not per-business -- an owner/manager at
+ * Business A is still blocked from booking as a "customer" at Business B; the account TYPE is
+ * what's restricted, not the relationship to the specific business being booked.
+ *
+ * Two role systems exist in this codebase and neither alone is complete: `user_roles` covers
+ * the coarse platform roles (business_owner/specialist/admin/super_admin), while
+ * manager/receptionist/confirmation_member only ever show up as active `business_memberships`
+ * rows (Project 11 RBAC). `businesses.owner_id` is checked directly too since ownership isn't
+ * guaranteed to also have a mirrored membership row. A plain customer has no rows in any of
+ * the three.
+ */
+export async function assertCustomerAccount(supabase: Db, userId: string) {
+  const [{ data: roleRows }, { data: ownedBusiness }, { data: membership }] = await Promise.all([
+    supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", userId)
+      .in("role", ["business_owner", "specialist", "admin", "super_admin"])
+      .limit(1),
+    supabase.from("businesses").select("id").eq("owner_id", userId).limit(1),
+    supabase
+      .from("business_memberships")
+      .select("id")
+      .eq("user_id", userId)
+      .eq("status", "active")
+      .is("deleted_at", null)
+      .limit(1),
+  ]);
+
+  if (
+    (roleRows?.length ?? 0) > 0 ||
+    (ownedBusiness?.length ?? 0) > 0 ||
+    (membership?.length ?? 0) > 0
+  ) {
+    throw new Error("CUSTOMER_ACCOUNT_REQUIRED");
+  }
+}
+
+/**
+ * Resolves a business-supplied (client-requested, never trusted blindly) branch id, or falls
+ * back to the business's Main branch when the client didn't send one (e.g. single-branch
+ * businesses never show a branch picker — Project 09 Phase 6). The browser is never
+ * authoritative for which branch a booking lands in (Project 10 brief §2) — this re-validates
+ * that the id, if supplied, is actually an active branch of THIS business before using it.
+ */
+async function resolveBranchId(
+  supabaseAdmin: Db,
+  businessId: string,
+  requestedBranchId: string | null | undefined,
+) {
+  if (!requestedBranchId) {
+    const { resolveMainBranchId } = await import("@/features/business/server/branch.server");
+    return resolveMainBranchId(supabaseAdmin, businessId);
+  }
+  const { data, error } = await supabaseAdmin
+    .from("business_branches")
+    .select("id")
+    .eq("id", requestedBranchId)
+    .eq("business_id", businessId)
+    .eq("status", "active")
+    .maybeSingle();
+  if (error) throw new Error(sanitizeDbError(error));
+  if (!data) throw new Error("INVALID_BOOKING_CONTEXT");
+  return data.id;
+}
+
+/**
+ * Resolves selected services' effective duration/price server-side — never trusts a
+ * client-supplied total. Branch-aware pricing hierarchy (most specific wins, same nullable-
+ * override shape used everywhere else in the branch schema — Project 09 Phase 1):
+ *   1. staff_services row scoped to THIS branch (staff_id, service_id, branch_id = _branchId)
+ *   2. staff_services row with branch_id IS NULL (staff's global custom price/duration)
+ *   3. branch_services row for (branchId, serviceId) — business's branch-level override
+ *   4. services.discount_price / services.price / services.duration_minutes — the base default
+ * Closes the previously-documented Project 09 gap: branch_services existed since Phase 1 but
+ * was never consulted by the actual booking-price-resolution path (recorded PENDING in the
+ * master architecture doc's Project 09 entry) — this is the first real consumer.
+ */
+export async function resolveServiceLines(
+  supabaseAdmin: Db,
+  businessId: string,
+  branchId: string,
+  serviceIds: string[],
+  staffId: string,
+) {
+  const { data: services, error: svcErr } = await supabaseAdmin
+    .from("services")
+    .select("id, name, name_ar, duration_minutes, price, discount_price, is_active, business_id")
+    .in("id", serviceIds);
+  if (svcErr) throw new Error(sanitizeDbError(svcErr));
+  if (!services || services.length !== serviceIds.length) throw new Error("SERVICE_UNAVAILABLE");
+  for (const s of services) {
+    if (!s.is_active || s.business_id !== businessId) throw new Error("SERVICE_UNAVAILABLE");
+  }
+
+  const [{ data: staffOverrides, error: ovErr }, { data: branchOverrides, error: brErr }] =
+    await Promise.all([
+      supabaseAdmin
+        .from("staff_services")
+        .select("service_id, branch_id, custom_price, custom_duration_minutes")
+        .eq("staff_id", staffId)
+        .in("service_id", serviceIds),
+      supabaseAdmin
+        .from("branch_services")
+        .select("service_id, price, duration_minutes")
+        .eq("branch_id", branchId)
+        .eq("is_active", true)
+        .in("service_id", serviceIds),
+    ]);
+  if (ovErr) throw new Error(sanitizeDbError(ovErr));
+  if (brErr) throw new Error(sanitizeDbError(brErr));
+
+  const branchOverrideByService = new Map((branchOverrides ?? []).map((o) => [o.service_id, o]));
+  // Prefer the branch-specific staff_services row over the staff's global one when both exist.
+  const staffOverrideByService = new Map<
+    string,
+    { custom_price: number | null; custom_duration_minutes: number | null }
+  >();
+  for (const o of staffOverrides ?? []) {
+    const existing = staffOverrideByService.get(o.service_id);
+    if (!existing || o.branch_id === branchId) {
+      staffOverrideByService.set(o.service_id, o);
+    }
+  }
+
+  // Preserve the order the client selected them in, not the DB's arbitrary return order.
+  return serviceIds.map((id) => {
+    const s = services.find((x: { id: string }) => x.id === id)!;
+    const staffOv = staffOverrideByService.get(id);
+    const branchOv = branchOverrideByService.get(id);
+    return {
+      serviceId: s.id,
+      name: s.name as string,
+      nameAr: s.name_ar as string | null,
+      durationMinutes:
+        staffOv?.custom_duration_minutes ?? branchOv?.duration_minutes ?? s.duration_minutes,
+      price: Number(staffOv?.custom_price ?? branchOv?.price ?? s.discount_price ?? s.price),
+    };
+  });
+}
+
+/** Staff eligible for every selected service AND actually assigned to the requested branch —
+ * never offers (or lets a hold be created against) a specialist who doesn't work there
+ * (Project 10 brief §2: branch is never client-authoritative). */
+export async function eligibleStaffIds(supabaseAdmin: Db, branchId: string, serviceIds: string[]) {
+  const [{ data: svcRows, error: svcErr }, { data: branchRows, error: branchErr }] =
+    await Promise.all([
+      supabaseAdmin
+        .from("staff_services")
+        .select("staff_id, service_id, staff:staff_id(is_active)")
+        .in("service_id", serviceIds),
+      supabaseAdmin.from("staff_branches").select("staff_id").eq("branch_id", branchId),
+    ]);
+  if (svcErr) throw new Error(sanitizeDbError(svcErr));
+  if (branchErr) throw new Error(sanitizeDbError(branchErr));
+
+  const branchStaffIds = new Set((branchRows ?? []).map((r) => r.staff_id));
+  const counts = new Map<string, number>();
+  for (const row of svcRows ?? []) {
+    const staff = row.staff as { is_active?: boolean } | null;
+    if (!staff?.is_active || !branchStaffIds.has(row.staff_id)) continue;
+    counts.set(row.staff_id, (counts.get(row.staff_id) ?? 0) + 1);
+  }
+  // A staff member qualifies only if they're assigned to EVERY selected service (§16).
+  return [...counts.entries()]
+    .filter(([, count]) => count === serviceIds.length)
+    .map(([staffId]) => staffId)
+    .sort(); // stable, deterministic tie-breaker (§15) — not random.
+}
+
+type HoldParams = {
+  businessId: string;
+  branchId?: string | null;
+  serviceIds: string[];
+  staffId: string | null;
+  startsAt: string;
+  actorUserId: string | null;
+  guestToken: string | null;
+};
+
+/**
+ * Creates a server-side hold. The ONLY thing that makes this safe under concurrent requests is
+ * the `bookings_no_overlap` exclusion constraint (see the booking-engine-core migration) — this
+ * function does not itself implement locking; it just issues one INSERT per candidate and lets
+ * Postgres decide atomically. Never trusts client-supplied price/duration/end-time/branch (§12)
+ * — everything is recomputed here from `services`/`staff_services`/`branch_services`.
+ *
+ * Called from createBookingHold, the one entry point now that every booking requires a
+ * signed-in customer account. Still accepts an (always-null) guestToken in its params —
+ * that ownership mechanism predates this and isn't worth ripping out of a private helper
+ * with no other caller, but nothing constructs a non-null one anymore.
+ */
+export async function holdCore(supabaseAdmin: Db, params: HoldParams) {
+  const { logSecurityEvent } = await import("@/lib/server/security-event.server");
+  await supabaseAdmin.rpc("sweep_expired_holds");
+
+  const { data: business, error: bizErr } = await supabaseAdmin
+    .from("businesses")
+    .select(
+      "id, timezone, currency, min_notice_hours, max_booking_days, booking_confirmation, hold_minutes, country_code",
+    )
+    .eq("id", params.businessId)
+    .maybeSingle();
+  if (bizErr) throw new Error(sanitizeDbError(bizErr));
+  if (!business) throw new Error("BUSINESS_CLOSED");
+
+  // Hold duration: business override -> country default -> hardcoded fallback (brief §26).
+  let holdMinutes = business.hold_minutes ?? HOLD_DURATION_MINUTES;
+  if (business.hold_minutes == null) {
+    const { data: country } = await supabaseAdmin
+      .from("countries")
+      .select("default_hold_minutes")
+      .eq("iso_code", business.country_code)
+      .maybeSingle();
+    if (country?.default_hold_minutes != null) holdMinutes = country.default_hold_minutes;
+  }
+
+  const branchId = await resolveBranchId(supabaseAdmin, params.businessId, params.branchId);
+
+  const startsAt = new Date(params.startsAt);
+  const minNoticeMs = (business.min_notice_hours ?? 0) * 3600_000;
+  if (startsAt.getTime() < Date.now() + minNoticeMs) throw new Error("MINIMUM_NOTICE_REQUIRED");
+  const horizonMs = (business.max_booking_days ?? 60) * 86_400_000;
+  if (startsAt.getTime() > Date.now() + horizonMs) throw new Error("BOOKING_HORIZON_EXCEEDED");
+
+  // Resolve candidate staff (either the one explicit choice, or every eligible "any
+  // specialist" candidate) BEFORE resolving prices, since price/duration can differ per
+  // staff member (custom overrides).
+  let candidates: string[];
+  const eligible = await eligibleStaffIds(supabaseAdmin, branchId, params.serviceIds);
+  if (params.staffId) {
+    if (!eligible.includes(params.staffId)) throw new Error("SPECIALIST_UNAVAILABLE");
+    candidates = [params.staffId];
+  } else {
+    if (!eligible.length) throw new Error("NO_ELIGIBLE_SPECIALIST");
+    candidates = eligible;
+  }
+
+  const expiresAt = new Date(Date.now() + holdMinutes * 60_000);
+  let lastError: unknown = null;
+
+  for (const staffId of candidates) {
+    const lines = await resolveServiceLines(
+      supabaseAdmin,
+      params.businessId,
+      branchId,
+      params.serviceIds,
+      staffId,
+    );
+    const totalDuration = lines.reduce((sum, l) => sum + l.durationMinutes, 0);
+    const { data: bufferMinutes } = await supabaseAdmin.rpc("resolve_buffer_minutes", {
+      _business_id: params.businessId,
+      _branch_id: branchId,
+      _service_id: lines[0].serviceId,
+    });
+    const endsAt = new Date(startsAt.getTime() + (totalDuration + (bufferMinutes ?? 0)) * 60_000);
+    // A coupon, if any, is resolved and applied at CONFIRM time (confirmCore), not here — the
+    // hold is created the instant a time is picked, before the customer has reached the
+    // confirmation step where they'd even type a code, and price must be re-validated at
+    // confirm regardless of what it was at hold time (a code can expire/exhaust in between).
+    const totalPrice = lines.reduce((sum, l) => sum + l.price, 0);
+
+    const { data: inserted, error: insertErr } = await supabaseAdmin
+      .from("bookings")
+      .insert({
+        customer_id: params.actorUserId,
+        guest_hold_token: params.guestToken,
+        business_id: params.businessId,
+        branch_id: branchId,
+        service_id: lines[0].serviceId,
+        staff_id: staffId,
+        starts_at: startsAt.toISOString(),
+        ends_at: endsAt.toISOString(),
+        status: "held",
+        hold_expires_at: expiresAt.toISOString(),
+        total_price: totalPrice,
+      } as never)
+      .select("id, reference")
+      .single();
+
+    if (!insertErr) {
+      await supabaseAdmin.from("booking_items").insert(
+        lines.map((l, i) => ({
+          booking_id: inserted.id,
+          service_id: l.serviceId,
+          service_name: l.name,
+          service_name_ar: l.nameAr,
+          duration_minutes: l.durationMinutes,
+          price: l.price,
+          currency: business.currency,
+          staff_id: staffId,
+          business_id: params.businessId,
+          sort_order: i,
+        })) as never,
+      );
+      if (params.actorUserId) {
+        await supabaseAdmin.from("admin_audit_log").insert({
+          actor_id: params.actorUserId,
+          action: "booking.held",
+          target_type: "booking",
+          target_id: inserted.id,
+          business_id: params.businessId,
+          details: {
+            staffId,
+            branchId,
+            serviceIds: params.serviceIds,
+            startsAt: params.startsAt,
+          } as never,
+        } as never);
+      }
+
+      return {
+        holdId: inserted.id as string,
+        reference: inserted.reference as string,
+        staffId,
+        branchId,
+        expiresAt: expiresAt.toISOString(),
+        startsAt: startsAt.toISOString(),
+        endsAt: endsAt.toISOString(),
+        totalPrice,
+        currency: business.currency,
+        items: lines,
+      };
+    }
+
+    lastError = insertErr;
+    // 23505/23P01 = unique/exclusion violation -> this candidate's slot is taken, try the
+    // next one. Any other error is a real failure, not a "try the next candidate" signal.
+    const code = (insertErr as { code?: string }).code;
+    if (code !== "23505" && code !== "23P01") throw new Error(sanitizeDbError(insertErr));
+  }
+
+  await logSecurityEvent(supabaseAdmin, {
+    actorId: params.actorUserId,
+    action: "booking.slot_unavailable",
+    targetType: "booking_hold",
+    businessId: params.businessId,
+    riskLevel: "low",
+    outcome: "denied",
+    details: { candidatesTried: candidates.length, lastError: (lastError as Error)?.message },
+  });
+  throw new Error("SLOT_UNAVAILABLE");
+}
+
+type ConfirmParams = {
+  holdId: string;
+  customerName?: string;
+  customerPhone?: string;
+  customerEmail?: string;
+  couponCode?: string;
+  notes?: string | null;
+  ownerCheck: (hold: { customer_id: string | null; guest_hold_token: string | null }) => boolean;
+  actorUserId: string | null;
+};
+
+/**
+ * Confirms a held slot into a real booking. Re-validates everything — never trusts the hold
+ * blindly, and never assumes that because a hold existed a moment ago it's still valid without
+ * checking again right now (§ "never assume a hold is still valid"). Called from
+ * confirmBookingHold, the one entry point now that every booking requires a signed-in
+ * customer account.
+ */
+export async function confirmCore(supabaseAdmin: Db, params: ConfirmParams) {
+  const { data: hold, error: holdErr } = await supabaseAdmin
+    .from("bookings")
+    .select(
+      "id, status, hold_expires_at, customer_id, guest_hold_token, business_id, staff_id, total_price",
+    )
+    .eq("id", params.holdId)
+    .maybeSingle();
+  if (holdErr) throw new Error(sanitizeDbError(holdErr));
+  if (!hold) throw new Error("BOOKING_NOT_FOUND");
+  if (!params.ownerCheck(hold)) throw new Error("UNAUTHORIZED_BOOKING");
+  if (hold.status === "pending" || hold.status === "confirmed") {
+    throw new Error("BOOKING_ALREADY_CONFIRMED");
+  }
+  if (hold.status !== "held") throw new Error("BOOKING_NOT_FOUND");
+  if (!hold.hold_expires_at || new Date(hold.hold_expires_at) <= new Date()) {
+    await supabaseAdmin
+      .from("bookings")
+      .update({ status: "expired" } as never)
+      .eq("id", hold.id);
+    throw new Error("HOLD_EXPIRED");
+  }
+
+  const { data: business } = await supabaseAdmin
+    .from("businesses")
+    .select("booking_confirmation")
+    .eq("id", hold.business_id)
+    .single();
+  const finalStatus = business?.booking_confirmation === "automatic" ? "confirmed" : "pending";
+
+  // Coupon is resolved fresh from the live promotions table right now, at confirm time — never
+  // trusted from what the client showed earlier, and never carried over from hold creation
+  // (the hold predates the confirm step in the UI, so it was never applied there). A code that
+  // was valid a moment ago but has since expired/exhausted is simply not applied, same as the
+  // pre-existing checkPromoCode preview behavior — this never blocks the booking itself.
+  const basePrice = Number(hold.total_price);
+  let finalPrice = basePrice;
+  let originalPrice: number | null = null;
+  let discountAmount = 0;
+  let promotionId: string | null = null;
+  if (params.couponCode) {
+    const { data: rows } = await supabaseAdmin.rpc("check_promo_code", {
+      _salon_id: hold.business_id,
+      _code: params.couponCode,
+      _amount: basePrice,
+    });
+    const row = Array.isArray(rows) ? rows[0] : null;
+    if (row?.valid && row.promotion_id) {
+      originalPrice = basePrice;
+      discountAmount = Number(row.discount);
+      finalPrice = Number(row.final_price);
+      promotionId = row.promotion_id;
+    }
+  }
+
+  // The WHERE clause (status='held' AND hold_expires_at > now()) is the actual
+  // concurrency-safe re-check, not the SELECT above — the SELECT is only for a friendly
+  // error message. If two confirm calls raced for the same hold, only one UPDATE matches.
+  const { data: updated, error: updateErr } = await supabaseAdmin
+    .from("bookings")
+    .update({
+      status: finalStatus,
+      hold_expires_at: null,
+      total_price: finalPrice,
+      original_price: originalPrice,
+      discount_amount: discountAmount,
+      promotion_id: promotionId,
+      customer_name: params.customerName ?? null,
+      customer_phone: params.customerPhone ?? null,
+      customer_email: params.customerEmail ?? null,
+      notes: params.notes ?? null,
+      updated_at: new Date().toISOString(),
+    } as never)
+    .eq("id", hold.id)
+    .eq("status", "held")
+    .gt("hold_expires_at", new Date().toISOString())
+    .select("id, reference, starts_at, ends_at, status, total_price")
+    .single();
+  if (updateErr || !updated) throw new Error("HOLD_EXPIRED");
+
+  if (params.actorUserId) {
+    await supabaseAdmin.from("admin_audit_log").insert({
+      actor_id: params.actorUserId,
+      action: "booking.confirmed",
+      target_type: "booking",
+      target_id: hold.id,
+      business_id: hold.business_id,
+      details: { finalStatus } as never,
+    } as never);
+  }
+
+  return updated;
+}

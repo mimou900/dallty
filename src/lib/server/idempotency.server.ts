@@ -1,9 +1,6 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Db } from "@/integrations/supabase/db";
 
-import type { Database } from "@/integrations/supabase/types";
 import { sanitizeDbError } from "@/lib/server/db-error.server";
-
-type AnySupabase = SupabaseClient<Database>;
 
 export class DuplicateRequestError extends Error {
   constructor() {
@@ -24,7 +21,7 @@ export class DuplicateRequestError extends Error {
  * there's nothing to wrap for those yet.
  */
 export async function withIdempotency<T>(
-  supabaseAdmin: AnySupabase,
+  supabaseAdmin: Db,
   params: { actorId: string | null; operation: string; key: string },
   fn: () => Promise<T>,
 ): Promise<T> {

@@ -1,6 +1,6 @@
+import type { Db } from "@/integrations/supabase/db";
 import { sanitizeDbError } from "@/lib/server/db-error.server";
 import type { Json } from "@/integrations/supabase/types";
-import { type AnySupabase } from "@/features/subscriptions/api/subscription.functions";
 
 /**
  * Creates the initial 'trialing' subscription for a brand-new business, reading trial length
@@ -11,7 +11,7 @@ import { type AnySupabase } from "@/features/subscriptions/api/subscription.func
  * data source) in sync without a second query.
  */
 export async function resolvePlanTrialEndsAt(
-  supabaseAdmin: AnySupabase,
+  supabaseAdmin: Db,
   planKey: string,
 ): Promise<{ planKey: string; trialDurationDays: number; trialEndsAt: string }> {
   const { data: plan, error: planErr } = await supabaseAdmin
@@ -30,7 +30,7 @@ export async function resolvePlanTrialEndsAt(
 }
 
 export async function createSubscriptionForNewBusiness(
-  supabaseAdmin: AnySupabase,
+  supabaseAdmin: Db,
   params: { businessId: string; planKey: string; trialDurationDays: number; trialEndsAt: string },
 ): Promise<{ subscriptionId: string; trialEndsAt: string }> {
   const plan = { plan_key: params.planKey, trial_duration_days: params.trialDurationDays };
@@ -72,7 +72,7 @@ export async function createSubscriptionForNewBusiness(
 }
 
 /** Resolves a business's active plan limits/entitlements — the real, queryable enforcement source. */
-export async function getBusinessEntitlements(supabaseAdmin: AnySupabase, businessId: string) {
+export async function getBusinessEntitlements(supabaseAdmin: Db, businessId: string) {
   const { data: sub, error } = await supabaseAdmin
     .from("business_subscriptions")
     .select(

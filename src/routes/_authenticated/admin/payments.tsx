@@ -3,23 +3,15 @@ import { createFileRoute } from "@tanstack/react-router";
 import { addDays, endOfDay, startOfDay, subDays } from "date-fns";
 import { Check } from "@/components/icons";
 
-import {
-  BookingSheet,
-  useBookingItem,
-  type BookingItem,
-} from "@/features/desk/components/booking-sheet";
+import { BookingSheet } from "@/features/desk/components/booking-sheet";
+import { useBookingItem, type BookingItem } from "@/features/desk/use-booking-item";
 import { ListState, Tabs } from "@/features/desk/components/form-parts";
 import { PaymentForm } from "@/features/desk/components/payment-form";
 import { Avatar } from "@/components/shared/tiles";
 import { Button } from "@/components/ui/button";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
-import {
-  money,
-  useActiveCurrency,
-  useBookingContacts,
-  useManagedBookings,
-  useManagedBusinesses,
-} from "@/features/desk/admin";
+import { money, useActiveCurrency, useManagedBusinesses } from "@/features/desk/queries/businesses";
+import { useBookingContacts, useManagedBookings } from "@/features/desk/queries/bookings";
 import { useDeskDate } from "@/features/desk/desk-date";
 import { useTranslation } from "@/lib/i18n/hooks";
 

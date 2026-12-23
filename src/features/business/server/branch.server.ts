@@ -1,7 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/integrations/supabase/types";
-
-type AnySupabase = SupabaseClient<Database>;
+import type { Db } from "@/integrations/supabase/db";
 
 /**
  * Resolves a business's main branch id. Every business always has exactly one (auto-created
@@ -14,10 +11,7 @@ type AnySupabase = SupabaseClient<Database>;
  * function exists only so the not-yet-rewired ones keep working correctly in the meantime,
  * rather than leaving `branch_id` unset).
  */
-export async function resolveMainBranchId(
-  supabaseAdmin: AnySupabase,
-  businessId: string,
-): Promise<string> {
+export async function resolveMainBranchId(supabaseAdmin: Db, businessId: string): Promise<string> {
   const { data, error } = await supabaseAdmin
     .from("business_branches")
     .select("id")
@@ -30,7 +24,7 @@ export async function resolveMainBranchId(
 
 /** Resolves a staff member's primary branch, falling back to their business's main branch. */
 export async function resolveStaffPrimaryBranchId(
-  supabaseAdmin: AnySupabase,
+  supabaseAdmin: Db,
   staffId: string,
   businessId: string,
 ): Promise<string> {

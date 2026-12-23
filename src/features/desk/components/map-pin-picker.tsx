@@ -22,8 +22,8 @@ export function MapPinPicker({
 }) {
   const { t } = useTranslation("desk");
   const boxRef = useRef<HTMLDivElement | null>(null);
-  const mapRef = useRef<any>(null);
-  const markerRef = useRef<any>(null);
+  const mapRef = useRef<google.maps.Map | null>(null);
+  const markerRef = useRef<google.maps.Marker | null>(null);
   const changeRef = useRef(onChange);
   changeRef.current = onChange;
 
@@ -36,7 +36,7 @@ export function MapPinPicker({
       try {
         await loadMaps();
         if (cancelled || !boxRef.current) return;
-        const { Map } = await window.google.maps.importLibrary("maps");
+        const { Map } = (await google.maps.importLibrary("maps")) as google.maps.MapsLibrary;
         const center = value ?? { lat: 36.7538, lng: 3.0588 };
         const map = new Map(boxRef.current, {
           center,
@@ -45,7 +45,7 @@ export function MapPinPicker({
           zoomControl: true,
           gestureHandling: "cooperative",
         });
-        const marker = new window.google.maps.Marker({
+        const marker = new google.maps.Marker({
           map,
           position: center,
           draggable: true,
@@ -54,7 +54,7 @@ export function MapPinPicker({
           const p = marker.getPosition();
           if (p) changeRef.current({ lat: p.lat(), lng: p.lng() });
         });
-        map.addListener("click", (e: any) => {
+        map.addListener("click", (e: google.maps.MapMouseEvent) => {
           if (!e.latLng) return;
           marker.setPosition(e.latLng);
           changeRef.current({ lat: e.latLng.lat(), lng: e.latLng.lng() });
@@ -86,6 +86,8 @@ export function MapPinPicker({
     markerRef.current.setPosition(value);
     mapRef.current?.panTo(value);
     mapRef.current?.setZoom(Math.max(mapRef.current.getZoom() ?? 5, 16));
+    // Compared by coordinates: a new object with the same place must not move the map.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, value?.lat, value?.lng]);
 
   // Without the map the address is enough.

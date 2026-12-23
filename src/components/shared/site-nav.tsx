@@ -28,8 +28,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/features/auth/use-auth";
 import { landingForRoles } from "@/features/auth/post-login";
-import type { Lang } from "@/lib/dallty-content";
-import { useLocale } from "@/lib/i18n";
 import { useTranslation } from "@/lib/i18n/hooks";
 import type { NamespaceKeyMap } from "@/lib/i18n/keys.gen";
 import { LanguageSwitcher } from "@/components/shared/language-switcher";
@@ -37,8 +35,6 @@ import { NotificationCenter } from "@/features/notifications/components/notifica
 import { supabase } from "@/integrations/supabase/client";
 
 type NavProps = {
-  /** Optional override — by default the shared site language is used. */
-  lang?: Lang;
   /** Takes the place of the links on desktop and of the whole bar on phones
    *  (the results page puts its search here). */
   children?: ReactNode;
@@ -68,7 +64,7 @@ function buildLegacyM(t: (key: NamespaceKeyMap["common"]) => string) {
 }
 
 /** Customer-first links, always the top priority in every menu. */
-function useNavLinks(lang: Lang) {
+function useNavLinks() {
   const { user, roles } = useAuth();
   const { t } = useTranslation("common");
   const m = buildLegacyM(t);
@@ -104,12 +100,10 @@ function useReturnPath() {
 }
 
 /** Full public header: logo, customer links, demoted business menu, account action. */
-export function SiteHeader({ lang: langProp, children }: NavProps) {
+export function SiteHeader({ children }: NavProps) {
   const { t: tc } = useTranslation("client");
-  const { lang: activeLang } = useLocale();
-  const lang = langProp ?? activeLang;
   const returnPath = useReturnPath();
-  const { customer, business, user, home, isManager, m } = useNavLinks(lang);
+  const { customer, business, user, home, isManager, m } = useNavLinks();
   const { t } = useTranslation("common");
 
   async function signOut() {

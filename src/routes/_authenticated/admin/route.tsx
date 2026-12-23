@@ -6,7 +6,8 @@ import { AdminShell } from "@/features/desk/components/admin-shell";
 import { SimplePage } from "@/components/shared/simple-page";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/features/auth/use-auth";
-import { useManagedBusinesses, useMyStaffRecord } from "@/features/desk/admin";
+import { useManagedBusinesses } from "@/features/desk/queries/businesses";
+import { useMyStaffRecord } from "@/features/desk/queries/staff";
 import { useTranslation } from "@/lib/i18n/hooks";
 
 export const Route = createFileRoute("/_authenticated/admin")({

@@ -1,3 +1,4 @@
+import type { Db } from "@/integrations/supabase/db";
 import { sanitizeDbError } from "@/lib/server/db-error.server";
 
 /**
@@ -9,8 +10,7 @@ import { sanitizeDbError } from "@/lib/server/db-error.server";
  * should call once one existed.
  */
 export async function activateAffiliateReferralCore(
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- service-role client, shared across callers with slightly different generic bindings
-  supabaseAdmin: any,
+  supabaseAdmin: Db,
   params: {
     referralId: string;
     subscriptionAmount: number;

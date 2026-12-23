@@ -1,17 +1,11 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Db } from "@/integrations/supabase/db";
 
-import type { Database } from "@/integrations/supabase/types";
 import { sanitizeDbError } from "@/lib/server/db-error.server";
-
-type AnySupabase = SupabaseClient<Database>;
 
 export type StaffContext = { staffId: string; businessId: string };
 
 /** Resolves the signed-in account to their own staff row, or throws. */
-export async function requireStaffRecord(
-  supabase: AnySupabase,
-  userId: string,
-): Promise<StaffContext> {
+export async function requireStaffRecord(supabase: Db, userId: string): Promise<StaffContext> {
   const { data, error } = await supabase
     .from("staff")
     .select("id, business_id")

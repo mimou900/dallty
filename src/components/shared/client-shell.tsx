@@ -2,7 +2,6 @@ import { type ReactNode } from "react";
 
 import { BottomNav } from "@/components/shared/bottom-nav";
 import { SiteHeader } from "@/components/shared/site-nav";
-import { useLocale } from "@/lib/i18n";
 import { useTranslation } from "@/lib/i18n/hooks";
 
 /**
@@ -26,7 +25,6 @@ export function ClientShell({
    *  of the site-wide mint neutral — opt in per page, see the --cream token. */
   surface?: "default" | "cream";
 }) {
-  const { lang } = useLocale();
   const { t } = useTranslation("common");
 
   return (
@@ -35,7 +33,7 @@ export function ClientShell({
         surface === "cream" ? "bg-cream text-cream-foreground" : ""
       }`}
     >
-      <SiteHeader lang={lang} />
+      <SiteHeader />
 
       <main className={`mx-auto ${width} px-4 pt-6 sm:px-5 sm:pt-8`}>
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">

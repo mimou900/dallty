@@ -13,7 +13,7 @@ import {
 } from "@/components/icons";
 
 import { useAuth } from "@/features/auth/use-auth";
-import { money } from "@/features/desk/admin";
+import { money } from "@/features/desk/queries/businesses";
 import { platformOverview } from "@/features/platform/api/platform.functions";
 import { DashboardSkeleton } from "@/components/shared/skeletons";
 

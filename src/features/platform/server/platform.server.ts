@@ -1,10 +1,8 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Db } from "@/integrations/supabase/db";
 
-import type { Database } from "@/integrations/supabase/types";
 import { sanitizeDbError } from "@/lib/server/db-error.server";
 
-type AnySupabase = SupabaseClient<Database>;
-type AuthedContext = { supabase: AnySupabase; userId: string; claims: { session_id?: string } };
+type AuthedContext = { supabase: Db; userId: string; claims: { session_id?: string } };
 
 /**
  * Throws unless the caller holds the platform-level super_admin role AND (if their role
@@ -36,11 +34,11 @@ export async function assertSuperAdmin(context: AuthedContext) {
 
 export async function adminClient() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  return supabaseAdmin as unknown as AnySupabase;
+  return supabaseAdmin as unknown as Db;
 }
 
 export async function logAdminAction(
-  supabase: AnySupabase,
+  supabase: Db,
   actorId: string,
   action: string,
   targetType: string,

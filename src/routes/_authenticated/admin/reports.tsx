@@ -18,14 +18,10 @@ import { toast } from "sonner";
 import { ListState, More, Tabs } from "@/features/desk/components/form-parts";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
-import {
-  money,
-  useActiveCurrency,
-  useManagedBookings,
-  useManagedBusinesses,
-  useManagedServices,
-  useManagedStaff,
-} from "@/features/desk/admin";
+import { money, useActiveCurrency, useManagedBusinesses } from "@/features/desk/queries/businesses";
+import { useManagedStaff } from "@/features/desk/queries/staff";
+import { useManagedServices } from "@/features/desk/queries/services";
+import { useManagedBookings } from "@/features/desk/queries/bookings";
 import { dayFromKey, dayKey } from "@/features/desk/desk-date";
 import { useTranslation } from "@/lib/i18n/hooks";
 import {
@@ -34,7 +30,6 @@ import {
   settleStaffPayout,
 } from "@/features/payments/api/payout.functions";
 import { exportReportExcel } from "@/features/desk/report-export";
-import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/admin/reports")({
   head: () => ({ meta: [{ title: "Dallty Business" }] }),

@@ -1,8 +1,5 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Db } from "@/integrations/supabase/db";
 
-import type { Database } from "@/integrations/supabase/types";
-
-type AnySupabase = SupabaseClient<Database>;
 export type BotChallengeLevel = "NO_CHALLENGE" | "RISK_CHALLENGE" | "REQUIRED_CHALLENGE";
 
 /**
@@ -19,7 +16,7 @@ export type BotChallengeLevel = "NO_CHALLENGE" | "RISK_CHALLENGE" | "REQUIRED_CH
  * exactly the caller worth challenging before they hit the hard block.
  */
 export async function resolveBotChallengeLevel(
-  supabaseAdmin: AnySupabase,
+  supabaseAdmin: Db,
   params: { bucket: string; maxHits: number; windowMinutes: number },
 ): Promise<BotChallengeLevel> {
   const { data: settings } = await supabaseAdmin

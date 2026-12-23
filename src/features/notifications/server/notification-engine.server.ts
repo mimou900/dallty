@@ -1,4 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Db } from "@/integrations/supabase/db";
 
 import type { Database } from "@/integrations/supabase/types";
 import { formatInTimezone, formatMoney } from "@/lib/countries";
@@ -17,8 +17,6 @@ import { isWhatsAppAvailable } from "@/features/notifications/server/whatsapp-pr
 import { isSmsAvailable } from "@/features/notifications/server/sms-provider";
 import { sanitizeDbError } from "@/lib/server/db-error.server";
 
-type AnySupabase = SupabaseClient<Database>;
-
 type OutboxRow = Database["public"]["Tables"]["notification_outbox"]["Row"];
 
 interface RecipientContext {
@@ -33,7 +31,7 @@ interface RecipientContext {
  * business/service/amount context is the same for every recipient of the same event).
  */
 async function buildEventVars(
-  supabaseAdmin: AnySupabase,
+  supabaseAdmin: Db,
   outbox: OutboxRow,
 ): Promise<{
   business: {
@@ -109,14 +107,14 @@ async function buildEventVars(
   return { business, vars, ctaUrl };
 }
 
-async function getUserEmail(supabaseAdmin: AnySupabase, userId: string): Promise<string | null> {
+async function getUserEmail(supabaseAdmin: Db, userId: string): Promise<string | null> {
   const { data } = await supabaseAdmin.auth.admin.getUserById(userId);
   return data?.user?.email ?? null;
 }
 
 /** Resolves who should be notified for this event, per the policy's recipient roles. */
 async function resolveRecipients(
-  supabaseAdmin: AnySupabase,
+  supabaseAdmin: Db,
   outbox: OutboxRow,
   business: Awaited<ReturnType<typeof buildEventVars>>["business"],
 ): Promise<RecipientContext[]> {
@@ -183,7 +181,7 @@ async function resolveRecipients(
  * only by the always-true transactional path — the same honesty as every other "schema
  * ready, no consumer needs the other branch yet" note in this codebase. */
 async function isChannelAllowed(
-  supabaseAdmin: AnySupabase,
+  supabaseAdmin: Db,
   params: {
     userId: string | null;
     businessId: string | null;
@@ -223,7 +221,7 @@ async function isChannelAllowed(
 }
 
 async function recordDelivery(
-  supabaseAdmin: AnySupabase,
+  supabaseAdmin: Db,
   params: {
     outboxId: string;
     recipientUserId: string | null;
@@ -250,7 +248,7 @@ async function recordDelivery(
 }
 
 async function dispatchEmail(
-  supabaseAdmin: AnySupabase,
+  supabaseAdmin: Db,
   outbox: OutboxRow,
   recipient: RecipientContext,
   templateKey: string,
@@ -300,7 +298,7 @@ async function dispatchEmail(
  * honest 'failed'/'no_provider' delivery row rather than pretending anything went out — this
  * is the same behavior payment-provider.ts documents for online payments. */
 async function dispatchUnconfiguredChannel(
-  supabaseAdmin: AnySupabase,
+  supabaseAdmin: Db,
   outbox: OutboxRow,
   recipient: RecipientContext,
   channel: NotificationChannel,
@@ -347,7 +345,7 @@ async function dispatchUnconfiguredChannel(
  * Never throws for a single event's failure; every event is resolved independently so one
  * bad recipient/template doesn't block the rest of the batch (brief §91).
  */
-export async function processNotificationOutbox(supabaseAdmin: AnySupabase, batchSize = 25) {
+export async function processNotificationOutbox(supabaseAdmin: Db, batchSize = 25) {
   const { data: claimed, error } = await supabaseAdmin.rpc("claim_notification_outbox_batch", {
     _batch_size: batchSize,
   });

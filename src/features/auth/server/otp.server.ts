@@ -1,10 +1,8 @@
+import type { Db } from "@/integrations/supabase/db";
 import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
-import type { SupabaseClient } from "@supabase/supabase-js";
 
-import type { Database } from "@/integrations/supabase/types";
 import { sanitizeDbError } from "@/lib/server/db-error.server";
 
-type AnySupabase = SupabaseClient<Database>;
 export type OtpPurpose =
   "login_step_up" | "change_email" | "change_email_new" | "change_password" | "change_phone";
 
@@ -47,7 +45,7 @@ export function otpCodeMatches(code: string, hash: string): boolean {
  * createServerFn middleware.
  */
 export async function sendOtpCode(
-  supabaseAdmin: AnySupabase,
+  supabaseAdmin: Db,
   params: {
     userId: string;
     purpose: OtpPurpose;
@@ -141,7 +139,7 @@ export async function sendOtpCode(
  * the `verifyOtp` server function and every Phase C confirm-* flow.
  */
 export async function verifyOtpCode(
-  supabaseAdmin: AnySupabase,
+  supabaseAdmin: Db,
   params: { userId: string; purpose: OtpPurpose; code: string },
 ): Promise<{ verified: true; target: string | null }> {
   const { data: row, error } = await supabaseAdmin

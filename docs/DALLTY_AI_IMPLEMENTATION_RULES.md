@@ -84,9 +84,9 @@ sandbox that can be freely rewritten.
 18. **Clearly list security implications** — new RLS policies, new server functions and what
     they authorize, any change to the auth/session/OTP flow.
 19. **Verify the implementation after changes** — `tsc --noEmit`, `eslint .`, a build, and
-    (for anything user-visible) an actual browser pass. This codebase has no automated test
-    suite (`package.json` has no `test` script) — browser verification is not optional, it's
-    the only verification that exists for UI-facing work until a real test suite is added.
+    (for anything user-visible) an actual browser pass. `npm run check` runs types, lint, tests and build together,
+    and GitHub runs the same on every push. The tests cover plain logic only (`*.test.ts` next
+    to the file they test), so a browser pass is still required for anything on screen.
 20. **Report anything that could not be completed rather than pretending it was completed.**
     Distinguish IMPLEMENTED from PLANNED explicitly in every final report, the way Project
     00 and Project 01 are required to.

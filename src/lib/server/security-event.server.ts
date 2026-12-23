@@ -1,8 +1,5 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Db } from "@/integrations/supabase/db";
 
-import type { Database } from "@/integrations/supabase/types";
-
-type AnySupabase = SupabaseClient<Database>;
 export type RiskLevel = "low" | "medium" | "high" | "critical";
 
 /**
@@ -13,7 +10,7 @@ export type RiskLevel = "low" | "medium" | "high" | "critical";
  * signup, anonymous rate-limit trip).
  */
 export async function logSecurityEvent(
-  supabaseAdmin: AnySupabase,
+  supabaseAdmin: Db,
   params: {
     actorId: string | null;
     action: string;

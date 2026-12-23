@@ -14,6 +14,8 @@ import { useTranslation } from "@/lib/i18n/hooks";
 
 type VerifySearch = { next?: string; expiryMinutes?: number; cooldownSeconds?: number };
 
+import { isSafePath } from "@/features/auth/next-path";
+
 export const Route = createFileRoute("/verify-otp")({
   ssr: false,
   validateSearch: (s: Record<string, unknown>): VerifySearch => ({
@@ -43,11 +45,6 @@ export const Route = createFileRoute("/verify-otp")({
   },
   component: VerifyOtpPage,
 });
-
-function safeNext(next?: string) {
-  if (!next || !next.startsWith("/") || next.startsWith("//")) return null;
-  return next;
-}
 
 function VerifyOtpPage() {
   const { t: tc } = useTranslation("client");
@@ -103,7 +100,7 @@ function VerifyOtpPage() {
       await verifyCode({ data: { purpose: "login_step_up", code } });
       clearOtpPending();
       toast.success(tc("verified"));
-      const destination = safeNext(next) ?? (await resolveLandingForSession());
+      const destination = (isSafePath(next) ? next : null) ?? (await resolveLandingForSession());
       navigate({ to: destination, replace: true });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : tc("could_not_verify_code"));

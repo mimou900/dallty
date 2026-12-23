@@ -20,19 +20,17 @@ import { ListSkeleton } from "@/components/shared/skeletons";
 import { Button } from "@/components/ui/button";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { useAuth } from "@/features/auth/use-auth";
+import { money, useActiveCurrency, useManagedBusinesses } from "@/features/desk/queries/businesses";
+import { useManagedStaff } from "@/features/desk/queries/staff";
 import {
   SERVICE_CATEGORIES,
-  money,
-  useActiveCurrency,
   useDeleteService,
-  useManagedBusinesses,
   useManagedServices,
-  useManagedStaff,
   useSaveService,
   useStaffServices,
   useToggleStaffService,
   type ServiceInput,
-} from "@/features/desk/admin";
+} from "@/features/desk/queries/services";
 import { useCatalogLabels } from "@/features/business/catalog-labels";
 import { useTranslation } from "@/lib/i18n/hooks";
 import type { NamespaceKeyMap } from "@/lib/i18n/keys.gen";

@@ -33,8 +33,26 @@ export default tseslint.config(
         },
       ],
       "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],
+      // TypeScript's own noUnusedLocals / noUnusedParameters already cover this.
       "@typescript-eslint/no-unused-vars": "off",
     },
+  },
+  {
+    // The shared layers never depend on a page, and nothing depends on a page's file.
+    files: ["src/features/**", "src/components/**", "src/lib/**", "src/hooks/**"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [{ group: ["@/routes/*"], message: "Pages use features, never the reverse." }],
+        },
+      ],
+    },
+  },
+  {
+    // These files hold a page plus its config, or a component plus its hook, on purpose.
+    files: ["src/routes/**", "src/components/ui/**", "src/lib/**"],
+    rules: { "react-refresh/only-export-components": "off" },
   },
   eslintPluginPrettier,
 );

@@ -1,10 +1,7 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Db } from "@/integrations/supabase/db";
 
-import type { Database } from "@/integrations/supabase/types";
 import { parseUserAgent } from "@/features/account/user-agent";
 import { sanitizeDbError } from "@/lib/server/db-error.server";
-
-type AnySupabase = SupabaseClient<Database>;
 
 /** Builds the device/timestamp/link fields for the account-change-notice email. */
 /** What a "your account changed" email says about where the change came from. */
@@ -16,7 +13,7 @@ export function securityAlert(userAgent: string | null | undefined) {
 }
 
 /** Does any account already use this email? Shared by signup and change-email duplicate checks. */
-export async function emailExists(supabaseAdmin: AnySupabase, email: string): Promise<boolean> {
+export async function emailExists(supabaseAdmin: Db, email: string): Promise<boolean> {
   const target = email.toLowerCase();
   for (let page = 1; page <= 10; page++) {
     const { data: list, error } = await supabaseAdmin.auth.admin.listUsers({ page, perPage: 200 });

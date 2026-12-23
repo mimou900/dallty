@@ -84,7 +84,7 @@ function Index() {
 
   return (
     <div dir={dirFor(lang)} className="min-h-dvh overflow-x-clip bg-background">
-      <SiteHeader lang={lang} />
+      <SiteHeader />
 
       <main>
         <section className="relative isolate -mt-20 overflow-hidden bg-(--hero) text-white">

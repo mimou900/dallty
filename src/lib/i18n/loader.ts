@@ -1,4 +1,4 @@
-import type { Lang } from "@/lib/i18n";
+import type { Lang } from "@/lib/dallty-content";
 import type { ActiveNamespace } from "./namespaces";
 
 /** Plain JSON value — unlike `Record<string, unknown>`, this satisfies TanStack

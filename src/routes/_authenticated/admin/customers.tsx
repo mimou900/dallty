@@ -6,7 +6,7 @@ import { Phone, Search } from "@/components/icons";
 import { PropImage } from "@/components/shared/prop-image";
 import { Avatar } from "@/components/shared/tiles";
 import { ListSkeleton } from "@/components/shared/skeletons";
-import { useManagedBusinesses } from "@/features/desk/admin";
+import { useManagedBusinesses } from "@/features/desk/queries/businesses";
 import { listBusinessCustomers } from "@/features/business/api/business-crm.functions";
 import { useDeskDate } from "@/features/desk/desk-date";
 import { useTranslation } from "@/lib/i18n/hooks";

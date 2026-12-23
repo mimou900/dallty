@@ -4,24 +4,19 @@ import { endOfDay, isSameDay } from "date-fns";
 import { Check, Hourglass } from "@/components/icons";
 
 import { useAddBooking } from "@/features/desk/components/add-booking";
-import {
-  BookingSheet,
-  useBookingChanges,
-  useBookingItem,
-  type BookingItem,
-} from "@/features/desk/components/booking-sheet";
+import { BookingSheet, useBookingChanges } from "@/features/desk/components/booking-sheet";
+import { useBookingItem, type BookingItem } from "@/features/desk/use-booking-item";
 import { Avatar } from "@/components/shared/tiles";
 import { Button } from "@/components/ui/button";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { supabase } from "@/integrations/supabase/client";
+import { useManagedBusinesses } from "@/features/desk/queries/businesses";
 import {
-  useBookingContacts,
-  useManagedBookings,
-  useManagedBusinesses,
   useManagedStaff,
   useMyStaffRecord,
   useStaffSchedules,
-} from "@/features/desk/admin";
+} from "@/features/desk/queries/staff";
+import { useBookingContacts, useManagedBookings } from "@/features/desk/queries/bookings";
 import { dayKey, useDeskDate } from "@/features/desk/desk-date";
 import { useTranslation } from "@/lib/i18n/hooks";
 import { cn } from "@/lib/utils";

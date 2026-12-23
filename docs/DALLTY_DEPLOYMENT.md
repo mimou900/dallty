@@ -94,8 +94,7 @@ taken in sequence, with a hard stop at the first failure.
 5. `npx tsc --noEmit` — must pass.
 6. `npm run lint` — must pass.
 7. `npm run build` — must pass.
-8. Run any existing test suite (none exists in this repo today — `package.json` has no
-   `test` script; flagged, not fabricated).
+8. `npm test` — must pass. (`npm run check` covers steps 5 to 8.)
 9. Re-confirm no secrets are tracked (`git ls-files | grep -i env`, plus a working-tree
    secret-pattern scan).
 10. `npx supabase migration list --linked` — confirm local/remote migration history matches,

@@ -12,7 +12,7 @@ import { useAuth } from "@/features/auth/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { friendlyError } from "@/features/auth/friendly-error";
 import { useTranslation } from "@/lib/i18n/hooks";
-import { saveNextPath, takeNextPath } from "@/features/auth/next-path";
+import { isSafePath, saveNextPath, takeNextPath } from "@/features/auth/next-path";
 import { checkLoginOtpRequired, requestOtp } from "@/features/auth/api/otp.functions";
 import { resolveLandingForSession } from "@/features/auth/post-login";
 import { isOtpPending, setOtpPending } from "@/features/auth/session";
@@ -48,11 +48,6 @@ export const Route = createFileRoute("/auth")({
   component: AuthPage,
 });
 
-function safeNext(next?: string) {
-  if (!next || !next.startsWith("/") || next.startsWith("//")) return null;
-  return next;
-}
-
 /** Sign in or join: the same page and the same steps. Passwords stay available
  *  for salon accounts that were created with one. */
 function AuthPage() {
@@ -62,7 +57,7 @@ function AuthPage() {
   const { user, loading } = useAuth();
   const [withPassword, setWithPassword] = useState(Boolean(emailParam));
   const [missing, setMissing] = useState<{ name: string; phone: boolean } | null>(null);
-  const destination = safeNext(next);
+  const destination = isSafePath(next) ? next : null;
 
   async function goHome() {
     const saved = takeNextPath();

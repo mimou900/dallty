@@ -1,12 +1,9 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Db } from "@/integrations/supabase/db";
 
-import type { Database } from "@/integrations/supabase/types";
 import { sanitizeDbError } from "@/lib/server/db-error.server";
 
-type AnySupabase = SupabaseClient<Database>;
-
 /** Checks the Super-Admin-managed reserved word list. Case-insensitive. */
-export async function isReservedSlug(supabase: AnySupabase, slug: string): Promise<boolean> {
+export async function isReservedSlug(supabase: Db, slug: string): Promise<boolean> {
   const { data, error } = await supabase
     .from("reserved_slugs")
     .select("id")
@@ -25,7 +22,7 @@ export async function isReservedSlug(supabase: AnySupabase, slug: string): Promi
  * businesses is the only caller today.
  */
 export async function resolveUniqueSlug(params: {
-  supabase: AnySupabase;
+  supabase: Db;
   table: "businesses";
   redirectTable: "business_slug_redirects";
   redirectColumn: "old_slug";

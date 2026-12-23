@@ -132,7 +132,6 @@ export function useBookingHold({
     return () => {
       if (holdRef.current && bookingPhaseRef.current !== "success") releaseHold(holdRef.current);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Warn before losing real progress -- reaching the Time step means a slot was actually

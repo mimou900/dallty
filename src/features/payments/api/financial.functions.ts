@@ -1,12 +1,9 @@
+import type { Db } from "@/integrations/supabase/db";
 import { createServerFn } from "@tanstack/react-start";
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { sanitizeDbError } from "@/lib/server/db-error.server";
-import type { Database } from "@/integrations/supabase/types";
-
-type AnySupabase = SupabaseClient<Database>;
 
 /** Emits a notification-engine domain event (Project 07). Never throws — a notification
  * failure must never roll back a financial transaction that already committed (brief §80 of
@@ -19,7 +16,7 @@ type AnySupabase = SupabaseClient<Database>;
  * generated once for this specific occurrence), never on something that would collide across
  * two genuinely separate events. */
 async function emitFinancialEvent(
-  supabaseAdmin: AnySupabase,
+  supabaseAdmin: Db,
   params: {
     eventType: "payment_received" | "refund_completed" | "extra_service_added";
     businessId: string;
@@ -52,7 +49,7 @@ async function emitFinancialEvent(
  * that haven't been updated yet.
  */
 async function assertCanManageBookingFinance(
-  supabaseAdmin: AnySupabase,
+  supabaseAdmin: Db,
   userId: string,
   businessId: string,
   permissionKey?: string,

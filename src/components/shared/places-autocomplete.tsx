@@ -15,10 +15,14 @@ export type PlaceResult = {
   mapsUrl: string;
 };
 
-function component(components: any[], type: string, short = false): string {
-  const hit = components?.find((c) => (c.types ?? []).includes(type));
+function component(
+  components: google.maps.places.AddressComponent[],
+  type: string,
+  short = false,
+): string {
+  const hit = components.find((c) => c.types.includes(type));
   if (!hit) return "";
-  return (short ? hit.shortText : hit.longText) ?? hit.long_name ?? "";
+  return (short ? hit.shortText : hit.longText) ?? "";
 }
 
 /**
@@ -41,7 +45,7 @@ export function PlacesAutocomplete({
   const [suggestions, setSuggestions] = useState<{ id: string; text: string }[]>([]);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
-  const sessionRef = useRef<any>(null);
+  const sessionRef = useRef<google.maps.places.AutocompleteSessionToken | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -58,8 +62,9 @@ export function PlacesAutocomplete({
     try {
       setBusy(true);
       await loadMaps();
-      const { AutocompleteSuggestion, AutocompleteSessionToken } =
-        await window.google.maps.importLibrary("places");
+      const { AutocompleteSuggestion, AutocompleteSessionToken } = (await google.maps.importLibrary(
+        "places",
+      )) as google.maps.PlacesLibrary;
       sessionRef.current ??= new AutocompleteSessionToken();
       const { suggestions: found } = await AutocompleteSuggestion.fetchAutocompleteSuggestions({
         input: input.trim().slice(0, 200),
@@ -67,12 +72,9 @@ export function PlacesAutocomplete({
       });
       setSuggestions(
         (found ?? [])
-          .filter((s: any) => s.placePrediction)
+          .flatMap((s) => (s.placePrediction ? [s.placePrediction] : []))
           .slice(0, 6)
-          .map((s: any) => ({
-            id: s.placePrediction.placeId,
-            text: s.placePrediction.text?.toString() ?? "",
-          })),
+          .map((p) => ({ id: p.placeId, text: p.text.toString() })),
       );
       setOpen(true);
     } catch {
@@ -89,7 +91,7 @@ export function PlacesAutocomplete({
     setSuggestions([]);
     try {
       setBusy(true);
-      const { Place } = await window.google.maps.importLibrary("places");
+      const { Place } = (await google.maps.importLibrary("places")) as google.maps.PlacesLibrary;
       const place = new Place({ id: placeId });
       await place.fetchFields({
         fields: ["formattedAddress", "location", "addressComponents", "googleMapsURI"],

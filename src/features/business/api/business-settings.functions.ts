@@ -1,12 +1,11 @@
+import type { Db } from "@/integrations/supabase/db";
 import { createServerFn } from "@tanstack/react-start";
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database } from "@/integrations/supabase/types";
 import { sanitizeDbError } from "@/lib/server/db-error.server";
 
-type AnySupabase = SupabaseClient<Database>;
 type BusinessRow = Database["public"]["Tables"]["businesses"]["Row"];
 
 /**
@@ -184,7 +183,7 @@ const hoursSchema = z
 
 async function assertManages(
   context: {
-    supabase: AnySupabase;
+    supabase: Db;
     userId: string;
     claims: { session_id?: string; amr?: unknown };
   },

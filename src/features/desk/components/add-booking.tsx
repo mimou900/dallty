@@ -19,11 +19,9 @@ import {
   useActiveBusiness,
   useActiveCurrency,
   useManagedBranches,
-  useManagedServices,
-  useManagedStaff,
-  useMyStaffRecord,
-  useStaffServices,
-} from "@/features/desk/admin";
+} from "@/features/desk/queries/businesses";
+import { useManagedStaff, useMyStaffRecord } from "@/features/desk/queries/staff";
+import { useManagedServices, useStaffServices } from "@/features/desk/queries/services";
 import { createWalkInBooking } from "@/features/booking/api/booking-engine.functions";
 import { listBusinessCustomers } from "@/features/business/api/business-crm.functions";
 import { dayKey, timeList, useDeskDate } from "@/features/desk/desk-date";

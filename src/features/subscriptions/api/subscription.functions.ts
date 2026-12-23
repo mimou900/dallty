@@ -1,3 +1,4 @@
+import type { Db } from "@/integrations/supabase/db";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -16,9 +17,6 @@ import { getBusinessEntitlements } from "@/features/subscriptions/server/subscri
  * no new payment/ledger/balance/payout system.
  */
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- service-role client, shared across callers with slightly different generic bindings (matches affiliate.functions.ts's own core-function pattern)
-export type AnySupabase = any;
-
 async function adminClient() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   return supabaseAdmin;
@@ -35,7 +33,7 @@ async function adminClient() {
  * here would have silently defeated that restriction regardless of what has_permission()
  * itself resolves to.
  */
-async function isLiteralOwner(supabaseAdmin: AnySupabase, userId: string, businessId: string) {
+async function isLiteralOwner(supabaseAdmin: Db, userId: string, businessId: string) {
   const { data } = await supabaseAdmin
     .from("businesses")
     .select("id")

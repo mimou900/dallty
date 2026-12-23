@@ -1,14 +1,7 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
-
-import type { Database } from "@/integrations/supabase/types";
-
-type AnySupabase = SupabaseClient<Database>;
+import type { Db } from "@/integrations/supabase/db";
 
 /** Does this user's role require an OTP step-up on login, per the global + per-role policy? */
-export async function isStepUpRequired(
-  supabaseAdmin: AnySupabase,
-  userId: string,
-): Promise<boolean> {
+export async function isStepUpRequired(supabaseAdmin: Db, userId: string): Promise<boolean> {
   const { data: settings } = await supabaseAdmin
     .from("auth_settings")
     .select("otp_master_enabled")
@@ -39,7 +32,7 @@ function signedInWithCode(amr: unknown) {
   );
 }
 
-async function isAdminAccount(supabaseAdmin: AnySupabase, userId: string) {
+async function isAdminAccount(supabaseAdmin: Db, userId: string) {
   const { data, error } = await supabaseAdmin
     .from("user_roles")
     .select("role")
@@ -61,7 +54,7 @@ async function isAdminAccount(supabaseAdmin: AnySupabase, userId: string) {
  * Supabase Auth token) — never trust a client-supplied session identifier here.
  */
 export async function assertStepUpComplete(
-  supabaseAdmin: AnySupabase,
+  supabaseAdmin: Db,
   userId: string,
   sessionId: string | undefined,
   amr?: unknown,

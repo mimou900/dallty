@@ -1,9 +1,6 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Db } from "@/integrations/supabase/db";
 
-import type { Database } from "@/integrations/supabase/types";
-
-type AnySupabase = SupabaseClient<Database>;
-type AuthedContext = { supabase: AnySupabase; userId: string; claims: { session_id?: string } };
+type AuthedContext = { supabase: Db; userId: string; claims: { session_id?: string } };
 
 /**
  * Project 11 RBAC layer — resolves against the has_permission()/has_branch_access() Postgres

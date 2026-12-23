@@ -11,79 +11,21 @@ import {
   X,
   type Icon,
 } from "@/components/icons";
-
 import { toast } from "sonner";
-
 import { Choices } from "@/features/desk/components/form-parts";
 import { FreeTimes } from "@/features/desk/components/free-times";
 import { PaymentForm } from "@/features/desk/components/payment-form";
 import { StatusPill } from "@/features/booking/components/booking-status";
 import { Button } from "@/components/ui/button";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
-import {
-  money,
-  useActiveCurrency,
-  useBookingContacts,
-  useManagedBookings,
-  useManagedServices,
-  useManagedStaff,
-  useMyStaffRecord,
-} from "@/features/desk/admin";
+import { money, useActiveCurrency } from "@/features/desk/queries/businesses";
+import { useManagedStaff, useMyStaffRecord } from "@/features/desk/queries/staff";
 import { changeAppointment, markNoShow } from "@/features/booking/api/booking-ops.functions";
 import { useDeskDate } from "@/features/desk/desk-date";
 import { useTranslation } from "@/lib/i18n/hooks";
 import { formatPhoneDisplay, telHref } from "@/lib/phone";
 import { cn } from "@/lib/utils";
-
-type Row = NonNullable<ReturnType<typeof useManagedBookings>["data"]>[number];
-type Contacts = ReturnType<typeof useBookingContacts>["data"];
-
-export type BookingItem = {
-  id: string;
-  businessId: string;
-  startsAt: string;
-  endsAt: string;
-  status: string;
-  paid: string;
-  price: number;
-  note: string | null;
-  client: string;
-  phone: string | null;
-  service: string;
-  serviceId: string;
-  category: string | null;
-  staffId: string;
-  /** Only when the salon has several people. */
-  staff: string | null;
-};
-
-/** Turns stored bookings into what the salon reads: names, not numbers. */
-export function useBookingItem(businessIds: string[]) {
-  const { t } = useTranslation("desk");
-  const { isStaffOnly } = useMyStaffRecord();
-  const services = useManagedServices(businessIds).data;
-  const team = useManagedStaff(businessIds).data;
-  return (b: Row, contacts: Contacts): BookingItem => ({
-    id: b.id,
-    businessId: b.business_id,
-    startsAt: b.starts_at,
-    endsAt: b.ends_at,
-    status: b.status,
-    paid: b.payment_status ?? "unpaid",
-    price: Number(b.total_price ?? 0),
-    note: b.notes,
-    client: contacts?.[b.id]?.name || t("client"),
-    phone: contacts?.[b.id]?.phone ?? null,
-    service: services?.find((s) => s.id === b.service_id)?.name ?? "",
-    serviceId: b.service_id,
-    category: services?.find((s) => s.id === b.service_id)?.category ?? null,
-    staffId: b.staff_id,
-    staff:
-      !isStaffOnly && (team?.length ?? 0) > 1
-        ? (team?.find((s) => s.id === b.staff_id)?.full_name ?? null)
-        : null,
-  });
-}
+import { type BookingItem } from "@/features/desk/use-booking-item";
 
 type Change = { bookingId: string } & (
   | { action: "accept" | "cancel" | "complete" }

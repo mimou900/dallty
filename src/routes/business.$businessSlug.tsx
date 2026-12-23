@@ -121,7 +121,6 @@ function BusinessPage() {
   const {
     tab,
     step,
-    day,
     slot,
     businessQuery,
     business,

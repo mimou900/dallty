@@ -3,13 +3,9 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { DayBoard } from "@/features/desk/components/day-board";
 import { ListingReadiness } from "@/features/desk/components/listing-readiness";
-import {
-  useManagedBusinesses,
-  useManagedServices,
-  useManagedStaff,
-  useStaffSchedules,
-  useStaffServices,
-} from "@/features/desk/admin";
+import { useManagedBusinesses } from "@/features/desk/queries/businesses";
+import { useManagedStaff, useStaffSchedules } from "@/features/desk/queries/staff";
+import { useManagedServices, useStaffServices } from "@/features/desk/queries/services";
 
 export const Route = createFileRoute("/_authenticated/admin/")({
   head: () => ({ meta: [{ title: "Dallty Business" }] }),

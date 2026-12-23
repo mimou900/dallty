@@ -1,9 +1,6 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Db } from "@/integrations/supabase/db";
 
-import type { Database } from "@/integrations/supabase/types";
 import { sanitizeDbError } from "@/lib/server/db-error.server";
-
-type AnySupabase = SupabaseClient<Database>;
 
 const ALLOWED_HOSTS = ["dallty.com", "www.dallty.com", "localhost", "127.0.0.1"];
 
@@ -23,7 +20,7 @@ export function safeOrigin(origin: string | null | undefined): string {
 
 /** Creates (or reuses) an auth account for a staff email and returns its user id. */
 export async function ensureStaffAuthUser(
-  admin: AnySupabase,
+  admin: Db,
   email: string,
   fullName: string,
 ): Promise<{ userId: string; created: boolean }> {
@@ -52,7 +49,7 @@ export async function ensureStaffAuthUser(
 }
 
 /** Generates a password-setup / recovery link for an email. */
-export async function passwordLink(admin: AnySupabase, email: string, origin: string) {
+export async function passwordLink(admin: Db, email: string, origin: string) {
   const { data, error } = await admin.auth.admin.generateLink({
     type: "recovery",
     email,
@@ -71,7 +68,7 @@ export async function passwordLink(admin: AnySupabase, email: string, origin: st
  * duplication in the Project 00 audit, consolidated here in Project 02.
  */
 export async function assertManagesSalon(
-  context: { supabase: AnySupabase; userId: string; claims: { session_id?: string } },
+  context: { supabase: Db; userId: string; claims: { session_id?: string } },
   businessId: string,
 ) {
   const { assertCanManageBusiness } =
