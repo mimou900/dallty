@@ -67,14 +67,19 @@ function isH3SwallowedErrorBody(body: string): boolean {
 // changes on every request; a nonce-based CSP would need per-request nonce injection into
 // TanStack Start's own hydration output, which isn't wired up in this app's current setup.
 // style-src needs it for the same reason (Tailwind/Radix inline style attributes at runtime).
-const SUPABASE_ORIGIN = "https://cbacaplvcxytzclpiyir.supabase.co";
+// Follows the same setting as the browser client, so the two can never point at different projects.
+const SUPABASE_ORIGIN = new URL(
+  import.meta.env.VITE_SUPABASE_URL ||
+    process.env.SUPABASE_URL ||
+    "https://kapuyvwlrrwxqagrxzap.supabase.co",
+).origin;
 const CSP = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline' https://maps.googleapis.com`,
   `style-src 'self' 'unsafe-inline'`,
   `font-src 'self'`,
   `img-src 'self' data: blob: https://maps.gstatic.com https://maps.googleapis.com ${SUPABASE_ORIGIN}`,
-  `connect-src 'self' ${SUPABASE_ORIGIN} wss://cbacaplvcxytzclpiyir.supabase.co https://maps.googleapis.com https://api.mapbox.com https://events.mapbox.com`,
+  `connect-src 'self' ${SUPABASE_ORIGIN} ${SUPABASE_ORIGIN.replace("https:", "wss:")} https://maps.googleapis.com https://api.mapbox.com https://events.mapbox.com`,
   // A library in this app spins up a blob: Web Worker (confirmed by testing — the browser
   // reported a blocked `Creating a worker from 'blob:...'` without worker-src set,
   // falling back to script-src, which correctly doesn't allow blob: URLs).
