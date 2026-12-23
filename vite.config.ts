@@ -13,8 +13,20 @@ import { generateKeysFile } from "./src/lib/i18n/generate-keys";
 const serverEnv = loadEnv(process.env.NODE_ENV ?? "development", process.cwd(), "");
 Object.assign(process.env, serverEnv);
 
+// The browser gets the same publishable key as the server, so it only has to be set once.
+// This value is public: stop the build rather than ship a secret key to visitors.
+const publishableKey =
+  process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_PUBLISHABLE_KEY || "";
+const legacyKeyPayload = Buffer.from(publishableKey.split(".")[1] ?? "", "base64url").toString();
+if (publishableKey.startsWith("sb_secret_") || legacyKeyPayload.includes("service_role")) {
+  throw new Error("SUPABASE_PUBLISHABLE_KEY holds a secret key. Use the publishable key.");
+}
+
 export default defineConfig(({ command }) => ({
   css: { transformer: "lightningcss" },
+  define: {
+    "import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY": JSON.stringify(publishableKey),
+  },
   resolve: {
     alias: {
       "@": path.resolve(process.cwd(), "src"),
