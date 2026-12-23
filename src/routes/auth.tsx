@@ -12,7 +12,7 @@ import { useAuth } from "@/features/auth/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { friendlyError } from "@/features/auth/friendly-error";
 import { useTranslation } from "@/lib/i18n/hooks";
-import { isSafePath, saveNextPath, takeNextPath } from "@/features/auth/next-path";
+import { isSafePath } from "@/features/auth/next-path";
 import { checkLoginOtpRequired, requestOtp } from "@/features/auth/api/otp.functions";
 import { resolveLandingForSession } from "@/features/auth/post-login";
 import { isOtpPending, setOtpPending } from "@/features/auth/session";
@@ -37,7 +37,7 @@ export const Route = createFileRoute("/auth")({
       {
         name: "description",
         content:
-          "Continue with your phone, email or Google account to book with Dallty in seconds.",
+          "Continue with your phone, email, Google or Apple account to book with Dallty in seconds.",
       },
       { property: "og:title", content: "Sign in to Dallty" },
       { property: "og:description", content: "Book salons, barbers, nails and spa in seconds." },
@@ -60,8 +60,7 @@ function AuthPage() {
   const destination = isSafePath(next) ? next : null;
 
   async function goHome() {
-    const saved = takeNextPath();
-    navigate({ to: destination ?? saved ?? (await resolveLandingForSession()), replace: true });
+    navigate({ to: destination ?? (await resolveLandingForSession()), replace: true });
   }
 
   // However the session arrived (code, Google, Apple), it lands here once.
@@ -111,11 +110,7 @@ function AuthPage() {
         />
       ) : (
         <>
-          <QuickSignIn
-            title={t("signin_title")}
-            oauthReturnTo="/auth"
-            beforeOAuth={() => destination && saveNextPath(destination)}
-          />
+          <QuickSignIn title={t("signin_title")} />
           {!user && (
             <p className="mt-4 text-center">
               <button

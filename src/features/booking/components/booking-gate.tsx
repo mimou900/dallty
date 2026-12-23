@@ -8,18 +8,12 @@ export function BookingGate({ flow }: { flow: BookingFlow }) {
   const { user } = useAuth();
   const { t: ta } = useTranslation("auth");
   const queryClient = useQueryClient();
-  const { gate, signInReturnTo, stashBooking, profileQuery, needsPhone } = flow;
+  const { gate, profileQuery, needsPhone } = flow;
 
   return (
     <section className="mx-auto mt-8 max-w-md animate-fade-up">
       {gate === "loading" && <div className="h-64 animate-pulse rounded-3xl bg-muted" />}
-      {gate === "signin" && (
-        <QuickSignIn
-          title={ta("book_title")}
-          oauthReturnTo={signInReturnTo}
-          beforeOAuth={stashBooking}
-        />
-      )}
+      {gate === "signin" && <QuickSignIn title={ta("book_title")} />}
       {gate === "profile" && user && (
         <FinishProfile
           userId={user.id}

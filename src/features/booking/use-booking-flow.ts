@@ -251,13 +251,6 @@ export function useBookingFlow(
 
   const businessTz = business?.timezone ?? undefined;
 
-  // Google and Apple bring people back here with the same service or person chosen.
-  const signInReturnTo = `/business/${businessSlug}?${new URLSearchParams({
-    tab: "book",
-    ...(rebookServiceId && { service: rebookServiceId }),
-    ...(rebookStaffId && { staff: rebookStaffId }),
-  })}`;
-
   const instant = business?.booking_confirmation === "automatic";
 
   const photos = gallery.data ?? [];
@@ -298,7 +291,6 @@ export function useBookingFlow(
     fromPrice,
     startBooking,
     gate,
-    signInReturnTo,
     stashBooking,
     profileQuery,
     needsPhone,

@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Link } from "@tanstack/react-router";
 import { ArrowLeft, Loader, Mail } from "@/components/icons";
 
-import { GoogleLogo } from "@/components/shared/brand-icons";
+import { SocialButtons } from "@/features/auth/components/social-buttons";
+import { appleName } from "@/features/auth/social/apple";
 import { OtpCodeInput } from "@/features/auth/components/otp-code-input";
 import { PhoneField, type PhoneFieldValue } from "@/components/shared/phone-field";
 import { Button } from "@/components/ui/button";
@@ -39,17 +41,9 @@ function Problem({ id, message }: { id: string; message: AuthKey | null }) {
 
 /** The one way into Dallty: phone first, one question per screen. A new and a
  *  returning customer do exactly the same thing, so nobody has to choose. */
-export function QuickSignIn({
-  title,
-  oauthReturnTo,
-  beforeOAuth,
-}: {
-  title: string;
-  /** Path Google brings people back to. */
-  oauthReturnTo: string;
-  beforeOAuth?: () => void;
-}) {
+export function QuickSignIn({ title }: { title: string }) {
   const { t } = useTranslation("auth");
+  const { t: tc } = useTranslation("common");
   const { lang } = useLocale();
   const [method, setMethod] = useState<"phone" | "email">("phone");
   const [phone, setPhone] = useState<PhoneFieldValue>(() => ({
@@ -128,21 +122,6 @@ export function QuickSignIn({
       setCode("");
       setBusy(false);
       requestAnimationFrame(() => codeInput.current?.focus());
-    }
-  }
-
-  async function oauth(provider: "google") {
-    setProblem(null);
-    setBusy(true);
-    beforeOAuth?.();
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider,
-      options: { redirectTo: window.location.origin + oauthReturnTo },
-    });
-    // On success the browser is already leaving.
-    if (error) {
-      setProblem(errorKey(error, "err_oauth"));
-      setBusy(false);
     }
   }
 
@@ -279,18 +258,19 @@ export function QuickSignIn({
             {t("or")}
             <span className="h-px flex-1 bg-border" />
           </div>
-          {/* Apple comes back once it is switched on in Supabase Auth. */}
           <div className="space-y-2.5">
-            <Button
-              variant="outline"
-              size="lg"
-              className="w-full [&_svg]:size-5"
-              disabled={busy}
-              onClick={() => void oauth("google")}
-            >
-              <GoogleLogo />
-              {t("google")}
-            </Button>
+            <SocialButtons
+              busy={busy}
+              onStart={() => {
+                setProblem(null);
+                setBusy(true);
+              }}
+              onError={(error) => {
+                // Nothing to say when someone just closes the window.
+                setProblem(error ? errorKey(error, "err_oauth") : null);
+                setBusy(false);
+              }}
+            />
             <Button
               variant="outline"
               size="lg"
@@ -304,6 +284,17 @@ export function QuickSignIn({
           </div>
         </>
       )}
+      <p className="mt-6 text-center text-sm text-muted-foreground">
+        {t("agree")}
+        <br />
+        <Link to="/terms" className="underline underline-offset-4">
+          {tc("footer_legal_terms")}
+        </Link>
+        {" · "}
+        <Link to="/privacy" className="underline underline-offset-4">
+          {tc("footer_legal_privacy")}
+        </Link>
+      </p>
     </div>
   );
 }
@@ -322,7 +313,7 @@ export function FinishProfile({
   onDone: () => void;
 }) {
   const { t } = useTranslation("auth");
-  const [name, setName] = useState(knownName);
+  const [name, setName] = useState(() => knownName || appleName());
   const [phone, setPhone] = useState<PhoneFieldValue>(() => ({
     countryCode: guessCountryCode(),
     national: "",

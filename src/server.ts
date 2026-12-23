@@ -58,6 +58,9 @@ function isH3SwallowedErrorBody(body: string): boolean {
 // never `<img>`, so it only needs `connect-src`, not `img-src` — the logo is a bundled
 // same-origin asset (src/assets/dallty-*.png), not a separate host, so it needs no extra entry.
 //
+// Sign-in with Google and Apple (src/features/auth/social): their scripts, and for Google its
+// button frame, style and token calls, exactly as Google lists them.
+//
 // `unsafe-inline` on script-src is a deliberate, verified exception, not an oversight:
 // TanStack Start's client hydration injects an inline bootstrap script carrying per-request
 // loader data (`window.$_TSR`) directly into the HTML. Confirmed by testing this CSP against
@@ -75,11 +78,13 @@ const SUPABASE_ORIGIN = new URL(
 ).origin;
 const CSP = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' https://maps.googleapis.com`,
-  `style-src 'self' 'unsafe-inline'`,
+  `script-src 'self' 'unsafe-inline' https://maps.googleapis.com https://accounts.google.com/gsi/client https://appleid.cdn-apple.com`,
+  `style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style`,
   `font-src 'self'`,
   `img-src 'self' data: blob: https://maps.gstatic.com https://maps.googleapis.com ${SUPABASE_ORIGIN}`,
-  `connect-src 'self' ${SUPABASE_ORIGIN} ${SUPABASE_ORIGIN.replace("https:", "wss:")} https://maps.googleapis.com https://api.mapbox.com https://events.mapbox.com`,
+  `connect-src 'self' ${SUPABASE_ORIGIN} ${SUPABASE_ORIGIN.replace("https:", "wss:")} https://maps.googleapis.com https://api.mapbox.com https://events.mapbox.com https://accounts.google.com/gsi/`,
+  // Google draws its sign-in button in a frame of its own.
+  "frame-src https://accounts.google.com/gsi/",
   // A library in this app spins up a blob: Web Worker (confirmed by testing — the browser
   // reported a blocked `Creating a worker from 'blob:...'` without worker-src set,
   // falling back to script-src, which correctly doesn't allow blob: URLs).

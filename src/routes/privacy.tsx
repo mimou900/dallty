@@ -14,7 +14,7 @@ export const Route = createFileRoute("/privacy")({
   component: PrivacyPage,
 });
 
-const LAST_UPDATED = "August 20, 2026";
+const LAST_UPDATED = "December 23, 2026";
 
 function PrivacyPage() {
   return (
@@ -68,7 +68,54 @@ function PrivacyPage() {
         </section>
 
         <section>
-          <h2 className="text-lg font-bold">2. How we use your information</h2>
+          <h2 className="text-lg font-bold">2. Signing in with Google or Apple</h2>
+          <p>
+            You can sign in to Dallty with a Google or Apple account instead of a phone number or
+            email code. This is optional.
+          </p>
+          <ul className="ml-5 list-disc space-y-1">
+            <li>
+              <strong>What we receive:</strong> your name, your email address, whether that address
+              is verified, an account identifier, and, from Google, a link to your profile picture.
+              With Apple you may hide your email address; we then receive a private relay address
+              instead. We never receive your Google or Apple password, and we do not ask for access
+              to your contacts, calendar, files, or messages.
+            </li>
+            <li>
+              <strong>How we use it:</strong> only to create your Dallty account, recognize you when
+              you come back, fill in your name, and send you messages about your account and
+              bookings.
+            </li>
+            <li>
+              <strong>Where it is stored:</strong> with your account in our database, hosted by
+              Supabase, protected as described in Section 7.
+            </li>
+            <li>
+              <strong>Who we share it with:</strong> a business you book with sees your name and
+              contact details for that booking, as described in Section 4. We do not sell this
+              information, use it for advertising, or use it to train artificial intelligence
+              models.
+            </li>
+            <li>
+              <strong>How to remove it:</strong> delete your Dallty account from your profile, under
+              security, or write to us. You can also stop Dallty from using your account at any time
+              in your Google Account or Apple Account settings.
+            </li>
+          </ul>
+          <p className="mt-2">
+            Dallty's use of information received from Google APIs follows the{" "}
+            <a
+              href="https://developers.google.com/terms/api-services-user-data-policy"
+              className="text-foreground underline"
+            >
+              Google API Services User Data Policy
+            </a>
+            , including the Limited Use requirements.
+          </p>
+        </section>
+
+        <section>
+          <h2 className="text-lg font-bold">3. How we use your information</h2>
           <ul className="ml-5 list-disc space-y-1">
             <li>To create and secure your account, and to verify your identity at sign-in.</li>
             <li>
@@ -90,7 +137,7 @@ function PrivacyPage() {
         </section>
 
         <section>
-          <h2 className="text-lg font-bold">3. Who we share information with</h2>
+          <h2 className="text-lg font-bold">4. Who we share information with</h2>
           <p>We share information only as needed to provide the service:</p>
           <ul className="ml-5 list-disc space-y-1">
             <li>
@@ -101,9 +148,9 @@ function PrivacyPage() {
             <li>
               <strong>Service providers</strong> who process data on our behalf under contract,
               including Supabase (database, authentication, and file storage), Resend (transactional
-              email delivery), Twilio (SMS verification codes), and Google (maps, travel-time
-              estimates, and Google sign-in). Each is used only for the specific function it
-              performs for Dallty.
+              email delivery), Ooredoo (SMS verification codes), Vercel (website hosting), Mapbox
+              (maps), Google (maps, travel-time estimates, and Google sign-in), and Apple (Apple
+              sign-in). Each is used only for the specific function it performs for Dallty.
             </li>
             <li>
               <strong>Legal and safety purposes:</strong> if required by law, or to protect the
@@ -113,7 +160,7 @@ function PrivacyPage() {
         </section>
 
         <section>
-          <h2 className="text-lg font-bold">4. Payments</h2>
+          <h2 className="text-lg font-bold">5. Payments</h2>
           <p>
             Dallty does not process card payments or store payment card details. Depending on the
             business, payment for a booking is handled in person (cash) or, where a business enables
@@ -124,17 +171,17 @@ function PrivacyPage() {
         </section>
 
         <section>
-          <h2 className="text-lg font-bold">5. Data retention</h2>
+          <h2 className="text-lg font-bold">6. Data retention</h2>
           <p>
             We keep account and booking information for as long as your account is active, and
             afterward for as long as needed to comply with legal, tax, and accounting obligations,
             resolve disputes, and enforce our agreements. You can request deletion of your account
-            as described in Section 7.
+            as described in Section 8.
           </p>
         </section>
 
         <section>
-          <h2 className="text-lg font-bold">6. Security</h2>
+          <h2 className="text-lg font-bold">7. Security</h2>
           <p>
             We use industry-standard safeguards to protect your information, including encrypted
             connections, access controls, and row-level database security so that one business can
@@ -145,15 +192,16 @@ function PrivacyPage() {
         </section>
 
         <section>
-          <h2 className="text-lg font-bold">7. Your choices and rights</h2>
+          <h2 className="text-lg font-bold">8. Your choices and rights</h2>
           <ul className="ml-5 list-disc space-y-1">
             <li>
               You can review and update your profile information at any time from your account
               settings.
             </li>
             <li>
-              You can ask us to delete your account and associated personal data, subject to
-              information we must retain for legal or accounting reasons.
+              You can delete your account yourself at any time from your profile, under security, or
+              ask us to do it. This removes your personal data, except information we must retain
+              for legal or accounting reasons.
             </li>
             <li>You can control notification preferences from your account settings.</li>
             <li>
@@ -171,7 +219,7 @@ function PrivacyPage() {
         </section>
 
         <section>
-          <h2 className="text-lg font-bold">8. Children's privacy</h2>
+          <h2 className="text-lg font-bold">9. Children's privacy</h2>
           <p>
             Dallty is not directed at children under 16, and we do not knowingly collect personal
             information from them. If you believe a child has provided us with personal information,
@@ -180,7 +228,7 @@ function PrivacyPage() {
         </section>
 
         <section>
-          <h2 className="text-lg font-bold">9. Changes to this policy</h2>
+          <h2 className="text-lg font-bold">10. Changes to this policy</h2>
           <p>
             We may update this policy from time to time. If we make material changes, we will update
             the date at the top of this page and, where appropriate, notify you.
@@ -188,7 +236,7 @@ function PrivacyPage() {
         </section>
 
         <section>
-          <h2 className="text-lg font-bold">10. Contact us</h2>
+          <h2 className="text-lg font-bold">11. Contact us</h2>
           <p>
             Questions about this policy or your personal information can be sent to{" "}
             <a href="mailto:support@dallty.com" className="text-foreground hover:underline">

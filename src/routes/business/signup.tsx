@@ -67,7 +67,7 @@ function NewSalonPage() {
 
   return (
     <SimplePage prop="shop">
-      <AccountGate title={t("new_phone")} returnTo="/business/signup">
+      <AccountGate title={t("new_phone")}>
         {(user, profile) => <NewSalon user={user} profile={profile} />}
       </AccountGate>
     </SimplePage>

@@ -11,11 +11,9 @@ export type AccountProfile = { name: string; phone: string; countryCode: string 
 /** Shows its children once there is an account with a name and a phone number. */
 export function AccountGate({
   title,
-  returnTo,
   children,
 }: {
   title: string;
-  returnTo: string;
   children: (user: User, profile: AccountProfile) => ReactNode;
 }) {
   const { user, loading } = useAuth();
@@ -35,7 +33,7 @@ export function AccountGate({
 
   if (loading || (user && profile.isLoading))
     return <div className="h-72 animate-pulse rounded-3xl bg-muted" />;
-  if (!user) return <QuickSignIn title={title} oauthReturnTo={returnTo} />;
+  if (!user) return <QuickSignIn title={title} />;
 
   const name = profile.data?.full_name?.trim();
   const phone = profile.data?.phone?.trim();

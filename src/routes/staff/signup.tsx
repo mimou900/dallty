@@ -35,10 +35,7 @@ function JoinPage() {
   const { t } = useTranslation("desk");
   return (
     <SimplePage prop="tools">
-      <AccountGate
-        title={t("join_phone")}
-        returnTo={salon ? `/staff/signup?salon=${salon}` : "/staff/signup"}
-      >
+      <AccountGate title={t("join_phone")}>
         {(user, profile) => <Join userId={user.id} profile={profile} invitedTo={salon} />}
       </AccountGate>
     </SimplePage>

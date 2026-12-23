@@ -17,7 +17,6 @@ import { reportClientError } from "../lib/client-error-reporting";
 import { AuthProvider, useAuth } from "@/features/auth/use-auth";
 import { ReferenceDataProvider } from "@/lib/reference-data";
 import { supabase } from "@/integrations/supabase/client";
-import { takeNextPath } from "@/features/auth/next-path";
 import { Toaster } from "@/components/ui/sonner";
 import { ConnectionBanner } from "@/components/shared/connection-banner";
 import {
@@ -312,13 +311,6 @@ function RootComponent() {
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
       router.invalidate();
       if (event !== "SIGNED_OUT") queryClient.invalidateQueries();
-      // OAuth returns to the site root; send the user back where they were.
-      if (event === "SIGNED_IN") {
-        const saved = takeNextPath();
-        if (saved && window.location.pathname !== saved) {
-          router.navigate({ to: saved, replace: true });
-        }
-      }
     });
     return () => sub.subscription.unsubscribe();
   }, [router, queryClient]);
