@@ -36,7 +36,8 @@ const TOKEN_EXPIRY_MARGIN_MS = 60_000;
  * Spec: https://developer.ooredoo.com/api/communication-management
  *
  * Chosen over Ooredoo's CAMARA OTP API because that one generates and validates its own
- * codes, while Supabase Auth already owns Dallty's codes and only needs a text delivered.
+ * codes (its message must contain `{{code}}`), while Supabase Auth already owns Dallty's codes
+ * and only needs a text delivered.
  *
  * Ooredoo documents this API as reaching "customers on the Ooredoo network". Delivery to
  * Mobilis/Djezzy numbers is unconfirmed; those sends are attempted, not blocked here.
@@ -50,13 +51,20 @@ class OoredooSmsProvider implements SmsProvider {
     private readonly clientSecret: string,
     private readonly senderName: string,
     private readonly baseUrl: string,
+    /** Only for `services/sms-relay`, which gives Dallty the fixed address Ooredoo asks for. */
+    private readonly relayKey: string | undefined,
   ) {}
+
+  private relayHeaders(): Record<string, string> {
+    return this.relayKey ? { "x-relay-key": this.relayKey } : {};
+  }
 
   private async getToken(signal: AbortSignal): Promise<string> {
     if (this.token && this.token.expiresAt > Date.now()) return this.token.value;
     const response = await fetch(`${this.baseUrl}/tmf-api/oauth/v4/token`, {
       method: "POST",
       headers: {
+        ...this.relayHeaders(),
         client_id: this.clientId,
         client_secret: this.clientSecret,
         "Content-Type": "application/x-www-form-urlencoded",
@@ -83,6 +91,7 @@ class OoredooSmsProvider implements SmsProvider {
     return fetch(`${this.baseUrl}/tmf-api/communicationManagement/v4/communicationMessage`, {
       method: "POST",
       headers: {
+        ...this.relayHeaders(),
         Authorization: `Bearer ${token}`,
         "Content-Type": "application/json;charset=utf-8",
         countryCode: "DZA",
@@ -156,6 +165,7 @@ export function getSmsProvider(): SmsProvider {
           clientSecret,
           senderName,
           process.env["OOREDOO_API_BASE_URL"] || OOREDOO_BASE_URL,
+          process.env["OOREDOO_RELAY_KEY"],
         )
       : new NullSmsProvider();
   return cached;
