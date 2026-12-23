@@ -1,3 +1,5 @@
+import type { ProxyAgent } from "undici";
+
 /**
  * Dallty's own SMS abstraction — same shape as `email/email-provider.ts`: callers depend on
  * `SmsProvider` only, nothing throws at import time, and an unconfigured provider is an
@@ -45,26 +47,35 @@ const TOKEN_EXPIRY_MARGIN_MS = 60_000;
 class OoredooSmsProvider implements SmsProvider {
   readonly code = "ooredoo";
   private token: { value: string; expiresAt: number } | undefined;
+  private proxy: ProxyAgent | undefined;
 
   constructor(
     private readonly clientId: string,
     private readonly clientSecret: string,
     private readonly senderName: string,
     private readonly baseUrl: string,
-    /** Only for `services/sms-relay`, which gives Dallty the fixed address Ooredoo asks for. */
-    private readonly relayKey: string | undefined,
+    /** Proxy with the fixed address Ooredoo approves (Fixie): it only accepts calls from those. */
+    private readonly proxyUrl: string | undefined,
   ) {}
 
-  private relayHeaders(): Record<string, string> {
-    return this.relayKey ? { "x-relay-key": this.relayKey } : {};
+  /** `fetch`, through the proxy when there is one. It is a tunnel: the proxy cannot read inside. */
+  private async request(path: string, init: RequestInit): Promise<Response> {
+    const url = `${this.baseUrl}${path}`;
+    if (!this.proxyUrl) return fetch(url, init);
+    const undici = await import("undici");
+    this.proxy ??= new undici.ProxyAgent({ uri: this.proxyUrl, proxyTunnel: true });
+    // undici's own types differ slightly from the browser ones; at run time they are the same.
+    return undici.fetch(url, {
+      ...init,
+      dispatcher: this.proxy,
+    } as Parameters<typeof undici.fetch>[1]) as unknown as Promise<Response>;
   }
 
   private async getToken(signal: AbortSignal): Promise<string> {
     if (this.token && this.token.expiresAt > Date.now()) return this.token.value;
-    const response = await fetch(`${this.baseUrl}/tmf-api/oauth/v4/token`, {
+    const response = await this.request("/tmf-api/oauth/v4/token", {
       method: "POST",
       headers: {
-        ...this.relayHeaders(),
         client_id: this.clientId,
         client_secret: this.clientSecret,
         "Content-Type": "application/x-www-form-urlencoded",
@@ -88,10 +99,9 @@ class OoredooSmsProvider implements SmsProvider {
 
   private async post(phoneNumber: string, text: string, signal: AbortSignal): Promise<Response> {
     const token = await this.getToken(signal);
-    return fetch(`${this.baseUrl}/tmf-api/communicationManagement/v4/communicationMessage`, {
+    return this.request("/tmf-api/communicationManagement/v4/communicationMessage", {
       method: "POST",
       headers: {
-        ...this.relayHeaders(),
         Authorization: `Bearer ${token}`,
         "Content-Type": "application/json;charset=utf-8",
         countryCode: "DZA",
@@ -165,7 +175,7 @@ export function getSmsProvider(): SmsProvider {
           clientSecret,
           senderName,
           process.env["OOREDOO_API_BASE_URL"] || OOREDOO_BASE_URL,
-          process.env["OOREDOO_RELAY_KEY"],
+          process.env["FIXIE_URL"],
         )
       : new NullSmsProvider();
   return cached;

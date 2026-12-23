@@ -1,17 +1,13 @@
 import { createHmac } from "node:crypto";
 import { createServer, type Server } from "node:http";
-import type { AddressInfo } from "node:net";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-
-// @ts-expect-error plain JavaScript: it is deployed on its own, without the app's build.
-import { createRelay } from "../../../services/sms-relay/server.mjs";
+import { connect, type AddressInfo } from "node:net";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
  * The whole path of a sign-in code, with only Ooredoo itself replaced:
- * Supabase's signed request -> the hook -> the provider -> the relay -> a stand-in for Ooredoo.
+ * Supabase's signed request -> the hook -> the provider -> a proxy -> a stand-in for Ooredoo.
  */
 
-const KEY = "relay-key-used-in-tests-only-0123456789";
 const hookKey = Buffer.from("a test secret, used nowhere else");
 const MESSAGE_PATH = "/tmf-api/communicationManagement/v4/communicationMessage";
 
@@ -30,11 +26,18 @@ async function listen(server: Server) {
   return `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 }
 
-let relayUrl: string;
+let tunnels: (string | undefined)[];
+
+// Loading these the first time can take seconds on a busy machine; that is not what is tested.
+beforeAll(async () => {
+  await Promise.all([import("undici"), import("./sms-hook")]);
+}, 60_000);
+
 beforeEach(async () => {
   calls = [];
   answers = [];
   servers = [];
+  tunnels = [];
   vi.spyOn(console, "log").mockImplementation(() => {});
   vi.spyOn(console, "error").mockImplementation(() => {});
   const ooredoo = await listen(
@@ -49,13 +52,24 @@ beforeEach(async () => {
       response.end(JSON.stringify(answer.body));
     }),
   );
-  relayUrl = await listen(createRelay({ key: KEY, upstream: ooredoo }));
+  const proxy = createServer();
+  proxy.on("connect", (request, client) => {
+    tunnels.push(request.headers["proxy-authorization"]);
+    const [host, port] = (request.url ?? "").split(":");
+    const target = connect(Number(port), host, () => {
+      client.write("HTTP/1.1 200 Connection Established\r\n\r\n");
+      target.pipe(client).pipe(target);
+    });
+    target.on("error", () => client.destroy());
+    client.on("error", () => target.destroy());
+  });
+  const proxyUrl = await listen(proxy);
   vi.stubEnv("SUPABASE_AUTH_SMS_HOOK_SECRET", `v1,whsec_${hookKey.toString("base64")}`);
   vi.stubEnv("OOREDOO_CLIENT_ID", "id");
   vi.stubEnv("OOREDOO_CLIENT_SECRET", "secret");
   vi.stubEnv("OOREDOO_SMS_SENDER", "Dallty");
-  vi.stubEnv("OOREDOO_API_BASE_URL", relayUrl);
-  vi.stubEnv("OOREDOO_RELAY_KEY", KEY);
+  vi.stubEnv("OOREDOO_API_BASE_URL", ooredoo);
+  vi.stubEnv("FIXIE_URL", proxyUrl.replace("http://", "http://fixie:password@"));
   vi.resetModules();
 });
 
@@ -111,7 +125,6 @@ describe("sign-in codes by SMS", () => {
       receiver: [{ phoneNumber: "213550000000" }],
       sender: { name: "Dallty" },
     });
-    expect(calls.some((call) => "x-relay-key" in call.headers)).toBe(false);
   });
 
   it("sends a phone change to the new number, never the old one", async () => {
@@ -161,21 +174,25 @@ describe("sign-in codes by SMS", () => {
   });
 });
 
-describe("the relay", () => {
-  const post = (path: string, headers: Record<string, string>, body = "x") =>
-    fetch(relayUrl + path, { method: "POST", headers, body }).then((answer) => answer.status);
+describe("the fixed address", () => {
+  it("goes through the proxy, signed in, and never tells Ooredoo the proxy password", async () => {
+    await callHook(signIn("213550000000"));
+    const login = `Basic ${Buffer.from("fixie:password").toString("base64")}`;
+    expect(tunnels.length).toBeGreaterThan(0);
+    expect(tunnels.every((given) => given === login)).toBe(true);
+    expect(calls.some((call) => "proxy-authorization" in call.headers)).toBe(false);
+  });
 
-  it("only passes on Dallty's two calls, with the right key", async () => {
-    expect((await fetch(`${relayUrl}/health`)).status).toBe(200);
-    expect(await post(MESSAGE_PATH, {})).toBe(403);
-    expect(await post(MESSAGE_PATH, { "x-relay-key": "wrong" })).toBe(403);
-    expect(await post("/tmf-api/anything", { "x-relay-key": KEY })).toBe(404);
-    expect(await post(`${MESSAGE_PATH}/../x`, { "x-relay-key": KEY })).toBe(404);
-    expect(await post(MESSAGE_PATH, { "x-relay-key": KEY }, "x".repeat(9000))).toBe(413);
+  it("does not fall back to an unapproved address when the proxy is down", async () => {
+    vi.stubEnv("FIXIE_URL", "http://fixie:password@127.0.0.1:1");
+    expect((await callHook(signIn("213550000000"))).status).toBe(500);
     expect(calls).toHaveLength(0);
   });
 
-  it("does not start without a proper key", () => {
-    expect(() => createRelay({ key: "short" })).toThrow();
+  it("calls Ooredoo directly when no proxy is set", async () => {
+    vi.stubEnv("FIXIE_URL", "");
+    expect((await callHook(signIn("213550000000"))).status).toBe(200);
+    expect(tunnels).toHaveLength(0);
+    expect(messages()).toHaveLength(1);
   });
 });
