@@ -29,7 +29,7 @@ yellow stars, network logos.
 
 ## 2. Status
 
-Always `StatusPill` or `StatusBanner` from `components/dallty/booking-status.tsx`: a shape, a
+Always `StatusPill` or `StatusBanner` from `features/booking/components/booking-status.tsx`: a shape, a
 colour and plain words together. Confirmed = green + check. Pending = yellow + hourglass.
 Finished = grey + calendar. Cancelled and no-show = red.
 In the calendar: pale green with a green edge, yellow with a dashed edge, grey.
@@ -113,7 +113,7 @@ Words to generate one, always the same so they match:
 | Might not be in the list, such as a town | `SelectField` with `search allowOther`                                |
 | A day                                    | Row of days, or the phone's own date field. A birthday is three lists |
 
-`components/dallty/select-field.tsx` is the only select. On phones it slides up from the bottom,
+`components/shared/select-field.tsx` is the only select. On phones it slides up from the bottom,
 on a computer it opens under the field. It opens on the chosen line, which has a check. Never
 use `<select>` or `<datalist>`.
 

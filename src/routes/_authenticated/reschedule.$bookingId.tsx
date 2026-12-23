@@ -6,7 +6,7 @@ import { ArrowLeft, Check, Loader } from "@/components/icons";
 import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
-import { getAvailableSlots } from "@/lib/business-detail.functions";
+import { getAvailableSlots } from "@/features/business/api/business-detail.functions";
 import { useTranslation } from "@/lib/i18n/hooks";
 import { useDateFormat } from "@/hooks/use-date-format";
 

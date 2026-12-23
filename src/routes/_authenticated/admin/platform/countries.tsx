@@ -5,12 +5,12 @@ import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { Globe, Loader, ShieldAlert } from "@/components/icons";
 
-import { useAuth } from "@/hooks/use-auth";
+import { useAuth } from "@/features/auth/use-auth";
 import {
   listCountriesAdmin,
   listCurrenciesAdmin,
   upsertCountry,
-} from "@/lib/reference-data.functions";
+} from "@/features/platform/api/reference-data.functions";
 
 export const Route = createFileRoute("/_authenticated/admin/platform/countries")({
   head: () => ({

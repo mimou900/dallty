@@ -15,7 +15,7 @@ import {
 import { Download, Loader } from "@/components/icons";
 import { toast } from "sonner";
 
-import { ListState, More, Tabs } from "@/components/admin/form-parts";
+import { ListState, More, Tabs } from "@/features/desk/components/form-parts";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -25,11 +25,15 @@ import {
   useManagedBusinesses,
   useManagedServices,
   useManagedStaff,
-} from "@/lib/admin";
-import { dayFromKey, dayKey } from "@/lib/desk-date";
+} from "@/features/desk/admin";
+import { dayFromKey, dayKey } from "@/features/desk/desk-date";
 import { useTranslation } from "@/lib/i18n/hooks";
-import { createStaffPayout, listStaffOwedAmounts, settleStaffPayout } from "@/lib/payout.functions";
-import { exportReportExcel } from "@/lib/report-export";
+import {
+  createStaffPayout,
+  listStaffOwedAmounts,
+  settleStaffPayout,
+} from "@/features/payments/api/payout.functions";
+import { exportReportExcel } from "@/features/desk/report-export";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/admin/reports")({

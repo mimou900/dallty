@@ -3,15 +3,15 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Phone, Search } from "@/components/icons";
 
-import { PropImage } from "@/components/dallty/prop-image";
-import { Avatar } from "@/components/dallty/tiles";
-import { ListSkeleton } from "@/components/dallty/skeletons";
-import { useManagedBusinesses } from "@/lib/admin";
-import { listBusinessCustomers } from "@/lib/business-crm.functions";
-import { useDeskDate } from "@/lib/desk-date";
+import { PropImage } from "@/components/shared/prop-image";
+import { Avatar } from "@/components/shared/tiles";
+import { ListSkeleton } from "@/components/shared/skeletons";
+import { useManagedBusinesses } from "@/features/desk/admin";
+import { listBusinessCustomers } from "@/features/business/api/business-crm.functions";
+import { useDeskDate } from "@/features/desk/desk-date";
 import { useTranslation } from "@/lib/i18n/hooks";
 import { digitsOnly, formatPhoneDisplay, telHref } from "@/lib/phone";
-import { SalonSelect } from "@/components/admin/form-parts";
+import { SalonSelect } from "@/features/desk/components/form-parts";
 
 export const Route = createFileRoute("/_authenticated/admin/customers")({
   head: () => ({ meta: [{ title: "Clients — Dallty Business" }] }),

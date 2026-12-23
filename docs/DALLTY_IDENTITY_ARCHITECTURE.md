@@ -53,7 +53,7 @@ either is a product decision (flip a flag), not a missing-code problem.
 
 Supabase's own session object in `localStorage`. "Remember me" off installs a
 `pagehide`-triggered cleanup that deletes the `sb-*-auth-token` keys on tab close
-(`src/lib/session.ts`) rather than using a different storage backend. CSRF middleware is
+(`src/features/auth/session.ts`) rather than using a different storage backend. CSRF middleware is
 explicitly re-installed in `src/start.ts` (defining that file opts the app out of the
 framework's automatic CSRF middleware). No custom JWT signing/verification was introduced —
 `requireSupabaseAuth` calls Supabase's own `getClaims()` for every server function.
@@ -62,7 +62,7 @@ framework's automatic CSRF middleware). No custom JWT signing/verification was i
 
 **Before this project (verified in Project 00's audit):** a custom HMAC-hashed, constant-
 time-compared OTP engine already existed (`auth_otp_codes`, `auth_settings`,
-`auth_role_policies`, `src/lib/otp.server.ts`) for `login_step_up` / `change_email` /
+`auth_role_policies`, `src/features/auth/server/otp.server.ts`) for `login_step_up` / `change_email` /
 `change_email_new` / `change_password` purposes, with real per-role configurability. But
 enforcement of the *login* step-up was a client-side redirect only
 (`dallty:otp-pending` in `localStorage`, checked in `/_authenticated`'s `beforeLoad`) — the
@@ -78,14 +78,14 @@ Supabase Auth token — confirmed in `@supabase/auth-js`'s own type definitions,
 `assertSuperAdmin` and `assertCanManageBusiness` — the two central authorization helpers
 every privileged server function funnels through (confirmed via Project 00's audit: 100% of
 sampled mutating functions used one of these two) — now call `assertStepUpComplete`
-(`src/lib/step-up.server.ts`) before allowing the action, for any user whose role requires
+(`src/features/auth/server/step-up.server.ts`) before allowing the action, for any user whose role requires
 it. `assertManagesSalon` (a duplicate of `assertCanManageBusiness` flagged in Project 00) now
 delegates to it instead of re-implementing the same check, closing that duplication as a
 side effect. `checkLoginOtpRequired` was refactored to share the same `isStepUpRequired`
 logic rather than duplicating the query.
 
 **Residual gap, documented rather than silently left implicit:** business-dashboard pages
-under `src/lib/admin.ts` (`useSaveService`, `useSaveStaff`, `useSetPaymentStatus`, etc.)
+under `src/features/desk/admin.ts` (`useSaveService`, `useSaveStaff`, `useSetPaymentStatus`, etc.)
 mutate tables directly from the browser via PostgREST, not through a server function — RLS
 (`owns_business()`) is the real gate there, and step-up is **not** enforced at the RLS layer
 itself. In normal use this doesn't matter (the client-side redirect to `/verify-otp` already
@@ -106,7 +106,7 @@ SHA256 hashed at rest (never plaintext), constant-time comparison
 
 ## Password model
 
-Two-tier policy (`src/lib/password-policy.ts`, pre-existing, unchanged): `client` (length +
+Two-tier policy (`src/features/auth/password-policy.ts`, pre-existing, unchanged): `client` (length +
 letter + number — low friction, matching the brief's "extremely simple" customer UX
 principle) and `privileged` (length + upper + lower + number + symbol) for
 `business_owner`/`specialist`/`receptionist`/`manager`/`admin`/`super_admin`. A short
@@ -141,7 +141,7 @@ to, preventing an open-redirect via a forged `origin`.
 
 Both fully implemented, pre-existing, verified matching the brief's spec closely:
 
-- **Email change** (`src/lib/account.functions.ts`): three-step flow —
+- **Email change** (`src/features/account/api/account.functions.ts`): three-step flow —
   `requestEmailChange` (rejects a duplicate target, sends OTP to the *current* address) →
   `verifyOldEmailForChange` (proves ownership of the old address, sends OTP to the *new*
   one) → `confirmEmailChange` (applies the change using the OTP row's own stored target,
@@ -178,7 +178,7 @@ only ever returns RLS-verified businesses (the query itself is scoped by `owner_
 tampered `businessId` in a request cannot succeed.
 
 One real, pre-existing latent issue found and left as-is (not this project's to fix): a
-now-dead `useMyBusiness()` hook in `src/lib/admin.ts` picks `businesses.data?.[0]` with no
+now-dead `useMyBusiness()` hook in `src/features/desk/admin.ts` picks `businesses.data?.[0]` with no
 ordering guarantee — but it has zero call sites anywhere in `src/`, so it's inert, not a live
 bug. Noted for a future cleanup pass.
 
@@ -197,7 +197,7 @@ itself gives for reusing established infrastructure.
 ## Invitations (§26 of the brief)
 
 Staff invitation is implemented (`inviteStaffMember`, `staff_join_requests`,
-`reviewStaffRequest` in `src/lib/staff-access.functions.ts`), using Supabase's native
+`reviewStaffRequest` in `src/features/desk/api/staff-access.functions.ts`), using Supabase's native
 recovery-link mechanism for the token (see above) rather than a bespoke invitation-token
 table. `staff_join_requests` scopes a join request to exactly one `business_id` — it cannot
 be replayed against a different business. A full generic "business invitation" system
@@ -223,7 +223,7 @@ adding it later doesn't require an architecture change, just enablement.
 attempts, business-slug change rate limit.
 
 **Added in Project 02:** a generic, reusable sliding-window limiter
-(`check_rate_limit` RPC + `rate_limit_hits` table, `src/lib/rate-limit.server.ts`), wired
+(`check_rate_limit` RPC + `rate_limit_hits` table, `src/lib/server/rate-limit.server.ts`), wired
 into the four previously-unprotected endpoints Project 00 flagged: `checkEmailHasAccount` /
 `checkPhoneHasAccount` (20 requests / 10 min per IP — these intentionally still return
 `{exists: boolean}`, since revealing existence at signup-duplicate-check time is normal,
@@ -292,7 +292,7 @@ anything built so far.
 receives, in addition to what already logged before this project (`security.email_changed`,
 `security.password_changed`, `security.phone_changed`, `user.suspend`/`user.restore`, slug
 changes, business approval/verification): `security.otp_requested`, `security.otp_verified`,
-`security.otp_failed` (added in this project, `src/lib/otp.functions.ts`).
+`security.otp_failed` (added in this project, `src/features/auth/api/otp.functions.ts`).
 
 **Not added, and why:** `LOGIN_SUCCESS`/`LOGIN_FAILED` are not routed through
 `admin_audit_log` — they're already captured in the purpose-built `auth_login_attempts`
@@ -321,7 +321,7 @@ documented in the migration as a non-exhaustive starting point, not a permanent 
 
 **Two-layer enforcement, matching this project's established defense-in-depth pattern:**
 
-1. **`checkEmailDomainAllowed`** (`src/lib/email-trust.functions.ts`) — rate-limited (20/10min
+1. **`checkEmailDomainAllowed`** (`src/features/auth/api/email-trust.functions.ts`) — rate-limited (20/10min
    per IP, reusing Project 02's generic limiter), returns only `{allowed: boolean}` — never
    the specific category, so a public response can't be used to map the internal
    classification (§60.14 of the brief). Wired into all three signup entry points

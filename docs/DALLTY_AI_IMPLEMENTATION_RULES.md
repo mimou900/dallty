@@ -17,18 +17,18 @@ sandbox that can be freely rewritten.
    update the doc, don't trust the stale version.
 3. **Identify reusable components/services before building new ones.** Grep first. This
    codebase already has, and you must reuse rather than duplicate: the i18n runtime
-   (`src/lib/i18n/`), the slug service (`src/lib/slug-service.ts`), the auth/session layer
-   (`src/hooks/use-auth.tsx`, `src/integrations/supabase/auth-middleware.ts`), the storage
+   (`src/lib/i18n/`), the slug service (`src/features/business/slug.ts`), the auth/session layer
+   (`src/features/auth/use-auth.tsx`, `src/integrations/supabase/auth-middleware.ts`), the storage
    upload helper (`src/lib/storage.ts`), the reference-data hooks
    (`src/lib/reference-data.tsx`), the `assertCanManageBusiness`/`assertSuperAdmin`
    authorization helpers, and the shared `AdminShell` dashboard shell. Also (Project 03): the
-   generic rate limiter (`src/lib/rate-limit.server.ts`'s `assertRateLimit`), risk-scored
-   security-event logging (`src/lib/security-event.server.ts`'s `logSecurityEvent` — writes
+   generic rate limiter (`src/lib/server/rate-limit.server.ts`'s `assertRateLimit`), risk-scored
+   security-event logging (`src/lib/server/security-event.server.ts`'s `logSecurityEvent` — writes
    to `admin_audit_log`, never a second audit table), the idempotency helper
-   (`src/lib/idempotency.server.ts`'s `withIdempotency`, for any future booking/payment/
+   (`src/lib/server/idempotency.server.ts`'s `withIdempotency`, for any future booking/payment/
    coupon/refund mutation that must not execute twice), the bot-challenge resolver
-   (`src/lib/bot-challenge.server.ts`), and the DB-error sanitizer
-   (`src/lib/db-error.server.ts`'s `sanitizeDbError` — use this instead of
+   (`src/features/auth/server/bot-challenge.server.ts`), and the DB-error sanitizer
+   (`src/lib/server/db-error.server.ts`'s `sanitizeDbError` — use this instead of
    `throw new Error(error.message)` in any new customer/anonymous-facing server function).
 4. **Never duplicate existing functionality.** Do not create a second auth system, a second
    i18n system, a second country/currency list, a second permission system, a second
@@ -62,7 +62,7 @@ sandbox that can be freely rewritten.
     correct way to note a future need without building it prematurely).
 11. **Never create competing design-system components.** Colors are oklch tokens in
     `src/styles.css` — never hardcode a color in a component. Use the existing shadcn
-    primitives in `src/components/ui/` and the composed `src/components/dallty/` components
+    primitives in `src/components/ui/` and the composed `src/components/shared/` components
     before writing a new one. Use CSS logical properties (`start-`/`end-`/`ms-`/`me-`/`ps-`/
     `pe-`), never hardcoded `left-`/`right-` — the business-dashboard code (`admin/staff.tsx`,
     `admin/services.tsx`, `specialist-wizard.tsx`, `admin-shell.tsx`) currently has 6+

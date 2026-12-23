@@ -2,10 +2,10 @@ import { useEffect } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { ListState } from "@/components/admin/form-parts";
-import { useAuth } from "@/hooks/use-auth";
+import { ListState } from "@/features/desk/components/form-parts";
+import { useAuth } from "@/features/auth/use-auth";
 import { supabase } from "@/integrations/supabase/client";
-import { useDeskDate } from "@/lib/desk-date";
+import { useDeskDate } from "@/features/desk/desk-date";
 import { useTranslation } from "@/lib/i18n/hooks";
 import { cn } from "@/lib/utils";
 

@@ -12,14 +12,14 @@ real endpoint.
 | # | Dependency | Category | Real or cosmetic? |
 |---|---|---|---|
 | 1 | `@lovable.dev/email-js` (`createAuthEmailHandler`) in `src/routes/lovable/email/auth/webhook.ts` | A — Runtime | **Real, and the production crash's root cause.** Threw synchronously at module load if `LOVABLE_API_KEY` was unset; TanStack Start loads all route modules for every request, so this crashed the whole app. |
-| 2 | `@lovable.dev/email-js` (`sendLovableEmail`) in `src/lib/email-templates/send-email.ts` | A — Runtime | Real. Used by the notification engine (booking/payment emails) and business-status emails — live code path, not dead. |
+| 2 | `@lovable.dev/email-js` (`sendLovableEmail`) in `src/features/notifications/email-templates/send-email.ts` | A — Runtime | Real. Used by the notification engine (booking/payment emails) and business-status emails — live code path, not dead. |
 | 3 | `@lovable.dev/cloud-auth-js` in `src/integrations/lovable/index.ts` | A — Runtime | Real but dormant: only reachable from a Google OAuth button gated behind `SHOW_OAUTH_BUTTONS = false`. |
-| 4 | `connector-gateway.lovable.dev` (Google Routes API proxy) in `src/lib/geo.functions.ts` | A — Runtime | Real. Live server function (`getTravelTimes`), called from the customer-facing "near me" travel-time feature. |
+| 4 | `connector-gateway.lovable.dev` (Google Routes API proxy) in `src/features/search/api/geo.functions.ts` | A — Runtime | Real. Live server function (`getTravelTimes`), called from the customer-facing "near me" travel-time feature. |
 | 5 | `/__l5e/assets-v1/...` logo asset path (`src/assets/*.png.asset.json`) | I — Third-party service via Lovable | **Real and previously invisible.** The logo `<img>` tags pointed at a Lovable-managed R2-backed asset CDN path. It only "worked" because `dallty.com`'s DNS still resolves to Lovable's hosting today — on Vercel this path would 404 (nothing serves it). Not part of the original 5 categories in the brief; found by reading the built bundle, not assumed. |
 | 6 | `@lovable.dev/vite-tanstack-config` in `vite.config.ts` | B — Build dependency | Real. Also silently defaulted Nitro's build target to `cloudflare-module` outside Lovable's own sandbox — the wrong target for Vercel, independent of the crash. |
 | 7 | `@lovable.dev/webhooks-js` | B — Build dependency (transitive) | Real npm dependency, but its only use was inside `email-js`'s webhook verification; never imported directly. |
 | 8 | `window.__lovableEvents` / `window.__lovableReportRuntimeError` in `src/lib/lovable-error-reporting.ts` | D — UI/dev artifact | Real but silently no-op outside Lovable's editor preview — meant client errors were never observed in real production at all. |
-| 9 | `.lovable.app` entry in `safeOrigin()`'s `ALLOWED_HOSTS` (`src/lib/staff-access.server.ts`) | D — UI/dev artifact | Real but low-impact: widened a redirect-target allowlist to include Lovable's own preview domain. |
+| 9 | `.lovable.app` entry in `safeOrigin()`'s `ALLOWED_HOSTS` (`src/features/desk/server/staff-access.server.ts`) | D — UI/dev artifact | Real but low-impact: widened a redirect-target allowlist to include Lovable's own preview domain. |
 | 10 | `LOVABLE_API_KEY`, `LOVABLE_SEND_URL` env vars | E — Environment variable | Real, consumed by #1–#3 above. |
 | 11 | `VITE_LOVABLE_CONNECTOR_GOOGLE_MAPS_BROWSER_KEY`, `VITE_LOVABLE_CONNECTOR_GOOGLE_MAPS_TRACKING_ID` | E — Environment variable (naming only) | Cosmetic — held a real, already-direct Google Maps browser key; Maps JS API was always loaded straight from `maps.googleapis.com`, never through Lovable. Renamed only. |
 | 12 | `"Connect Supabase in Lovable Cloud"` string in 3 Supabase client files | F — Documentation/cosmetic | Cosmetic error-message text; zero functional coupling. |
@@ -49,11 +49,11 @@ implementation details behind them:
 
 | Concern | Dallty abstraction | Concrete implementation today |
 |---|---|---|
-| Transactional email | `EmailProvider` (`src/lib/email/email-provider.ts`) | `ResendEmailProvider` if `RESEND_API_KEY` is set, else `NullEmailProvider` (logs + records failure, never crashes or fakes success) |
-| Supabase auth email hook | Standard Webhooks verification (`src/lib/webhooks/standard-webhook.ts`, generic HMAC-SHA256, no vendor SDK) + `EmailProvider` | `src/routes/auth/email-hook.ts` |
+| Transactional email | `EmailProvider` (`src/features/notifications/server/email-provider.ts`) | `ResendEmailProvider` if `RESEND_API_KEY` is set, else `NullEmailProvider` (logs + records failure, never crashes or fakes success) |
+| Supabase auth email hook | Standard Webhooks verification (`src/lib/server/webhooks/standard-webhook.ts`, generic HMAC-SHA256, no vendor SDK) + `EmailProvider` | `src/routes/auth/email-hook.ts` |
 | OAuth sign-in | Supabase Auth's own `signInWithOAuth` | Called directly in `src/routes/auth.tsx`; no intermediary |
 | Maps (browser) | — (no abstraction needed) | Direct `maps.googleapis.com` load, unchanged (`src/lib/maps-loader.ts`) |
-| Maps (travel time) | — (no abstraction needed) | Direct call to Google's real Routes API (`routes.googleapis.com`), `src/lib/geo.functions.ts` |
+| Maps (travel time) | — (no abstraction needed) | Direct call to Google's real Routes API (`routes.googleapis.com`), `src/features/search/api/geo.functions.ts` |
 | Logo/brand assets | — (no abstraction needed) | Real bundled files, `src/assets/dallty-mark.png` / `dallty-wordmark.png` |
 | Client error reporting | `reportClientError` (`src/lib/client-error-reporting.ts`) | Structured `console.error` (no tracking service exists yet — see §13) |
 
@@ -121,7 +121,7 @@ touched by this project.
 
 Two independent email surfaces, both now Dallty-owned:
 
-1. **Transactional/notification email** (`src/lib/email-templates/send-email.ts`, used by the
+1. **Transactional/notification email** (`src/features/notifications/email-templates/send-email.ts`, used by the
    booking/payment notification engine and business-status emails): renders a React-Email
    template, then calls `getEmailProvider().send()`. Real code path, live today, using
    whichever provider is configured (currently `NullEmailProvider` — see §5).
@@ -139,7 +139,7 @@ transaction.
 
 Unchanged for the browser (Maps JS API loads directly from `maps.googleapis.com`, business
 location picker/GPS/geolocation/address search all untouched). The one real backend change:
-`getTravelTimes` (`src/lib/geo.functions.ts`) now calls Google's real Routes API
+`getTravelTimes` (`src/features/search/api/geo.functions.ts`) now calls Google's real Routes API
 (`routes.googleapis.com/distanceMatrix/v2:computeRouteMatrix`) directly with a single
 `X-Goog-Api-Key` header, instead of Lovable's connector-gateway proxy (which required both a
 Lovable API key and a separate connector key). Functionally identical request/response shape;

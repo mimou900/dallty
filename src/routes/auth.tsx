@@ -5,17 +5,17 @@ import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { ArrowLeft, Loader } from "@/components/icons";
 
-import { FinishProfile, QuickSignIn } from "@/components/dallty/quick-sign-in";
-import { SimplePage } from "@/components/dallty/simple-page";
+import { FinishProfile, QuickSignIn } from "@/features/auth/components/quick-sign-in";
+import { SimplePage } from "@/components/shared/simple-page";
 import { Button } from "@/components/ui/button";
-import { useAuth } from "@/hooks/use-auth";
+import { useAuth } from "@/features/auth/use-auth";
 import { supabase } from "@/integrations/supabase/client";
-import { friendlyError } from "@/lib/friendly-error";
+import { friendlyError } from "@/features/auth/friendly-error";
 import { useTranslation } from "@/lib/i18n/hooks";
-import { saveNextPath, takeNextPath } from "@/lib/next-path";
-import { checkLoginOtpRequired, requestOtp } from "@/lib/otp.functions";
-import { resolveLandingForSession } from "@/lib/post-login";
-import { isOtpPending, setOtpPending } from "@/lib/session";
+import { saveNextPath, takeNextPath } from "@/features/auth/next-path";
+import { checkLoginOtpRequired, requestOtp } from "@/features/auth/api/otp.functions";
+import { resolveLandingForSession } from "@/features/auth/post-login";
+import { isOtpPending, setOtpPending } from "@/features/auth/session";
 
 type AuthSearch = {
   next?: string;

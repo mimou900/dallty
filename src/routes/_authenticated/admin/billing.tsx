@@ -4,18 +4,18 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Loader } from "@/components/icons";
 import { toast } from "sonner";
 
-import { ListState } from "@/components/admin/form-parts";
+import { ListState } from "@/features/desk/components/form-parts";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
-import { money, useActiveBusiness } from "@/lib/admin";
-import { useDeskDate } from "@/lib/desk-date";
+import { money, useActiveBusiness } from "@/features/desk/admin";
+import { useDeskDate } from "@/features/desk/desk-date";
 import { useTranslation } from "@/lib/i18n/hooks";
 import {
   cancelSubscription,
   changeSubscriptionPlan,
   getMySubscription,
   reactivateSubscription,
-} from "@/lib/subscription.functions";
+} from "@/features/subscriptions/api/subscription.functions";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/admin/billing")({

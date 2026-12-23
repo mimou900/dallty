@@ -11,15 +11,15 @@ import {
   Problem,
   SalonSelect,
   TextInput,
-} from "@/components/admin/form-parts";
-import { ListingReadiness } from "@/components/admin/listing-readiness";
-import { ImageDrop } from "@/components/dallty/image-drop";
-import { PropImage } from "@/components/dallty/prop-image";
-import { ServiceTile } from "@/components/dallty/tiles";
-import { ListSkeleton } from "@/components/dallty/skeletons";
+} from "@/features/desk/components/form-parts";
+import { ListingReadiness } from "@/features/desk/components/listing-readiness";
+import { ImageDrop } from "@/components/shared/image-drop";
+import { PropImage } from "@/components/shared/prop-image";
+import { ServiceTile } from "@/components/shared/tiles";
+import { ListSkeleton } from "@/components/shared/skeletons";
 import { Button } from "@/components/ui/button";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
-import { useAuth } from "@/hooks/use-auth";
+import { useAuth } from "@/features/auth/use-auth";
 import {
   SERVICE_CATEGORIES,
   money,
@@ -32,8 +32,8 @@ import {
   useStaffServices,
   useToggleStaffService,
   type ServiceInput,
-} from "@/lib/admin";
-import { useCatalogLabels } from "@/lib/catalog-labels";
+} from "@/features/desk/admin";
+import { useCatalogLabels } from "@/features/business/catalog-labels";
 import { useTranslation } from "@/lib/i18n/hooks";
 import type { NamespaceKeyMap } from "@/lib/i18n/keys.gen";
 import { uploadAndSign } from "@/lib/storage";

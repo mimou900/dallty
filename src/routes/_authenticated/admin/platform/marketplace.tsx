@@ -5,10 +5,10 @@ import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { BadgeCheck, CircleCheck, CircleAlert, ShieldAlert, Store } from "@/components/icons";
 
-import { ProfileAvatar } from "@/components/dallty/profile-kit";
-import { VerifiedBadge } from "@/components/dallty/verified-badge";
-import { proParam } from "@/lib/public-profile";
-import { useAuth } from "@/hooks/use-auth";
+import { ProfileAvatar } from "@/features/business/components/profile-kit";
+import { VerifiedBadge } from "@/components/shared/verified-badge";
+import { proParam } from "@/features/business/public-profile";
+import { useAuth } from "@/features/auth/use-auth";
 import {
   READINESS_CHECKS,
   listMarketplaceQueue,
@@ -17,7 +17,7 @@ import {
   setProfessionalVerified,
   setSalonVerified,
   type MarketplaceStatus,
-} from "@/lib/marketplace.functions";
+} from "@/features/platform/api/marketplace.functions";
 
 export const Route = createFileRoute("/_authenticated/admin/platform/marketplace")({
   head: () => ({

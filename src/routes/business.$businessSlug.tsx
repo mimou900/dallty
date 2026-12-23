@@ -29,13 +29,17 @@ import {
   Scissors,
   User,
 } from "@/components/icons";
-import { VerifiedBadge } from "@/components/dallty/verified-badge";
+import { VerifiedBadge } from "@/components/shared/verified-badge";
 import { toast } from "sonner";
 
 import { formatMoney, formatInTimezone } from "@/lib/countries";
-import { savePendingBooking, readPendingBooking, clearPendingBooking } from "@/lib/pending-booking";
+import {
+  savePendingBooking,
+  readPendingBooking,
+  clearPendingBooking,
+} from "@/features/booking/pending-booking";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/hooks/use-auth";
+import { useAuth } from "@/features/auth/use-auth";
 import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
@@ -47,21 +51,21 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { EmptyState } from "@/components/dallty/empty-state";
-import { DEFAULT_SEARCH } from "@/lib/search-params";
-import { BottomNav } from "@/components/dallty/bottom-nav";
-import { LanguageSwitcher } from "@/components/dallty/language-switcher";
+import { EmptyState } from "@/components/shared/empty-state";
+import { DEFAULT_SEARCH } from "@/features/search/search-params";
+import { BottomNav } from "@/components/shared/bottom-nav";
+import { LanguageSwitcher } from "@/components/shared/language-switcher";
 import { useTranslation } from "@/lib/i18n/hooks";
 import type { NamespaceKeyMap } from "@/lib/i18n/keys.gen";
-import { FavoriteButton } from "@/components/dallty/favorite-button";
-import { BusinessReviews } from "@/components/dallty/business-reviews";
+import { FavoriteButton } from "@/features/business/components/favorite-button";
+import { BusinessReviews } from "@/features/business/components/business-reviews";
 import {
   BusinessGallery,
   BusinessIdentity,
   OpenNow,
-} from "@/components/dallty/business-profile-hero";
-import { BusinessInfo, type BusinessDetails } from "@/components/dallty/business-about";
-import { BusinessTeam } from "@/components/dallty/business-team";
+} from "@/features/business/components/business-profile-hero";
+import { BusinessInfo, type BusinessDetails } from "@/features/business/components/business-about";
+import { BusinessTeam } from "@/features/business/components/business-team";
 import {
   MadeWithDallty,
   PhotoGrid,
@@ -72,19 +76,19 @@ import {
   ShareButton,
   StickyBook,
   type ProfileService,
-} from "@/components/dallty/profile-kit";
-import { BookingDone } from "@/components/dallty/booking-done";
-import { FinishProfile, QuickSignIn } from "@/components/dallty/quick-sign-in";
-import { propForConfirmed } from "@/components/dallty/prop-image";
-import { useBusinessGallery } from "@/hooks/use-business-gallery";
-import { profileHead } from "@/lib/public-profile";
-import type { BranchHoursRow } from "@/lib/business-hours";
-import { BusinessPageSkeleton } from "@/components/dallty/skeletons";
+} from "@/features/business/components/profile-kit";
+import { BookingDone } from "@/features/booking/components/booking-done";
+import { FinishProfile, QuickSignIn } from "@/features/auth/components/quick-sign-in";
+import { propForConfirmed } from "@/components/shared/prop-image";
+import { useBusinessGallery } from "@/features/business/use-business-gallery";
+import { profileHead } from "@/features/business/public-profile";
+import type { BranchHoursRow } from "@/features/business/business-hours";
+import { BusinessPageSkeleton } from "@/components/shared/skeletons";
 import {
   AvailabilityCalendar,
   type DayAvailability,
-} from "@/components/dallty/availability-calendar";
-import { PhoneField, type PhoneFieldValue } from "@/components/dallty/phone-field";
+} from "@/features/booking/components/availability-calendar";
+import { PhoneField, type PhoneFieldValue } from "@/components/shared/phone-field";
 import { guessCountryCode, isValidE164, splitE164, toE164 } from "@/lib/phone";
 import { getCountryByCode, getDefaultCountry, useCategories } from "@/lib/reference-data";
 import { useLocale } from "@/lib/i18n";
@@ -94,12 +98,12 @@ import {
   getStaffDayAvailability,
   getAvailableSlots,
   checkPromoCode,
-} from "@/lib/business-detail.functions";
+} from "@/features/business/api/business-detail.functions";
 import {
   createBookingHold,
   confirmBookingHold,
   cancelBookingHold,
-} from "@/lib/booking-engine.functions";
+} from "@/features/booking/api/booking-engine.functions";
 import { useDateFormat } from "@/hooks/use-date-format";
 
 const BUSINESS_COLUMNS =

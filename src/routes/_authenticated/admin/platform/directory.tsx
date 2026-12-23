@@ -4,9 +4,9 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { ChevronLeft, ChevronRight, Search, ShieldAlert } from "@/components/icons";
 
-import { useAuth } from "@/hooks/use-auth";
-import { platformDirectory } from "@/lib/platform.functions";
-import { SelectField } from "@/components/dallty/select-field";
+import { useAuth } from "@/features/auth/use-auth";
+import { platformDirectory } from "@/features/platform/api/platform.functions";
+import { SelectField } from "@/components/shared/select-field";
 
 export const Route = createFileRoute("/_authenticated/admin/platform/directory")({
   head: () => ({

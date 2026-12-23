@@ -3,9 +3,9 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { CircleCheck, Refresh, Warning } from "@/components/icons";
 
-import { useAuth } from "@/hooks/use-auth";
-import { money } from "@/lib/admin";
-import { runReconciliation } from "@/lib/reconciliation.functions";
+import { useAuth } from "@/features/auth/use-auth";
+import { money } from "@/features/desk/admin";
+import { runReconciliation } from "@/features/payments/api/reconciliation.functions";
 
 export const Route = createFileRoute("/_authenticated/admin/platform/reconciliation")({
   head: () => ({

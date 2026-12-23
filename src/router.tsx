@@ -2,15 +2,15 @@ import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
 import { routeTree } from "./routeTree.gen";
 import { supabase } from "@/integrations/supabase/client";
-import { setOtpPending } from "@/lib/session";
-import { RouteSkeleton } from "@/components/dallty/route-skeleton";
+import { setOtpPending } from "@/features/auth/session";
+import { RouteSkeleton } from "@/components/shared/route-skeleton";
 
 /**
- * `assertSuperAdmin`/`assertCanManageBusiness` (src/lib/platform.server.ts,
+ * `assertSuperAdmin`/`assertCanManageBusiness` (src/features/platform/server/platform.server.ts,
  * business-crm.server.ts) both require a session-scoped OTP step-up
- * (src/lib/step-up.server.ts) before letting a sensitive action through —
+ * (src/features/auth/server/step-up.server.ts) before letting a sensitive action through —
  * this exact string is what they throw. The client-side "have I stepped up"
- * flag (isOtpPending, src/lib/session.ts) is only ever set by the
+ * flag (isOtpPending, src/features/auth/session.ts) is only ever set by the
  * password-sign-in path in auth.tsx; the phone/email OTP "Continue" flows
  * (the default sign-in method) never set it, and Supabase session rotation
  * can desync it even when it was set correctly. Rather than leave every

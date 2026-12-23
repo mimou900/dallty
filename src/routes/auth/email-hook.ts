@@ -3,8 +3,12 @@ import {
   readStandardWebhookHeaders,
   verifyStandardWebhook,
   WebhookVerificationError,
-} from "@/lib/webhooks/standard-webhook";
-import { sendEmail, type Email, type EmailKey } from "@/lib/email-templates/send-email";
+} from "@/lib/server/webhooks/standard-webhook";
+import {
+  sendEmail,
+  type Email,
+  type EmailKey,
+} from "@/features/notifications/email-templates/send-email";
 import { isLang, type Lang } from "@/lib/i18n";
 
 /**
@@ -13,8 +17,8 @@ import { isLang, type Lang } from "@/lib/i18n";
  * docs/DALLTY_VENDOR_INDEPENDENCE.md). That route required
  * `@lovable.dev/email-js` and Lovable's own hosted send API/proxy; this one
  * only needs Standard Webhooks verification (self-implemented,
- * `src/lib/webhooks/standard-webhook.ts`) and Dallty's `EmailProvider`
- * abstraction (`src/lib/email/email-provider.ts`).
+ * `src/lib/server/webhooks/standard-webhook.ts`) and Dallty's `EmailProvider`
+ * abstraction (`src/features/notifications/server/email-provider.ts`).
  *
  * Supabase Auth's Send Email hook runs the Postgres function
  * `public.send_auth_email` (migration 20260902000000), which signs the event
@@ -65,7 +69,7 @@ async function langOf({ user, email_data }: SupabaseAuthHookPayload): Promise<La
   if (!user.id) return "en";
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { userLang } = await import("@/lib/email-templates/lang.server");
+    const { userLang } = await import("@/features/notifications/email-templates/lang.server");
     return await userLang(supabaseAdmin, user.id);
   } catch {
     return "en"; // a code in the wrong language beats no code

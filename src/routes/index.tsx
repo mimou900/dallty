@@ -1,25 +1,25 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 
-import { BottomNav } from "@/components/dallty/bottom-nav";
-import { BusinessCard, BusinessCardSkeleton } from "@/components/dallty/business-card";
-import { Footer } from "@/components/dallty/footer/footer";
-import { PropImage, type PropName } from "@/components/dallty/prop-image";
-import { EMPTY_SELECTION, SearchBar } from "@/components/dallty/search/search-bar";
-import { SectionHeader } from "@/components/dallty/section-header";
-import { SiteHeader } from "@/components/dallty/site-nav";
+import { BottomNav } from "@/components/shared/bottom-nav";
+import { BusinessCard, BusinessCardSkeleton } from "@/features/business/components/business-card";
+import { Footer } from "@/components/shared/footer/footer";
+import { PropImage, type PropName } from "@/components/shared/prop-image";
+import { EMPTY_SELECTION, SearchBar } from "@/features/search/components/search-bar";
+import { SectionHeader } from "@/components/shared/section-header";
+import { SiteHeader } from "@/components/shared/site-nav";
 import { Button } from "@/components/ui/button";
 import {
   mapSearchRowToLiveBusiness,
   useLiveBusinesses,
   type SearchRow,
-} from "@/hooks/use-live-businesses";
-import { useUserLocation } from "@/hooks/use-user-location";
+} from "@/features/business/use-live-businesses";
+import { useUserLocation } from "@/features/search/use-user-location";
 import { dirFor, useLocale } from "@/lib/i18n";
 import { useTranslation } from "@/lib/i18n/hooks";
 import type { NamespaceKeyMap } from "@/lib/i18n/keys.gen";
-import { searchBusinesses } from "@/lib/marketplace-search.functions";
+import { searchBusinesses } from "@/features/search/api/marketplace-search.functions";
 import { getDefaultCountry } from "@/lib/reference-data";
-import { DEFAULT_SEARCH, locationPatch, servicePatch } from "@/lib/search-params";
+import { DEFAULT_SEARCH, locationPatch, servicePatch } from "@/features/search/search-params";
 
 export const Route = createFileRoute("/")({
   // Matches useLiveBusinesses' staleTime, so a same-session revisit is instant.

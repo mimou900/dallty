@@ -89,7 +89,7 @@ needed already existed (see §A) — Project 08 is schema-additive only (§C), n
 ## D. Search architecture
 
 `search_businesses_page()` (SQL function, `SECURITY DEFINER`) is the single source of truth
-for marketplace search — `searchBusinesses` (`src/lib/marketplace-search.functions.ts`) is a
+for marketplace search — `searchBusinesses` (`src/features/search/api/marketplace-search.functions.ts`) is a
 thin, rate-limited, Zod-validated `createServerFn` wrapper around it, never a second copy of
 the filtering/ranking logic (brief §46, §50). No dedicated search engine (Elasticsearch/
 Algolia/Typesense) was introduced — plain PostgreSQL with the indexes above is more than

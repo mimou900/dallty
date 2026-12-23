@@ -5,14 +5,14 @@ import { useServerFn } from "@tanstack/react-start";
 import { Loader, Save } from "@/components/icons";
 import { toast } from "sonner";
 
-import { useAuth } from "@/hooks/use-auth";
+import { useAuth } from "@/features/auth/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import {
   listSubscriptionPlansAdmin,
   recordSubscriptionPayment,
   updateSubscriptionSettings,
   upsertSubscriptionPlan,
-} from "@/lib/subscription.functions";
+} from "@/features/subscriptions/api/subscription.functions";
 
 export const Route = createFileRoute("/_authenticated/admin/platform/subscription-plans")({
   head: () => ({

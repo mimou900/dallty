@@ -1,4 +1,4 @@
-import { SimplePage } from "@/components/dallty/simple-page";
+import { SimplePage } from "@/components/shared/simple-page";
 import { useEffect, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
@@ -6,12 +6,12 @@ import { Loader } from "@/components/icons";
 
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
-import { PasswordStrength, isPasswordStrong } from "@/components/dallty/password-strength";
+import { PasswordStrength, isPasswordStrong } from "@/features/auth/components/password-strength";
 import { useServerFn } from "@tanstack/react-start";
-import { useAuth } from "@/hooks/use-auth";
-import { changeMyPassword } from "@/lib/account.functions";
-import { policyForRoles } from "@/lib/password-policy";
-import { resolveLandingForSession } from "@/lib/post-login";
+import { useAuth } from "@/features/auth/use-auth";
+import { changeMyPassword } from "@/features/account/api/account.functions";
+import { policyForRoles } from "@/features/auth/password-policy";
+import { resolveLandingForSession } from "@/features/auth/post-login";
 import { useTranslation } from "@/lib/i18n/hooks";
 
 export const Route = createFileRoute("/reset-password")({

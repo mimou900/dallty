@@ -2,11 +2,11 @@ import { useEffect } from "react";
 import { createFileRoute, Outlet, Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { Loader } from "@/components/icons";
 
-import { AdminShell } from "@/components/admin/admin-shell";
-import { SimplePage } from "@/components/dallty/simple-page";
+import { AdminShell } from "@/features/desk/components/admin-shell";
+import { SimplePage } from "@/components/shared/simple-page";
 import { Button } from "@/components/ui/button";
-import { useAuth } from "@/hooks/use-auth";
-import { useManagedBusinesses, useMyStaffRecord } from "@/lib/admin";
+import { useAuth } from "@/features/auth/use-auth";
+import { useManagedBusinesses, useMyStaffRecord } from "@/features/desk/admin";
 import { useTranslation } from "@/lib/i18n/hooks";
 
 export const Route = createFileRoute("/_authenticated/admin")({

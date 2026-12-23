@@ -2,7 +2,7 @@ import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { ShieldAlert } from "@/components/icons";
 
-import { useAuth } from "@/hooks/use-auth";
+import { useAuth } from "@/features/auth/use-auth";
 import {
   AdminButton,
   AdminInput,
@@ -62,7 +62,7 @@ import {
   DetailSkeleton,
   SkeletonCard,
   SkeletonRow,
-} from "@/components/dallty/skeletons";
+} from "@/components/shared/skeletons";
 
 /**
  * Internal design-system showcase (admin-design-system, Phase 01). Not

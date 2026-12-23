@@ -3,20 +3,20 @@ import { useQuery } from "@tanstack/react-query";
 
 import { formatMoney } from "@/lib/countries";
 import { supabase } from "@/integrations/supabase/client";
-import { Avatar, ServiceTile } from "@/components/dallty/tiles";
-import { useAuth } from "@/hooks/use-auth";
-import { FavoriteButton, useFavorites } from "@/components/dallty/favorite-button";
-import { ClientShell } from "@/components/dallty/client-shell";
-import { coverFor } from "@/lib/stock-photo";
-import { EmptyState } from "@/components/dallty/empty-state";
-import { LoggedOutCard } from "@/components/dallty/logged-out-card";
-import { Skeleton } from "@/components/dallty/skeleton";
+import { Avatar, ServiceTile } from "@/components/shared/tiles";
+import { useAuth } from "@/features/auth/use-auth";
+import { FavoriteButton, useFavorites } from "@/features/business/components/favorite-button";
+import { ClientShell } from "@/components/shared/client-shell";
+import { coverFor } from "@/features/business/stock-photo";
+import { EmptyState } from "@/components/shared/empty-state";
+import { LoggedOutCard } from "@/features/auth/components/logged-out-card";
+import { Skeleton } from "@/components/shared/skeleton";
 import { Button } from "@/components/ui/button";
 import { useLocale } from "@/lib/i18n";
 import { useTranslation } from "@/lib/i18n/hooks";
-import { proParam } from "@/lib/public-profile";
+import { proParam } from "@/features/business/public-profile";
 import { Star } from "@/components/icons";
-import { DEFAULT_SEARCH } from "@/lib/search-params";
+import { DEFAULT_SEARCH } from "@/features/search/search-params";
 
 // Intentionally NOT nested under `_authenticated` — a signed-out visitor
 // sees this page's own logged-out state instead of being redirected

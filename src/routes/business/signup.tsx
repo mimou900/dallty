@@ -4,21 +4,21 @@ import type { User } from "@supabase/supabase-js";
 import { ArrowLeft, Check, Loader, MapPin } from "@/components/icons";
 import { useQuery } from "@tanstack/react-query";
 
-import { Problem, TextInput } from "@/components/admin/form-parts";
-import { AccountGate, type AccountProfile } from "@/components/dallty/account-gate";
-import { ImageDrop } from "@/components/dallty/image-drop";
-import { PhoneField } from "@/components/dallty/phone-field";
-import { PlacesAutocomplete, type PlaceResult } from "@/components/dallty/places-autocomplete";
-import { PropImage, propForCategory } from "@/components/dallty/prop-image";
-import { SimplePage } from "@/components/dallty/simple-page";
+import { Problem, TextInput } from "@/features/desk/components/form-parts";
+import { AccountGate, type AccountProfile } from "@/features/auth/components/account-gate";
+import { ImageDrop } from "@/components/shared/image-drop";
+import { PhoneField } from "@/components/shared/phone-field";
+import { PlacesAutocomplete, type PlaceResult } from "@/components/shared/places-autocomplete";
+import { PropImage, propForCategory } from "@/components/shared/prop-image";
+import { SimplePage } from "@/components/shared/simple-page";
 import { Button } from "@/components/ui/button";
-import { useAuth } from "@/hooks/use-auth";
+import { useAuth } from "@/features/auth/use-auth";
 import { useHere } from "@/hooks/use-here";
 import { supabase } from "@/integrations/supabase/client";
-import { citiesFor } from "@/lib/arab-cities";
-import { registerBusiness } from "@/lib/business.functions";
-import { businessDetailsSchema, businessTypeFor } from "@/lib/business-schema";
-import { timeList } from "@/lib/desk-date";
+import { citiesFor } from "@/features/search/arab-cities";
+import { registerBusiness } from "@/features/business/api/business.functions";
+import { businessDetailsSchema, businessTypeFor } from "@/features/business/business-schema";
+import { timeList } from "@/features/desk/desk-date";
 import { useLocale } from "@/lib/i18n";
 import { useTranslation } from "@/lib/i18n/hooks";
 import type { NamespaceKeyMap } from "@/lib/i18n/keys.gen";
@@ -32,7 +32,7 @@ import {
 } from "@/lib/reference-data";
 import { uploadAndSign } from "@/lib/storage";
 import { cn } from "@/lib/utils";
-import { asOptions, SelectField } from "@/components/dallty/select-field";
+import { asOptions, SelectField } from "@/components/shared/select-field";
 
 export const Route = createFileRoute("/business/signup")({
   head: () => ({

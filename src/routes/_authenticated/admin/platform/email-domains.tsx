@@ -5,9 +5,12 @@ import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { Loader, Mail, ShieldAlert } from "@/components/icons";
 
-import { useAuth } from "@/hooks/use-auth";
-import { listEmailDomainRulesAdmin, upsertEmailDomainRule } from "@/lib/email-trust.functions";
-import { SelectField } from "@/components/dallty/select-field";
+import { useAuth } from "@/features/auth/use-auth";
+import {
+  listEmailDomainRulesAdmin,
+  upsertEmailDomainRule,
+} from "@/features/auth/api/email-trust.functions";
+import { SelectField } from "@/components/shared/select-field";
 
 export const Route = createFileRoute("/_authenticated/admin/platform/email-domains")({
   head: () => ({

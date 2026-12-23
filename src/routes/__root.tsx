@@ -14,12 +14,12 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportClientError } from "../lib/client-error-reporting";
-import { AuthProvider, useAuth } from "@/hooks/use-auth";
+import { AuthProvider, useAuth } from "@/features/auth/use-auth";
 import { ReferenceDataProvider } from "@/lib/reference-data";
 import { supabase } from "@/integrations/supabase/client";
-import { takeNextPath } from "@/lib/next-path";
+import { takeNextPath } from "@/features/auth/next-path";
 import { Toaster } from "@/components/ui/sonner";
-import { ConnectionBanner } from "@/components/dallty/connection-banner";
+import { ConnectionBanner } from "@/components/shared/connection-banner";
 import {
   LocaleProvider,
   DEFAULT_LANG,
@@ -36,7 +36,7 @@ import {
   type NamespaceSnapshot,
 } from "@/lib/i18n/loader";
 import { ACTIVE_NAMESPACES } from "@/lib/i18n/namespaces";
-import { EmptyState } from "@/components/dallty/empty-state";
+import { EmptyState } from "@/components/shared/empty-state";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "@/lib/i18n/hooks";
 

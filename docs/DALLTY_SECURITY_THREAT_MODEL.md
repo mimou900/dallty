@@ -24,7 +24,7 @@ Two things make this app's trust model distinctive, both confirmed by direct tes
 this project, not assumed:
 
 1. **RLS is not defense-in-depth here, it's load-bearing.** A meaningful fraction of
-   mutations (`src/lib/admin.ts`) go straight from the browser to Postgres via PostgREST,
+   mutations (`src/features/desk/admin.ts`) go straight from the browser to Postgres via PostgREST,
    with no server function in between. Every business-scoping guarantee for those calls
    comes entirely from RLS policies (`owns_business()`, `is_business_staff()`) — there is no
    second layer to catch a mistake there.
@@ -105,7 +105,7 @@ this project, not assumed:
   `is_verified`/`marketplace_status`/`plan`/`status` on `businesses` even if application code
   were bypassed. The `bookings` gap above was the one place this held only at the app-code
   layer, not the DB layer — now fixed identically. Two lower-risk spread-based mutations
-  (`useSaveService`/`useSaveStaff` in `src/lib/admin.ts`) were converted to explicit field
+  (`useSaveService`/`useSaveStaff` in `src/features/desk/admin.ts`) were converted to explicit field
   maps for consistency, though RLS's `WITH CHECK` on `business_id` already prevented the
   cross-business version of this attack.
 
@@ -160,7 +160,7 @@ this project, not assumed:
 
 ### Bot/automated abuse generally
 - **Defense:** a provider-agnostic `BotChallengeLevel` abstraction (`NO_CHALLENGE`/
-  `RISK_CHALLENGE`/`REQUIRED_CHALLENGE`) exists (`src/lib/bot-challenge.server.ts`), using a
+  `RISK_CHALLENGE`/`REQUIRED_CHALLENGE`) exists (`src/features/auth/server/bot-challenge.server.ts`), using a
   real signal (rate-limit-bucket consumption percentage) rather than a fabricated score, per
   the "deterministic rules, not an AI fraud model" instruction. No CAPTCHA/Turnstile provider
   is configured, so nothing currently blocks a user based on this — it's consumed today only

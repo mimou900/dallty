@@ -5,8 +5,11 @@ import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { Loader, ShieldAlert, Tag } from "@/components/icons";
 
-import { useAuth } from "@/hooks/use-auth";
-import { listCategoriesAdmin, upsertCategory } from "@/lib/reference-data.functions";
+import { useAuth } from "@/features/auth/use-auth";
+import {
+  listCategoriesAdmin,
+  upsertCategory,
+} from "@/features/platform/api/reference-data.functions";
 
 export const Route = createFileRoute("/_authenticated/admin/platform/categories")({
   head: () => ({

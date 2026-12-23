@@ -1,18 +1,22 @@
-import { VerifiedBadge } from "@/components/dallty/verified-badge";
+import { VerifiedBadge } from "@/components/shared/verified-badge";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronRight, Eye, Loader, Share } from "@/components/icons";
 import { toast } from "sonner";
 
-import { ListState } from "@/components/admin/form-parts";
-import { PropImage, type PropName } from "@/components/dallty/prop-image";
+import { ListState } from "@/features/desk/components/form-parts";
+import { PropImage, type PropName } from "@/components/shared/prop-image";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
-import { useActiveBusiness } from "@/lib/admin";
+import { useActiveBusiness } from "@/features/desk/admin";
 import { useTranslation } from "@/lib/i18n/hooks";
 import type { NamespaceKeyMap } from "@/lib/i18n/keys.gen";
-import { READINESS_CHECKS, type Readiness, type ReadinessKey } from "@/lib/marketplace.functions";
-import { shareLink } from "@/lib/share-link";
+import {
+  READINESS_CHECKS,
+  type Readiness,
+  type ReadinessKey,
+} from "@/features/platform/api/marketplace.functions";
+import { shareLink } from "@/features/platform/share-link";
 
 export const Route = createFileRoute("/_authenticated/admin/marketplace")({
   head: () => ({ meta: [{ title: "Dallty Business" }] }),

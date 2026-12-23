@@ -35,7 +35,7 @@ code-complete and phase-tested on `project-12-financial-ledger` only.**
 
 ### Staff payout recording (closes Project 06's own documented gap)
 
-New `staff_payout_items` (`src/lib/payout.functions.ts`) links a payout to the exact
+New `staff_payout_items` (`src/features/payments/api/payout.functions.ts`) links a payout to the exact
 `staff_earning` ledger rows it covers, via a `UNIQUE` constraint on
 `ledger_transaction_id` — enforced at the database level, not just application logic, so the
 same earning can never be double-paid across concurrent or retried payout runs.
@@ -63,7 +63,7 @@ never post the ledger entry twice.
 
 `calculateDeposit` (Project 06) only ever computed what *should* be collected; nothing
 recorded one actually being received. `collectDepositPayment`
-(`src/lib/financial.functions.ts`) closes that: posts `cash_received`/`service_revenue` for
+(`src/features/payments/api/financial.functions.ts`) closes that: posts `cash_received`/`service_revenue` for
 the deposit amount only, deliberately with **zero commission/staff-earning split** — that
 split is computed once, on the booking's full final service revenue, when the remainder (or
 the deposit itself, for a 100%-deposit business) is later settled. Sets
@@ -81,7 +81,7 @@ byte-for-byte unchanged from pre-Project-12.
 
 `businesses.no_show_charge_policy` (`no_charge`/`retain_deposit`/`full_charge`, business/
 country-level, never hardcoded) is new — no such configuration existed anywhere before this
-project. `markNoShow` (`src/lib/booking-ops.functions.ts`, toggle in
+project. `markNoShow` (`src/features/booking/api/booking-ops.functions.ts`, toggle in
 `src/routes/_authenticated/admin/settings.tsx`) reads the policy and records which one
 applied as an audit trail entry (`booking_status_history` + `admin_audit_log`) — **it does
 not execute a charge.** `retain_deposit` needs no ledger action (a deposit already collected
@@ -92,7 +92,7 @@ follow up manually, not a fabricated auto-charge.
 
 ### Reconciliation (brief §61-62, §98)
 
-`runReconciliation` (`src/lib/reconciliation.functions.ts`, Super Admin only, UI at
+`runReconciliation` (`src/features/payments/api/reconciliation.functions.ts`, Super Admin only, UI at
 `src/routes/_authenticated/admin/platform/reconciliation.tsx`) is genuinely new tooling — no
 reconciliation of any kind existed before this project. Since `account_balances` is always
 computed live from `ledger_transactions` (never a cached column that can drift), this isn't
@@ -107,7 +107,7 @@ than silently corrected, which is the tool's entire purpose.
 
 ### Affiliate foundation (brief §42-45)
 
-Confirmed genuinely zero before this project (`src/lib/affiliate.functions.ts`). New tables:
+Confirmed genuinely zero before this project (`src/features/subscriptions/api/affiliate.functions.ts`). New tables:
 `affiliates` (auto-approved on apply per brief §42, `user_id` `UNIQUE`, `referral_code`
 `UNIQUE`, `status` `active`/`suspended`/`banned`, Super Admin controls suspend/ban);
 `affiliate_commission_rules` (affiliate/country/plan/campaign-scoped — precedence
@@ -125,7 +125,7 @@ instead of duplicating the commission logic.
 
 ### Business referrals (brief §46-47)
 
-`business_referrals` (`src/lib/business-referral.functions.ts`) is distinct from the
+`business_referrals` (`src/features/subscriptions/api/business-referral.functions.ts`) is distinct from the
 affiliate model above: one business refers another business a single time, for a one-off
 reward — not an ongoing per-person commission relationship. The reward is credited to the
 *referring* business's `promotional_credit` ledger account — **explicitly not the same
@@ -156,8 +156,8 @@ This was dead code until Project 12's `getStaffOwedAmount`/`listStaffOwedAmounts
 first consumer of a `'self'`-scoped permission, which would have let a specialist view every
 other specialist's owed payout amount business-wide (violating brief §37 — "own earnings/
 payout only, never total business revenue"). Fixed in application code
-(`src/lib/payout.functions.ts`, using the pre-existing but previously-unused
-`myBusinessRole()` helper from `src/lib/permissions.server.ts`) rather than the shared SQL
+(`src/features/payments/api/payout.functions.ts`, using the pre-existing but previously-unused
+`myBusinessRole()` helper from `src/lib/server/permissions.server.ts`) rather than the shared SQL
 function, since these are the only two `'self'`-scope consumers today.
 
 **ARCHITECTURAL NOTE for future maintainers:** any future consumer of a `'self'`-scoped
@@ -176,7 +176,7 @@ system and wires the trigger. **Not yet merged to `main` — code-complete and l
 
 ### subscription_plans — editable reference-table configuration
 
-`subscription_plans` (`src/lib/subscription.functions.ts`) holds every commercial attribute
+`subscription_plans` (`src/features/subscriptions/api/subscription.functions.ts`) holds every commercial attribute
 Super Admin needs to tune as data, not code: `monthly_price`/`yearly_price`/`currency`,
 `trial_duration_days`, `grace_period_days`, `staff_limit`/`branch_limit`/
 `monthly_booking_limit`/`customer_limit` (`NULL` = unlimited, an explicit queryable "no cap"
@@ -251,7 +251,7 @@ and business-referral-reward triggers Project 12 explicitly built as a hook for 
 ("a future subscription-payment-success handler should call this same function") now fire
 automatically. `activateAffiliateReferralCore`/`activateBusinessReferralCore` were extracted
 from Project 12's existing, already-tested `activateAffiliateReferral`/`activateBusinessReferral`
-(`src/lib/affiliate.functions.ts`/`src/lib/business-referral.functions.ts`) so both the
+(`src/features/subscriptions/api/affiliate.functions.ts`/`src/features/subscriptions/api/business-referral.functions.ts`) so both the
 pre-existing Super-Admin manual path and this new automatic trigger share one implementation,
 rather than duplicating the commission/reward posting logic. The business-referral reward is
 computed as a percentage of the payment amount, read from the new single-row
@@ -277,7 +277,7 @@ enforce it against, correctly not built ahead of a consumer. `monthly_booking_li
 
 `business.functions.ts`'s `registerBusiness` previously hardcoded a 14-day trial length
 regardless of which plan a business picked. Now calls `resolvePlanTrialEndsAt`
-(`src/lib/subscription.functions.ts`), which reads the chosen plan's own
+(`src/features/subscriptions/api/subscription.functions.ts`), which reads the chosen plan's own
 `trial_duration_days` — a starter/professional/enterprise business today all happen to get 14
 days (the seeded provisional value), but the length is genuinely plan-driven now, not a
 literal in application code.
@@ -391,7 +391,7 @@ new or duplicate test accounts created for this project.
 ## The three-layer model (brief §2-3)
 
 ```
-BOOKING           "what appointment happened" — src/lib/booking-engine.functions.ts (Project 05)
+BOOKING           "what appointment happened" — src/features/booking/api/booking-engine.functions.ts (Project 05)
    │
 PAYMENT           "how did the customer pay" — new `payments` table
    │
@@ -399,7 +399,7 @@ LEDGER            "what financial transactions actually occurred" — new `ledge
 ```
 
 Before this project, `bookings.payment_status`/`paid_at` were set directly by
-`useSetPaymentStatus` (`src/lib/admin.ts`) — a raw status flip with no amount tracking, no
+`useSetPaymentStatus` (`src/features/desk/admin.ts`) — a raw status flip with no amount tracking, no
 overage handling, no ledger. That is exactly the anti-pattern the brief opens with
 (`booking.paid = true` as financial truth). `bookings.payment_status` still exists and is
 still kept in sync (fast-read summary for the booking list UI), but it is now a **derived**
@@ -449,7 +449,7 @@ plain view trivially satisfies since it *is* the rebuild).
 ### Real double-entry, not a one-sided balance log
 
 Every financial event posts a **balanced** group (`postLedgerGroup()`,
-`src/lib/ledger.server.ts`) — debits equal credits within the group, checked in code before
+`src/features/payments/server/ledger.server.ts`) — debits equal credits within the group, checked in code before
 any row is written, not just hoped for. `external_cash` (added specifically for this) is the
 standard "Cash" account from conventional bookkeeping — the counterpart for money that
 physically changed hands with the customer, outside Dallty's own tracked balances. A cash
@@ -489,7 +489,7 @@ same constraint hit twice already in Project 05).
 
 ## Cash payment — the centerpiece, built and live-tested (brief §8-11, §85)
 
-`markCashPayment` (`src/lib/financial.functions.ts`) never trusts a client-supplied
+`markCashPayment` (`src/features/payments/api/financial.functions.ts`) never trusts a client-supplied
 "expected" amount — it's always read fresh from `bookings.total_price`. The caller supplies
 only the amount actually received; everything else is computed server-side:
 
@@ -603,7 +603,7 @@ deliberately narrower (owner/admin only, not staff) to match §41's specific ins
 
 ## Webhooks and provider abstraction (brief §17-20, §69-71, §94-95)
 
-`PaymentProvider` interface (`src/lib/payment-provider.ts`): `createPayment`/
+`PaymentProvider` interface (`src/features/payments/payment-provider.ts`): `createPayment`/
 `getPaymentStatus`/`cancelPayment`/`refundPayment`/`verifyWebhook`/`parseWebhookEvent` — the
 contract every future adapter (CIB, Edahabia, Stripe...) implements, so core booking/ledger
 code never depends on a specific provider's SDK. `reconcileWebhookEvent()` is a real,

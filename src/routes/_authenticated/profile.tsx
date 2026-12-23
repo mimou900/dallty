@@ -5,16 +5,16 @@ import { ArrowRight, Camera, Check, Loader, Plus, Save, X } from "@/components/i
 import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/hooks/use-auth";
+import { useAuth } from "@/features/auth/use-auth";
 import { signedUrl, uploadTo } from "@/lib/storage";
 import { prepareImageForUpload } from "@/lib/image-upload";
-import { SERVICE_CATEGORIES } from "@/lib/admin";
-import { ClientShell } from "@/components/dallty/client-shell";
-import { AccountSecurity } from "@/components/dallty/account-security";
-import { BirthdayField } from "@/components/dallty/birthday-field";
-import { PropImage, propForService, type PropName } from "@/components/dallty/prop-image";
-import { Avatar } from "@/components/dallty/tiles";
-import { useCatalogLabels } from "@/lib/catalog-labels";
+import { SERVICE_CATEGORIES } from "@/features/desk/admin";
+import { ClientShell } from "@/components/shared/client-shell";
+import { AccountSecurity } from "@/features/account/components/account-security";
+import { BirthdayField } from "@/features/account/components/birthday-field";
+import { PropImage, propForService, type PropName } from "@/components/shared/prop-image";
+import { Avatar } from "@/components/shared/tiles";
+import { useCatalogLabels } from "@/features/business/catalog-labels";
 import { useTranslation } from "@/lib/i18n/hooks";
 import type { NamespaceKeyMap } from "@/lib/i18n/keys.gen";
 

@@ -3,10 +3,10 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Loader, Search } from "@/components/icons";
 
-import { Choice, Choices, Problem, useRoles } from "@/components/admin/form-parts";
-import { AccountGate, type AccountProfile } from "@/components/dallty/account-gate";
-import { PropImage } from "@/components/dallty/prop-image";
-import { SimplePage } from "@/components/dallty/simple-page";
+import { Choice, Choices, Problem, useRoles } from "@/features/desk/components/form-parts";
+import { AccountGate, type AccountProfile } from "@/features/auth/components/account-gate";
+import { PropImage } from "@/components/shared/prop-image";
+import { SimplePage } from "@/components/shared/simple-page";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useTranslation } from "@/lib/i18n/hooks";

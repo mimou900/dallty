@@ -12,7 +12,7 @@ Unchanged from Project 02 (`DALLTY_IDENTITY_ARCHITECTURE.md`) — Supabase Auth,
 step-up with server-side session-correlated enforcement (`auth_step_up_sessions`), RLS as
 the real multi-tenant boundary. This project added security-event logging to the two central
 authorization chokepoints (`assertSuperAdmin`, `assertCanManageBusiness` in
-`src/lib/platform.server.ts`/`src/lib/business-crm.server.ts`) — a denied check now logs
+`src/features/platform/server/platform.server.ts`/`src/features/business/server/business-crm.server.ts`) — a denied check now logs
 `security.permission_denied`/`security.bola_attempt` to `admin_audit_log` before throwing.
 
 ## Database RLS & tenant isolation
@@ -43,7 +43,7 @@ list, not `SELECT *`.
 ## Rate limiting
 
 Generic, reusable limiter (Project 02): `check_rate_limit(bucket, max_hits, window_minutes)`
-RPC + `rate_limit_hits` table, `src/lib/rate-limit.server.ts`. Different operations use
+RPC + `rate_limit_hits` table, `src/lib/server/rate-limit.server.ts`. Different operations use
 different policies (bucket key + limits), not one global limit:
 
 | Bucket | Limit | Key |
@@ -63,7 +63,7 @@ next one, confirmed via direct RPC calls.
 
 ## Bot challenge abstraction
 
-`src/lib/bot-challenge.server.ts` — `resolveBotChallengeLevel()` returns `NO_CHALLENGE` /
+`src/features/auth/server/bot-challenge.server.ts` — `resolveBotChallengeLevel()` returns `NO_CHALLENGE` /
 `RISK_CHALLENGE` / `REQUIRED_CHALLENGE` based on a real signal (percentage of a rate-limit
 bucket's budget consumed in-window), compared against Super-Admin-configurable thresholds in
 `platform_security_settings` (`risk_challenge_threshold`/`required_challenge_threshold`,
@@ -75,7 +75,7 @@ configured.
 
 ## Idempotency
 
-`idempotency_keys` table + `withIdempotency()` (`src/lib/idempotency.server.ts`). Scoped to
+`idempotency_keys` table + `withIdempotency()` (`src/lib/server/idempotency.server.ts`). Scoped to
 `(actor_id, operation, idempotency_key)` — never a timestamp. A second call with the same
 triple while the first is in-flight throws `DuplicateRequestError`; after completion, returns
 the cached `response` without re-running the operation. No consumer exists yet (booking/
@@ -86,7 +86,7 @@ payment/coupon/affiliate aren't built) — this is foundation for those, per the
 
 `admin_audit_log` (Project 01's audit foundation) extended with `ip text`, `risk_level text
 CHECK IN ('low','medium','high','critical')`, `outcome text` — not a second audit system.
-`logSecurityEvent()` (`src/lib/security-event.server.ts`) is the write path. Events wired up
+`logSecurityEvent()` (`src/lib/server/security-event.server.ts`) is the write path. Events wired up
 in this project: `security.rate_limit_triggered`, `security.permission_denied`,
 `security.bola_attempt` (in addition to Project 02's `security.otp_requested/verified/
 failed` and the pre-existing `security.email_changed/password_changed/phone_changed`,
@@ -190,7 +190,7 @@ for what was fixed vs. explicitly left as a documented follow-up.
 ## Search & pagination bounds
 
 Every list/search endpoint reviewed. Fixed: `/search` and the homepage's businesses query
-had no bound at all (`src/hooks/use-live-businesses.ts`, `src/routes/index.tsx`) — now
+had no bound at all (`src/features/business/use-live-businesses.ts`, `src/routes/index.tsx`) — now
 `.limit(500)`, a stopgap not a real pagination solution. Confirmed already-safe: Super Admin
 directory (`Zod pageSize.max(100)`), every other list endpoint (5-5000 row hardcoded server-
 side caps, never client-adjustable), no client-controlled sort/filter field names anywhere

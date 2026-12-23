@@ -3,10 +3,10 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { addDays, addMonths, endOfDay, endOfMonth, startOfDay, startOfMonth } from "date-fns";
 import { ChevronLeft, ChevronRight } from "@/components/icons";
 
-import { DayGrid } from "@/components/admin/day-grid";
-import { DayStrip } from "@/components/admin/day-strip";
-import { useManagedBookings, useManagedBusinesses } from "@/lib/admin";
-import { dayFromKey, dayKey, useDeskDate } from "@/lib/desk-date";
+import { DayGrid } from "@/features/desk/components/day-grid";
+import { DayStrip } from "@/features/desk/components/day-strip";
+import { useManagedBookings, useManagedBusinesses } from "@/features/desk/admin";
+import { dayFromKey, dayKey, useDeskDate } from "@/features/desk/desk-date";
 import { useTranslation } from "@/lib/i18n/hooks";
 import { cn } from "@/lib/utils";
 

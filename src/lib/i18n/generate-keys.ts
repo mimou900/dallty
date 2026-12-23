@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const EN_DIR = join(process.cwd(), "locales", "en");
@@ -32,5 +32,8 @@ export type NamespaceKeyMap = {
 ${blocks.join("\n")}
 };
 `;
+  // Leave the file alone when nothing changed, so a build never dirties the repository.
+  if (existsSync(OUT_FILE) && readFileSync(OUT_FILE, "utf-8").replace(/\r\n/g, "\n") === out)
+    return;
   writeFileSync(OUT_FILE, out);
 }

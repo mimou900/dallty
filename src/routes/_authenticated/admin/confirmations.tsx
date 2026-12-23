@@ -5,12 +5,16 @@ import { addDays, startOfDay } from "date-fns";
 import { Check, Phone, PhoneMissed } from "@/components/icons";
 import { toast } from "sonner";
 
-import { BookingSheet, useBookingItem } from "@/components/admin/booking-sheet";
-import { ListState, Tabs } from "@/components/admin/form-parts";
+import { BookingSheet, useBookingItem } from "@/features/desk/components/booking-sheet";
+import { ListState, Tabs } from "@/features/desk/components/form-parts";
 import { Button } from "@/components/ui/button";
-import { useBookingContacts, useManagedBookings, useManagedBusinesses } from "@/lib/admin";
-import { recordConfirmationCall } from "@/lib/booking-ops.functions";
-import { useDeskDate } from "@/lib/desk-date";
+import {
+  useBookingContacts,
+  useManagedBookings,
+  useManagedBusinesses,
+} from "@/features/desk/admin";
+import { recordConfirmationCall } from "@/features/booking/api/booking-ops.functions";
+import { useDeskDate } from "@/features/desk/desk-date";
 import { useTranslation } from "@/lib/i18n/hooks";
 import { telHref } from "@/lib/phone";
 

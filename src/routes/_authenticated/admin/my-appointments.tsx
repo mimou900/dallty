@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { DayBoard } from "@/components/admin/day-board";
+import { DayBoard } from "@/features/desk/components/day-board";
 
 export const Route = createFileRoute("/_authenticated/admin/my-appointments")({
   head: () => ({ meta: [{ title: "Dallty Business" }] }),

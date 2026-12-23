@@ -13,35 +13,35 @@ import {
   Tag,
 } from "@/components/icons";
 
-import { BottomNav } from "@/components/dallty/bottom-nav";
+import { BottomNav } from "@/components/shared/bottom-nav";
 import {
   BusinessCard,
   BusinessCardSkeleton,
   type TravelInfo,
-} from "@/components/dallty/business-card";
-import { EmptyState } from "@/components/dallty/empty-state";
-import { PropImage, propForCategory } from "@/components/dallty/prop-image";
-import { FilterDrawer, type FilterState } from "@/components/dallty/search/filter-drawer";
-import { ProfessionalCard } from "@/components/dallty/search/professional-card";
-import { SearchBar, type SearchSelection } from "@/components/dallty/search/search-bar";
-import { SiteHeader } from "@/components/dallty/site-nav";
+} from "@/features/business/components/business-card";
+import { EmptyState } from "@/components/shared/empty-state";
+import { PropImage, propForCategory } from "@/components/shared/prop-image";
+import { FilterDrawer, type FilterState } from "@/features/search/components/filter-drawer";
+import { ProfessionalCard } from "@/features/search/components/professional-card";
+import { SearchBar, type SearchSelection } from "@/features/search/components/search-bar";
+import { SiteHeader } from "@/components/shared/site-nav";
 import { Button } from "@/components/ui/button";
-import { useBusinessFilterExtras } from "@/hooks/use-business-filter-extras";
-import { useBusinessGalleries } from "@/hooks/use-business-galleries";
+import { useBusinessFilterExtras } from "@/features/search/use-business-filter-extras";
+import { useBusinessGalleries } from "@/features/business/use-business-galleries";
 import { useBreakpoint } from "@/hooks/use-breakpoint";
-import { useSearchResults, type ViewportBounds } from "@/hooks/use-search-results";
-import { haversineKm, useUserLocation } from "@/hooks/use-user-location";
-import { provincesFor } from "@/lib/arab-cities";
-import { getTravelTimes } from "@/lib/geo.functions";
+import { useSearchResults, type ViewportBounds } from "@/features/search/use-search-results";
+import { haversineKm, useUserLocation } from "@/features/search/use-user-location";
+import { provincesFor } from "@/features/search/arab-cities";
+import { getTravelTimes } from "@/features/search/api/geo.functions";
 import { dirFor, useLocale } from "@/lib/i18n";
 import { useTranslation } from "@/lib/i18n/hooks";
-import { searchBusinesses } from "@/lib/marketplace-search.functions";
-import { searchProfessionals } from "@/lib/professional-search.functions";
+import { searchBusinesses } from "@/features/search/api/marketplace-search.functions";
+import { searchProfessionals } from "@/features/search/api/professional-search.functions";
 import { getDefaultCountry, translate, useCategories } from "@/lib/reference-data";
-import { DEFAULT_SEARCH, locationPatch, servicePatch } from "@/lib/search-params";
-import { approximateLocationFor } from "@/lib/wilaya-coords";
+import { DEFAULT_SEARCH, locationPatch, servicePatch } from "@/features/search/search-params";
+import { approximateLocationFor } from "@/features/search/wilaya-coords";
 
-const ResultsMap = lazy(() => import("@/components/dallty/search/results-map"));
+const ResultsMap = lazy(() => import("@/features/search/components/results-map"));
 
 type SearchMode = "establishments" | "professionals";
 

@@ -4,16 +4,16 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, Copy, Plus, X } from "@/components/icons";
 import { toast } from "sonner";
 
-import { ListSkeleton } from "@/components/dallty/skeletons";
+import { ListSkeleton } from "@/components/shared/skeletons";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { useAuth } from "@/hooks/use-auth";
+import { useAuth } from "@/features/auth/use-auth";
 import { supabase } from "@/integrations/supabase/client";
-import { dayFromKey, dayKey, HALF_HOURS, timeList, useDeskDate } from "@/lib/desk-date";
+import { dayFromKey, dayKey, HALF_HOURS, timeList, useDeskDate } from "@/features/desk/desk-date";
 import { useTranslation } from "@/lib/i18n/hooks";
 import type { NamespaceKeyMap } from "@/lib/i18n/keys.gen";
 import { cn } from "@/lib/utils";
-import { asOptions, SelectField } from "@/components/dallty/select-field";
+import { asOptions, SelectField } from "@/components/shared/select-field";
 
 export const Route = createFileRoute("/_authenticated/admin/availability")({
   validateSearch: (search: Record<string, unknown>): { staff?: string } => ({

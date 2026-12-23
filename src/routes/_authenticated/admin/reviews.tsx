@@ -4,11 +4,11 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Star } from "@/components/icons";
 import { toast } from "sonner";
 
-import { ListState, TextInput } from "@/components/admin/form-parts";
+import { ListState, TextInput } from "@/features/desk/components/form-parts";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
-import { useManagedBusinesses, useMyStaffRecord } from "@/lib/admin";
-import { useDeskDate } from "@/lib/desk-date";
+import { useManagedBusinesses, useMyStaffRecord } from "@/features/desk/admin";
+import { useDeskDate } from "@/features/desk/desk-date";
 import { useTranslation } from "@/lib/i18n/hooks";
 import { cn } from "@/lib/utils";
 

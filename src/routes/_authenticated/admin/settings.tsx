@@ -28,31 +28,31 @@ import {
   Problem,
   SalonSelect,
   TextInput,
-} from "@/components/admin/form-parts";
-import { MapPinPicker } from "@/components/admin/map-pin-picker";
-import { ImageDrop } from "@/components/dallty/image-drop";
-import { PlacesAutocomplete } from "@/components/dallty/places-autocomplete";
-import { IconTile } from "@/components/dallty/tiles";
+} from "@/features/desk/components/form-parts";
+import { MapPinPicker } from "@/features/desk/components/map-pin-picker";
+import { ImageDrop } from "@/components/shared/image-drop";
+import { PlacesAutocomplete } from "@/components/shared/places-autocomplete";
+import { IconTile } from "@/components/shared/tiles";
 import { Button } from "@/components/ui/button";
-import { useAuth } from "@/hooks/use-auth";
+import { useAuth } from "@/features/auth/use-auth";
 import { useHere } from "@/hooks/use-here";
-import { invalidateCatalogue, useActiveBusiness } from "@/lib/admin";
-import { citiesFor } from "@/lib/arab-cities";
-import { businessTypeFor } from "@/lib/business-schema";
+import { invalidateCatalogue, useActiveBusiness } from "@/features/desk/admin";
+import { citiesFor } from "@/features/search/arab-cities";
+import { businessTypeFor } from "@/features/business/business-schema";
 import {
   getBusinessSettings,
   saveBusinessSettings,
   type BusinessSettingsPatch,
-} from "@/lib/business-settings.functions";
-import { updateBusinessSlug } from "@/lib/business-slug.functions";
-import { timeList, useDeskDate } from "@/lib/desk-date";
+} from "@/features/business/api/business-settings.functions";
+import { updateBusinessSlug } from "@/features/business/api/business-slug.functions";
+import { timeList, useDeskDate } from "@/features/desk/desk-date";
 import { useLocale } from "@/lib/i18n";
 import { useTranslation } from "@/lib/i18n/hooks";
 import type { NamespaceKeyMap } from "@/lib/i18n/keys.gen";
 import { translate, useCategories } from "@/lib/reference-data";
-import { validateSlugFormat } from "@/lib/slug-service";
+import { validateSlugFormat } from "@/features/business/slug";
 import { uploadAndSign } from "@/lib/storage";
-import { asOptions, SelectField } from "@/components/dallty/select-field";
+import { asOptions, SelectField } from "@/components/shared/select-field";
 
 type DeskKey = NamespaceKeyMap["desk"];
 

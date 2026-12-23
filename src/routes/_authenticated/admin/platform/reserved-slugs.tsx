@@ -5,8 +5,11 @@ import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { Link, Loader, ShieldAlert } from "@/components/icons";
 
-import { useAuth } from "@/hooks/use-auth";
-import { listReservedSlugsAdmin, upsertReservedSlug } from "@/lib/reserved-slugs.functions";
+import { useAuth } from "@/features/auth/use-auth";
+import {
+  listReservedSlugsAdmin,
+  upsertReservedSlug,
+} from "@/features/business/api/reserved-slugs.functions";
 
 export const Route = createFileRoute("/_authenticated/admin/platform/reserved-slugs")({
   head: () => ({

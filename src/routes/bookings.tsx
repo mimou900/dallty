@@ -14,18 +14,18 @@ import {
   Star,
   X,
 } from "@/components/icons";
-import { PropImage, propForService } from "@/components/dallty/prop-image";
-import { VerifiedBadge } from "@/components/dallty/verified-badge";
+import { PropImage, propForService } from "@/components/shared/prop-image";
+import { VerifiedBadge } from "@/components/shared/verified-badge";
 import { toast } from "sonner";
 
 import { formatMoney } from "@/lib/countries";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/hooks/use-auth";
-import { landingForRoles } from "@/lib/post-login";
-import { useManagedBusinesses } from "@/lib/admin";
-import { claimGuestBookingsForCurrentUser } from "@/lib/account.functions";
-import { ClientShell } from "@/components/dallty/client-shell";
-import { LoggedOutCard } from "@/components/dallty/logged-out-card";
+import { useAuth } from "@/features/auth/use-auth";
+import { landingForRoles } from "@/features/auth/post-login";
+import { useManagedBusinesses } from "@/features/desk/admin";
+import { claimGuestBookingsForCurrentUser } from "@/features/account/api/account.functions";
+import { ClientShell } from "@/components/shared/client-shell";
+import { LoggedOutCard } from "@/features/auth/components/logged-out-card";
 import { useLocale } from "@/lib/i18n";
 import { useTranslation } from "@/lib/i18n/hooks";
 import type { NamespaceKeyMap } from "@/lib/i18n/keys.gen";
@@ -45,8 +45,8 @@ import {
   StatusBanner,
   StatusPill,
   useBookingStatusLabel,
-} from "@/components/dallty/booking-status";
-import { EmptyState } from "@/components/dallty/empty-state";
+} from "@/features/booking/components/booking-status";
+import { EmptyState } from "@/components/shared/empty-state";
 import { useDateFormat } from "@/hooks/use-date-format";
 
 // Real, customer-facing booking states this page can show — the DB enum also has

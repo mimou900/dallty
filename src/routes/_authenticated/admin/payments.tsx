@@ -3,10 +3,14 @@ import { createFileRoute } from "@tanstack/react-router";
 import { addDays, endOfDay, startOfDay, subDays } from "date-fns";
 import { Check } from "@/components/icons";
 
-import { BookingSheet, useBookingItem, type BookingItem } from "@/components/admin/booking-sheet";
-import { ListState, Tabs } from "@/components/admin/form-parts";
-import { PaymentForm } from "@/components/admin/payment-form";
-import { Avatar } from "@/components/dallty/tiles";
+import {
+  BookingSheet,
+  useBookingItem,
+  type BookingItem,
+} from "@/features/desk/components/booking-sheet";
+import { ListState, Tabs } from "@/features/desk/components/form-parts";
+import { PaymentForm } from "@/features/desk/components/payment-form";
+import { Avatar } from "@/components/shared/tiles";
 import { Button } from "@/components/ui/button";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import {
@@ -15,8 +19,8 @@ import {
   useBookingContacts,
   useManagedBookings,
   useManagedBusinesses,
-} from "@/lib/admin";
-import { useDeskDate } from "@/lib/desk-date";
+} from "@/features/desk/admin";
+import { useDeskDate } from "@/features/desk/desk-date";
 import { useTranslation } from "@/lib/i18n/hooks";
 
 export const Route = createFileRoute("/_authenticated/admin/payments")({

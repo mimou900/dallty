@@ -74,7 +74,7 @@ send goes through this one path, resolved by `notification-policy.ts`'s single t
 
 ## Domain events (brief §3)
 
-`NOTIFICATION_EVENT_TYPES` (`src/lib/notification-policy.ts`): `booking_created`,
+`NOTIFICATION_EVENT_TYPES` (`src/features/notifications/notification-policy.ts`): `booking_created`,
 `booking_confirmed`, `booking_pending_confirmation`, `booking_cancelled`,
 `booking_rescheduled`, `booking_completed`, `booking_no_show`, `booking_reminder_24h/1h/15m`,
 `waitlist_slot_open`, `waitlist_auto_booked`, `waitlist_pending_confirmation`,
@@ -184,7 +184,7 @@ dispatch logic is complete and tested; only its automatic invocation is deferred
 
 The `emails` namespace (reserved by Project 02 specifically for this project) is now
 **active** — `locales/{en,fr,ar}/emails.json`, 14 event keys × {subject, heading, body, cta},
-resolved server-side via `getEmailNamespace()`/`tEmail()` (`src/lib/email-templates/i18n.ts`)
+resolved server-side via `getEmailNamespace()`/`tEmail()` (`src/features/notifications/email-templates/i18n.ts`)
 — deliberately *not* the `useTranslation()` React hook, since emails render once,
 synchronously, outside any React context (`send-email.ts` calls `render(element)` directly).
 One generic template (`notification.tsx`, registered once as `"notification"`) serves every
@@ -207,8 +207,8 @@ unrelated systems). Flagged here as a legitimate future follow-up, not silently 
 | In-app | **Real**, unchanged, pre-existing (realtime bell + panel), now with deep links (see below) |
 | Email | **Real** — Dallty EmailProvider (Resend), i18n-rendered, idempotency-keyed per (outbox event, recipient) |
 | Push | **Architecture-ready** — `device_tokens` schema + RLS + registration/revocation server functions all real and tested; no push provider (FCM/APNs) configured anywhere in this environment. Dispatch records an honest `failed`/`no_device_token`/`no_push_provider` delivery row rather than pretending to send. |
-| WhatsApp | **Architecture-ready** — `WhatsAppProvider` interface (`src/lib/whatsapp-provider.ts`) mirrors `PaymentProvider`'s exact pattern from Project 06. No credentials for any provider exist. `isWhatsAppAvailable()` is the single flip point for when one is wired up. |
-| SMS | **Login codes only, built but not live.** `OoredooSmsProvider` (`src/lib/sms-provider.ts`) delivers Supabase Auth codes via `/auth/sms-hook` once configured. Booking and marketing SMS are not built. |
+| WhatsApp | **Architecture-ready** — `WhatsAppProvider` interface (`src/features/notifications/server/whatsapp-provider.ts`) mirrors `PaymentProvider`'s exact pattern from Project 06. No credentials for any provider exist. `isWhatsAppAvailable()` is the single flip point for when one is wired up. |
+| SMS | **Login codes only, built but not live.** `OoredooSmsProvider` (`src/features/notifications/server/sms-provider.ts`) delivers Supabase Auth codes via `/auth/sms-hook` once configured. Booking and marketing SMS are not built. |
 
 ## Deep links (brief §16-17, §57)
 

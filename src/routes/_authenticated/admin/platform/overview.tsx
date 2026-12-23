@@ -12,10 +12,10 @@ import {
   Wallet,
 } from "@/components/icons";
 
-import { useAuth } from "@/hooks/use-auth";
-import { money } from "@/lib/admin";
-import { platformOverview } from "@/lib/platform.functions";
-import { DashboardSkeleton } from "@/components/dallty/skeletons";
+import { useAuth } from "@/features/auth/use-auth";
+import { money } from "@/features/desk/admin";
+import { platformOverview } from "@/features/platform/api/platform.functions";
+import { DashboardSkeleton } from "@/components/shared/skeletons";
 
 export const Route = createFileRoute("/_authenticated/admin/platform/overview")({
   head: () => ({

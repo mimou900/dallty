@@ -5,12 +5,12 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Check, ChevronRight, Clock, Plus, Send } from "@/components/icons";
 
-import { Problem, SalonSelect, useRoles } from "@/components/admin/form-parts";
-import { ListingReadiness } from "@/components/admin/listing-readiness";
-import { PersonForm, type PersonDraft } from "@/components/admin/person-form";
-import { PropImage } from "@/components/dallty/prop-image";
-import { Avatar } from "@/components/dallty/tiles";
-import { ListSkeleton } from "@/components/dallty/skeletons";
+import { Problem, SalonSelect, useRoles } from "@/features/desk/components/form-parts";
+import { ListingReadiness } from "@/features/desk/components/listing-readiness";
+import { PersonForm, type PersonDraft } from "@/features/desk/components/person-form";
+import { PropImage } from "@/components/shared/prop-image";
+import { Avatar } from "@/components/shared/tiles";
+import { ListSkeleton } from "@/components/shared/skeletons";
 import { Button } from "@/components/ui/button";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import {
@@ -21,15 +21,15 @@ import {
   useStaffDayRules,
   useStaffSchedules,
   useStaffServices,
-} from "@/lib/admin";
-import { dayKey } from "@/lib/desk-date";
+} from "@/features/desk/admin";
+import { dayKey } from "@/features/desk/desk-date";
 import { useTranslation } from "@/lib/i18n/hooks";
 import {
   inviteStaffMember,
   listStaffAccess,
   reviewStaffRequest,
   sendStaffPasswordLink,
-} from "@/lib/staff-access.functions";
+} from "@/features/desk/api/staff-access.functions";
 
 export const Route = createFileRoute("/_authenticated/admin/staff")({
   head: () => ({ meta: [{ title: "Team — Dallty Business" }] }),

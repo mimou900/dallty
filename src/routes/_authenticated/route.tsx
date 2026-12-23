@@ -1,6 +1,6 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
-import { isOtpPending } from "@/lib/session";
+import { isOtpPending } from "@/features/auth/session";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,

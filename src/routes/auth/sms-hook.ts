@@ -3,8 +3,8 @@ import {
   readStandardWebhookHeaders,
   verifyStandardWebhook,
   WebhookVerificationError,
-} from "@/lib/webhooks/standard-webhook";
-import { getSmsProvider } from "@/lib/sms-provider";
+} from "@/lib/server/webhooks/standard-webhook";
+import { getSmsProvider } from "@/features/notifications/server/sms-provider";
 
 /**
  * Supabase Auth "Send SMS" hook — delivers phone login/signup/phone-change codes through

@@ -138,7 +138,7 @@ exposed as RPCs — `branch.server.ts`, `rate-limit.server.ts`, `db-error.server
 `security-event.server.ts`, `idempotency.server.ts`, `step-up.server.ts`, etc.).
 
 **A meaningful minority of mutations bypass server functions entirely** and go straight from
-the browser to Postgres via the Supabase client + PostgREST (`src/lib/admin.ts` and some
+the browser to Postgres via the Supabase client + PostgREST (`src/features/desk/admin.ts` and some
 dashboard pages) — RLS is the *only* enforcement layer for those, not defense-in-depth on
 top of a server check. This is a deliberate, verified-working pattern (see §6), not an
 oversight, but it means every future table must ship real RLS from day one.
@@ -238,7 +238,7 @@ A custom **email-OTP step-up engine** (`auth_otp_codes`, `auth_settings`,
 constant-time-compared. Server-side enforcement (`auth_step_up_sessions`, session-correlated)
 was closed in Project 02 at the two central authorization chokepoints
 (`assertSuperAdmin`/`assertCanManageBusiness`) — a documented residual gap remains at the RLS
-layer for direct-from-browser mutations in `src/lib/admin.ts` (not silently closed, see the
+layer for direct-from-browser mutations in `src/features/desk/admin.ts` (not silently closed, see the
 identity doc for the full reasoning on why it wasn't also closed there).
 
 **Account types:** `client`/`business_owner`/`specialist`/`admin`/`super_admin` (`app_role`
@@ -334,13 +334,13 @@ all pass regardless of branch; `branch` requires the membership's `branch_id` to
 _branch_id)` for branch-scoped list views. Both are additive: `owns_business()` and every
 pre-existing RLS policy/`assertCanManageBusiness` built on it are byte-for-byte unchanged,
 so nothing that worked before Project 11 changed behavior. New Project 11 surfaces
-(`src/lib/permissions.server.ts`'s `assertHasPermission`/`hasPermission`, consulted by
+(`src/lib/server/permissions.server.ts`'s `assertHasPermission`/`hasPermission`, consulted by
 `rescheduleBooking`, `createWalkInBooking`, `markCashPayment`, `addExtraService`, and the
 new confirmation/no-show/cancellation functions) are the first real consumers.
 
 `business_memberships` gained a `branch_id` column (nullable = all branches) — previously
 no branch-scoping concept existed for governance roles at all. A new
-`src/lib/business-membership.functions.ts` provides the invite/list/update/remove flow for
+`src/features/business/api/business-membership.functions.ts` provides the invite/list/update/remove flow for
 owner/manager/receptionist/confirmation_member/specialist-as-membership roles, plus
 business-scoped custom-role creation (`createCustomRole`/`setCustomRolePermissions`,
 constrained to the Super-Admin-controlled `permissions` catalog — a business can only
@@ -460,7 +460,7 @@ the live database in Project 09 (1 succeeded, 11 correctly rejected with exclusi
 code `23P01`) — reproduced across two separate projects with identical results.
 
 **Hold system**: `createBookingHold`/`confirmBookingHold`/`cancelBookingHold`
-(`src/lib/booking-engine.functions.ts`) — server-side, configurable-duration (default 15
+(`src/features/booking/api/booking-engine.functions.ts`) — server-side, configurable-duration (default 15
 minutes, country/business-overridable as of Project 09) holds, atomic any-specialist
 candidate resolution, idempotent confirmation. **Not used by the primary customer purchase
 flow** (`business.$businessSlug.tsx`, which does a direct insert instead) — a deliberate,
@@ -727,7 +727,7 @@ abstractions:
 | Concern | Was | Now |
 |---|---|---|
 | Transactional email | `@lovable.dev/email-js` | `EmailProvider` interface — `ResendEmailProvider` or `NullEmailProvider` |
-| Auth email hook | Lovable webhook handler | Standard Webhooks HMAC verification (`src/lib/webhooks/standard-webhook.ts`), no vendor SDK |
+| Auth email hook | Lovable webhook handler | Standard Webhooks HMAC verification (`src/lib/server/webhooks/standard-webhook.ts`), no vendor SDK |
 | OAuth | `@lovable.dev/cloud-auth-js` proxy | Supabase Auth's own `signInWithOAuth`, called directly |
 | Maps travel-time | Lovable connector-gateway proxy | Direct call to Google's real Routes API |
 | Logo/brand assets | Lovable-managed R2 CDN path (`/__l5e/assets-v1/...`) | Real bundled files in `src/assets/` |
@@ -1215,7 +1215,7 @@ architecture doc and roadmap) is part of the same `dee14c6` snapshot.
   until `getStaffOwedAmount`/`listStaffOwedAmounts` became its first consumer of a
   `'self'`-scoped grant, which would have let a specialist view every other specialist's
   owed payout amount business-wide. Fixed in application code
-  (`src/lib/payout.functions.ts`, using the pre-existing but previously-unused
+  (`src/features/payments/api/payout.functions.ts`, using the pre-existing but previously-unused
   `myBusinessRole()` helper) rather than the shared SQL function, since these are the only
   two `'self'`-scope consumers today — flagged as an open architectural note for any future
   `'self'`-scope consumer.
@@ -1452,7 +1452,7 @@ architecture doc and roadmap) is part of the same `dee14c6` snapshot.
   code. No new auth architecture — same OTP/OAuth/profile-completion logic underneath, only the
   entry screen's layout changed. New i18n keys (`continue_to_book`, `enter_phone_sub`,
   `continue`) added to all three locales (en/fr/ar), not hardcoded.
-- **Skeleton system (`src/components/dallty/skeletons.tsx`, new file):** `BusinessCardSkeleton`,
+- **Skeleton system (`src/components/shared/skeletons.tsx`, new file):** `BusinessCardSkeleton`,
   `SearchSkeleton`, `BusinessPageSkeleton`, `BookingSkeleton`, `CalendarSkeleton`,
   `DashboardSkeleton`, `TableSkeleton`, `ProfileSkeleton`, `ReviewSkeleton`, plus a `ListSkeleton`
   for the recurring "grid of glass cards" loading pattern. Wired into search results, the
@@ -1462,7 +1462,7 @@ architecture doc and roadmap) is part of the same `dee14c6` snapshot.
   nearby-businesses section and the main business dashboard home were deliberately left
   untouched since their loading semantics (demo-data fallback; no existing loading branch)
   would have needed a real behavior change, not just a presentation swap, to wire in safely.
-- **Connection-lost banner (`src/components/dallty/connection-banner.tsx`, new):** Listens to
+- **Connection-lost banner (`src/components/shared/connection-banner.tsx`, new):** Listens to
   `online`/`offline` browser events, shows a non-blocking pill at the top of the screen. Purely
   informational — it never retries anything itself; existing booking/payment mutations keep
   their own idempotent retry logic untouched, per the brief's explicit "never blindly retry
@@ -1509,7 +1509,7 @@ architecture doc and roadmap) is part of the same `dee14c6` snapshot.
 - **Post-report fixes (found via live user bug reports after this project's final report was
   delivered, deployed directly to `main` — commit `bb0b924`):**
   - **Booking confirmation failure ("Something went wrong confirming your booking"):**
-    root-caused to `z.string().datetime()` (in `src/lib/booking-engine.functions.ts`) defaulting
+    root-caused to `z.string().datetime()` (in `src/features/booking/api/booking-engine.functions.ts`) defaulting
     to `offset: false`, which rejects the valid offset-format ISO 8601 timestamps
     (`"...+00:00"`) that PostgREST legitimately returns for `timestamptz` columns/RPC results.
     Fixed at all three call sites (hold create, reschedule, walk-in) with `{ offset: true }`.

@@ -5,11 +5,11 @@ import { toast } from "sonner";
 import { Key, Loader } from "@/components/icons";
 
 import { supabase } from "@/integrations/supabase/client";
-import { requestOtp, verifyOtp } from "@/lib/otp.functions";
-import { clearOtpPending } from "@/lib/session";
-import { resolveLandingForSession } from "@/lib/post-login";
+import { requestOtp, verifyOtp } from "@/features/auth/api/otp.functions";
+import { clearOtpPending } from "@/features/auth/session";
+import { resolveLandingForSession } from "@/features/auth/post-login";
 import wordmarkUrl from "@/assets/dallty-wordmark.webp";
-import { OtpCodeInput } from "@/components/dallty/otp-code-input";
+import { OtpCodeInput } from "@/features/auth/components/otp-code-input";
 import { useTranslation } from "@/lib/i18n/hooks";
 
 type VerifySearch = { next?: string; expiryMinutes?: number; cooldownSeconds?: number };

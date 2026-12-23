@@ -109,7 +109,7 @@ and a couple of *specific mechanism claims*, not about the architecture being fi
 
 The "Super Admin" and the business-owner-facing admin dashboard **share one route directory**
 (`src/routes/_authenticated/admin/`) and **one shell component**
-(`src/components/admin/admin-shell.tsx`), gated by role inside the same layout. They are not
+(`src/features/desk/components/admin-shell.tsx`), gated by role inside the same layout. They are not
 separate apps.
 
 **Layout:** `src/routes/_authenticated/admin/route.tsx` (110 lines).
@@ -288,7 +288,7 @@ in this document suggests changing that.
   exceptions). The `bookings` mass-assignment guard trigger is present and enabled. The
   `ledger_transactions` immutability nuance is documented in §0.4.
 - **Residual, previously-documented gaps confirmed still open** (not new findings, not fixed
-  this phase, not fixed by this audit): direct-PostgREST calls in `src/lib/admin.ts` are not
+  this phase, not fixed by this audit): direct-PostgREST calls in `src/features/desk/admin.ts` are not
   step-up-gated at the RLS layer, only at ownership level; login-throttle bypass via non-app
   callers still needs a CAPTCHA product decision (hCaptcha supported, disabled, no keys
   configured); Super Admin shares the same password tier as other privileged roles (no
@@ -399,7 +399,7 @@ reasoning).
 
 ## 8. Loading, responsive & information-density audit — VERIFIED CURRENT STATE (brief §20-22)
 
-**Loading (brief §20):** `src/components/dallty/skeletons.tsx` already defines 9 reusable
+**Loading (brief §20):** `src/components/shared/skeletons.tsx` already defines 9 reusable
 skeletons including `TableSkeleton` and `ListSkeleton`, explicitly built to be composed
 "instead of ad hoc `animate-pulse` divs." **11 of 12 platform pages (92%) ignore this** and
 show a bare, unstyled `"Loading…"` (or `"Loading accounts…"`, `"Checking…"`, etc.) text
@@ -608,7 +608,7 @@ EntityHeader, Section, Filter, the four result states).
 
 ### Skeleton system
 
-Extended the existing `src/components/dallty/skeletons.tsx` (§9 of this doc) rather than
+Extended the existing `src/components/shared/skeletons.tsx` (§9 of this doc) rather than
 creating a parallel system, per the brief's explicit "build ONE canonical skeleton system"
 instruction. Added the missing composable primitives — `SkeletonText`, `SkeletonTitle`,
 `SkeletonAvatar`, `SkeletonCard`, `SkeletonRow` — and one new page-level pattern,

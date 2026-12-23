@@ -43,4 +43,3 @@ export async function uploadAndSign(bucket: string, userId: string, file: File) 
   if (error || !data?.signedUrl) throw new Error(error?.message ?? "Could not read uploaded file");
   return data.signedUrl;
 }
-

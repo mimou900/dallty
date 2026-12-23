@@ -52,7 +52,7 @@ function isH3SwallowedErrorBody(body: string): boolean {
 // reading the source, not guessed): Google Maps JS API (src/lib/maps-loader.ts), Google
 // Fonts and Fontshare — Clash Display, project-ui-ux-transformation — (src/routes/__root.tsx's
 // preconnect links) for script/style/font, Supabase (REST + Realtime websocket) for
-// connect-src, and Mapbox GL JS (src/components/dallty/search/results-map.tsx, lazy-loaded
+// connect-src, and Mapbox GL JS (src/features/search/components/results-map.tsx, lazy-loaded
 // only when "Afficher la carte" is opened) — style/sprite/glyph/tile data all comes through
 // `fetch()` inside its own worker (already covered by the existing `worker-src blob:` entry),
 // never `<img>`, so it only needs `connect-src`, not `img-src` — the logo is a bundled

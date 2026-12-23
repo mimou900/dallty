@@ -5,13 +5,13 @@ import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { BadgeCheck, Ban, ShieldAlert, Trash, Undo, Users } from "@/components/icons";
 
-import { useAuth } from "@/hooks/use-auth";
+import { useAuth } from "@/features/auth/use-auth";
 import {
   deletePlatformUser,
   listPlatformUsers,
   setUserSuspended,
   verifyPlatformUser,
-} from "@/lib/platform.functions";
+} from "@/features/platform/api/platform.functions";
 
 export const Route = createFileRoute("/_authenticated/admin/platform/users")({
   head: () => ({

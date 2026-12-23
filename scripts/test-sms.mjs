@@ -12,7 +12,7 @@ if (numbers.length === 0) {
   process.exit(1);
 }
 
-const { module } = await runnerImport("./src/lib/sms-provider.ts");
+const { module } = await runnerImport("./src/features/notifications/server/sms-provider.ts");
 const provider = module.getSmsProvider();
 if (provider.code === "none") {
   console.error(

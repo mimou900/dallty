@@ -5,9 +5,12 @@ import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { Building, Loader, ShieldAlert } from "@/components/icons";
 
-import { useAuth } from "@/hooks/use-auth";
-import { listPlatformBusinesses, setBusinessStatus } from "@/lib/platform.functions";
-import { SlugEditDialog } from "@/components/dallty/slug-edit-dialog";
+import { useAuth } from "@/features/auth/use-auth";
+import {
+  listPlatformBusinesses,
+  setBusinessStatus,
+} from "@/features/platform/api/platform.functions";
+import { SlugEditDialog } from "@/features/business/components/slug-edit-dialog";
 
 export const Route = createFileRoute("/_authenticated/admin/platform/businesses")({
   head: () => ({

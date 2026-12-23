@@ -2,10 +2,10 @@ import { useMemo, type ComponentType } from "react";
 import { createFileRoute, Link, notFound, useRouter } from "@tanstack/react-router";
 import { ArrowLeft, Globe, MapPin, Star } from "@/components/icons";
 
-import { FacebookLogo, InstagramLogo, TikTokLogo } from "@/components/dallty/brand-icons";
-import { BottomNav } from "@/components/dallty/bottom-nav";
-import { EmptyState } from "@/components/dallty/empty-state";
-import { FavoriteButton } from "@/components/dallty/favorite-button";
+import { FacebookLogo, InstagramLogo, TikTokLogo } from "@/components/shared/brand-icons";
+import { BottomNav } from "@/components/shared/bottom-nav";
+import { EmptyState } from "@/components/shared/empty-state";
+import { FavoriteButton } from "@/features/business/components/favorite-button";
 import {
   MadeWithDallty,
   PhotoGrid,
@@ -14,17 +14,17 @@ import {
   ShareButton,
   StickyBook,
   type ProfileService,
-} from "@/components/dallty/profile-kit";
-import { PropImage, propForConfirmed, propForService } from "@/components/dallty/prop-image";
-import { VerifiedBadge } from "@/components/dallty/verified-badge";
+} from "@/features/business/components/profile-kit";
+import { PropImage, propForConfirmed, propForService } from "@/components/shared/prop-image";
+import { VerifiedBadge } from "@/components/shared/verified-badge";
 import { Button } from "@/components/ui/button";
-import { useAuth } from "@/hooks/use-auth";
+import { useAuth } from "@/features/auth/use-auth";
 import { useDateFormat } from "@/hooks/use-date-format";
 import { supabase } from "@/integrations/supabase/client";
 import { useLocale } from "@/lib/i18n";
 import { useTranslation } from "@/lib/i18n/hooks";
-import { proIdRange, proParam, profileHead, safeUrl } from "@/lib/public-profile";
-import { DEFAULT_SEARCH } from "@/lib/search-params";
+import { proIdRange, proParam, profileHead, safeUrl } from "@/features/business/public-profile";
+import { DEFAULT_SEARCH } from "@/features/search/search-params";
 import { cn } from "@/lib/utils";
 
 /** Only columns the public may read; email and phone are not among them. */
@@ -83,7 +83,7 @@ function average(reviews: { rating: number }[]) {
   return reviews.length ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length : 0;
 }
 
-import { coverFor } from "@/lib/stock-photo";
+import { coverFor } from "@/features/business/stock-photo";
 
 export const Route = createFileRoute("/pro/$proId")({
   staleTime: 60_000,

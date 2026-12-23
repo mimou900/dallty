@@ -292,7 +292,7 @@ for the trigger design and its re-trigger-avoidance guarantee.
 
 ## Hold system (brief §6-9, §36-39)
 
-- **Creation** (`createBookingHold`, `src/lib/booking-engine.functions.ts`): validates
+- **Creation** (`createBookingHold`, `src/features/booking/api/booking-engine.functions.ts`): validates
   business/service/specialist eligibility server-side, resolves duration and price from
   `services`/`staff_services` (never from the client — the input schema has no price or
   duration field at all, so client-side price injection is structurally impossible, not just
@@ -403,18 +403,18 @@ manual UTC-offset arithmetic, in this codebase or after this project.
 
 ## Walk-ins, guest customers (brief §46-48)
 
-`createMyAppointment` (`src/lib/staff-desk.functions.ts`) still inserts directly into
+`createMyAppointment` (`src/features/desk/api/staff-desk.functions.ts`) still inserts directly into
 `bookings` with a live status, protected identically by `bookings_no_overlap` — staff-facing,
 out of Project 10's scope (see the Project 10 update at the top: only the *customer*-facing
 direct-insert path was in scope, staff/walk-in paths are explicitly exempted). Guest checkout
-no longer does: `createGuestBooking` (`src/lib/account.functions.ts`) is deleted as of Project
+no longer does: `createGuestBooking` (`src/features/account/api/account.functions.ts`) is deleted as of Project
 10, replaced by `createGuestBookingHold`/`confirmGuestBookingHold` — see the Project 10 update
 at the top.
 
 **As of Project 09**, a real gap this left is closed: `createMyAppointment` only ever books
 the *signed-in specialist's own* calendar for an *existing* customer — there was no path for
 reception to book a walk-in against any specialist at the business, or for a customer with no
-account at all. `createWalkInBooking` (`src/lib/booking-engine.functions.ts`) covers both:
+account at all. `createWalkInBooking` (`src/features/booking/api/booking-engine.functions.ts`) covers both:
 any staff member or the business owner, any specialist at the business, existing customer or
 guest name+phone. Goes straight to `confirmed` (no hold phase — the customer is already
 present).

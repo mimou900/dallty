@@ -57,7 +57,7 @@ public business booking page (`business.$businessSlug.tsx`) — to actually pass
 which isn't localized yet per Project 00's i18n audit — English-only UI regardless) are
 left on the default and are a documented, low-priority follow-up, not silently ignored.
 Also fixed the leftover Gulf-market default currency (`"AED"`, flagged in Project 00's
-audit) to `"DZD"` in both `formatMoney()`'s own default and `src/lib/admin.ts`'s `CURRENCY`
+audit) to `"DZD"` in both `formatMoney()`'s own default and `src/features/desk/admin.ts`'s `CURRENCY`
 constant — matching the same fix already applied to `businesses.currency`'s column default
 in Project 01.
 
@@ -180,7 +180,7 @@ trigger.
 **Verified, no fix needed — single source of truth already.** `src/lib/countries.ts` (the
 file this project touched) is a money/time *formatting* utility, not a country *list* — it
 was already correctly free of any hardcoded country array. The phone-number country
-selector (`src/components/dallty/phone-field.tsx`) calls `useCountries()`
+selector (`src/components/shared/phone-field.tsx`) calls `useCountries()`
 (`src/lib/reference-data.tsx`), which queries the same `countries` table directly
 (`active = true`, ordered by `display_order`) — confirmed by reading both files. There is no
 second, duplicate phone-country list anywhere in the codebase.
