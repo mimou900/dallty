@@ -55,7 +55,6 @@ function GoogleButton({ busy, onStart, onError }: Props) {
     // The height is kept so nothing jumps when Google's button arrives.
     <div
       ref={box}
-      dir="ltr"
       className={cn(
         "flex min-h-11 w-full justify-center",
         busy && "pointer-events-none opacity-50",

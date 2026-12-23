@@ -123,11 +123,13 @@ Applied once, at the single point that sees every response this app returns
 
 ```
 Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'
-  https://maps.googleapis.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
-  font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:
-  https://maps.gstatic.com https://maps.googleapis.com <supabase-origin>;
-  connect-src 'self' <supabase-origin> wss://<supabase-origin> https://maps.googleapis.com;
-  worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
+  https://maps.googleapis.com https://accounts.google.com/gsi/client https://appleid.cdn-apple.com;
+  style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; font-src 'self';
+  img-src 'self' data: blob: https://maps.gstatic.com https://maps.googleapis.com <supabase-origin>;
+  connect-src 'self' <supabase-origin> wss://<supabase-origin> https://maps.googleapis.com
+  https://api.mapbox.com https://events.mapbox.com https://accounts.google.com/gsi/;
+  frame-src https://accounts.google.com/gsi/; worker-src 'self' blob:; frame-ancestors 'none';
+  base-uri 'self'; form-action 'self'
 X-Content-Type-Options: nosniff
 Referrer-Policy: strict-origin-when-cross-origin
 Permissions-Policy: camera=(), microphone=(), geolocation=(self)

@@ -12,8 +12,8 @@ explicitly marked PLANNED.
 ## Identity model
 
 Authentication (who you are) is Supabase Auth, full stop — no second identity provider, no
-custom JWT handling. The Google OAuth login path (currently feature-flagged off) calls
-Supabase's own `signInWithOAuth` directly; there is no intermediary user store.
+custom JWT handling. Google and Apple sign-in hand
+their signed token to Supabase's own `signInWithIdToken`; there is no intermediary user store.
 
 Authorization (what you're allowed to do) is layered on top, deliberately kept separate:
 `user_roles` (global `app_role`: `client`/`business_owner`/`specialist`/`admin`/
@@ -44,10 +44,24 @@ built** — per the brief's explicit instruction not to implement one.
 
 Email+password is the only live customer sign-in path today. Magic-link and phone-OTP
 handlers exist in code (`src/routes/auth.tsx`) but are hidden behind a `SHOW_ALT_METHODS`
-flag — not deleted, just not surfaced. A Google OAuth button exists behind
-`SHOW_OAUTH_BUTTONS` — infrastructure is present (`supabase.auth.signInWithOAuth()`), the
-provider list isn't hardcoded into a component in a way that blocks turning it on. Enabling
-either is a product decision (flip a flag), not a missing-code problem.
+flag — not deleted, just not surfaced. Google and Apple are described next.
+
+## Google and Apple
+
+Code: `src/features/auth/social/` and `components/social-buttons.tsx`.
+
+- People sign in in a small window over dallty.com. The provider gives the browser a signed token,
+  and Supabase checks it (`signInWithIdToken`, with a one-time nonce). No redirect through a
+  `supabase.co` address, no client secret, and no Apple key to renew every six months.
+- **Google: on.** Uses Google's own button. In Google Cloud, `https://www.dallty.com` is the only
+  allowed origin. In Supabase, only the client ID is filled in.
+- **Apple: written, never tested, hidden.** It appears once `APPLE_SERVICES_ID` in
+  `social/providers.ts` is filled in. Apple needs an App ID, a Services ID with domain
+  `www.dallty.com` and return URL `https://www.dallty.com/auth`, and the sending email address
+  registered for its private relay, or people who hide their email receive nothing.
+- Google's brand review needs `public/google849ab0cdee0e9b1a.html` (site ownership, never remove),
+  the home page, `/privacy` and `/terms`. Update the privacy page if we ever ask for more data.
+- A future iPhone app must also tell Apple when someone deletes their account (token revocation).
 
 ## Session model
 

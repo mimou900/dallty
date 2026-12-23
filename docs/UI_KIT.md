@@ -125,6 +125,9 @@ use `<select>` or `<datalist>`.
 - Say what is wrong under the field, in plain words, after they leave it, not while typing.
 - Phone numbers: `PhoneField`. Codes: six boxes. Birthday: `BirthdayField`.
 
+**Google and Apple buttons** (`features/auth/components/social-buttons.tsx`) follow their owners'
+rules, not ours: do not recolour, reword or shrink them.
+
 ## 6. Windows and pages
 
 - `ResponsiveSheet` is the only window: from the bottom on phones, centred on a computer.
