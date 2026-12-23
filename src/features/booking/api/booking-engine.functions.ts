@@ -311,7 +311,12 @@ export const createWalkInBooking = createServerFn({ method: "POST" })
       if (!staffBranch) throw new Error("SPECIALIST_UNAVAILABLE");
       candidates = [data.staffId];
     } else {
-      candidates = await eligibleStaffIds(supabaseAdmin, branchId, data.serviceIds);
+      candidates = await eligibleStaffIds(
+        supabaseAdmin,
+        data.businessId,
+        branchId,
+        data.serviceIds,
+      );
       if (!candidates.length) throw new Error("NO_ELIGIBLE_SPECIALIST");
     }
 

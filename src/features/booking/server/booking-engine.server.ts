@@ -168,12 +168,18 @@ export async function resolveServiceLines(
 /** Staff eligible for every selected service AND actually assigned to the requested branch —
  * never offers (or lets a hold be created against) a specialist who doesn't work there
  * (Project 10 brief §2: branch is never client-authoritative). */
-export async function eligibleStaffIds(supabaseAdmin: Db, branchId: string, serviceIds: string[]) {
+export async function eligibleStaffIds(
+  supabaseAdmin: Db,
+  businessId: string,
+  branchId: string,
+  serviceIds: string[],
+) {
   const [{ data: svcRows, error: svcErr }, { data: branchRows, error: branchErr }] =
     await Promise.all([
       supabaseAdmin
         .from("staff_services")
-        .select("staff_id, service_id, staff:staff_id(is_active)")
+        .select("staff_id, service_id, staff:staff_id!inner(is_active, business_id)")
+        .eq("staff.business_id", businessId)
         .in("service_id", serviceIds),
       supabaseAdmin.from("staff_branches").select("staff_id").eq("branch_id", branchId),
     ]);
@@ -253,7 +259,12 @@ export async function holdCore(supabaseAdmin: Db, params: HoldParams) {
   // specialist" candidate) BEFORE resolving prices, since price/duration can differ per
   // staff member (custom overrides).
   let candidates: string[];
-  const eligible = await eligibleStaffIds(supabaseAdmin, branchId, params.serviceIds);
+  const eligible = await eligibleStaffIds(
+    supabaseAdmin,
+    params.businessId,
+    branchId,
+    params.serviceIds,
+  );
   if (params.staffId) {
     if (!eligible.includes(params.staffId)) throw new Error("SPECIALIST_UNAVAILABLE");
     candidates = [params.staffId];
