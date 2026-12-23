@@ -4465,6 +4465,7 @@ export type Database = {
       };
       generate_booking_reference: { Args: never; Returns: string };
       generate_due_booking_reminders: { Args: never; Returns: number };
+      get_auth_email_hook_secret: { Args: never; Returns: string };
       get_available_slots: {
         Args: {
           _branch_id: string;

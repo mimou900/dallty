@@ -16,14 +16,12 @@ import { isLang, type Lang } from "@/lib/i18n";
  * `src/lib/webhooks/standard-webhook.ts`) and Dallty's `EmailProvider`
  * abstraction (`src/lib/email/email-provider.ts`).
  *
- * LIVE: Supabase's project-level Auth config has `hook_send_email_enabled:
- * true` pointing at `https://www.dallty.com/auth/email-hook`, with
- * `SUPABASE_AUTH_EMAIL_HOOK_SECRET`/`SUPABASE_URL`/`RESEND_API_KEY` all set
- * in production (confirmed via the Management API and a safe unsigned probe
- * of this route — it correctly reaches the "missing webhook headers" check
- * rather than the earlier "not configured" one). Real users now receive
- * this hook's own branded, code-only emails, not Supabase's default
- * templates.
+ * Supabase Auth's Send Email hook runs the Postgres function
+ * `public.send_auth_email` (migration 20260902000000), which signs the event
+ * and posts it here. The signing secret lives in the database vault, so it is
+ * never copied by hand; `SUPABASE_AUTH_EMAIL_HOOK_SECRET` is only a fallback.
+ * The post is queued (pg_net), so a failed send shows in this route's logs and
+ * in `net._http_response`, not in the visitor's sign-in request.
  *
  * Payload shape is Supabase's native Auth Hook body (NOT Lovable's wrapped
  * `{version, type:"auth", data:{...}}` shape):
@@ -114,23 +112,37 @@ function emailsFor(
   ];
 }
 
+let cachedSecret: string | undefined;
+
+/** The database makes and keeps this secret (`send_auth_email` signs with it). */
+async function hookSecret(): Promise<string | undefined> {
+  if (cachedSecret) return cachedSecret;
+  try {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data, error } = await supabaseAdmin.rpc("get_auth_email_hook_secret");
+    if (error) throw error;
+    if (data) return (cachedSecret = data);
+  } catch (error) {
+    console.error("[auth-email-hook] could not read the signing secret:", error);
+  }
+  return process.env["SUPABASE_AUTH_EMAIL_HOOK_SECRET"];
+}
+
 export const Route = createFileRoute("/auth/email-hook")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const secret = process.env["SUPABASE_AUTH_EMAIL_HOOK_SECRET"];
-        const supabaseUrl = process.env["SUPABASE_URL"];
-        if (!secret || !supabaseUrl) {
-          console.error(
-            "[auth-email-hook] not configured (missing SUPABASE_AUTH_EMAIL_HOOK_SECRET or SUPABASE_URL)",
-          );
-          return Response.json({ error: "not configured" }, { status: 500 });
-        }
-
         const headers = readStandardWebhookHeaders(request);
         const body = await request.text();
         if (!headers) {
           return Response.json({ error: "missing webhook headers" }, { status: 401 });
+        }
+
+        const secret = await hookSecret();
+        const supabaseUrl = process.env["SUPABASE_URL"];
+        if (!secret || !supabaseUrl) {
+          console.error("[auth-email-hook] not configured (no signing secret or SUPABASE_URL)");
+          return Response.json({ error: "not configured" }, { status: 500 });
         }
         try {
           await verifyStandardWebhook(body, headers, secret);
