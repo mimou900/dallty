@@ -25,7 +25,7 @@ export function useBookingFlow(
 ) {
   const { user } = useAuth();
   const { t: tc } = useTranslation("client");
-  const { service: rebookServiceId, staff: rebookStaffId } = search;
+  const { staff: rebookStaffId } = search;
   const steps = STEP_KEYS.map((key) => tc(key));
 
   const {
