@@ -59,8 +59,10 @@ class OoredooSmsProvider implements SmsProvider {
   ) {}
 
   /** `fetch`, through the proxy when there is one. It is a tunnel: the proxy cannot read inside. */
-  private async request(path: string, init: RequestInit): Promise<Response> {
+  private async request(path: string, request: RequestInit): Promise<Response> {
     const url = `${this.baseUrl}${path}`;
+    // A redirect would carry the client secret, or the code, to wherever it points.
+    const init: RequestInit = { ...request, redirect: "error" };
     if (!this.proxyUrl) return fetch(url, init);
     const undici = await import("undici");
     this.proxy ??= new undici.ProxyAgent({ uri: this.proxyUrl, proxyTunnel: true });

@@ -18,6 +18,7 @@ interface Call {
 }
 let calls: Call[];
 let answers: { status: number; body: unknown }[];
+let redirectTo: string | undefined;
 let servers: Server[];
 
 async function listen(server: Server) {
@@ -36,6 +37,7 @@ beforeAll(async () => {
 beforeEach(async () => {
   calls = [];
   answers = [];
+  redirectTo = undefined;
   servers = [];
   tunnels = [];
   vi.spyOn(console, "log").mockImplementation(() => {});
@@ -45,6 +47,11 @@ beforeEach(async () => {
       let body = "";
       for await (const chunk of request) body += chunk;
       calls.push({ path: request.url ?? "", headers: request.headers, body });
+      if (redirectTo) {
+        response.writeHead(307, { location: redirectTo });
+        response.end();
+        return;
+      }
       const answer = request.url?.endsWith("/token")
         ? { status: 200, body: { access_token: `token-${calls.length}`, expires_in: 3600 } }
         : (answers.shift() ?? { status: 201, body: { state: "initial" } });
@@ -162,6 +169,20 @@ describe("sign-in codes by SMS", () => {
     expect((await callHook(signIn("213550000000"), Buffer.from("wrong"))).status).toBe(401);
     expect((await callHook(signIn("33600000000"))).status).toBe(400);
     expect(calls).toHaveLength(0);
+  });
+
+  it.each(["proxy", "no proxy"])("does not follow a redirect with the secret (%s)", async (via) => {
+    if (via === "no proxy") vi.stubEnv("FIXIE_URL", "");
+    const elsewhere = vi.fn();
+    redirectTo = await listen(
+      createServer((_request, response) => {
+        elsewhere();
+        response.end("{}");
+      }),
+    );
+    expect((await callHook(signIn("213550000000"))).status).toBe(500);
+    expect(calls).toHaveLength(1);
+    expect(elsewhere).not.toHaveBeenCalled();
   });
 
   it("never logs the number or the code", async () => {
