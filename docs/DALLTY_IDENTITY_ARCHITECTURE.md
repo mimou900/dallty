@@ -55,10 +55,11 @@ Code: `src/features/auth/social/` and `components/social-buttons.tsx`.
   `supabase.co` address, no client secret, and no Apple key to renew every six months.
 - **Google: on.** Uses Google's own button. In Google Cloud, `https://www.dallty.com` is the only
   allowed origin. In Supabase, only the client ID is filled in.
-- **Apple: written, never tested, hidden.** It appears once `APPLE_SERVICES_ID` in
-  `social/providers.ts` is filled in. Apple needs an App ID, a Services ID with domain
-  `www.dallty.com` and return URL `https://www.dallty.com/auth`, and the sending email address
-  registered for its private relay, or people who hide their email receive nothing.
+- **Apple: on.** App ID `com.dallty.app` (kept for the iPhone app) and Services ID `com.dallty.web`,
+  with domain `www.dallty.com` and return URL `https://www.dallty.com/auth`. Both ids are listed in
+  Supabase, without a secret. Emptying `APPLE_SERVICES_ID` in `social/providers.ts` hides the
+  button. Any new sending address must be added to Apple's email sources, or people who hide their
+  email receive nothing.
 - Google's brand review needs `public/google849ab0cdee0e9b1a.html` (site ownership, never remove),
   the home page, `/privacy` and `/terms`. Update the privacy page if we ever ask for more data.
 - A future iPhone app must also tell Apple when someone deletes their account (token revocation).

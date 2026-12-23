@@ -9,4 +9,4 @@ export const GOOGLE_CLIENT_ID =
   "888090718431-jovldeasl9ur687nmr8a46293kc8jjck.apps.googleusercontent.com";
 
 /** The Services ID from Apple. The Apple button stays hidden while this is empty. */
-export const APPLE_SERVICES_ID: string = "";
+export const APPLE_SERVICES_ID: string = "com.dallty.web";
