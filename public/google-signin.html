@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Dallty</title>
+  </head>
+  <body
+    style="
+      font:
+        16px system-ui,
+        sans-serif;
+      text-align: center;
+      padding: 4rem 1rem;
+    "
+  >
+    <a href="/auth" style="color: #0b3d2e">Dallty</a>
+    <script>
+      // Hands Google's answer to the sign-in page (src/features/auth/social/google.ts) and closes.
+      var answer = location.hash.slice(1);
+      history.replaceState(null, "", location.pathname);
+      if (answer) {
+        new BroadcastChannel("dallty-google").postMessage(answer);
+        setTimeout(function () {
+          window.close();
+        }, 150);
+      }
+    </script>
+  </body>
+</html>

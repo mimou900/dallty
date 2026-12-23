@@ -53,8 +53,10 @@ Code: `src/features/auth/social/` and `components/social-buttons.tsx`.
 - People sign in in a small window over dallty.com. The provider gives the browser a signed token,
   and Supabase checks it (`signInWithIdToken`, with a one-time nonce). No redirect through a
   `supabase.co` address, no client secret, and no Apple key to renew every six months.
-- **Google: on.** Uses Google's own button. In Google Cloud, `https://www.dallty.com` is the only
-  allowed origin. In Supabase, only the client ID is filled in.
+- **Google: on.** Our own button, so it matches the others. Google's window comes back to
+  `public/google-signin.html`, which hands the token to the page. In Google Cloud,
+  `https://www.dallty.com/google-signin.html` must stay in the redirect addresses. In Supabase, only
+  the client ID is filled in.
 - **Apple: on.** App ID `com.dallty.app` (kept for the iPhone app) and Services ID `com.dallty.web`,
   with domain `www.dallty.com` and return URL `https://www.dallty.com/auth`. Both ids are listed in
   Supabase, without a secret. Emptying `APPLE_SERVICES_ID` in `social/providers.ts` hides the

@@ -1,13 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
-import { AppleLogo } from "@/components/shared/brand-icons";
+import { AppleLogo, GoogleLogo } from "@/components/shared/brand-icons";
 import { Button } from "@/components/ui/button";
 import { isAppleCancel, prepareApple } from "@/features/auth/social/apple";
-import { renderGoogleButton } from "@/features/auth/social/google";
+import { signInWithGoogle } from "@/features/auth/social/google";
 import { APPLE_SERVICES_ID } from "@/features/auth/social/providers";
 import { useLocale } from "@/lib/i18n";
 import { useTranslation } from "@/lib/i18n/hooks";
-import { cn } from "@/lib/utils";
+
+const SOCIAL_BUTTON = "w-full bg-white text-black [&_svg]:size-5";
 
 type Props = {
   busy: boolean;
@@ -15,7 +16,7 @@ type Props = {
   onError: (error: unknown) => void;
 };
 
-/** Google and Apple. A button that cannot load is simply not shown: phone and email remain. */
+/** Google and Apple, the same shape as the email button. If Apple cannot load, it is not shown. */
 export function SocialButtons(props: Props) {
   return (
     <>
@@ -26,40 +27,20 @@ export function SocialButtons(props: Props) {
 }
 
 function GoogleButton({ busy, onStart, onError }: Props) {
+  const { t } = useTranslation("auth");
   const { lang } = useLocale();
-  const box = useRef<HTMLDivElement>(null);
-  const [failed, setFailed] = useState(false);
-  const handlers = useRef({ onStart, onError });
-  handlers.current = { onStart, onError };
-
-  useEffect(() => {
-    let current = true;
-    const parent = box.current;
-    if (!parent) return;
-    renderGoogleButton(
-      parent,
-      lang,
-      {
-        onStart: () => handlers.current.onStart(),
-        onError: (error) => handlers.current.onError(error),
-      },
-      () => current,
-    ).catch(() => current && setFailed(true));
-    return () => {
-      current = false;
-    };
-  }, [lang]);
-
-  if (failed) return null;
   return (
-    // The height is kept so nothing jumps when Google's button arrives.
-    <div
-      ref={box}
-      className={cn(
-        "flex min-h-11 w-full justify-center",
-        busy && "pointer-events-none opacity-50",
-      )}
-    />
+    // Google's rules: their logo in its own colours, on white, with their words.
+    <Button
+      variant="outline"
+      size="lg"
+      className={SOCIAL_BUTTON}
+      disabled={busy}
+      onClick={() => void signInWithGoogle(lang, { onStart, onError })}
+    >
+      <GoogleLogo />
+      {t("google")}
+    </Button>
   );
 }
 
@@ -85,7 +66,7 @@ function AppleButton({ busy, onStart, onError }: Props) {
     <Button
       variant="outline"
       size="lg"
-      className="w-full bg-white text-black [&_svg]:size-5"
+      className={SOCIAL_BUTTON}
       disabled={busy || !signIn}
       onClick={() => {
         // First, before any wait: see prepareApple.

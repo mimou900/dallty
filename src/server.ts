@@ -78,13 +78,12 @@ const SUPABASE_ORIGIN = new URL(
 ).origin;
 const CSP = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' https://maps.googleapis.com https://accounts.google.com/gsi/client https://appleid.cdn-apple.com`,
-  `style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style`,
+  `script-src 'self' 'unsafe-inline' https://maps.googleapis.com https://appleid.cdn-apple.com`,
+  `style-src 'self' 'unsafe-inline'`,
   `font-src 'self'`,
   `img-src 'self' data: blob: https://maps.gstatic.com https://maps.googleapis.com ${SUPABASE_ORIGIN}`,
-  `connect-src 'self' ${SUPABASE_ORIGIN} ${SUPABASE_ORIGIN.replace("https:", "wss:")} https://maps.googleapis.com https://api.mapbox.com https://events.mapbox.com https://accounts.google.com/gsi/`,
+  `connect-src 'self' ${SUPABASE_ORIGIN} ${SUPABASE_ORIGIN.replace("https:", "wss:")} https://maps.googleapis.com https://api.mapbox.com https://events.mapbox.com`,
   // Google draws its sign-in button in a frame of its own.
-  "frame-src https://accounts.google.com/gsi/",
   // A library in this app spins up a blob: Web Worker (confirmed by testing — the browser
   // reported a blocked `Creating a worker from 'blob:...'` without worker-src set,
   // falling back to script-src, which correctly doesn't allow blob: URLs).
