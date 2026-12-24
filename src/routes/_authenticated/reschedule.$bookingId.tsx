@@ -7,6 +7,8 @@ import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
 import { getAvailableSlots } from "@/features/business/api/business-detail.functions";
+import { moveMyBooking } from "@/features/booking/api/booking-ops.functions";
+import { bookingErrorMessage, extractBookingErrorCode } from "@/features/booking/booking-errors";
 import { useTranslation } from "@/lib/i18n/hooks";
 import { useDateFormat } from "@/hooks/use-date-format";
 
@@ -46,6 +48,7 @@ type BookingDetail = {
 
 function ReschedulePage() {
   const { t: tc } = useTranslation("client");
+  const { t: tb } = useTranslation("booking");
   const formatDate = useDateFormat();
   const { bookingId } = Route.useParams();
   const navigate = useNavigate();
@@ -114,14 +117,10 @@ function ReschedulePage() {
 
   const reschedule = useMutation({
     mutationFn: async () => {
-      if (!booking || !slot) throw new Error("Pick a new time first");
-      const starts = new Date(slot);
-      const ends = new Date(starts.getTime() + (booking.services?.duration_minutes ?? 30) * 60_000);
-      const { error } = await supabase
-        .from("bookings")
-        .update({ starts_at: starts.toISOString(), ends_at: ends.toISOString() })
-        .eq("id", booking.id);
-      if (error) throw error;
+      if (!booking || !slot || !day) return;
+      await moveMyBooking({
+        data: { bookingId: booking.id, day, startsAt: new Date(slot).toISOString() },
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["slots"] });
@@ -130,7 +129,7 @@ function ReschedulePage() {
       navigate({ to: "/bookings" });
     },
     onError: (e) => {
-      toast.error(e instanceof Error ? e.message : tc("could_not_reschedule"));
+      toast.error(bookingErrorMessage(extractBookingErrorCode(e), tb));
       queryClient.invalidateQueries({ queryKey: ["slots"] });
     },
   });

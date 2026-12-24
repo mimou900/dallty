@@ -409,6 +409,8 @@ professional's pay, and pauses for people who play with bookings.
 `bookings_keep_paid_cancelled`. Modified: `subscription_plans` (first real prices),
 `payment_intents` (`charged_amount`, `charged_currency`), `bookings.latest_ends_at`, `staff_payouts.deduction`,
 `booking_devices` (`look_hash`, `client_cancelled`).
+Browsers can no longer change `bookings.starts_at` and
+`ends_at` (`changeAppointment` and `moveMyBooking` do), and impossible times are refused.
 **Data migration:** Salons that never paid get a new 14-day trial, once, while prices are provisional.
 **Rollback considerations:** The site works without all of it (`notThereYet`): drop the triggers
 first, then the functions and tables. Keep the tables once money went through them.

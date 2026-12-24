@@ -355,6 +355,85 @@ export const cancelBookingStaff = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+const moveMineInput = z.object({
+  bookingId: z.string().uuid(),
+  day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  startsAt: z.string().datetime({ offset: true }),
+});
+
+/**
+ * A client moves their own appointment to a time that is really free. It stays the same booking,
+ * so what they paid stays with it. Browsers cannot change the times of an appointment themselves.
+ */
+export const moveMyBooking = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input: unknown) => moveMineInput.parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { assertRateLimit } = await import("@/lib/server/rate-limit.server");
+    await assertRateLimit(supabaseAdmin, `move_booking:${context.userId}`, 10, 10);
+
+    const { data: booking, error: bookingErr } = await supabaseAdmin
+      .from("bookings")
+      .select(
+        "id, business_id, branch_id, staff_id, service_id, status, starts_at, ends_at, business:businesses!inner(min_notice_hours, max_booking_days)",
+      )
+      .eq("id", data.bookingId)
+      .eq("customer_id", context.userId)
+      .maybeSingle();
+    if (bookingErr) throw new Error(sanitizeDbError(bookingErr));
+    if (!booking) throw new Error("BOOKING_NOT_FOUND");
+    const oldStart = Date.parse(booking.starts_at);
+    if (!["pending", "confirmed"].includes(booking.status) || oldStart <= Date.now()) {
+      throw new Error("BOOKING_NOT_MODIFIABLE");
+    }
+    const start = Date.parse(data.startsAt);
+    if (start === oldStart) return { ok: true };
+    if (start < Date.now() + (booking.business.min_notice_hours ?? 0) * 3_600_000) {
+      throw new Error("MINIMUM_NOTICE_REQUIRED");
+    }
+    if (start > Date.now() + (booking.business.max_booking_days ?? 60) * 86_400_000) {
+      throw new Error("BOOKING_HORIZON_EXCEEDED");
+    }
+
+    const { data: slots, error: slotsErr } = await supabaseAdmin.rpc("get_available_slots", {
+      _staff_id: booking.staff_id,
+      _branch_id: booking.branch_id,
+      _service_id: booking.service_id,
+      _day: data.day,
+    });
+    if (slotsErr) throw new Error(sanitizeDbError(slotsErr));
+    if (!slots?.some((slot) => slot.available && Date.parse(slot.slot) === start)) {
+      throw new Error("SLOT_UNAVAILABLE");
+    }
+
+    const ends = new Date(start + Date.parse(booking.ends_at) - oldStart).toISOString();
+    const { data: moved, error } = await supabaseAdmin
+      .from("bookings")
+      .update({ starts_at: new Date(start).toISOString(), ends_at: ends })
+      .eq("id", booking.id)
+      .eq("status", booking.status)
+      .eq("starts_at", booking.starts_at)
+      .select("id");
+    // The database itself refuses two active appointments at once for one person.
+    if (error?.code === "23P01" || error?.code === "23505") throw new Error("SLOT_UNAVAILABLE");
+    if (error) throw new Error(sanitizeDbError(error));
+    if (!moved?.length) throw new Error("BOOKING_NOT_MODIFIABLE");
+
+    // The client chose this time, so the salon's money waits for it and not for the old one.
+    // Until the database knows the column, or if this fails, it only waits longer.
+    await supabaseAdmin.from("bookings").update({ latest_ends_at: ends }).eq("id", booking.id);
+    await supabaseAdmin.from("admin_audit_log").insert({
+      actor_id: context.userId,
+      action: "booking.rescheduled",
+      target_type: "booking",
+      target_id: booking.id,
+      business_id: booking.business_id,
+      details: { old_starts_at: booking.starts_at, new_starts_at: data.startsAt },
+    });
+    return { ok: true };
+  });
+
 /** Immutable operational history for a booking — created/confirmed/rescheduled/cancelled/etc. */
 export const listBookingHistory = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

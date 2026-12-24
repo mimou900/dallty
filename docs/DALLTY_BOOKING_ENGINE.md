@@ -550,3 +550,9 @@ one person. Dates and times then show the slots of everyone who does the service
 gives the appointment to someone who works and is free at that time, the least busy first. A salon
 without a team books through one hidden calendar named after the salon (`isSalonCalendar`), which
 is never shown as a person.
+
+## Moving an appointment
+
+Only server functions change the times: `changeAppointment` (salon) and `moveMyBooking` (client, only
+to a free time). Both keep the same booking, so what was paid stays with it. `latest_ends_at` is when
+the money may leave: the salon can only push it later, the client's own move sets it.

@@ -122,12 +122,18 @@ REVOKE ALL ON public.payout_runs, public.salon_payouts FROM PUBLIC, anon, authen
 GRANT ALL ON public.payout_runs, public.salon_payouts TO service_role;
 
 -- The latest end an appointment ever had. Salons can move an appointment themselves: moving it
--- earlier, before or after the client pays, must not bring the money forward.
+-- earlier, before or after the client pays, must not bring the money forward. A time that cannot
+-- be true would hold the money for ever, so it is refused. After a mistake the team can set
+-- `latest_ends_at` itself: only a change of the times computes it again.
 ALTER TABLE public.bookings ADD COLUMN IF NOT EXISTS latest_ends_at timestamptz;
 UPDATE public.bookings SET latest_ends_at = ends_at WHERE latest_ends_at IS NULL;
 CREATE OR REPLACE FUNCTION public.remember_latest_end() RETURNS trigger
 LANGUAGE plpgsql SET search_path = public AS $$
 BEGIN
+  IF NOT isfinite(NEW.starts_at) OR NOT isfinite(NEW.ends_at) OR NEW.ends_at <= NEW.starts_at
+    OR NEW.ends_at > now() + interval '1 year' THEN
+    RAISE EXCEPTION 'BOOKING_TIME_REFUSED';
+  END IF;
   NEW.latest_ends_at := NEW.ends_at;
   IF TG_OP = 'UPDATE' THEN
     NEW.latest_ends_at := greatest(NEW.ends_at, OLD.ends_at, OLD.latest_ends_at);
@@ -137,8 +143,11 @@ END;
 $$;
 REVOKE ALL ON FUNCTION public.remember_latest_end() FROM PUBLIC, anon, authenticated;
 DROP TRIGGER IF EXISTS bookings_remember_latest_end ON public.bookings;
-CREATE TRIGGER bookings_remember_latest_end BEFORE INSERT OR UPDATE OF ends_at ON public.bookings
+CREATE TRIGGER bookings_remember_latest_end BEFORE INSERT OR UPDATE OF starts_at, ends_at ON public.bookings
 FOR EACH ROW EXECUTE FUNCTION public.remember_latest_end();
+-- Times change through server functions only (`changeAppointment`, `moveMyBooking`), which check
+-- who is asking and whether the time is free. From a browser only the status changes.
+REVOKE UPDATE (starts_at, ends_at) ON public.bookings FROM anon, authenticated;
 
 -- A paid appointment that was cancelled is owed back to the client: nobody brings it back from a
 -- browser to be paid for it.
