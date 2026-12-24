@@ -121,33 +121,24 @@ ALTER TABLE public.salon_payouts ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.payout_runs, public.salon_payouts FROM PUBLIC, anon, authenticated;
 GRANT ALL ON public.payout_runs, public.salon_payouts TO service_role;
 
--- When the appointment was to end, written down when the client goes to pay and again once paid;
--- the later one counts. Salons can move an appointment themselves, and moving it earlier, even
--- while the client is paying, must not bring the money forward.
-ALTER TABLE public.payment_intents ADD COLUMN IF NOT EXISTS service_ends_at timestamptz;
-ALTER TABLE public.payments ADD COLUMN IF NOT EXISTS service_ends_at timestamptz;
-CREATE OR REPLACE FUNCTION public.remember_service_end() RETURNS trigger
-LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+-- The latest end an appointment ever had. Salons can move an appointment themselves: moving it
+-- earlier, before or after the client pays, must not bring the money forward.
+ALTER TABLE public.bookings ADD COLUMN IF NOT EXISTS latest_ends_at timestamptz;
+UPDATE public.bookings SET latest_ends_at = ends_at WHERE latest_ends_at IS NULL;
+CREATE OR REPLACE FUNCTION public.remember_latest_end() RETURNS trigger
+LANGUAGE plpgsql SET search_path = public AS $$
 BEGIN
-  SELECT ends_at INTO NEW.service_ends_at FROM bookings WHERE id = NEW.booking_id;
-  IF TG_TABLE_NAME = 'payments' THEN
-    NEW.service_ends_at := greatest(NEW.service_ends_at,
-      (SELECT max(i.service_ends_at) FROM payment_intents i WHERE i.booking_id = NEW.booking_id));
+  NEW.latest_ends_at := NEW.ends_at;
+  IF TG_OP = 'UPDATE' THEN
+    NEW.latest_ends_at := greatest(NEW.ends_at, OLD.ends_at, OLD.latest_ends_at);
   END IF;
   RETURN NEW;
 END;
 $$;
-REVOKE ALL ON FUNCTION public.remember_service_end() FROM PUBLIC, anon, authenticated;
-DROP TRIGGER IF EXISTS payments_remember_service_end ON public.payments;
-CREATE TRIGGER payments_remember_service_end BEFORE INSERT ON public.payments
-FOR EACH ROW EXECUTE FUNCTION public.remember_service_end();
-DROP TRIGGER IF EXISTS payment_intents_remember_service_end ON public.payment_intents;
-CREATE TRIGGER payment_intents_remember_service_end BEFORE INSERT ON public.payment_intents
-FOR EACH ROW EXECUTE FUNCTION public.remember_service_end();
-UPDATE public.payment_intents i SET service_ends_at = b.ends_at
-FROM public.bookings b WHERE b.id = i.booking_id AND i.service_ends_at IS NULL;
-UPDATE public.payments p SET service_ends_at = b.ends_at
-FROM public.bookings b WHERE b.id = p.booking_id AND p.service_ends_at IS NULL;
+REVOKE ALL ON FUNCTION public.remember_latest_end() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS bookings_remember_latest_end ON public.bookings;
+CREATE TRIGGER bookings_remember_latest_end BEFORE INSERT OR UPDATE OF ends_at ON public.bookings
+FOR EACH ROW EXECUTE FUNCTION public.remember_latest_end();
 
 -- A paid appointment that was cancelled is owed back to the client: nobody brings it back from a
 -- browser to be paid for it.
@@ -172,10 +163,9 @@ CREATE OR REPLACE FUNCTION public.salon_money(_business_id uuid)
 RETURNS TABLE (ready numeric, coming numeric)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   WITH online AS (
-    SELECT l.amount, greatest(b.ends_at, coalesce(p.service_ends_at, 'infinity')) <= now() AS over
+    SELECT l.amount, coalesce(b.latest_ends_at, 'infinity') <= now() AS over
     FROM ledger_transactions l
     JOIN bookings b ON b.id = l.booking_id
-    LEFT JOIN payments p ON p.id = l.payment_id
     WHERE l.business_id = _business_id
       AND l.account_type = 'business_balance' AND l.direction = 'credit' AND l.type = 'service_revenue'
       AND b.status::text IN ('confirmed', 'completed', 'no_show')
