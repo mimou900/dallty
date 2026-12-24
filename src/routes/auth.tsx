@@ -1,5 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { Store } from "@/components/icons";
+import { createFileRoute } from "@tanstack/react-router";
 
 import { SimplePage } from "@/components/shared/simple-page";
 import { SignInFlow } from "@/features/auth/components/sign-in-flow";
@@ -42,15 +41,7 @@ function AuthPage() {
   const { t } = useTranslation("auth");
   return (
     <SimplePage prop="key">
-      <SignInFlow area="client" title={t("signin_title")} next={next} email={email}>
-        <Link
-          to="/business/login"
-          className="press mt-6 flex min-h-14 items-center justify-center gap-3 rounded-2xl bg-secondary px-4 py-2 text-center font-semibold"
-        >
-          <Store aria-hidden className="size-5 shrink-0" />
-          {t("for_salons")}
-        </Link>
-      </SignInFlow>
+      <SignInFlow area="client" title={t("signin_title")} next={next} email={email} />
     </SimplePage>
   );
 }

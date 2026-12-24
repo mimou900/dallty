@@ -1,4 +1,5 @@
 import type { Db } from "@/integrations/supabase/db";
+import { sanitizeDbError } from "@/lib/server/db-error.server";
 
 /**
  * Resolves a business's main branch id. Every business always has exactly one (auto-created
@@ -20,6 +21,31 @@ export async function resolveMainBranchId(supabaseAdmin: Db, businessId: string)
     .single();
   if (error || !data) throw new Error("BRANCH_NOT_FOUND");
   return data.id;
+}
+
+/** Replaces the weekly opening hours of the salon's main branch. A closed day has no row. */
+export async function saveOpeningHours(
+  supabaseAdmin: Db,
+  businessId: string,
+  week: { weekday: number; is_closed: boolean; opens_at: string; closes_at: string }[],
+) {
+  const branchId = await resolveMainBranchId(supabaseAdmin, businessId);
+  const { error: clearError } = await supabaseAdmin
+    .from("branch_hours")
+    .delete()
+    .eq("branch_id", branchId);
+  if (clearError) throw new Error(sanitizeDbError(clearError));
+  const open = week
+    .filter((day) => !day.is_closed)
+    .map(({ weekday, opens_at, closes_at }) => ({
+      branch_id: branchId,
+      weekday,
+      opens_at,
+      closes_at,
+    }));
+  if (!open.length) return;
+  const { error } = await supabaseAdmin.from("branch_hours").insert(open);
+  if (error) throw new Error(sanitizeDbError(error));
 }
 
 /** Resolves a staff member's primary branch, falling back to their business's main branch. */

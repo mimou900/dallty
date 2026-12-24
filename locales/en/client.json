@@ -506,5 +506,6 @@
   "pay_nothing_booked": "Nothing is booked yet. We keep your time for a few more minutes.",
   "pay_time_gone": "Your time is no longer kept",
   "pay_time_gone_sub": "Nothing is booked. Choose a time again.",
-  "pay_choose_again": "Choose a time"
+  "pay_choose_again": "Choose a time",
+  "photo_change": "Change photo"
 }

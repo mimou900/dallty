@@ -506,5 +506,6 @@
   "pay_nothing_booked": "Rien n'est réservé pour l'instant. Nous gardons votre créneau encore quelques minutes.",
   "pay_time_gone": "Votre créneau n'est plus gardé",
   "pay_time_gone_sub": "Rien n'est réservé. Choisissez à nouveau un horaire.",
-  "pay_choose_again": "Choisir un horaire"
+  "pay_choose_again": "Choisir un horaire",
+  "photo_change": "Changer la photo"
 }

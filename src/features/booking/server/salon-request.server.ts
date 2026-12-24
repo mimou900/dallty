@@ -1,13 +1,7 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
-
-import { createElement } from "react";
-import { render } from "@react-email/render";
-
 import type { Db } from "@/integrations/supabase/db";
 import { userLang } from "@/features/notifications/email-templates/lang.server";
+import { emailTeam, teamLink } from "@/features/platform/server/team.server";
 import { sendEmail } from "@/features/notifications/email-templates/send-email";
-import { MessageEmail } from "@/features/notifications/email-templates/message";
-import { getEmailProvider } from "@/features/notifications/server/email-provider";
 import { formatInTimezone, formatMoney } from "@/lib/countries";
 import type { Lang } from "@/lib/i18n";
 import { sanitizeDbError } from "@/lib/server/db-error.server";
@@ -16,27 +10,9 @@ import { sanitizeDbError } from "@/lib/server/db-error.server";
  * Requests at salons we list that have not joined. Nobody there can answer on Dallty, so the
  * Dallty team gets an email, calls the salon, and says yes or no from the link in that email.
  */
-const TEAM_INBOX = "developer@dallty.com";
-const SITE = "https://www.dallty.com";
-
 const PROVIDER_NAME: Record<string, string> = { slickpay: "SlickPay", stripe: "Stripe" };
 
-/** The link works without signing in, so it carries a proof only the server can make. */
-export function requestKey(bookingId: string): string {
-  const secret = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!secret) throw new Error("REQUEST_LINK_OFF");
-  return createHmac("sha256", secret).update(`salon-request:${bookingId}`).digest("base64url");
-}
-
-function assertKey(bookingId: string, key: string) {
-  const expected = Buffer.from(requestKey(bookingId));
-  const given = Buffer.from(key);
-  if (given.length !== expected.length || !timingSafeEqual(given, expected)) {
-    throw new Error("REQUEST_NOT_FOUND");
-  }
-}
-
-async function readRequest(db: Db, bookingId: string) {
+export async function readRequest(db: Db, bookingId: string) {
   const { data: booking, error } = await db
     .from("bookings")
     .select(
@@ -131,16 +107,11 @@ export async function tellDallty(db: Db, bookingId: string, key: TeamEmail) {
   try {
     const request = await readRequest(db, bookingId);
     const money = (amount: number) => formatMoney(amount, request.currency, "en");
-    const { tone, title, body } = TEAM_TEXT[key];
-    const link = `${SITE}/auth/salon-request?id=${bookingId}&key=${requestKey(bookingId)}`;
-    const element = createElement(MessageEmail, {
-      lang: "en",
-      tone,
-      heading: title,
-      body,
-      footer: "Dallty team only. Do not forward: the button works without signing in.",
+    await emailTeam({
+      ...TEAM_TEXT[key],
+      about: request.salon,
       when: whenOf(request),
-      quote: [
+      lines: [
         `Salon: ${request.salon}, ${request.salonPhone ?? "no phone"}`,
         [request.service, request.person, request.price ? money(request.price) : "no price"]
           .filter(Boolean)
@@ -148,39 +119,19 @@ export async function tellDallty(db: Db, bookingId: string, key: TeamEmail) {
         `Client: ${[request.client, request.clientPhone, request.clientEmail].filter(Boolean).join(", ")}`,
         request.paid ? `Paid: ${money(request.paid)} with ${request.paidWith}` : "Not paid online",
         `Reference: ${request.reference}`,
-      ].join("\n"),
-      cta: request.joined ? undefined : "Open the request",
-      ctaUrl: request.joined ? undefined : link,
+      ],
+      button: request.joined
+        ? undefined
+        : { label: "Open the request", url: teamLink("salon-request", bookingId) },
+      once: `${key}:${bookingId}`,
     });
-    const [html, text] = await Promise.all([render(element), render(element, { plainText: true })]);
-    const send = () =>
-      getEmailProvider().send({
-        to: TEAM_INBOX,
-        from: "Dallty <hello@dallty.com>",
-        subject: `${title}: ${request.salon}`,
-        html,
-        text,
-        tag: key,
-        // The same key both times, so a slow first answer never makes two emails.
-        idempotencyKey: `${key}:${bookingId}`,
-      });
-    const first = await send();
-    const result = first.sent ? first : await send();
-    if (!result.sent) console.error("[requests] team email not sent", bookingId, result.reason);
   } catch (error) {
-    console.error("[requests] team email not sent", bookingId, error);
+    console.error("[requests] team not told", bookingId, error);
   }
 }
 
-/** What the page behind the link shows. */
-export async function openRequest(db: Db, bookingId: string, key: string) {
-  assertKey(bookingId, key);
-  return readRequest(db, bookingId);
-}
-
 /** The salon answered on the phone. Writes it down and tells the client. */
-export async function answerRequest(db: Db, bookingId: string, key: string, yes: boolean) {
-  assertKey(bookingId, key);
+export async function answerRequest(db: Db, bookingId: string, yes: boolean) {
   const request = await readRequest(db, bookingId);
   if (request.joined || request.status !== "pending") throw new Error("REQUEST_CLOSED");
 

@@ -28,6 +28,7 @@ import { Route as AuthenticatedDashboardRouteImport } from './routes/_authentica
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthEmailHookRouteImport } from './routes/auth/email-hook'
 import { Route as AuthPaymentUpdateRouteImport } from './routes/auth/payment-update'
+import { Route as AuthSalonApprovalRouteImport } from './routes/auth/salon-approval'
 import { Route as AuthSalonRequestRouteImport } from './routes/auth/salon-request'
 import { Route as AuthSmsHookRouteImport } from './routes/auth/sms-hook'
 import { Route as AuthWhatsappWebhookRouteImport } from './routes/auth/whatsapp-webhook'
@@ -162,6 +163,11 @@ const AuthEmailHookRoute = AuthEmailHookRouteImport.update({
 const AuthPaymentUpdateRoute = AuthPaymentUpdateRouteImport.update({
   id: '/payment-update',
   path: '/payment-update',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthSalonApprovalRoute = AuthSalonApprovalRouteImport.update({
+  id: '/salon-approval',
+  path: '/salon-approval',
   getParentRoute: () => AuthRoute,
 } as any)
 const AuthSalonRequestRoute = AuthSalonRequestRouteImport.update({
@@ -412,6 +418,7 @@ export interface FileRoutesByFullPath {
   '/profile': typeof AuthenticatedProfileRoute
   '/auth/email-hook': typeof AuthEmailHookRoute
   '/auth/payment-update': typeof AuthPaymentUpdateRoute
+  '/auth/salon-approval': typeof AuthSalonApprovalRoute
   '/auth/salon-request': typeof AuthSalonRequestRoute
   '/auth/sms-hook': typeof AuthSmsHookRoute
   '/auth/whatsapp-webhook': typeof AuthWhatsappWebhookRoute
@@ -471,6 +478,7 @@ export interface FileRoutesByTo {
   '/profile': typeof AuthenticatedProfileRoute
   '/auth/email-hook': typeof AuthEmailHookRoute
   '/auth/payment-update': typeof AuthPaymentUpdateRoute
+  '/auth/salon-approval': typeof AuthSalonApprovalRoute
   '/auth/salon-request': typeof AuthSalonRequestRoute
   '/auth/sms-hook': typeof AuthSmsHookRoute
   '/auth/whatsapp-webhook': typeof AuthWhatsappWebhookRoute
@@ -533,6 +541,7 @@ export interface FileRoutesById {
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/auth/email-hook': typeof AuthEmailHookRoute
   '/auth/payment-update': typeof AuthPaymentUpdateRoute
+  '/auth/salon-approval': typeof AuthSalonApprovalRoute
   '/auth/salon-request': typeof AuthSalonRequestRoute
   '/auth/sms-hook': typeof AuthSmsHookRoute
   '/auth/whatsapp-webhook': typeof AuthWhatsappWebhookRoute
@@ -595,6 +604,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/auth/email-hook'
     | '/auth/payment-update'
+    | '/auth/salon-approval'
     | '/auth/salon-request'
     | '/auth/sms-hook'
     | '/auth/whatsapp-webhook'
@@ -654,6 +664,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/auth/email-hook'
     | '/auth/payment-update'
+    | '/auth/salon-approval'
     | '/auth/salon-request'
     | '/auth/sms-hook'
     | '/auth/whatsapp-webhook'
@@ -715,6 +726,7 @@ export interface FileRouteTypes {
     | '/_authenticated/profile'
     | '/auth/email-hook'
     | '/auth/payment-update'
+    | '/auth/salon-approval'
     | '/auth/salon-request'
     | '/auth/sms-hook'
     | '/auth/whatsapp-webhook'
@@ -912,6 +924,13 @@ declare module '@tanstack/react-router' {
       path: '/payment-update'
       fullPath: '/auth/payment-update'
       preLoaderRoute: typeof AuthPaymentUpdateRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/auth/salon-approval': {
+      id: '/auth/salon-approval'
+      path: '/salon-approval'
+      fullPath: '/auth/salon-approval'
+      preLoaderRoute: typeof AuthSalonApprovalRouteImport
       parentRoute: typeof AuthRoute
     }
     '/auth/salon-request': {
@@ -1303,6 +1322,7 @@ const AuthenticatedRouteRouteWithChildren =
 interface AuthRouteChildren {
   AuthEmailHookRoute: typeof AuthEmailHookRoute
   AuthPaymentUpdateRoute: typeof AuthPaymentUpdateRoute
+  AuthSalonApprovalRoute: typeof AuthSalonApprovalRoute
   AuthSalonRequestRoute: typeof AuthSalonRequestRoute
   AuthSmsHookRoute: typeof AuthSmsHookRoute
   AuthWhatsappWebhookRoute: typeof AuthWhatsappWebhookRoute
@@ -1311,6 +1331,7 @@ interface AuthRouteChildren {
 const AuthRouteChildren: AuthRouteChildren = {
   AuthEmailHookRoute: AuthEmailHookRoute,
   AuthPaymentUpdateRoute: AuthPaymentUpdateRoute,
+  AuthSalonApprovalRoute: AuthSalonApprovalRoute,
   AuthSalonRequestRoute: AuthSalonRequestRoute,
   AuthSmsHookRoute: AuthSmsHookRoute,
   AuthWhatsappWebhookRoute: AuthWhatsappWebhookRoute,

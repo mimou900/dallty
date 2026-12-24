@@ -17,6 +17,7 @@ import {
   type Readiness,
   type ReadinessKey,
 } from "@/features/platform/api/marketplace.functions";
+import { reportSalonSent } from "@/features/business/api/business.functions";
 import { shareLink } from "@/features/platform/share-link";
 
 export const Route = createFileRoute("/_authenticated/admin/marketplace")({
@@ -91,6 +92,7 @@ function MyPage() {
       const { data, error } = await supabase.rpc("submit_business_for_review", { _salon_id: id! });
       if (error) throw error;
       if (!data?.[0]?.ok) throw new Error(data?.[0]?.reason ?? "");
+      await reportSalonSent({ data: { businessId: id! } }).catch(() => undefined);
     },
     onSuccess: () => toast.success(t("sent")),
     onError: () => toast.error(t("error")),
@@ -122,6 +124,11 @@ function MyPage() {
       <section className="flex flex-col items-center rounded-3xl bg-pink-soft p-5 text-center">
         <PropImage name={prop} className="size-40" />
         <h2 className="mt-2 text-balance text-h2">{t(title)}</h2>
+        {status !== "approved" && status !== "hidden" && (
+          <p className="mt-2 text-pretty text-lg">
+            {t(status === "pending_review" ? "page_waiting_sub" : "page_draft_sub")}
+          </p>
+        )}
         {note && status !== "approved" && <p className="mt-2 text-lg">{note}</p>}
         {verified && (
           <p className="mt-2 flex items-center gap-2 text-lg font-semibold">

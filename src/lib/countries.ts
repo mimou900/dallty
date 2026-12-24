@@ -27,6 +27,16 @@ export function formatMoney(
   }
 }
 
+/** The salon's clock as a Date to print: an appointment at 10:30 in Algiers reads 10:30 abroad. */
+export function salonClock(iso: string, timezone: string | null | undefined): Date {
+  const at = new Date(iso);
+  try {
+    return new Date(at.toLocaleString("en-US", { timeZone: timezone || "Africa/Algiers" }));
+  } catch {
+    return at;
+  }
+}
+
 /** Time formatting in the business's own time zone. */
 export function formatInTimezone(
   date: Date | string,

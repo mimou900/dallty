@@ -6,7 +6,8 @@ import {
   toMinorUnits,
   type OnlineMethod,
 } from "@/features/payments/online-methods";
-import { PAYING_MINUTES } from "@/features/booking/server/booking-engine.server";
+import { isRealNumber } from "@/lib/phone";
+import { payingUntil } from "@/features/booking/server/booking-engine.server";
 import { emitFinancialEvent } from "@/features/payments/server/financial-event.server";
 import {
   computeStaffEarning,
@@ -18,7 +19,6 @@ import { onlinePostings } from "@/features/payments/server/settlement";
 
 /** Stripe closes its page after 31 minutes; before that, a second tap reopens the same page. */
 const REUSE_MINUTES = 25;
-const LONGEST_HOLD_MINUTES = 90;
 
 async function alreadyPaid(db: Db, bookingId: string): Promise<number> {
   const { data, error } = await db
@@ -155,15 +155,11 @@ async function endBill(db: Db, id: string, status: "failed" | "cancelled") {
   if (error) throw new Error(sanitizeDbError(error));
 }
 
-/** Each try keeps the time a little longer, but nobody can block it all day by never paying. */
 async function keepTimeWhilePaying(
   db: Db,
   booking: { id: string; created_at: string; hold_expires_at: string | null },
 ) {
-  const until = Math.min(
-    Date.now() + PAYING_MINUTES * 60_000,
-    Date.parse(booking.created_at) + LONGEST_HOLD_MINUTES * 60_000,
-  );
+  const until = payingUntil(booking.created_at).getTime();
   const now = new Date().toISOString();
   // The payment page must never outlive the time it is paying for.
   if (until < Date.now() + REUSE_MINUTES * 60_000) throw new Error("HOLD_EXPIRED");
@@ -225,6 +221,13 @@ export async function startPayment(
   if (!booking) throw new Error("BOOKING_NOT_FOUND");
   if (booking.payment_status === "paid") return null;
   if (!canPayOnline(booking)) throw new Error("BOOKING_NOT_PAYABLE");
+  const { data: person } = await db
+    .from("profiles")
+    .select("full_name, phone")
+    .eq("id", p.userId)
+    .maybeSingle();
+  // The salon has to be able to call: the same rule as for booking without paying.
+  if (!isRealNumber(person?.phone ?? "")) throw new Error("PHONE_REQUIRED");
   if (booking.status === "held") await keepTimeWhilePaying(db, booking);
   const currency = booking.businesses?.currency ?? "DZD";
   if (!takesCurrency(p.method, currency)) throw new Error("PAYMENT_CURRENCY");
@@ -265,11 +268,6 @@ export async function startPayment(
     await endBill(db, bill.id, "cancelled");
   }
 
-  const { data: person } = await db
-    .from("profiles")
-    .select("full_name, phone")
-    .eq("id", p.userId)
-    .maybeSingle();
   const { data: intent, error: intentError } = await db
     .from("payment_intents")
     .insert({

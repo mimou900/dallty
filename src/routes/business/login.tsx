@@ -48,23 +48,14 @@ function BusinessLoginPage() {
         email={email}
         withPassword={password}
       >
-        <section className="mt-6 space-y-2 border-t pt-6">
-          <h2 className="mb-3 text-center text-h3">{t("login_new")}</h2>
-          <Button variant="secondary" size="lg" className="w-full" asChild>
+        <nav aria-label={t("login_new")} className="mt-2 grid grid-cols-2 gap-2">
+          <Button variant="secondary" className="h-auto min-h-12 whitespace-normal px-2" asChild>
             <Link to="/business/signup">{t("new_create")}</Link>
           </Button>
-          <Button variant="secondary" size="lg" className="w-full" asChild>
-            <Link to="/staff/signup">{t("area_join")}</Link>
+          <Button variant="secondary" className="h-auto min-h-12 whitespace-normal px-2" asChild>
+            <Link to="/staff/signup">{t("login_join")}</Link>
           </Button>
-          <p className="pt-2 text-center">
-            <Link
-              to="/auth"
-              className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4"
-            >
-              {t("login_client")}
-            </Link>
-          </p>
-        </section>
+        </nav>
       </SignInFlow>
     </SimplePage>
   );

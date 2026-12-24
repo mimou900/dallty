@@ -1,6 +1,6 @@
 import { CalendarDays } from "@/components/icons";
 import { PropImage, propForService } from "@/components/shared/prop-image";
-import { formatMoney } from "@/lib/countries";
+import { formatMoney, salonClock } from "@/lib/countries";
 import { useLocale } from "@/lib/i18n";
 import { useTranslation } from "@/lib/i18n/hooks";
 import { StatusPill } from "@/features/booking/components/booking-status";
@@ -62,8 +62,10 @@ export function Section({
             </div>
             <p className="mt-3 flex items-center gap-2 text-sm font-semibold">
               <CalendarDays className="size-4 text-foreground" />
-              {formatDate(new Date(b.starts_at), "EEE d MMM · HH:mm")} –{" "}
-              {formatDate(new Date(b.ends_at), "HH:mm")}
+              {formatDate(
+                salonClock(b.starts_at, b.businesses?.timezone),
+                "EEE d MMM · HH:mm",
+              )} – {formatDate(salonClock(b.ends_at, b.businesses?.timezone), "HH:mm")}
             </p>
             <div className="mt-4 flex items-center justify-between gap-3">
               <div className="flex flex-wrap items-baseline gap-2">

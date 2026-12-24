@@ -23,7 +23,7 @@ as-is.
   - `businesses.is_active` — a third, independent on/off switch also required by the same
     RLS policy.
   - `businesses.is_listed` — a fourth, **computed** boolean (trigger-maintained, direct writes
-    blocked), but computed from a *different* signal than the RLS policy: "has at least one
+    blocked), but computed from a _different_ signal than the RLS policy: "has at least one
     active staff member assigned to an active service." Not the same thing as marketplace
     visibility — a business can be RLS-visible/publicly readable while `is_listed = false`
     (nothing bookable configured yet). This project's search function does **not** use
@@ -49,7 +49,7 @@ as-is.
   **Found, not fixed**: `businesses.categories text[]` (free text, loosely matched against
   `categories.default_name` — an existing helper, `business-category-label.ts`, already
   documents "isn't guaranteed to match exactly") is what's actually stored per business,
-  *not* the `business_categories` many-to-many join table Project 01 also created (confirmed
+  _not_ the `business_categories` many-to-many join table Project 01 also created (confirmed
   empty — 0 rows). There are, in effect, two overlapping "what category is this business"
   signals in the schema today (`categories text[]` and the unused `business_categories`
   join), plus a third, `businesses.business_type` (free text, matches a hardcoded
@@ -82,7 +82,7 @@ needed already existed (see §A) — Project 08 is schema-additive only (§C), n
   `city_id` FK was added anywhere — confirmed no such column exists anywhere in this schema
   (`business_branches.city` is also free text), so this project didn't introduce one either.
 - New indexes: `businesses (country_code, marketplace_status, is_active) WHERE deleted_at IS
-  NULL` (the exact predicate `search_businesses_page()` filters on), a GIN index on
+NULL` (the exact predicate `search_businesses_page()` filters on), a GIN index on
   `businesses.categories` (array containment queries), `businesses.region_id`,
   `businesses.latitude`/`longitude` (range prefilter for the distance calculation).
 
@@ -109,7 +109,7 @@ RLS to filter results — the same pattern already established by `get_available
 
 Country → Region (Wilaya for Algeria, generic elsewhere) → free-text city, using Project 04's
 real `regions`/`cities` reference tables — never a hardcoded per-country lookup. The
-search.tsx location filter's *label translation* now does a best-effort case-insensitive
+search.tsx location filter's _label translation_ now does a best-effort case-insensitive
 match of a business's stored free-text `state`/`city` against `regions`/`cities.default_name`
 (falling back to the raw stored string when no match exists) — the exact same
 graceful-fallback pattern `business-category-label.ts` already established for the identical
@@ -152,7 +152,7 @@ real but unpopulated in live data (confirmed: 0 rows beyond the auto-created "Ma
 per business) and still not connected to services/staff/bookings — an explicit, carried-
 forward scope boundary from Projects 01 and 05, not reopened here. Building branch-aware
 location search against a table with no real per-branch data would be non-functional theater;
-`businesses.region_id` (§C) was added at the *business* level specifically because that's
+`businesses.region_id` (§C) was added at the _business_ level specifically because that's
 where real, filterable location data can actually exist today. The public business page
 (`business.$businessSlug.tsx`, unchanged this project) already renders whatever branch data
 exists; multi-branch search/ranking is the natural next step once branches carry real data.
@@ -178,7 +178,7 @@ future specialist-search feature would need without new schema.
 ## K. Availability integration
 
 **No second availability engine** (brief §23, mandatory). `get_business_next_available()`
-(new SQL function) is a thin aggregation over the *existing*, authoritative
+(new SQL function) is a thin aggregation over the _existing_, authoritative
 `get_staff_day_availability()` from Project 05's booking engine — it does not recompute
 slots itself. Deliberately **not** called as part of the bulk search page (would mean N extra
 availability queries per results page); designed to be fetched per-card, lazily, as a
@@ -238,7 +238,7 @@ existing note that edge-layer protection is a separate, unconfigured concern.
 ## P. RLS
 
 Unchanged — the existing "Public reads approved salons" policy (Project 04) remains the real
-enforcement layer for any *direct* PostgREST/client read of `businesses`. The new SQL search
+enforcement layer for any _direct_ PostgREST/client read of `businesses`. The new SQL search
 function is `SECURITY DEFINER` (bypasses RLS by necessity, like every other complex read
 function in this codebase) and therefore re-implements the same visibility predicate
 explicitly rather than depending on RLS — verified identical in behavior via live testing
@@ -336,3 +336,12 @@ session); branch-aware location search (branches remain unpopulated/unwired, car
 from Projects 01/05); specialist-level search; a real caching layer; consolidating the three
 parallel category/type fields found in §A/§I; sponsored billing/campaigns; affiliate
 dashboard; full SEO page generation; AI search.
+
+## Approval of a new salon (2026-12)
+
+A salon is in no list and nobody but its owner can book it until `marketplace_status` is
+`approved` (`holdCore` checks it again on the server). The owner sends it from "My page"
+(`submit_business_for_review`), then `reportSalonSent` emails the team. The button in that email
+opens `/auth/salon-approval`, a page made on the server that needs no account, only the key in the
+link. "Yes" shows the salon, "not yet" needs a reason; the owner gets an email either way. We
+promise an answer in less than 24 hours: nothing enforces it.

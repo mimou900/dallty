@@ -28,7 +28,6 @@ export function AccountGate({
   next: string;
   children: (user: User, profile: AccountProfile) => ReactNode;
 }) {
-  const { t } = useTranslation("auth");
   const { user, loading, roles, rolesLoading } = useAuth();
   // Whoever signs in on this very page has just picked their account.
   const [pickedHere, setPickedHere] = useState(false);
@@ -52,21 +51,7 @@ export function AccountGate({
 
   if (loading || (user && profile.isLoading))
     return <div className="h-72 animate-pulse rounded-3xl bg-muted" />;
-  if (!user)
-    return (
-      <>
-        <QuickSignIn title={title} />
-        <p className="mt-4 text-center">
-          <Link
-            to="/business/login"
-            search={{ next, password: true }}
-            className="inline-flex min-h-11 items-center text-muted-foreground underline underline-offset-4"
-          >
-            {t("password_link")}
-          </Link>
-        </p>
-      </>
-    );
+  if (!user) return <QuickSignIn page title={title} password={<PasswordLink next={next} />} />;
   if (!pickedHere && !isChosenAccount(user.id)) {
     if (rolesLoading) return <div className="h-72 animate-pulse rounded-3xl bg-muted" />;
     if (!roles.some((role) => role !== "client"))
@@ -89,10 +74,24 @@ export function AccountGate({
         userId={user.id}
         name={name || (user.user_metadata?.full_name as string) || ""}
         needsPhone={!phone}
+        page
         onDone={() => void profile.refetch()}
       />
     );
   return children(user, { name, phone, countryCode: profile.data?.country_code ?? null });
+}
+
+function PasswordLink({ next }: { next: string }) {
+  const { t } = useTranslation("auth");
+  return (
+    <Link
+      to="/business/login"
+      search={{ next, password: true }}
+      className="inline-flex min-h-11 items-center text-muted-foreground underline underline-offset-4"
+    >
+      {t("password_link")}
+    </Link>
+  );
 }
 
 function WhichAccount({ user, onKeep }: { user: User; onKeep: () => void }) {

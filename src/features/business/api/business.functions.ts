@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import {
@@ -127,6 +128,14 @@ export const registerBusiness = createServerFn({ method: "POST" })
       .single();
     if (error) throw new Error(sanitizeDbError(error));
 
+    if (b.hours?.length) {
+      const { saveOpeningHours } = await import("@/features/business/server/branch.server");
+      // The salon exists by now: without its hours the owner can still set them in the settings.
+      await saveOpeningHours(supabaseAdmin, business.id, b.hours).catch((failure: unknown) =>
+        console.error("[businesses] opening hours not saved", business.id, failure),
+      );
+    }
+
     // Signing up only ever gives the "client" role, so owning a salon is what
     // opens the salon side.
     const { error: roleError } = await supabaseAdmin
@@ -178,4 +187,25 @@ export const registerBusiness = createServerFn({ method: "POST" })
     });
 
     return { businessId: business.id, trialEndsAt: trialEnds };
+  });
+
+/** After an owner sends their salon for approval. */
+export const reportSalonSent = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input: unknown) => z.object({ businessId: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { assertRateLimit } = await import("@/lib/server/rate-limit.server");
+    const { data: own } = await supabaseAdmin
+      .from("businesses")
+      .select("id")
+      .eq("id", data.businessId)
+      .eq("owner_id", context.userId)
+      .maybeSingle();
+    if (!own) throw new Error("NOT_ALLOWED");
+    await assertRateLimit(supabaseAdmin, `salon_sent:${data.businessId}`, 5, 60);
+    const { tellTeamSalonWaiting } =
+      await import("@/features/platform/server/salon-approval.server");
+    await tellTeamSalonWaiting(supabaseAdmin, data.businessId);
+    return { ok: true };
   });

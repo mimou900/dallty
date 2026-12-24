@@ -13,6 +13,7 @@ import { dayFromKey, dayKey, HALF_HOURS, timeList, useDeskDate } from "@/feature
 import { useTranslation } from "@/lib/i18n/hooks";
 import type { NamespaceKeyMap } from "@/lib/i18n/keys.gen";
 import { cn } from "@/lib/utils";
+import { FRIDAY, HourIdeas } from "@/features/desk/components/opening-hours-editor";
 import { asOptions, SelectField } from "@/components/shared/select-field";
 
 export const Route = createFileRoute("/_authenticated/admin/availability")({
@@ -259,23 +260,38 @@ function Week({ staffId }: { staffId: string }) {
 
   return (
     <>
-      {!openDays.length && (
-        <Button
-          variant="lime"
-          size="lg"
-          className="h-auto w-full whitespace-normal py-4"
-          disabled={busy}
-          onClick={() =>
-            void save(async () => [
-              await supabase
-                .from("staff_branch_schedules")
-                .insert(WEEK.map((w) => newShift(w, OPENING))),
-            ])
-          }
-        >
-          {t("hours_quick")}
-        </Button>
-      )}
+      <HourIdeas
+        disabled={busy}
+        value={
+          model &&
+          openDays.every(
+            (w) =>
+              hm(byDay[w][0].starts_at) === hm(model.starts_at) &&
+              hm(byDay[w][0].ends_at) === hm(model.ends_at),
+          )
+            ? { from: hm(model.starts_at), to: hm(model.ends_at) }
+            : null
+        }
+        onPick={(starts_at, ends_at) =>
+          void save(async () => [
+            openDays.length
+              ? await supabase
+                  .from("staff_branch_schedules")
+                  .update({ starts_at, ends_at })
+                  .in(
+                    "id",
+                    openDays.map((w) => byDay[w][0].id),
+                  )
+              : await supabase
+                  .from("staff_branch_schedules")
+                  .insert(
+                    WEEK.filter((w) => w !== FRIDAY).map((w) =>
+                      newShift(w, { starts_at, ends_at }),
+                    ),
+                  ),
+          ])
+        }
+      />
 
       <ul className="divide-y rounded-3xl border bg-card">
         {WEEK.map((w) => {

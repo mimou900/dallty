@@ -181,7 +181,7 @@
   "new_next": "Next",
   "new_create": "Open my salon",
   "new_done": "Your salon is created",
-  "new_done_sub": "Now add your services.",
+  "new_done_sub": "Add your services now. Clients see your salon once the Dallty team approves it, in less than 24 hours.",
   "new_step": "{{v1}} of {{v2}}",
   "new_need_name": "Write the name of your salon.",
   "new_need_type": "Choose at least one.",
@@ -378,5 +378,17 @@
   "about_set_money": "Cash, card, deposit",
   "about_set_rules": "Cancellation and house rules",
   "about_set_alerts": "Which messages you receive",
-  "about_set_pause": "Stop bookings for a while"
+  "about_set_pause": "Stop bookings for a while",
+  "hours_ideas": "Usual hours",
+  "hours_days": "Days",
+  "hours_every_day": "Open every day",
+  "hours_no_friday": "Closed on Friday",
+  "hours_no_sunday": "Closed on Sunday",
+  "new_need_hours": "Open at least one day.",
+  "photo_change": "Change photo",
+  "photo_replace": "Replace",
+  "photo_undo": "Undo",
+  "login_join": "Join a salon",
+  "page_waiting_sub": "Clients will see it as soon as the Dallty team approves it, in less than 24 hours. You will get an email.",
+  "page_draft_sub": "Clients cannot see it yet. Send it to us: we answer in less than 24 hours."
 }

@@ -1,10 +1,10 @@
 {
   "nav_business_settings": "Paramètres du salon",
   "nav_marketplace_status": "Statut sur la marketplace",
-  "banner_pending_review": "Votre établissement est en cours d'examen pour la marketplace",
-  "banner_rejected": "Votre établissement n'a pas été approuvé pour la marketplace",
-  "banner_hidden": "Votre établissement est masqué sur la marketplace",
-  "banner_not_listed": "Votre établissement n'est pas encore répertorié",
+  "banner_pending_review": "Votre salon n'est pas encore visible par les clients. L'équipe Dallty répond en moins de 24 h.",
+  "banner_rejected": "Il y a quelque chose à corriger avant que les clients voient votre salon.",
+  "banner_hidden": "Votre salon est caché aux clients pour le moment.",
+  "banner_not_listed": "Les clients ne voient pas encore votre salon. Terminez-le puis envoyez-le à l'équipe Dallty : réponse en moins de 24 h.",
   "banner_helper": "Vous avez un accès complet à votre tableau de bord — seule la visibilité publique sur la marketplace est concernée.",
   "banner_trial_ends": "L'essai se termine le {{date}}."
 }

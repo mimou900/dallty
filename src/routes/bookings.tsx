@@ -10,6 +10,7 @@ import { landingForRoles } from "@/features/auth/post-login";
 import { claimGuestBookingsForCurrentUser } from "@/features/account/api/account.functions";
 import { ClientShell } from "@/components/shared/client-shell";
 import { LoggedOutCard } from "@/features/auth/components/logged-out-card";
+import { salonClock } from "@/lib/countries";
 import { useTranslation } from "@/lib/i18n/hooks";
 import {
   AlertDialog,
@@ -440,7 +441,10 @@ function BookingsPage() {
                     {pendingCancel.businesses?.name} · {pendingCancel.staff?.full_name}
                   </p>
                   <p className="mt-2 font-semibold">
-                    {formatDate(new Date(pendingCancel.starts_at), "EEE d MMM · HH:mm")}
+                    {formatDate(
+                      salonClock(pendingCancel.starts_at, pendingCancel.businesses?.timezone),
+                      "EEE d MMM · HH:mm",
+                    )}
                   </p>
                 </div>
               )}

@@ -405,8 +405,9 @@ and never how it works behind the scenes.
 - `confirmCore` and `makeAppointment`: always `pending`, even when paid.
 - `salon-request.server.ts`: emails the team (`developer@dallty.com`) about each request, payment
   and cancellation. The email links to `/auth/salon-request`, with a key that is an HMAC of the
-  booking id made with the server's secret. That page needs no account and is plain HTML from the
-  server, so nothing about it is in the public files. It takes yes or no, and the client gets an
+  booking id made with the server's secret (`features/platform/server/team.server.ts`, shared by
+  every page of this kind). That page needs no account and is plain HTML from the server, so
+  nothing about it is in the public files. It takes yes or no, and the client gets an
   email.
 - Money is never sent back by itself. The page and the email say how much and where.
 

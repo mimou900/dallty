@@ -5,7 +5,15 @@ import { isOpeningTime } from "@/features/booking/opening-times";
 
 const HOLD_DURATION_MINUTES = 10;
 /** Longer than the payment page stays open, so a payment never lands on a time given away. */
-export const PAYING_MINUTES = 40;
+const PAYING_MINUTES = 40;
+const LONGEST_HOLD_MINUTES = 90;
+
+/** Each try to pay keeps the time a little longer, but nobody blocks it all day by never paying. */
+export function payingUntil(heldSince: string, now = Date.now()): Date {
+  return new Date(
+    Math.min(now + PAYING_MINUTES * 60_000, Date.parse(heldSince) + LONGEST_HOLD_MINUTES * 60_000),
+  );
+}
 
 /**
  * Public customer booking is customer-only (brief: privileged identities must never be
@@ -275,12 +283,21 @@ export async function holdCore(supabaseAdmin: Db, params: HoldParams) {
   const { data: business, error: bizErr } = await supabaseAdmin
     .from("businesses")
     .select(
-      "id, timezone, currency, min_notice_hours, max_booking_days, booking_confirmation, hold_minutes, country_code, owner_id, name",
+      "id, timezone, currency, min_notice_hours, max_booking_days, booking_confirmation, hold_minutes, country_code, owner_id, name, is_active, status, marketplace_status, deleted_at",
     )
     .eq("id", params.businessId)
     .maybeSingle();
   if (bizErr) throw new Error(sanitizeDbError(bizErr));
-  if (!business) throw new Error("BUSINESS_CLOSED");
+  // An owner may try their own page before the team has approved it. Nobody else books it.
+  if (
+    !business ||
+    !business.is_active ||
+    business.deleted_at ||
+    business.status === "suspended" ||
+    (business.marketplace_status !== "approved" && business.owner_id !== params.actorUserId)
+  ) {
+    throw new Error("BUSINESS_CLOSED");
+  }
 
   // Hold duration: business override -> country default -> hardcoded fallback (brief §26).
   let holdMinutes = business.hold_minutes ?? HOLD_DURATION_MINUTES;
@@ -474,7 +491,7 @@ export async function confirmCore(supabaseAdmin: Db, params: ConfirmParams) {
   const { data: hold, error: holdErr } = await supabaseAdmin
     .from("bookings")
     .select(
-      "id, status, hold_expires_at, customer_id, guest_hold_token, business_id, staff_id, total_price",
+      "id, status, hold_expires_at, customer_id, guest_hold_token, business_id, staff_id, total_price, original_price, created_at",
     )
     .eq("id", params.holdId)
     .maybeSingle();
@@ -508,7 +525,8 @@ export async function confirmCore(supabaseAdmin: Db, params: ConfirmParams) {
   // (the hold predates the confirm step in the UI, so it was never applied there). A code that
   // was valid a moment ago but has since expired/exhausted is simply not applied, same as the
   // pre-existing checkPromoCode preview behavior — this never blocks the booking itself.
-  const basePrice = Number(hold.total_price);
+  // Someone going back from paying confirms again: always from the price before any discount.
+  const basePrice = Number(hold.original_price ?? hold.total_price);
   let finalPrice = basePrice;
   let originalPrice: number | null = null;
   let discountAmount = 0;
@@ -535,7 +553,7 @@ export async function confirmCore(supabaseAdmin: Db, params: ConfirmParams) {
     .from("bookings")
     .update({
       ...(payFirst
-        ? { hold_expires_at: new Date(Date.now() + PAYING_MINUTES * 60_000).toISOString() }
+        ? { hold_expires_at: payingUntil(hold.created_at).toISOString() }
         : { status: finalStatus, hold_expires_at: null }),
       total_price: finalPrice,
       original_price: originalPrice,

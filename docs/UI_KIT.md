@@ -53,6 +53,9 @@ One prop per screen, except the service categories.
 Phosphor, one family. Outline is the normal look, `weight="fill"` is **selected** (and stars),
 `weight="duotone"` is inside an `IconTile`, `weight="bold"` is for 16 px and smaller.
 Sizes: 16, 20, 24, 32. An arrow that points along the text needs `rtl:rotate-180`.
+No sparkle or magic-wand icon: they read as "made by AI". A kind of work gets its own tool (hair
+dryer, scissors, hand, brush).
+
 To add one: one line in `scripts/icons.mjs`, then `node scripts/icons.mjs`. No other icon package.
 
 ### Props
@@ -129,6 +132,11 @@ use `<select>` or `<datalist>`.
 
 **Google and Apple buttons** (`features/auth/components/social-buttons.tsx`) follow their owners'
 rules, not ours: do not recolour, reword or shrink them.
+
+- Sign-in pages fit on one phone screen: the choice, the field, and "Continue" at the bottom
+  (`QuickSignIn page`). Do not add a block there without taking one away.
+- Hours: `HourIdeas` first (usual hours, usual days off), then day by day.
+- A photo that can change always has a "Change photo" button in words, beside "Adjust".
 
 ## 6. Windows and pages
 

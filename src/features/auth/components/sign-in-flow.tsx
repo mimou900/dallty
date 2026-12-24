@@ -1,16 +1,18 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { useNavigate } from "@tanstack/react-router";
-import type { User } from "@supabase/supabase-js";
+import { Link, useNavigate } from "@tanstack/react-router";
+import type { User as Account } from "@supabase/supabase-js";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { ArrowLeft, Loader } from "@/components/icons";
+import { ArrowLeft, Loader, Store, User } from "@/components/icons";
 
 import { FinishProfile, QuickSignIn } from "@/features/auth/components/quick-sign-in";
+import { ActionBar } from "@/components/ui/action-bar";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/features/auth/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { friendlyError } from "@/features/auth/friendly-error";
 import { useTranslation } from "@/lib/i18n/hooks";
+import { cn } from "@/lib/utils";
 import { isSafePath } from "@/features/auth/next-path";
 import { checkLoginOtpRequired, requestOtp } from "@/features/auth/api/otp.functions";
 import { AREA_HOME, landingInArea, type Area } from "@/features/auth/post-login";
@@ -35,7 +37,7 @@ export function SignInFlow({
   next?: string;
   email?: string;
   withPassword?: boolean;
-  /** Under the first screen: the way to the other sign-in page. */
+  /** Under the fields of the first screen. */
   children?: ReactNode;
 }) {
   const { t } = useTranslation("auth");
@@ -45,7 +47,7 @@ export function SignInFlow({
   const [missing, setMissing] = useState<{ name: string; phone: boolean } | null>(null);
   const destination = isSafePath(next) ? next : null;
 
-  async function goHome(who: User) {
+  async function goHome(who: Account) {
     // Signing in on the salon page already answers "which account is for the salon?".
     if (area === "business") chooseAccount(who.id);
     navigate({ to: destination ?? (await landingInArea(area, who.id)), replace: true });
@@ -55,7 +57,7 @@ export function SignInFlow({
   const routed = useRef(false);
   // A password session may owe a second step: nobody moves on until that is known.
   const checkingPassword = useRef(false);
-  async function proceed(who: User) {
+  async function proceed(who: Account) {
     if (routed.current || checkingPassword.current || isOtpPending(who.id)) return;
     routed.current = true;
     const { data: profile } = await supabase
@@ -84,6 +86,7 @@ export function SignInFlow({
           userId={user.id}
           name={missing.name}
           needsPhone={missing.phone}
+          page
           onDone={() => void goHome(user)}
         />
       ) : withPassword ? (
@@ -97,23 +100,54 @@ export function SignInFlow({
           onSignedIn={(who) => void proceed(who)}
         />
       ) : (
-        <>
-          <QuickSignIn title={title} />
-          {!user && (
-            <p className="mt-4 text-center">
-              <button
-                type="button"
-                onClick={() => setWithPassword(true)}
-                className="min-h-11 text-muted-foreground underline underline-offset-4"
-              >
-                {t("password_link")}
-              </button>
-            </p>
-          )}
-          {!user && children}
-        </>
+        <QuickSignIn
+          page
+          title={title}
+          top={<WhoSwitch area={area} />}
+          password={
+            <button
+              type="button"
+              onClick={() => setWithPassword(true)}
+              className="min-h-11 text-muted-foreground underline underline-offset-4"
+            >
+              {t("password_link")}
+            </button>
+          }
+          more={children}
+        />
       )}
     </>
+  );
+}
+
+/** Two doors, one look: clients on one side, salons and professionals on the other. */
+function WhoSwitch({ area }: { area: Area }) {
+  const { t } = useTranslation("auth");
+  const doors = [
+    { area: "client", to: "/auth", label: "door_client", icon: User },
+    { area: "business", to: "/business/login", label: "door_salon", icon: Store },
+  ] as const;
+  return (
+    <nav
+      aria-label={t("signin_title")}
+      className="mb-5 grid grid-cols-2 gap-1 rounded-2xl bg-secondary p-1"
+    >
+      {doors.map((door) => (
+        <Link
+          key={door.area}
+          to={door.to}
+          replace
+          aria-current={door.area === area ? "page" : undefined}
+          className={cn(
+            "flex min-h-12 items-center justify-center gap-2 rounded-xl px-2 text-center font-semibold leading-tight",
+            door.area === area && "bg-background shadow-elevation-low",
+          )}
+        >
+          <door.icon aria-hidden className="size-5 shrink-0" />
+          {t(door.label)}
+        </Link>
+      ))}
+    </nav>
   );
 }
 
@@ -128,7 +162,7 @@ function PasswordSignIn({
   destination: string;
   onBack: () => void;
   onChecking: (checking: boolean) => void;
-  onSignedIn: (user: User) => void;
+  onSignedIn: (user: Account) => void;
 }) {
   const { t } = useTranslation("auth");
   const { t: tc } = useTranslation("client");
@@ -210,14 +244,14 @@ function PasswordSignIn({
   }
 
   return (
-    <form onSubmit={submit} className="space-y-5">
+    <form onSubmit={submit} className="flex flex-1 flex-col gap-4 lg:flex-none">
       <button
         type="button"
         onClick={onBack}
-        className="-ms-1 inline-flex min-h-11 items-center gap-2 font-semibold"
+        className="-ms-1 inline-flex min-h-11 items-center gap-2 self-start font-semibold"
       >
         <ArrowLeft className="size-5 rtl:rotate-180" />
-        {t("continue_with_phone")}
+        {tc("back")}
       </button>
       <h1 className="text-h1">{t("sign_in")}</h1>
       <div>
@@ -255,10 +289,6 @@ function PasswordSignIn({
       <p role="alert" className="font-semibold text-destructive empty:hidden">
         {problem}
       </p>
-      <Button type="submit" variant="lime" size="lg" className="w-full" disabled={busy}>
-        {busy && <Loader className="animate-spin" />}
-        {t("sign_in")}
-      </Button>
       <p className="text-center">
         <button
           type="button"
@@ -269,6 +299,12 @@ function PasswordSignIn({
           {t("forgot")}
         </button>
       </p>
+      <ActionBar className="-mx-5 border-t-0 px-5">
+        <Button type="submit" variant="lime" size="lg" className="w-full" disabled={busy}>
+          {busy && <Loader className="animate-spin" />}
+          {t("sign_in")}
+        </Button>
+      </ActionBar>
     </form>
   );
 }

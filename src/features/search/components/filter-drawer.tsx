@@ -9,7 +9,7 @@ import {
   Home,
   MapPin,
   Paw,
-  Sparkles,
+  Medal,
   Star,
   Tag,
   Wifi,
@@ -190,7 +190,7 @@ function FilterBody({
       <Group title={t("filter_sort_label")}>
         {(
           [
-            ["best-match", "sort_best_match", Sparkles],
+            ["best-match", "sort_best_match", Medal],
             ["nearest", "sort_nearest", MapPin],
             ["top-rated", "sort_top_rated", Star],
           ] as const

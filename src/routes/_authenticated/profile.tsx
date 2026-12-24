@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/features/auth/use-auth";
 import { signedUrl, uploadTo } from "@/lib/storage";
+import { Button } from "@/components/ui/button";
 import { PhotoEditor } from "@/components/shared/photo-editor";
 import { importSocialPhoto } from "@/features/account/api/social-photo.functions";
 import { useAutosave } from "@/lib/use-autosave";
@@ -358,19 +359,6 @@ function ProfilePage() {
                   photo={avatarUrl}
                   className="size-18 text-3xl"
                 />
-                <label className="press absolute -bottom-1 -end-1 grid size-9 cursor-pointer place-items-center rounded-full border-2 border-card bg-primary text-primary-foreground shadow-elevation-low">
-                  <Camera className="size-4" />
-                  <span className="sr-only">{tc("upload_a_profile_photo")}</span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="sr-only"
-                    onChange={(e) => {
-                      setNewPhoto(e.target.files?.[0] ?? null);
-                      e.target.value = "";
-                    }}
-                  />
-                </label>
               </div>
               <div className="min-w-0 flex-1 pt-0.5">
                 <p className="text-h3 text-balance">
@@ -387,6 +375,22 @@ function ProfilePage() {
                 </div>
               </div>
             </div>
+
+            <Button asChild variant="secondary" className="mt-4 w-full cursor-pointer">
+              <label>
+                <Camera />
+                {tc(avatarUrl ? "photo_change" : "upload_a_profile_photo")}
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="sr-only"
+                  onChange={(e) => {
+                    setNewPhoto(e.target.files?.[0] ?? null);
+                    e.target.value = "";
+                  }}
+                />
+              </label>
+            </Button>
 
             {completedCount < totalFields && (
               <button

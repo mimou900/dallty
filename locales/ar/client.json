@@ -506,5 +506,6 @@
   "pay_nothing_booked": "لم يتم أي حجز بعد. نحتفظ بموعدك لبضع دقائق أخرى.",
   "pay_time_gone": "لم يعد موعدك محجوزا",
   "pay_time_gone_sub": "لم يتم أي حجز. اختر موعدا من جديد.",
-  "pay_choose_again": "اختر موعدا"
+  "pay_choose_again": "اختر موعدا",
+  "photo_change": "تغيير الصورة"
 }

@@ -2,6 +2,8 @@ import type { Db } from "@/integrations/supabase/db";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
+import { hoursSchema } from "@/features/business/business-schema";
+
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database } from "@/integrations/supabase/types";
 import { sanitizeDbError } from "@/lib/server/db-error.server";
@@ -172,17 +174,6 @@ const patchSchema = z
 
 export type BusinessSettingsPatch = z.infer<typeof patchSchema>;
 
-const hoursSchema = z
-  .array(
-    z.object({
-      weekday: z.number().int().min(0).max(6),
-      is_closed: z.boolean(),
-      opens_at: z.string().max(8),
-      closes_at: z.string().max(8),
-    }),
-  )
-  .max(7);
-
 async function assertManages(
   context: {
     supabase: Db;
@@ -279,25 +270,9 @@ export const saveBusinessSettings = createServerFn({ method: "POST" })
       if (error) throw new Error(sanitizeDbError(error));
     }
 
-    if (data.hours && data.hours.length > 0) {
-      const { resolveMainBranchId } = await import("@/features/business/server/branch.server");
-      const branchId = await resolveMainBranchId(admin, data.businessId);
-
-      const { error: delErr } = await admin.from("branch_hours").delete().eq("branch_id", branchId);
-      if (delErr) throw new Error(sanitizeDbError(delErr));
-
-      const openRows = data.hours
-        .filter((h) => !h.is_closed)
-        .map((h) => ({
-          branch_id: branchId,
-          weekday: h.weekday,
-          opens_at: h.opens_at,
-          closes_at: h.closes_at,
-        }));
-      if (openRows.length) {
-        const { error } = await admin.from("branch_hours").insert(openRows);
-        if (error) throw new Error(sanitizeDbError(error));
-      }
+    if (data.hours?.length) {
+      const { saveOpeningHours } = await import("@/features/business/server/branch.server");
+      await saveOpeningHours(admin, data.businessId, data.hours);
     }
 
     return { ok: true };

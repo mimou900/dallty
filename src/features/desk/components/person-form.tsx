@@ -79,6 +79,8 @@ export function PersonForm({
   const saveServices = useSaveStaffServices();
   const remove = useDeleteStaff();
   const morePhotos = useRef<HTMLInputElement>(null);
+  const otherPhoto = useRef<HTMLInputElement>(null);
+  const [replacing, setReplacing] = useState<string | null>(null);
 
   const [form, setForm] = useState(start);
   const [phone, setPhone] = useState(() =>
@@ -108,16 +110,22 @@ export function PersonForm({
     });
   }
 
-  async function addPhotos(files: FileList | null) {
+  /** With `instead`, the new photo takes the place of that one. */
+  async function addPhotos(files: FileList | null, instead?: string | null) {
     if (!files?.length || !user) return;
     setBusy(true);
     try {
       const urls: string[] = [];
-      for (const file of Array.from(files).slice(0, 6)) {
+      for (const file of Array.from(files).slice(0, instead ? 1 : 6)) {
         const small = await shrinkPhoto(file);
         if (small) urls.push(await uploadAndSign("business-media", user.id, small));
       }
-      setForm((f) => ({ ...f, portfolio: [...f.portfolio, ...urls] }));
+      setForm((f) => ({
+        ...f,
+        portfolio: instead
+          ? f.portfolio.map((url) => (url === instead ? (urls[0] ?? url) : url))
+          : [...f.portfolio, ...urls],
+      }));
     } catch {
       toast.error(t("photo_bad"));
     } finally {
@@ -254,6 +262,17 @@ export function PersonForm({
               >
                 <Trash className="size-5" />
               </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  setReplacing(url);
+                  otherPhoto.current?.click();
+                }}
+                className="press absolute inset-x-1 bottom-1 min-h-11 rounded-xl bg-background px-1 text-sm font-semibold"
+              >
+                {t("photo_replace")}
+              </button>
             </div>
           ))}
           <button
@@ -266,6 +285,17 @@ export function PersonForm({
             {busy ? <Loader className="size-7 animate-spin" /> : <Image className="size-7" />}
           </button>
         </div>
+        <input
+          ref={otherPhoto}
+          type="file"
+          accept="image/*"
+          aria-label={t("photo_change")}
+          className="hidden"
+          onChange={(e) => {
+            void addPhotos(e.target.files, replacing);
+            e.target.value = "";
+          }}
+        />
         <input
           ref={morePhotos}
           type="file"

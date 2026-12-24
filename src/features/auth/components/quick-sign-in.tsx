@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, Loader, Mail } from "@/components/icons";
 
@@ -7,6 +7,7 @@ import { PHONE_SIGN_IN } from "@/features/auth/phone-sign-in";
 import { appleName, isPopupBlocked } from "@/features/auth/social/apple";
 import { OtpCodeInput } from "@/features/auth/components/otp-code-input";
 import { PhoneField, type PhoneFieldValue } from "@/components/shared/phone-field";
+import { ActionBar } from "@/components/ui/action-bar";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { checkEmailDomainAllowed } from "@/features/auth/api/email-trust.functions";
@@ -54,9 +55,35 @@ function Problem({ id, message }: { id: string; message: AuthKey | null }) {
   );
 }
 
+/** The big button: at the bottom of the screen on a page of its own, in place inside a booking. */
+function MainAction({ page, children }: { page: boolean; children: ReactNode }) {
+  return page ? (
+    <ActionBar className="-mx-5 border-t-0 px-5">{children}</ActionBar>
+  ) : (
+    <div className="space-y-3 pt-6">{children}</div>
+  );
+}
+
+const FORM = "flex flex-1 flex-col lg:flex-none";
+
 /** The one way into Dallty: one question per screen, phone first once SMS works. A new and a
  *  returning customer do exactly the same thing, so nobody has to choose. */
-export function QuickSignIn({ title }: { title: string }) {
+export function QuickSignIn({
+  title,
+  page = false,
+  top,
+  password,
+  more,
+}: {
+  title: string;
+  /** Alone on its page, so the button keeps to the bottom. */
+  page?: boolean;
+  /** Above the title, and under the fields. Gone once the code is asked for. */
+  top?: ReactNode;
+  /** The link for accounts with a password, on the line above the field. */
+  password?: ReactNode;
+  more?: ReactNode;
+}) {
   const { t } = useTranslation("auth");
   const { t: tc } = useTranslation("common");
   const { lang } = useLocale();
@@ -154,7 +181,7 @@ export function QuickSignIn({ title }: { title: string }) {
   if (sent) {
     return (
       <form
-        className="space-y-5"
+        className={FORM}
         onSubmit={(e) => {
           e.preventDefault();
           void verify(code);
@@ -170,26 +197,24 @@ export function QuickSignIn({ title }: { title: string }) {
           </p>
           {method === "email" && <p className="mt-1 text-muted-foreground">{t("code_spam")}</p>}
         </div>
-        <OtpCodeInput
-          ref={codeInput}
-          label={t("code_title")}
-          describedBy="code-problem"
-          invalid={Boolean(problem)}
-          value={code}
-          disabled={busy}
-          onChange={(next) => {
-            setCode(next);
-            if (next) setProblem(null);
-            // No button to find once all six digits are in.
-            if (next.length === 6) void verify(next);
-          }}
-        />
-        <Problem id="code-problem" message={problem} />
-        <Button type="submit" variant="lime" size="lg" className="w-full" disabled={busy}>
-          {busy && <Loader className="animate-spin" />}
-          {t("confirm")}
-        </Button>
-        <div className="flex flex-col items-center gap-1">
+        <div className="mt-5 space-y-5">
+          <OtpCodeInput
+            ref={codeInput}
+            label={t("code_title")}
+            describedBy="code-problem"
+            invalid={Boolean(problem)}
+            value={code}
+            disabled={busy}
+            onChange={(next) => {
+              setCode(next);
+              if (next) setProblem(null);
+              // No button to find once all six digits are in.
+              if (next.length === 6) void verify(next);
+            }}
+          />
+          <Problem id="code-problem" message={problem} />
+        </div>
+        <div className="flex flex-col items-center gap-1 pt-3">
           <button
             type="button"
             disabled={busy || wait > 0}
@@ -207,78 +232,40 @@ export function QuickSignIn({ title }: { title: string }) {
             {t(method === "phone" ? "use_different_number" : "use_different_email")}
           </button>
         </div>
+        <MainAction page={page}>
+          <Button type="submit" variant="lime" size="lg" className="w-full" disabled={busy}>
+            {busy && <Loader className="animate-spin" />}
+            {t("confirm")}
+          </Button>
+        </MainAction>
       </form>
     );
   }
 
   return (
-    <div>
-      <form
-        noValidate={method === "phone"}
-        className="space-y-5"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void send();
-        }}
-      >
-        {method !== FIRST_METHOD && (
-          <button
-            type="button"
-            onClick={() => restart(FIRST_METHOD)}
-            className="-ms-1 inline-flex min-h-11 items-center gap-2 font-semibold"
-          >
-            <ArrowLeft className="size-5 rtl:rotate-180" />
-            {t("continue_with_phone")}
-          </button>
-        )}
-        <h1 className="text-balance text-h1">{title}</h1>
-        {method === "phone" ? (
-          <PhoneField
-            id="signin-phone"
-            large
-            value={phone}
-            onChange={(next) => {
-              setPhone(next);
-              setProblem(null);
-            }}
-            label={t("phone")}
-            hint={t("phone_hint")}
-            disabled={busy}
-          />
-        ) : (
-          <div>
-            <label htmlFor="signin-email" className="mb-2 block font-semibold">
-              {t("email")}
-            </label>
-            <input
-              id="signin-email"
-              type="email"
-              required
-              autoFocus={method !== FIRST_METHOD}
-              autoComplete="email"
-              dir="ltr"
-              value={email}
-              disabled={busy}
-              onChange={(e) => setEmail(e.target.value)}
-              className="field h-14 text-lg"
-            />
-          </div>
-        )}
-        <Problem id="send-problem" message={problem} />
-        <Button type="submit" variant="lime" size="lg" className="w-full" disabled={busy}>
-          {busy && <Loader className="animate-spin" />}
-          {t("get_code")}
-        </Button>
-      </form>
-
+    <form
+      noValidate={method === "phone"}
+      className={FORM}
+      onSubmit={(e) => {
+        e.preventDefault();
+        void send();
+      }}
+    >
+      {top}
+      {method !== FIRST_METHOD && (
+        <button
+          type="button"
+          onClick={() => restart(FIRST_METHOD)}
+          className="-ms-1 inline-flex min-h-11 items-center gap-2 self-start font-semibold"
+        >
+          <ArrowLeft className="size-5 rtl:rotate-180" />
+          {t("continue_with_phone")}
+        </button>
+      )}
+      <h1 className="text-balance text-h1">{title}</h1>
       {method === FIRST_METHOD && (
         <>
-          <div className="my-6 flex items-center gap-3 text-muted-foreground">
-            <span className="h-px flex-1 bg-border" />
-            {t("or")}
-            <span className="h-px flex-1 bg-border" />
-          </div>
-          <div className="space-y-2.5">
+          <div className="mt-5 space-y-2.5">
             <SocialButtons
               busy={busy}
               onStart={() => {
@@ -304,20 +291,70 @@ export function QuickSignIn({ title }: { title: string }) {
               </Button>
             )}
           </div>
+          <div className="mb-1 mt-4 flex items-center gap-3 text-muted-foreground">
+            <span className="h-px flex-1 bg-border" />
+            {t("or")}
+            <span className="h-px flex-1 bg-border" />
+          </div>
         </>
       )}
-      <p className="mt-6 text-center text-sm text-muted-foreground">
-        {t("agree")}
-        <br />
-        <Link to="/terms" className="underline underline-offset-4">
-          {tc("footer_legal_terms")}
-        </Link>
-        {" · "}
-        <Link to="/privacy" className="underline underline-offset-4">
-          {tc("footer_legal_privacy")}
-        </Link>
-      </p>
-    </div>
+      {method === "phone" ? (
+        <PhoneField
+          id="signin-phone"
+          large
+          value={phone}
+          onChange={(next) => {
+            setPhone(next);
+            setProblem(null);
+          }}
+          label={t("phone")}
+          hint={t("phone_hint")}
+          disabled={busy}
+        />
+      ) : (
+        <div>
+          <div className="flex min-h-11 items-center justify-between gap-3">
+            <label htmlFor="signin-email" className="font-semibold">
+              {t("email")}
+            </label>
+            {password}
+          </div>
+          <input
+            id="signin-email"
+            type="email"
+            required
+            autoFocus={method !== FIRST_METHOD}
+            autoComplete="email"
+            dir="ltr"
+            value={email}
+            disabled={busy}
+            onChange={(e) => setEmail(e.target.value)}
+            className="field h-14 text-lg"
+          />
+        </div>
+      )}
+      <div className="pt-2">
+        <Problem id="send-problem" message={problem} />
+      </div>
+      {method === "phone" && password}
+      {more}
+      <MainAction page={page}>
+        <Button type="submit" variant="lime" size="lg" className="w-full" disabled={busy}>
+          {busy && <Loader className="animate-spin" />}
+          {t("continue")}
+        </Button>
+        <p className="text-center text-sm text-muted-foreground">
+          {t("agree")}{" "}
+          <Link to="/terms" className="underline underline-offset-4">
+            {tc("footer_legal_terms")}
+          </Link>
+          {" · "}
+          <Link to="/privacy" className="underline underline-offset-4">
+            {tc("footer_legal_privacy")}
+          </Link>
+        </p>
+      </MainAction>
+    </form>
   );
 }
 
@@ -327,11 +364,13 @@ export function FinishProfile({
   userId,
   name: knownName,
   needsPhone,
+  page = false,
   onDone,
 }: {
   userId: string;
   name: string;
   needsPhone: boolean;
+  page?: boolean;
   onDone: () => void;
 }) {
   const { t } = useTranslation("auth");
@@ -374,39 +413,43 @@ export function FinishProfile({
   }
 
   return (
-    <form noValidate onSubmit={save} className="space-y-5">
-      <h1 className="text-balance text-h1">{t(needsPhone ? "finish_title" : "name_title")}</h1>
-      <div>
-        <label htmlFor="finish-name" className="mb-2 block font-semibold">
-          {t("full_name")}
-        </label>
-        <input
-          id="finish-name"
-          autoFocus={!knownName}
-          autoComplete="name"
-          maxLength={100}
-          value={name}
-          disabled={busy}
-          onChange={(e) => setName(e.target.value)}
-          className="field h-14 text-lg"
-        />
+    <form noValidate onSubmit={save} className={FORM}>
+      <div className="space-y-5">
+        <h1 className="text-balance text-h1">{t(needsPhone ? "finish_title" : "name_title")}</h1>
+        <div>
+          <label htmlFor="finish-name" className="mb-2 block font-semibold">
+            {t("full_name")}
+          </label>
+          <input
+            id="finish-name"
+            autoFocus={!knownName}
+            autoComplete="name"
+            maxLength={100}
+            value={name}
+            disabled={busy}
+            onChange={(e) => setName(e.target.value)}
+            className="field h-14 text-lg"
+          />
+        </div>
+        {needsPhone && (
+          <PhoneField
+            id="finish-phone"
+            large
+            value={phone}
+            onChange={setPhone}
+            label={t("phone")}
+            hint={t("phone_why")}
+            disabled={busy}
+          />
+        )}
+        <Problem id="finish-problem" message={problem} />
       </div>
-      {needsPhone && (
-        <PhoneField
-          id="finish-phone"
-          large
-          value={phone}
-          onChange={setPhone}
-          label={t("phone")}
-          hint={t("phone_why")}
-          disabled={busy}
-        />
-      )}
-      <Problem id="finish-problem" message={problem} />
-      <Button type="submit" variant="lime" size="lg" className="w-full" disabled={busy}>
-        {busy && <Loader className="animate-spin" />}
-        {t("continue")}
-      </Button>
+      <MainAction page={page}>
+        <Button type="submit" variant="lime" size="lg" className="w-full" disabled={busy}>
+          {busy && <Loader className="animate-spin" />}
+          {t("continue")}
+        </Button>
+      </MainAction>
     </form>
   );
 }

@@ -2,13 +2,16 @@ import { useMemo, type ComponentType } from "react";
 import { createFileRoute, Link, notFound, useRouter } from "@tanstack/react-router";
 import {
   ArrowLeft,
-  BadgeCheck,
-  Briefcase,
+  Brush,
+  Certificate,
+  Drop,
+  Flower,
   Globe,
-  Languages,
+  HairDryer,
+  Hand,
+  Lotus,
   MapPin,
   Scissors,
-  Sparkles,
   Star,
   type Icon,
 } from "@/components/icons";
@@ -173,19 +176,31 @@ const SOCIAL: Record<string, { icon: ComponentType; label: string }> = {
 
 const NO_RATINGS = new Map<string, { avg: number; count: number }>();
 
-function Tags({ title, items, icon: TagIcon }: { title: string; items: string[]; icon: Icon }) {
+/** The tool or the plant that stands for each kind of work. */
+const CRAFT: Record<string, Icon> = {
+  hair: HairDryer,
+  barber: Scissors,
+  nails: Hand,
+  makeup: Brush,
+  facial: Drop,
+  waxing: Flower,
+  spa: Lotus,
+  massage: Lotus,
+};
+
+function Tags({ title, items }: { title: string; items: { label: string; icon?: Icon }[] }) {
   if (!items.length) return null;
   return (
     <div>
       <h3 className="mb-2 font-semibold">{title}</h3>
       <ul className="flex flex-wrap gap-2">
-        {items.map((item) => (
+        {items.map(({ label, icon: TagIcon }) => (
           <li
-            key={item}
-            className="flex min-h-10 items-center gap-2 rounded-full bg-secondary px-4 py-1.5"
+            key={label}
+            className="flex min-h-11 items-center gap-2 rounded-full bg-secondary px-4 py-1.5"
           >
-            <TagIcon aria-hidden className="size-4.5 shrink-0" />
-            {item}
+            {TagIcon && <TagIcon aria-hidden weight="duotone" className="size-5.5 shrink-0" />}
+            {label}
           </li>
         ))}
       </ul>
@@ -229,30 +244,32 @@ function ProPage() {
     .filter((s) => s.url);
   const facts = [
     reviews.length > 0 && {
-      icon: Star,
+      star: true,
       value: average(reviews).toFixed(1),
       label: reviews.length === 1 ? tc("reviews_one") : tc("reviews_count", { v1: reviews.length }),
     },
     pro.experience_years != null &&
       pro.experience_years > 0 && {
-        icon: Briefcase,
+        star: false,
         value: String(pro.experience_years),
         label: tc("years_experience"),
       },
     services.length > 0 && {
-      icon: Scissors,
+      star: false,
       value: String(services.length),
       label: ownServices ? tc("services") : tc("salon_services"),
     },
   ].filter((f) => !!f);
   // The kinds of work they do, as their own services say.
-  const specialties = [...new Set(pro.services.map((s) => s.category))].map(serviceCategory);
+  const specialties = [...new Set(pro.services.map((s) => s.category))].map((kind) => ({
+    label: serviceCategory(kind),
+    icon: CRAFT[kind.toLowerCase()],
+  }));
   const languages = pro.languages ?? [];
   const certificates = pro.certificates ?? [];
   const hasAbout =
     Boolean(pro.bio) || specialties.length > 0 || languages.length > 0 || certificates.length > 0;
 
-  // Their salon has not joined Dallty yet: its page takes the choices and says so at the end.
   const notJoined = !salon.owner_id;
   const canBook = notJoined || services.length > 0;
 
@@ -341,14 +358,12 @@ function ProPage() {
           <div className="mt-6 lg:[grid-area:3/2]">
             {facts.length > 0 && (
               <dl className="grid max-w-xl auto-cols-fr grid-flow-col gap-2">
-                {facts.map(({ icon: FactIcon, value, label }) => (
+                {facts.map(({ star, value, label }) => (
                   <div key={label} className="flex flex-col rounded-2xl bg-secondary p-4">
-                    <FactIcon
-                      aria-hidden
-                      weight={FactIcon === Star ? "fill" : "regular"}
-                      className={cn("size-6", FactIcon === Star && "text-gold")}
-                    />
-                    <dd className="mt-2 text-h2 leading-none">{value}</dd>
+                    <dd className="flex items-center gap-2 text-h1 leading-none">
+                      {value}
+                      {star && <Star aria-hidden weight="fill" className="size-6 text-gold" />}
+                    </dd>
                     <dt className="order-last mt-1 text-sm leading-tight text-muted-foreground">
                       {label}
                     </dt>
@@ -393,9 +408,15 @@ function ProPage() {
                 {pro.bio && (
                   <p className="max-w-2xl whitespace-pre-line text-pretty text-lg">{pro.bio}</p>
                 )}
-                <Tags title={tc("specialties")} items={specialties} icon={Sparkles} />
-                <Tags title={tc("languages_spoken")} items={languages} icon={Languages} />
-                <Tags title={tc("certifications")} items={certificates} icon={BadgeCheck} />
+                <Tags title={tc("specialties")} items={specialties} />
+                <Tags
+                  title={tc("languages_spoken")}
+                  items={languages.map((label) => ({ label }))}
+                />
+                <Tags
+                  title={tc("certifications")}
+                  items={certificates.map((label) => ({ label, icon: Certificate }))}
+                />
               </div>
             </ProfileSection>
           )}

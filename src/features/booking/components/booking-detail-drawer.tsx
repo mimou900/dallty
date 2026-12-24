@@ -15,7 +15,7 @@ import { VerifiedBadge } from "@/components/shared/verified-badge";
 import { Button } from "@/components/ui/button";
 import { useOnlineMethods } from "@/features/payments/pay-with";
 import { canPayOnline } from "@/features/payments/online-methods";
-import { formatMoney } from "@/lib/countries";
+import { formatMoney, salonClock } from "@/lib/countries";
 import { useLocale } from "@/lib/i18n";
 import { useTranslation } from "@/lib/i18n/hooks";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
@@ -78,8 +78,11 @@ export function BookingDetailDrawer({
             <div className="rounded-2xl bg-muted/60 p-4">
               <p className="flex items-center gap-2 text-sm font-bold">
                 <CalendarDays className="size-4 text-foreground" />
-                {formatDate(new Date(booking.starts_at), "EEEE d MMMM · HH:mm")} –{" "}
-                {formatDate(new Date(booking.ends_at), "HH:mm")}
+                {formatDate(
+                  salonClock(booking.starts_at, booking.businesses?.timezone),
+                  "EEEE d MMMM · HH:mm",
+                )}{" "}
+                – {formatDate(salonClock(booking.ends_at, booking.businesses?.timezone), "HH:mm")}
               </p>
               {(booking.businesses?.address || booking.businesses?.area) && (
                 <p className="mt-1.5 flex items-start gap-2 text-sm text-muted-foreground">

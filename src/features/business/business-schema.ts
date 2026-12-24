@@ -79,6 +79,17 @@ export const PLANS = [
   },
 ];
 
+export const hoursSchema = z
+  .array(
+    z.object({
+      weekday: z.number().int().min(0).max(6),
+      is_closed: z.boolean(),
+      opens_at: z.string().max(8),
+      closes_at: z.string().max(8),
+    }),
+  )
+  .max(7);
+
 export const businessDetailsSchema = z.object({
   name: z.string().trim().min(2, "Business name is required").max(120),
   businessType: z.string().trim().max(80).optional().default(""),
@@ -108,6 +119,8 @@ export const businessDetailsSchema = z.object({
   longitude: z.number().min(-180).max(180).nullable().optional(),
   opensAt: z.string().regex(/^\d{2}:\d{2}$/),
   closesAt: z.string().regex(/^\d{2}:\d{2}$/),
+  /** The week, day by day. `opensAt` and `closesAt` are the usual hours. */
+  hours: hoursSchema.optional(),
   employeeCount: z.number().int().min(1).max(2000).optional().default(1),
   branchCount: z.number().int().min(1).max(500).optional().default(1),
   services: z.array(z.string().trim().min(1).max(80)).max(20).optional().default([]),

@@ -20,7 +20,7 @@ import { PlaceFields } from "@/features/business/components/place-fields";
 import { registerBusiness } from "@/features/business/api/business.functions";
 import { categorySuits, type Audience } from "@/features/business/audience";
 import { businessDetailsSchema, businessTypeFor } from "@/features/business/business-schema";
-import { timeList } from "@/features/desk/desk-date";
+import { newWeek, Week, type Hours } from "@/features/desk/components/opening-hours-editor";
 import { useLocale } from "@/lib/i18n";
 import { useTranslation } from "@/lib/i18n/hooks";
 import type { NamespaceKeyMap } from "@/lib/i18n/keys.gen";
@@ -33,7 +33,6 @@ import {
 } from "@/lib/reference-data";
 import { uploadAndSign } from "@/lib/storage";
 import { cn } from "@/lib/utils";
-import { asOptions, SelectField } from "@/components/shared/select-field";
 
 const MapPinPicker = lazyMap(() => import("@/features/desk/components/map-pin-picker"));
 
@@ -103,8 +102,7 @@ type Draft = {
   };
   phone: { countryCode: string; national: string };
   email: string;
-  opensAt: string;
-  closesAt: string;
+  week: Hours[];
 };
 
 /** What was already written: taking a photo or changing language can reload the page. */
@@ -149,8 +147,8 @@ function NewSalon({ user, profile }: { user: User; profile: AccountProfile }) {
   const [email, setEmail] = useState(saved.email ?? user.email ?? "");
   const [logo, setLogo] = useState<File | null>(null);
   const [cover, setCover] = useState<File | null>(null);
-  const [opensAt, setOpensAt] = useState(saved.opensAt ?? "09:00");
-  const [closesAt, setClosesAt] = useState(saved.closesAt ?? "19:00");
+  const [week, setWeek] = useState(saved.week ?? newWeek);
+  const open = week.filter((day) => !day.is_closed);
   const [terms, setTerms] = useState(false);
 
   // An owner who already has a salon belongs on its Today screen.
@@ -189,7 +187,8 @@ function NewSalon({ user, profile }: { user: User; profile: AccountProfile }) {
       case "photo":
         return logo ? null : "new_need_photo";
       default:
-        if (opensAt >= closesAt) return "order_error";
+        if (!open.length) return "new_need_hours";
+        if (open.some((day) => day.opens_at >= day.closes_at)) return "order_error";
         return terms ? null : "new_need_terms";
     }
   }
@@ -200,13 +199,13 @@ function NewSalon({ user, profile }: { user: User; profile: AccountProfile }) {
 
   useEffect(() => {
     if (done) return;
-    const draft: Draft = { name, who, types, place, phone, email, opensAt, closesAt };
+    const draft: Draft = { name, who, types, place, phone, email, week };
     try {
       sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ userId: user.id, draft }));
     } catch {
       // Private browsing without storage: the form works, it is only not remembered.
     }
-  }, [done, user.id, name, who, types, place, phone, email, opensAt, closesAt]);
+  }, [done, user.id, name, who, types, place, phone, email, week]);
 
   useEffect(() => setProblem(null), [step]);
 
@@ -241,8 +240,9 @@ function NewSalon({ user, profile }: { user: User; profile: AccountProfile }) {
             businessEmail: email,
             businessPhone: toE164(dial, phone.national),
             country: country.default_name,
-            opensAt,
-            closesAt,
+            opensAt: open[0].opens_at,
+            closesAt: open[0].closes_at,
+            hours: week,
             logoUrl,
             coverUrl,
           }),
@@ -481,23 +481,7 @@ function NewSalon({ user, profile }: { user: User; profile: AccountProfile }) {
 
       {current === "hours" && (
         <>
-          <div className="grid grid-cols-2 gap-3">
-            {(
-              [
-                ["from", opensAt, setOpensAt],
-                ["to", closesAt, setClosesAt],
-              ] as const
-            ).map(([key, value, change]) => (
-              <SelectField
-                key={key}
-                label={t(key)}
-                value={value}
-                onChange={change}
-                options={asOptions(timeList(value))}
-                className="h-16 text-xl tabular-nums"
-              />
-            ))}
-          </div>
+          <Week week={week} onChange={setWeek} />
           <label className="flex min-h-13 items-center gap-3 text-lg">
             <input
               type="checkbox"

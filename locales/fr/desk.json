@@ -181,7 +181,7 @@
   "new_next": "Suivant",
   "new_create": "Ouvrir mon salon",
   "new_done": "Votre salon est créé",
-  "new_done_sub": "Ajoutez maintenant vos services.",
+  "new_done_sub": "Ajoutez maintenant vos services. Les clients verront votre salon dès que l'équipe Dallty l'aura approuvé, en moins de 24 h.",
   "new_step": "{{v1}} sur {{v2}}",
   "new_need_name": "Écrivez le nom du salon.",
   "new_need_type": "Choisissez-en au moins un.",
@@ -378,5 +378,17 @@
   "about_set_money": "Espèces, carte, acompte",
   "about_set_rules": "Annulation et règles du salon",
   "about_set_alerts": "Quels messages vous recevez",
-  "about_set_pause": "Arrêter les réservations un moment"
+  "about_set_pause": "Arrêter les réservations un moment",
+  "hours_ideas": "Horaires courants",
+  "hours_days": "Jours",
+  "hours_every_day": "Ouvert tous les jours",
+  "hours_no_friday": "Fermé le vendredi",
+  "hours_no_sunday": "Fermé le dimanche",
+  "new_need_hours": "Ouvrez au moins un jour.",
+  "photo_change": "Changer la photo",
+  "photo_replace": "Remplacer",
+  "photo_undo": "Annuler",
+  "login_join": "Rejoindre un salon",
+  "page_waiting_sub": "Les clients le verront dès que l'équipe Dallty l'aura approuvé, en moins de 24 h. Vous recevrez un e-mail.",
+  "page_draft_sub": "Les clients ne le voient pas encore. Envoyez-le-nous : réponse en moins de 24 h."
 }
