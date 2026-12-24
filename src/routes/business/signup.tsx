@@ -11,6 +11,7 @@ import { PhoneField } from "@/components/shared/phone-field";
 import { PlacesAutocomplete, type PlaceResult } from "@/components/shared/places-autocomplete";
 import { PropImage, propForCategory } from "@/components/shared/prop-image";
 import { SimplePage } from "@/components/shared/simple-page";
+import { ActionBar } from "@/components/ui/action-bar";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/features/auth/use-auth";
 import { useHere } from "@/hooks/use-here";
@@ -35,6 +36,10 @@ import { cn } from "@/lib/utils";
 import { asOptions, SelectField } from "@/components/shared/select-field";
 
 export const Route = createFileRoute("/business/signup")({
+  /** The question on screen, so the phone's Back button goes to the one before. */
+  validateSearch: (s: Record<string, unknown>): { step?: number } => ({
+    step: Number.isInteger(s.step) && Number(s.step) > 1 ? Number(s.step) : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "Open your salon on Dallty" },
@@ -66,8 +71,8 @@ function NewSalonPage() {
   }, [isPlatformAdmin, loading, rolesLoading, navigate]);
 
   return (
-    <SimplePage prop="shop">
-      <AccountGate title={t("new_phone")}>
+    <SimplePage prop="shop" business>
+      <AccountGate title={t("new_phone")} next="/business/signup">
         {(user, profile) => <NewSalon user={user} profile={profile} />}
       </AccountGate>
     </SimplePage>
@@ -76,35 +81,68 @@ function NewSalonPage() {
 
 const STEPS = ["name", "type", "where", "photo", "hours"] as const;
 
+const DRAFT_KEY = "dallty-new-salon";
+
+type Draft = {
+  name: string;
+  types: string[];
+  place: {
+    countryCode: string;
+    city: string;
+    district: string;
+    address: string;
+    postalCode: string;
+    mapsUrl: string;
+    latitude: number | null;
+    longitude: number | null;
+  };
+  phone: { countryCode: string; national: string };
+  email: string;
+  opensAt: string;
+  closesAt: string;
+};
+
+/** What was already written: taking a photo or changing language can reload the page. */
+function readDraft(userId: string): Partial<Draft> {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? "null");
+    return saved?.userId === userId ? saved.draft : {};
+  } catch {
+    return {};
+  }
+}
+
 function NewSalon({ user, profile }: { user: User; profile: AccountProfile }) {
   const { t } = useTranslation("desk");
   const { lang } = useLocale();
   const navigate = useNavigate();
   const categories = useCategories();
   const countries = useCountries();
-  const [step, setStep] = useState(0);
+  const asked = (Route.useSearch().step ?? 1) - 1;
+  const [saved] = useState(() => readDraft(user.id));
   const [problem, setProblem] = useState<DeskKey | null>(null);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
 
-  const [name, setName] = useState("");
-  const [types, setTypes] = useState<string[]>([]);
-  const [place, setPlace] = useState({
+  const [name, setName] = useState(saved.name ?? "");
+  const [types, setTypes] = useState<string[]>(saved.types ?? []);
+  const [place, setPlace] = useState<Draft["place"]>({
     countryCode: getDefaultCountry().iso_code,
     city: "",
     district: "",
     address: "",
     postalCode: "",
     mapsUrl: "",
-    latitude: null as number | null,
-    longitude: null as number | null,
+    latitude: null,
+    longitude: null,
+    ...saved.place,
   });
-  const [phone, setPhone] = useState(() => splitE164(profile.phone));
-  const [email, setEmail] = useState(user.email ?? "");
+  const [phone, setPhone] = useState(() => saved.phone ?? splitE164(profile.phone));
+  const [email, setEmail] = useState(saved.email ?? user.email ?? "");
   const [logo, setLogo] = useState<File | null>(null);
   const [cover, setCover] = useState<File | null>(null);
-  const [opensAt, setOpensAt] = useState("09:00");
-  const [closesAt, setClosesAt] = useState("19:00");
+  const [opensAt, setOpensAt] = useState(saved.opensAt ?? "09:00");
+  const [closesAt, setClosesAt] = useState(saved.closesAt ?? "19:00");
   const [terms, setTerms] = useState(false);
 
   // An owner who already has a salon belongs on its Today screen.
@@ -146,6 +184,22 @@ function NewSalon({ user, profile }: { user: User; profile: AccountProfile }) {
     }
   }
 
+  // Never past a question that still needs an answer, whatever the address says.
+  const blocked = STEPS.findIndex((_, index) => index < asked && missingIn(index));
+  const step = Math.min(blocked < 0 ? asked : blocked, STEPS.length - 1);
+
+  useEffect(() => {
+    if (done) return;
+    const draft: Draft = { name, types, place, phone, email, opensAt, closesAt };
+    try {
+      sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ userId: user.id, draft }));
+    } catch {
+      // Private browsing without storage: the form works, it is only not remembered.
+    }
+  }, [done, user.id, name, types, place, phone, email, opensAt, closesAt]);
+
+  useEffect(() => setProblem(null), [step]);
+
   function applyPlace(found: PlaceResult) {
     setPlace((p) => ({
       countryCode: (countries.data ?? []).some((c) => c.iso_code === found.countryCode)
@@ -170,8 +224,7 @@ function NewSalon({ user, profile }: { user: User; profile: AccountProfile }) {
     setProblem(missing);
     if (missing) return;
     if (step < STEPS.length - 1) {
-      setStep(step + 1);
-      window.scrollTo({ top: 0 });
+      void navigate({ to: "/business/signup", search: { step: step + 2 } });
       return;
     }
 
@@ -198,6 +251,7 @@ function NewSalon({ user, profile }: { user: User; profile: AccountProfile }) {
           }),
         },
       });
+      sessionStorage.removeItem(DRAFT_KEY);
       setDone(true);
     } catch (err) {
       if (/already has a business/i.test(err instanceof Error ? err.message : "")) {
@@ -237,7 +291,7 @@ function NewSalon({ user, profile }: { user: User; profile: AccountProfile }) {
   )[current];
 
   return (
-    <form noValidate onSubmit={submit} className="space-y-6">
+    <form noValidate onSubmit={submit} className="flex flex-1 flex-col gap-6 lg:flex-none">
       <div>
         <div className="flex min-h-11 items-center gap-3">
           {step > 0 && (
@@ -245,10 +299,13 @@ function NewSalon({ user, profile }: { user: User; profile: AccountProfile }) {
               type="button"
               aria-label={t("back")}
               disabled={busy}
-              onClick={() => {
-                setProblem(null);
-                setStep(step - 1);
-              }}
+              onClick={() =>
+                void navigate({
+                  to: "/business/signup",
+                  search: { step: step > 1 ? step : undefined },
+                  replace: true,
+                })
+              }
               className="press -ms-2 grid size-11 place-items-center rounded-full"
             >
               <ArrowLeft className="size-6 rtl:rotate-180" />
@@ -419,11 +476,13 @@ function NewSalon({ user, profile }: { user: User; profile: AccountProfile }) {
         </>
       )}
 
-      <Problem message={problem} />
-      <Button type="submit" variant="lime" size="lg" className="w-full" disabled={busy}>
-        {busy && <Loader className="animate-spin" />}
-        {t(step < STEPS.length - 1 ? "new_next" : "new_create")}
-      </Button>
+      <ActionBar className="-mx-5 px-5">
+        <Problem message={problem} />
+        <Button type="submit" variant="lime" size="lg" className="w-full" disabled={busy}>
+          {busy && <Loader className="animate-spin" />}
+          {t(step < STEPS.length - 1 ? "new_next" : "new_create")}
+        </Button>
+      </ActionBar>
     </form>
   );
 }

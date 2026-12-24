@@ -15,15 +15,11 @@ import {
 export function Section({
   title,
   items,
-  onUpdate,
   onOpenDetail,
-  isManager,
 }: {
   title: string | null;
   items: BookingRow[];
-  onUpdate: (id: string, status: "confirmed" | "cancelled") => void;
   onOpenDetail: (id: string) => void;
-  isManager: boolean;
 }) {
   const { lang } = useLocale();
   const { t: tc } = useTranslation("client");
@@ -52,7 +48,7 @@ export function Section({
             <div className="min-w-0">
               <h3 className="truncate text-base font-extrabold">{b.services?.name}</h3>
               <div className="mt-1.5">
-                <StatusPill status={b.status} forStaff={isManager} />
+                <StatusPill status={b.status} />
               </div>
               <p className="mt-2 truncate text-sm text-muted-foreground">
                 {b.businesses?.name}
@@ -87,19 +83,6 @@ export function Section({
                   </span>
                 )}
               </div>
-              {/* The database only lets the salon confirm; a customer can only cancel. */}
-              {isManager && b.status === "pending" && (
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onUpdate(b.id, "confirmed");
-                  }}
-                  className="press min-h-11 shrink-0 rounded-2xl bg-primary px-4 text-sm font-bold text-primary-foreground"
-                >
-                  {tc("confirm")}
-                </button>
-              )}
             </div>
           </article>
         ))}

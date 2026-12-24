@@ -343,5 +343,15 @@
   "area_join": "I work in a salon",
   "no_free": "No free time this day.",
   "move_q": "Move this appointment?",
-  "yes_move": "Yes, move"
+  "yes_move": "Yes, move",
+  "login_title": "Sign in to your salon",
+  "login_new": "New on Dallty?",
+  "login_client": "I'm a client",
+  "area_help": "This account has no salon yet.",
+  "account_title": "Which account for your salon?",
+  "account_me": "You're signed in with",
+  "account_help": "With this account, you have your salon and your own bookings together. To keep them apart, use another email.",
+  "account_keep": "Continue with this account",
+  "account_other": "Use another account",
+  "client_side": "See Dallty as a client"
 }

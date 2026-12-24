@@ -16,8 +16,9 @@ import { Choices } from "@/features/desk/components/form-parts";
 import { FreeTimes } from "@/features/desk/components/free-times";
 import { PaymentForm } from "@/features/desk/components/payment-form";
 import { StatusPill } from "@/features/booking/components/booking-status";
+import { ActionBar } from "@/components/ui/action-bar";
 import { Button } from "@/components/ui/button";
-import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
+import { FullPage } from "@/components/ui/full-page";
 import { money, useActiveCurrency } from "@/features/desk/queries/businesses";
 import { useManagedStaff, useMyStaffRecord } from "@/features/desk/queries/staff";
 import { changeAppointment, markNoShow } from "@/features/booking/api/booking-ops.functions";
@@ -26,6 +27,8 @@ import { useTranslation } from "@/lib/i18n/hooks";
 import { formatPhoneDisplay, telHref } from "@/lib/phone";
 import { cn } from "@/lib/utils";
 import { type BookingItem } from "@/features/desk/use-booking-item";
+
+type Panel = "move" | "note" | "cancel" | "person" | "pay";
 
 type Change = { bookingId: string } & (
   | { action: "accept" | "cancel" | "complete" }
@@ -90,14 +93,30 @@ export function BookingSheet({
   askCancel?: boolean;
   onClose: () => void;
 }) {
+  const [panel, setPanel] = useState<Panel | null>(null);
+  // Another booking opened: start again from its first screen.
+  const [shown, setShown] = useState<string | undefined>();
+  if (item?.id !== shown) {
+    setShown(item?.id);
+    setPanel(item && askCancel ? "cancel" : null);
+  }
   return (
-    <ResponsiveSheet
+    <FullPage
       open={Boolean(item)}
       onOpenChange={(open) => !open && onClose()}
+      onBack={panel && !askCancel ? () => setPanel(null) : undefined}
       title={item?.client ?? ""}
     >
-      {item && <BookingActions key={item.id} item={item} askCancel={askCancel} onClose={onClose} />}
-    </ResponsiveSheet>
+      {item && (
+        <BookingActions
+          key={item.id}
+          item={item}
+          panel={panel}
+          setPanel={setPanel}
+          onClose={onClose}
+        />
+      )}
+    </FullPage>
   );
 }
 
@@ -139,11 +158,13 @@ function ActionRow({
 
 function BookingActions({
   item,
-  askCancel,
+  panel,
+  setPanel,
   onClose,
 }: {
   item: BookingItem;
-  askCancel: boolean;
+  panel: Panel | null;
+  setPanel: (panel: Panel | null) => void;
   onClose: () => void;
 }) {
   const { t } = useTranslation("desk");
@@ -155,35 +176,34 @@ function BookingActions({
   const start = new Date(item.startsAt);
   const pending = item.status === "pending";
   const active = pending || item.status === "confirmed";
-  const [panel, setPanel] = useState<"move" | "note" | "cancel" | "person" | "pay" | null>(
-    askCancel ? "cancel" : null,
-  );
   const [newStart, setNewStart] = useState<Date | null>(null);
   const [note, setNote] = useState(item.note ?? "");
   const call = telHref(item.phone);
 
   if (panel === "cancel")
     return (
-      <div className="space-y-3 pb-4">
+      <div className="flex flex-1 flex-col gap-3">
         <p className="text-h3">{t("cancel_q")}</p>
         <p className="text-lg">{t("cancel_help")}</p>
-        <Button
-          variant="destructive"
-          size="lg"
-          className="w-full"
-          disabled={busy}
-          onClick={() => setStatus(item.id, "cancelled")}
-        >
-          {t("yes_cancel")}
-        </Button>
-        <Button variant="outline" size="lg" className="w-full" onClick={() => setPanel(null)}>
-          {t("back")}
-        </Button>
+        <ActionBar>
+          <Button
+            variant="destructive"
+            size="lg"
+            className="w-full"
+            disabled={busy}
+            onClick={() => setStatus(item.id, "cancelled")}
+          >
+            {t("yes_cancel")}
+          </Button>
+          <Button variant="outline" size="lg" className="w-full" onClick={() => setPanel(null)}>
+            {t("back")}
+          </Button>
+        </ActionBar>
       </div>
     );
 
   return (
-    <div className="space-y-4 pb-4">
+    <div className="flex flex-1 flex-col gap-4">
       <div className="rounded-3xl bg-secondary p-4 text-lg">
         <p className="text-3xl font-semibold tabular-nums">{show.time(start)}</p>
         <p className="font-semibold first-letter:uppercase">{show.day(start)}</p>
@@ -200,21 +220,16 @@ function BookingActions({
       </div>
 
       {panel === "pay" ? (
-        <PaymentForm item={item} onDone={onClose} onBack={() => setPanel(null)} />
+        <PaymentForm item={item} onDone={onClose} />
       ) : panel === "person" ? (
-        <div className="space-y-4">
-          <Choices
-            legend={t("with_who")}
-            options={team.map((s) => ({ value: s.id, label: s.full_name }))}
-            value={[item.staffId]}
-            onToggle={(id) => (id === item.staffId ? setPanel(null) : move(item, start, id))}
-          />
-          <Button variant="outline" size="lg" className="w-full" onClick={() => setPanel(null)}>
-            {t("back")}
-          </Button>
-        </div>
+        <Choices
+          legend={t("with_who")}
+          options={team.map((s) => ({ value: s.id, label: s.full_name }))}
+          value={[item.staffId]}
+          onToggle={(id) => (id === item.staffId ? setPanel(null) : move(item, start, id))}
+        />
       ) : panel === "move" ? (
-        <div className="space-y-3">
+        <>
           <FreeTimes
             staffId={item.staffId}
             serviceId={item.serviceId}
@@ -222,22 +237,21 @@ function BookingActions({
             value={newStart}
             onChange={setNewStart}
           />
-          <Button
-            variant="lime"
-            size="lg"
-            className="w-full"
-            disabled={busy || !newStart}
-            onClick={() => newStart && move(item, newStart)}
-          >
-            {t("save")}
-            {newStart && ` · ${show.shortDay(newStart)} ${show.time(newStart)}`}
-          </Button>
-          <Button variant="outline" size="lg" className="w-full" onClick={() => setPanel(null)}>
-            {t("back")}
-          </Button>
-        </div>
+          <ActionBar>
+            <Button
+              variant="lime"
+              size="lg"
+              className="w-full"
+              disabled={busy || !newStart}
+              onClick={() => newStart && move(item, newStart)}
+            >
+              {t("save")}
+              {newStart && ` · ${show.shortDay(newStart)} ${show.time(newStart)}`}
+            </Button>
+          </ActionBar>
+        </>
       ) : panel === "note" ? (
-        <div className="space-y-3">
+        <>
           <label className="block font-semibold">
             {t("note")}
             <textarea
@@ -249,32 +263,20 @@ function BookingActions({
               className="field mt-2 h-auto py-3 text-lg"
             />
           </label>
-          <Button
-            variant="lime"
-            size="lg"
-            className="w-full"
-            disabled={busy}
-            onClick={() => saveNote(item.id, note)}
-          >
-            {t("save")}
-          </Button>
-          <Button variant="outline" size="lg" className="w-full" onClick={() => setPanel(null)}>
-            {t("back")}
-          </Button>
-        </div>
-      ) : (
-        <div className="space-y-2">
-          {pending && (
+          <ActionBar>
             <Button
               variant="lime"
               size="lg"
               className="w-full"
               disabled={busy}
-              onClick={() => setStatus(item.id, "confirmed")}
+              onClick={() => saveNote(item.id, note)}
             >
-              <Check /> {t("accept")}
+              {t("save")}
             </Button>
-          )}
+          </ActionBar>
+        </>
+      ) : (
+        <div className="space-y-2 pb-6">
           {call && <ActionRow icon={Phone} label={t("call")} href={call} />}
           {item.status === "confirmed" && (
             <ActionRow
@@ -313,6 +315,19 @@ function BookingActions({
             />
           )}
         </div>
+      )}
+      {!panel && pending && (
+        <ActionBar>
+          <Button
+            variant="lime"
+            size="lg"
+            className="w-full"
+            disabled={busy}
+            onClick={() => setStatus(item.id, "confirmed")}
+          >
+            <Check /> {t("accept")}
+          </Button>
+        </ActionBar>
       )}
     </div>
   );

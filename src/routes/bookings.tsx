@@ -6,7 +6,6 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/features/auth/use-auth";
 import { landingForRoles } from "@/features/auth/post-login";
-import { useManagedBusinesses } from "@/features/desk/queries/businesses";
 import { claimGuestBookingsForCurrentUser } from "@/features/account/api/account.functions";
 import { ClientShell } from "@/components/shared/client-shell";
 import { LoggedOutCard } from "@/features/auth/components/logged-out-card";
@@ -36,10 +35,9 @@ import { BookingDetailDrawer } from "@/features/booking/components/booking-detai
 import { Section } from "@/features/booking/components/booking-section";
 
 export const Route = createFileRoute("/bookings")({
-  // Owners/staff/admins manage appointments in their own dashboard, redirected
-  // there by the `useEffect` below once their role is known client-side —
-  // no `beforeLoad` gate here (this route is intentionally NOT nested under
-  // `_authenticated`, see `LoggedOutCard`'s doc comment for why).
+  // The person's own bookings as a client, for everyone: owners and professionals manage their
+  // salon's on the salon side. No `beforeLoad` gate here (this route is intentionally NOT nested
+  // under `_authenticated`, see `LoggedOutCard`'s doc comment for why).
   // `?open=<bookingId>` auto-opens that booking's detail drawer — the target every
   // notification's deep_link points at (see notify_booking_audience() /
   // notify_waitlist_on_free_slot()), since there's no separate /bookings/:id route.
@@ -84,17 +82,15 @@ type WaitlistRow = {
 function BookingsPage() {
   const { t: tc } = useTranslation("client");
   const formatDate = useDateFormat();
-  const { user, primaryRole, roles, loading: authLoading } = useAuth();
+  const { user, roles, loading: authLoading } = useAuth();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { open: openParam, status } = Route.useSearch();
   const statusFilter: StatusFilter = status ?? "all";
   const { t } = useTranslation("booking");
-  const isManager = primaryRole !== "client";
   const [pendingCancel, setPendingCancel] = useState<BookingRow | null>(null);
   const cancelling = Boolean(pendingCancel);
   const [detailId, setDetailId] = useState<string | null>(null);
-  const managedBusinesses = useManagedBusinesses();
 
   function closeDetail() {
     setDetailId(null);
@@ -113,27 +109,6 @@ function BookingsPage() {
       replace: true,
     });
   }
-
-  // Business accounts manage appointments in their own dashboard, not here.
-  // Business owners with no business yet resume the creation wizard instead
-  // of bouncing to an empty /admin.
-  useEffect(() => {
-    if (!isManager) return;
-    if (primaryRole === "business_owner") {
-      if (managedBusinesses.isLoading) return;
-      const owns = (managedBusinesses.data?.length ?? 0) > 0;
-      navigate({ to: owns ? "/admin" : "/business/signup", replace: true });
-      return;
-    }
-    navigate({ to: landingForRoles(roles), replace: true });
-  }, [
-    isManager,
-    primaryRole,
-    managedBusinesses.isLoading,
-    managedBusinesses.data,
-    roles,
-    navigate,
-  ]);
 
   // One-time, idempotent: attach any guest bookings placed under this
   // account's email before it existed. Safe no-op when there's nothing to
@@ -157,10 +132,10 @@ function BookingsPage() {
   }, [user, queryClient]);
 
   const bookingsQuery = useQuery({
-    queryKey: ["my-bookings", user?.id, primaryRole],
+    queryKey: ["my-bookings", user?.id],
     enabled: Boolean(user),
     queryFn: async () => {
-      const query = supabase
+      const { data, error } = await supabase
         .from("bookings")
         .select(
           "id, business_id, starts_at, ends_at, status, total_price, reference, discount_amount, original_price, payment_status, businesses(name, slug, area, currency, timezone, address, city, maps_url, phone, image_url, is_verified), services(id, name, duration_minutes, category), staff(id, full_name)",
@@ -168,9 +143,9 @@ function BookingsPage() {
         // `held`/`expired` are checkout-hold mechanics, never a real booking
         // the customer should see — excluded here, not just hidden in the UI.
         .not("status", "in", "(held,expired)")
+        // An owner may read their salon's bookings too: those are on the salon side.
+        .eq("customer_id", user!.id)
         .order("starts_at", { ascending: true });
-      const { data, error } =
-        primaryRole === "client" ? await query.eq("customer_id", user!.id) : await query;
       if (error) throw error;
       return data as unknown as BookingRow[];
     },
@@ -185,6 +160,7 @@ function BookingsPage() {
         .select(
           "id, day, status, business_id, businesses(name, slug), services(name), staff(full_name)",
         )
+        .eq("customer_id", user!.id)
         .in("status", ["waiting", "notified"])
         .order("day");
       if (error) throw error;
@@ -241,6 +217,17 @@ function BookingsPage() {
   useEffect(() => {
     if (openParam) setDetailId(openParam);
   }, [openParam]);
+
+  // Notifications to a salon link here too: a booking that is not this person's own is on
+  // the salon side.
+  const salonHome = landingForRoles(roles);
+  const notMine =
+    Boolean(openParam) &&
+    bookingsQuery.isSuccess &&
+    !bookingsQuery.data.some((b) => b.id === openParam);
+  useEffect(() => {
+    if (notMine && salonHome !== "/bookings") void navigate({ to: salonHome, replace: true });
+  }, [notMine, salonHome, navigate]);
 
   const bookings = bookingsQuery.data ?? [];
   const detailBooking = bookings.find((b) => b.id === detailId) ?? null;
@@ -316,14 +303,12 @@ function BookingsPage() {
 
   return (
     <ClientShell
-      title={isManager ? tc("business_calendar") : t("customer.page_title")}
-      subtitle={
-        isManager ? tc("every_appointment_you_can_manage_updating") : t("customer.page_subtitle")
-      }
-      surface={isManager ? "default" : "cream"}
+      title={t("customer.page_title")}
+      subtitle={t("customer.page_subtitle")}
+      surface="cream"
     >
       <div>
-        <StatusTabs isManager={isManager} active={statusFilter} onChange={setStatusFilter} />
+        <StatusTabs active={statusFilter} onChange={setStatusFilter} />
 
         {bookingsQuery.isLoading ? (
           <div className="mt-6 space-y-3">
@@ -345,7 +330,6 @@ function BookingsPage() {
           nextUp ? (
             <>
               <NextAppointmentCard
-                isManager={isManager}
                 booking={nextUp}
                 onRequestCancel={setPendingCancel}
                 onOpenDetail={setDetailId}
@@ -354,9 +338,7 @@ function BookingsPage() {
                 <Section
                   title={t("customer.upcoming")}
                   items={upcomingRest}
-                  onUpdate={updateStatus}
                   onOpenDetail={setDetailId}
-                  isManager={isManager}
                 />
               )}
             </>
@@ -364,13 +346,7 @@ function BookingsPage() {
             <EmptyState prop="no-bookings" title={t("customer.empty_all")} />
           )
         ) : filteredBookings.length > 0 ? (
-          <Section
-            title={null}
-            items={filteredBookings}
-            onUpdate={updateStatus}
-            onOpenDetail={setDetailId}
-            isManager={isManager}
-          />
+          <Section title={null} items={filteredBookings} onOpenDetail={setDetailId} />
         ) : (
           <EmptyState
             prop="calendar"
@@ -479,7 +455,6 @@ function BookingsPage() {
         </AlertDialog>
 
         <BookingDetailDrawer
-          isManager={isManager}
           booking={detailBooking}
           open={Boolean(detailId)}
           onClose={closeDetail}

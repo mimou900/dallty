@@ -1,14 +1,14 @@
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { LogOut, Menu, Moon, Plus, Search } from "@/components/icons";
+import { LogOut, Menu, Moon, Plus, Search, User } from "@/components/icons";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/features/auth/use-auth";
 import { useActiveBusiness, useMyMembership } from "@/features/desk/queries/businesses";
 import { useMyStaffRecord } from "@/features/desk/queries/staff";
 import { AddBookingProvider, useAddBooking } from "@/features/desk/components/add-booking";
 import { Button } from "@/components/ui/button";
-import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
+import { FullPage } from "@/components/ui/full-page";
 import { Switch } from "@/components/ui/switch";
 import { IconTile } from "@/components/shared/tiles";
 import { NotificationCenter } from "@/features/notifications/components/notification-center";
@@ -143,13 +143,15 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
   async function signOut() {
     await supabase.auth.signOut();
-    navigate({ to: "/auth", search: { next: undefined }, replace: true });
+    navigate({ to: "/business/login", replace: true });
   }
 
   const renderTile = (item: NavItem) => (
     <Link
       key={item.to}
       to={item.to}
+      // The menu itself is a step in the history: take its place, so Back skips it.
+      replace
       className={`press flex min-h-28 flex-col items-center justify-center gap-2 rounded-3xl border bg-card p-2 text-center text-sm font-semibold leading-tight ${
         pathname === item.to ? "border-2 border-primary" : ""
       }`}
@@ -303,6 +305,12 @@ export function AdminShell({ children }: { children: ReactNode }) {
           aria-label={tDesk("dark")}
         />
       </label>
+      <Link
+        to="/"
+        className="flex min-h-12 w-full items-center gap-3 rounded-2xl px-3 font-semibold hover:bg-secondary"
+      >
+        <User className="size-5" /> {tDesk("client_side")}
+      </Link>
       <button
         type="button"
         onClick={() => void signOut()}
@@ -338,7 +346,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
           {preferences}
         </aside>
 
-        <ResponsiveSheet open={mobileOpen} onOpenChange={setMobileOpen} title={tDesk("menu")} tall>
+        <FullPage open={mobileOpen} onOpenChange={setMobileOpen} title={tDesk("menu")}>
           <div className="space-y-5 pb-6">
             {isPlatformAdmin ? (
               nav
@@ -349,7 +357,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
             )}
             {preferences}
           </div>
-        </ResponsiveSheet>
+        </FullPage>
 
         <div className="lg:ps-68">
           <header className="sticky top-0 z-30 flex items-center gap-2 border-b bg-background px-4 py-2 sm:px-6">

@@ -8,14 +8,12 @@ import { type StatusFilter } from "@/features/booking/my-booking";
 export function StatusTabs({
   active,
   onChange,
-  isManager,
 }: {
-  isManager: boolean;
   active: StatusFilter;
   onChange: (next: StatusFilter) => void;
 }) {
   const { t } = useTranslation("booking");
-  const label = useBookingStatusLabel(isManager);
+  const label = useBookingStatusLabel();
   const tabs: { key: StatusFilter; label: string }[] = [
     { key: "all", label: t("customer.filter_all") },
     { key: "confirmed", label: label("confirmed") },

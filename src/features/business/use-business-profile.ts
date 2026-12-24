@@ -14,8 +14,10 @@ export function useBusinessProfile(businessSlug: string, initialBusiness: Busine
     queryKey: ["business", businessSlug],
     queryFn: () => fetchBusiness(businessSlug),
     initialData: initialBusiness,
-    // A missing shop should show its own screen straight away, not spin.
-    retry: 1,
+    // A phone often loses its connection for a moment: keep the loading screen and ask again
+    // before saying there is a problem. A shop that does not exist is an answer, not an error.
+    retry: 3,
+    retryDelay: (attempt) => Math.min(500 * 2 ** attempt, 4000),
     staleTime: 60_000,
   });
 

@@ -1,10 +1,7 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { Calendar, Heart, Home, Search, User } from "@/components/icons";
 
-import { useAuth } from "@/features/auth/use-auth";
-import { landingForRoles } from "@/features/auth/post-login";
-
-const baseItems = [
+const items = [
   { to: "/", icon: Home },
   { to: "/search", icon: Search },
   { to: "/bookings", icon: Calendar },
@@ -16,10 +13,6 @@ const baseItems = [
  *  finds the same target. */
 export function BottomNav({ tabs }: { tabs: string[] }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const { roles } = useAuth();
-  const home = landingForRoles(roles);
-  // Business accounts jump to their dashboard instead of the customer bookings list.
-  const items = baseItems.map((item) => (item.to === "/bookings" ? { ...item, to: home } : item));
 
   return (
     <nav

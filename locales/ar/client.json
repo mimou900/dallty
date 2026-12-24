@@ -487,5 +487,6 @@
   "with_any_professional": "مع أي مختص متاح",
   "zoom": "تكبير",
   "photo_failed": "تعذر تحميل هذه الصورة.",
-  "sign_out": "تسجيل الخروج"
+  "sign_out": "تسجيل الخروج",
+  "check_your_connection": "تحقق من اتصالك، ثم أعد المحاولة."
 }

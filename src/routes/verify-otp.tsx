@@ -7,7 +7,7 @@ import { Key, Loader } from "@/components/icons";
 import { supabase } from "@/integrations/supabase/client";
 import { requestOtp, verifyOtp } from "@/features/auth/api/otp.functions";
 import { clearOtpPending } from "@/features/auth/session";
-import { resolveLandingForSession } from "@/features/auth/post-login";
+import { resolveLandingForSession, signInPageFor } from "@/features/auth/post-login";
 import wordmarkUrl from "@/assets/dallty-wordmark.webp";
 import { OtpCodeInput } from "@/features/auth/components/otp-code-input";
 import { useTranslation } from "@/lib/i18n/hooks";
@@ -26,14 +26,14 @@ export const Route = createFileRoute("/verify-otp")({
   head: () => ({
     meta: [{ title: "Verify it's you — Dallty" }],
   }),
-  beforeLoad: async ({ location }) => {
+  beforeLoad: async ({ location, search }) => {
     let { data } = await supabase.auth.getSession();
     if (!data.session) {
       const refreshed = await supabase.auth.refreshSession();
       data = { session: refreshed.data.session };
     }
     if (!data.session) {
-      throw redirect({ to: "/auth", search: { next: location.href } });
+      throw redirect({ to: signInPageFor(search.next), search: { next: location.href } });
     }
     // Deliberately does NOT bounce away when `isOtpPending` is false. That flag is only ever
     // set by the password sign-in path (auth.tsx) — the phone/email "Continue" flows never set

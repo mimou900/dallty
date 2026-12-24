@@ -9,8 +9,7 @@ import {
   Map as MapIcon,
   MapPin,
   Sliders,
-  Star,
-  Tag,
+  type Icon as IconType,
 } from "@/components/icons";
 
 import { BottomNav } from "@/components/shared/bottom-nav";
@@ -20,7 +19,6 @@ import {
   type TravelInfo,
 } from "@/features/business/components/business-card";
 import { EmptyState } from "@/components/shared/empty-state";
-import { PropImage, propForCategory } from "@/components/shared/prop-image";
 import { FilterDrawer, type FilterState } from "@/features/search/components/filter-drawer";
 import { ProfessionalCard } from "@/features/search/components/professional-card";
 import { SearchBar, type SearchSelection } from "@/features/search/components/search-bar";
@@ -423,6 +421,7 @@ function SearchPage() {
     };
   });
 
+  const locating = params.sort === "nearest" && geo.status === "prompting";
   const isMapView = params.mode === "establishments" && params.map;
   const places = params.mode === "establishments";
   const loading = places ? results.isLoading : professionalsQuery.isLoading;
@@ -559,52 +558,35 @@ function SearchPage() {
 
       <main className={`mx-auto max-w-7xl px-4 sm:px-6 ${phoneMap ? "" : "pb-nav-safe lg:pb-12"}`}>
         <h1 className="sr-only">{t("search_prompt")}</h1>
-        {places && !phoneMap && (categories.isPending || Boolean(categories.data?.length)) && (
-          <ul className="scrollbar-hide -mx-4 flex gap-1 overflow-x-auto px-4 pt-3 sm:-mx-6 sm:px-6 lg:mx-0 lg:justify-between lg:px-0">
-            {/* Holds the row's place, so the salons below do not jump when it arrives. */}
-            {categories.isPending &&
-              Array.from({ length: 10 }, (_, i) => (
-                <li
-                  key={i}
-                  aria-hidden
-                  className="flex h-27 w-21 shrink-0 flex-col items-center gap-3 px-1 pt-2.5"
-                >
-                  <span className="size-13 rounded-2xl bg-muted" />
-                  <span className="h-3 w-14 rounded-full bg-muted" />
-                </li>
-              ))}
-            {categories.data?.map((c) => {
-              const on = params.category === c.default_name;
-              return (
-                <li key={c.id} className="shrink-0">
-                  <button
-                    type="button"
-                    aria-pressed={on}
-                    onClick={() =>
-                      update({ category: on ? "" : c.default_name, service: "", type: "" })
-                    }
-                    className={`press flex h-full w-21 flex-col items-center gap-1 rounded-2xl border-2 px-1 py-2 text-center text-sm font-semibold leading-tight ${
-                      on ? "border-primary bg-primary-surface" : "border-transparent"
-                    }`}
-                  >
-                    <PropImage name={propForCategory(c.default_name)} eager className="size-13" />
-                    <span className="text-balance">{translate(c, lang)}</span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-        <div
-          className={`scrollbar-hide relative -mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-3 pt-3 sm:-mx-6 sm:px-6 lg:pt-5 ${
-            phoneMap ? "w-fit max-w-dvw" : ""
-          }`}
-        >
+        {/* What people use most comes first and big: both fit on the narrowest phone, nothing to
+            slide. Categories are in the search field, everything else in Filters. */}
+        <div className="flex flex-col gap-3 pb-4 pt-3 lg:flex-row lg:items-center lg:pt-5">
+          {places && (
+            <div className="grid grid-cols-2 gap-2 lg:flex">
+              <QuickFilter
+                icon={Clock}
+                active={wantsOpenNow}
+                onClick={() => update({ date: wantsOpenNow ? "" : todayISO(), period: "" })}
+              >
+                {t("open")}
+              </QuickFilter>
+              <QuickFilter
+                icon={locating ? Loader : MapPin}
+                spin={locating}
+                active={params.sort === "nearest"}
+                onClick={() =>
+                  update({ sort: params.sort === "nearest" ? "best-match" : "nearest" })
+                }
+              >
+                {t("sort_nearest")}
+              </QuickFilter>
+            </div>
+          )}
           {!phoneMap && (
             <div
               role="group"
               aria-label={t("search_btn")}
-              className="flex shrink-0 rounded-full bg-secondary p-0.5"
+              className="grid grid-cols-2 rounded-2xl bg-secondary p-1"
             >
               {(["establishments", "professionals"] as const).map((mode) => (
                 <button
@@ -612,7 +594,7 @@ function SearchPage() {
                   type="button"
                   aria-pressed={params.mode === mode}
                   onClick={() => update({ mode })}
-                  className={`min-h-11 rounded-full px-4 font-semibold transition-colors ${
+                  className={`min-h-11 rounded-xl px-4 font-semibold transition-colors ${
                     params.mode === mode ? "bg-card shadow-soft" : "text-muted-foreground"
                   }`}
                 >
@@ -622,45 +604,15 @@ function SearchPage() {
             </div>
           )}
           {places && (
-            <>
-              <Chip
-                active={wantsOpenNow}
-                onClick={() => update({ date: wantsOpenNow ? "" : todayISO(), period: "" })}
-              >
-                <Clock aria-hidden className="size-4.5" />
-                {t("open")}
-              </Chip>
-              <Chip
-                active={params.sort === "nearest"}
-                onClick={() =>
-                  update({ sort: params.sort === "nearest" ? "best-match" : "nearest" })
-                }
-              >
-                <MapPin aria-hidden className="size-4.5" />
-                {t("sort_nearest")}
-              </Chip>
-              <Chip
-                active={params.sort === "top-rated"}
-                onClick={() =>
-                  update({ sort: params.sort === "top-rated" ? "best-match" : "top-rated" })
-                }
-              >
-                <Star weight="fill" className="size-4.5 text-gold" />
-                {t("sort_top_rated")}
-              </Chip>
-              <Chip active={params.offers} onClick={() => update({ offers: !params.offers })}>
-                <Tag aria-hidden className="size-4.5 text-pink-strong" />
-                {t("filter_has_offers")}
-              </Chip>
-              <Button
-                variant="outline"
-                onClick={() => update({ map: !params.map })}
-                className="ms-auto hidden rounded-full lg:inline-flex"
-              >
-                {params.map ? <List /> : <MapIcon />}
-                {params.map ? t("list_short") : t("map_short")}
-              </Button>
-            </>
+            <Button
+              variant="outline"
+              size="lg"
+              onClick={() => update({ map: !params.map })}
+              className="ms-auto hidden lg:inline-flex"
+            >
+              {params.map ? <List /> : <MapIcon />}
+              {params.map ? t("list_short") : t("map_short")}
+            </Button>
           )}
         </div>
 
@@ -742,11 +694,16 @@ function SearchPage() {
   );
 }
 
-function Chip({
+/** One of the filters used most: big enough for a thumb, and plainly on or off. */
+function QuickFilter({
+  icon: Icon,
+  spin = false,
   active,
   onClick,
   children,
 }: {
+  icon: IconType;
+  spin?: boolean;
   active: boolean;
   onClick: () => void;
   children: ReactNode;
@@ -756,11 +713,14 @@ function Chip({
       type="button"
       aria-pressed={active}
       onClick={onClick}
-      className={`flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border-2 px-4 font-semibold transition-colors ${
-        active ? "border-primary bg-primary-surface" : "bg-card hover:border-primary/50"
+      className={`press flex min-h-15 items-center justify-center gap-2 rounded-2xl border-2 px-3 text-lg font-semibold leading-tight transition-colors lg:px-6 ${
+        active
+          ? "border-primary bg-primary text-primary-foreground"
+          : "border-primary/30 bg-card hover:border-primary"
       }`}
     >
-      {children}
+      <Icon aria-hidden weight="bold" className={`size-6 shrink-0 ${spin ? "animate-spin" : ""}`} />
+      <span className="text-balance">{children}</span>
     </button>
   );
 }

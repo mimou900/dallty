@@ -1,0 +1,274 @@
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useNavigate } from "@tanstack/react-router";
+import type { User } from "@supabase/supabase-js";
+import { useServerFn } from "@tanstack/react-start";
+import { toast } from "sonner";
+import { ArrowLeft, Loader } from "@/components/icons";
+
+import { FinishProfile, QuickSignIn } from "@/features/auth/components/quick-sign-in";
+import { Button } from "@/components/ui/button";
+import { useAuth } from "@/features/auth/use-auth";
+import { supabase } from "@/integrations/supabase/client";
+import { friendlyError } from "@/features/auth/friendly-error";
+import { useTranslation } from "@/lib/i18n/hooks";
+import { isSafePath } from "@/features/auth/next-path";
+import { checkLoginOtpRequired, requestOtp } from "@/features/auth/api/otp.functions";
+import { AREA_HOME, landingInArea, type Area } from "@/features/auth/post-login";
+import { chooseAccount } from "@/features/auth/chosen-account";
+import { isOtpPending, setOtpPending } from "@/features/auth/session";
+
+/**
+ * Sign in or join: the same steps for everyone. The page it is on decides where people arrive:
+ * clients in their bookings, salons in their work space. Passwords stay available for salon
+ * accounts that were created with one.
+ */
+export function SignInFlow({
+  area,
+  title,
+  next,
+  email: emailParam,
+  withPassword: startWithPassword = Boolean(emailParam),
+  children,
+}: {
+  area: Area;
+  title: string;
+  next?: string;
+  email?: string;
+  withPassword?: boolean;
+  /** Under the first screen: the way to the other sign-in page. */
+  children?: ReactNode;
+}) {
+  const { t } = useTranslation("auth");
+  const navigate = useNavigate();
+  const { user, loading } = useAuth();
+  const [withPassword, setWithPassword] = useState(startWithPassword);
+  const [missing, setMissing] = useState<{ name: string; phone: boolean } | null>(null);
+  const destination = isSafePath(next) ? next : null;
+
+  async function goHome(who: User) {
+    // Signing in on the salon page already answers "which account is for the salon?".
+    if (area === "business") chooseAccount(who.id);
+    navigate({ to: destination ?? (await landingInArea(area, who.id)), replace: true });
+  }
+
+  // However the session arrived (code, Google, Apple), it lands here once.
+  const routed = useRef(false);
+  // A password session may owe a second step: nobody moves on until that is known.
+  const checkingPassword = useRef(false);
+  async function proceed(who: User) {
+    if (routed.current || checkingPassword.current || isOtpPending(who.id)) return;
+    routed.current = true;
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("full_name, phone")
+      .eq("id", who.id)
+      .maybeSingle();
+    if (!profile?.full_name?.trim() || !profile.phone?.trim()) {
+      setMissing({
+        name: profile?.full_name || (who.user_metadata?.full_name as string) || "",
+        phone: !profile?.phone?.trim(),
+      });
+      return;
+    }
+    await goHome(who);
+  }
+  useEffect(() => {
+    if (!loading && user) void proceed(user);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading, user]);
+
+  return (
+    <>
+      {user && missing ? (
+        <FinishProfile
+          userId={user.id}
+          name={missing.name}
+          needsPhone={missing.phone}
+          onDone={() => void goHome(user)}
+        />
+      ) : withPassword ? (
+        <PasswordSignIn
+          initialEmail={emailParam ?? ""}
+          destination={destination ?? AREA_HOME[area]}
+          onBack={() => setWithPassword(false)}
+          onChecking={(checking) => {
+            checkingPassword.current = checking;
+          }}
+          onSignedIn={(who) => void proceed(who)}
+        />
+      ) : (
+        <>
+          <QuickSignIn title={title} />
+          {!user && (
+            <p className="mt-4 text-center">
+              <button
+                type="button"
+                onClick={() => setWithPassword(true)}
+                className="min-h-11 text-muted-foreground underline underline-offset-4"
+              >
+                {t("password_link")}
+              </button>
+            </p>
+          )}
+          {!user && children}
+        </>
+      )}
+    </>
+  );
+}
+
+function PasswordSignIn({
+  initialEmail,
+  destination,
+  onBack,
+  onChecking,
+  onSignedIn,
+}: {
+  initialEmail: string;
+  destination: string;
+  onBack: () => void;
+  onChecking: (checking: boolean) => void;
+  onSignedIn: (user: User) => void;
+}) {
+  const { t } = useTranslation("auth");
+  const { t: tc } = useTranslation("client");
+  const navigate = useNavigate();
+  const checkOtpRequired = useServerFn(checkLoginOtpRequired);
+  const sendLoginOtp = useServerFn(requestOtp);
+  const [email, setEmail] = useState(initialEmail);
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const address = email.trim();
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setProblem(null);
+    setBusy(true);
+    onChecking(true);
+    try {
+      const { data: throttle } = await supabase.rpc("check_login_throttle", {
+        _email: address,
+      });
+      const throttleRow = Array.isArray(throttle) ? throttle[0] : undefined;
+      if (throttleRow?.throttled) {
+        const minutes = Math.ceil(throttleRow.retry_after_seconds / 60);
+        setProblem(
+          tc("too_many_attempts_try_again_in", { v1: minutes, v2: minutes === 1 ? "" : "s" }),
+        );
+        return;
+      }
+
+      const { data: signInData, error } = await supabase.auth.signInWithPassword({
+        email: address,
+        password: password,
+      });
+      if (error) {
+        await supabase.rpc("record_login_attempt", { _email: address });
+        setProblem(t("err_password"));
+        return;
+      }
+
+      const { required } = await checkOtpRequired();
+      if (required && signInData.user) {
+        setOtpPending(signInData.user.id);
+        const sent = await sendLoginOtp({ data: { purpose: "login_step_up" } });
+        navigate({
+          to: "/verify-otp",
+          search: {
+            next: destination,
+            expiryMinutes: sent.expiryMinutes,
+            cooldownSeconds: sent.cooldownSeconds,
+          },
+          replace: true,
+        });
+        return;
+      }
+
+      onChecking(false);
+      if (signInData.user) onSignedIn(signInData.user);
+    } catch (err) {
+      setProblem(friendlyError(err, t("err_send")));
+    } finally {
+      onChecking(false);
+      setBusy(false);
+    }
+  }
+
+  async function forgot() {
+    if (!address) {
+      setProblem(t("enter_email"));
+      return;
+    }
+    setBusy(true);
+    const { error } = await supabase.auth.resetPasswordForEmail(address, {
+      redirectTo: `${window.location.origin}/reset-password`,
+    });
+    setBusy(false);
+    if (error) setProblem(friendlyError(error, t("err_send")));
+    else toast.success(t("reset_sent"));
+  }
+
+  return (
+    <form onSubmit={submit} className="space-y-5">
+      <button
+        type="button"
+        onClick={onBack}
+        className="-ms-1 inline-flex min-h-11 items-center gap-2 font-semibold"
+      >
+        <ArrowLeft className="size-5 rtl:rotate-180" />
+        {t("continue_with_phone")}
+      </button>
+      <h1 className="text-h1">{t("sign_in")}</h1>
+      <div>
+        <label htmlFor="email" className="mb-2 block font-semibold">
+          {t("email")}
+        </label>
+        <input
+          id="email"
+          type="email"
+          name="username"
+          required
+          dir="ltr"
+          autoComplete="username"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          className="field h-14 text-lg"
+        />
+      </div>
+      <div>
+        <label htmlFor="password" className="mb-2 block font-semibold">
+          {t("password")}
+        </label>
+        <input
+          id="password"
+          type="password"
+          name="password"
+          required
+          dir="ltr"
+          autoComplete="current-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          className="field h-14 text-lg"
+        />
+      </div>
+      <p role="alert" className="font-semibold text-destructive empty:hidden">
+        {problem}
+      </p>
+      <Button type="submit" variant="lime" size="lg" className="w-full" disabled={busy}>
+        {busy && <Loader className="animate-spin" />}
+        {t("sign_in")}
+      </Button>
+      <p className="text-center">
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => void forgot()}
+          className="min-h-11 font-semibold underline underline-offset-4"
+        >
+          {t("forgot")}
+        </button>
+      </p>
+    </form>
+  );
+}

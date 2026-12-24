@@ -11,8 +11,9 @@ import { PersonForm, type PersonDraft } from "@/features/desk/components/person-
 import { PropImage } from "@/components/shared/prop-image";
 import { Avatar } from "@/components/shared/tiles";
 import { ListSkeleton } from "@/components/shared/skeletons";
+import { ActionBar } from "@/components/ui/action-bar";
 import { Button } from "@/components/ui/button";
-import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
+import { FullPage } from "@/components/ui/full-page";
 import { useActiveCurrency, useManagedBusinesses } from "@/features/desk/queries/businesses";
 import {
   useManagedStaff,
@@ -236,16 +237,10 @@ function TeamPage() {
         />
       )}
 
-      <div className="grid gap-2">
-        <Button variant="lime" size="lg" onClick={openNew}>
-          <Plus />
-          {t("team_add")}
-        </Button>
-        <Button variant="outline" size="lg" onClick={() => void shareInvitation()}>
-          <Send className="rtl:-scale-x-100" />
-          {t("team_invite")}
-        </Button>
-      </div>
+      <Button variant="outline" size="lg" className="w-full" onClick={() => void shareInvitation()}>
+        <Send className="rtl:-scale-x-100" />
+        {t("team_invite")}
+      </Button>
 
       {people.length === 0 ? (
         <div className="flex flex-col items-center py-6 text-center">
@@ -292,11 +287,17 @@ function TeamPage() {
         </ul>
       )}
 
-      <ResponsiveSheet
+      <ActionBar aboveTabs>
+        <Button variant="lime" size="lg" className="w-full" onClick={openNew}>
+          <Plus />
+          {t("team_add")}
+        </Button>
+      </ActionBar>
+
+      <FullPage
         open={Boolean(draft)}
         onOpenChange={(open) => !open && setDraft(null)}
         title={draft?.id ? draft.name : t("team_add")}
-        tall
       >
         {draft && (
           <PersonForm
@@ -322,7 +323,7 @@ function TeamPage() {
             }
           />
         )}
-      </ResponsiveSheet>
+      </FullPage>
     </div>
   );
 }

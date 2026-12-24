@@ -5,6 +5,7 @@ import { toast } from "sonner";
 
 import type { BookingItem } from "@/features/desk/use-booking-item";
 import { Choices, Problem, TextInput } from "@/features/desk/components/form-parts";
+import { ActionBar } from "@/components/ui/action-bar";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { money, useActiveCurrency } from "@/features/desk/queries/businesses";
@@ -19,15 +20,7 @@ import { useTranslation } from "@/lib/i18n/hooks";
 type Reason = "discount" | "rest_later" | "tip" | "extra";
 
 /** Cash received for one booking. The price is already written: most of the time it is one tap. */
-export function PaymentForm({
-  item,
-  onDone,
-  onBack,
-}: {
-  item: BookingItem;
-  onDone: () => void;
-  onBack?: () => void;
-}) {
+export function PaymentForm({ item, onDone }: { item: BookingItem; onDone: () => void }) {
   // What was already given (a deposit, a first part) comes off the price.
   const before = useQuery({
     queryKey: ["booking-paid", item.id],
@@ -55,9 +48,7 @@ export function PaymentForm({
       </div>
     );
   const due = Math.max(0, Math.round((item.price - before.data) * 100) / 100);
-  return (
-    <Amount key={due} item={item} already={before.data} due={due} onDone={onDone} onBack={onBack} />
-  );
+  return <Amount key={due} item={item} already={before.data} due={due} onDone={onDone} />;
 }
 
 function Amount({
@@ -65,13 +56,11 @@ function Amount({
   already,
   due,
   onDone,
-  onBack,
 }: {
   item: BookingItem;
   already: number;
   due: number;
   onDone: () => void;
-  onBack?: () => void;
 }) {
   const { t } = useTranslation("desk");
   const currency = useActiveCurrency();
@@ -148,7 +137,7 @@ function Amount({
 
   if (adding)
     return (
-      <div className="space-y-3">
+      <div className="flex flex-1 flex-col gap-3">
         <p className="text-h3">{t("which_service")}</p>
         {services
           .filter((s) => s.business_id === item.businessId && s.is_active)
@@ -169,14 +158,16 @@ function Amount({
               <span className="shrink-0">{money(s.price ?? 0, currency)}</span>
             </button>
           ))}
-        <Button variant="outline" size="lg" className="w-full" onClick={() => setAdding(false)}>
-          {t("back")}
-        </Button>
+        <ActionBar>
+          <Button variant="outline" size="lg" className="w-full" onClick={() => setAdding(false)}>
+            {t("back")}
+          </Button>
+        </ActionBar>
       </div>
     );
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-1 flex-col gap-4">
       {already > 0 && (
         <p className="text-lg">{t("pay_already", { v1: money(already, currency) })}</p>
       )}
@@ -205,24 +196,21 @@ function Amount({
           <Problem message={ask && !chosen ? "pay_choose" : null} />
         </>
       )}
-      <Button
-        variant="lime"
-        size="lg"
-        className="w-full"
-        disabled={busy || received <= 0}
-        onClick={pay}
-      >
-        {busy && <Loader className="animate-spin" />}
-        {t("pay_got")}
-      </Button>
       <Button variant="outline" size="lg" className="w-full" onClick={() => setAdding(true)}>
         <Plus /> {t("pay_add_service")}
       </Button>
-      {onBack && (
-        <Button variant="ghost" size="lg" className="w-full" onClick={onBack}>
-          {t("back")}
+      <ActionBar>
+        <Button
+          variant="lime"
+          size="lg"
+          className="w-full"
+          disabled={busy || received <= 0}
+          onClick={pay}
+        >
+          {busy && <Loader className="animate-spin" />}
+          {t("pay_got")}
         </Button>
-      )}
+      </ActionBar>
     </div>
   );
 }

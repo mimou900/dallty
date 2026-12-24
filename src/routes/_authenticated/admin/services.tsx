@@ -17,8 +17,9 @@ import { ImageDrop } from "@/components/shared/image-drop";
 import { PropImage } from "@/components/shared/prop-image";
 import { ServiceTile } from "@/components/shared/tiles";
 import { ListSkeleton } from "@/components/shared/skeletons";
+import { ActionBar } from "@/components/ui/action-bar";
 import { Button } from "@/components/ui/button";
-import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
+import { FullPage } from "@/components/ui/full-page";
 import { useAuth } from "@/features/auth/use-auth";
 import { money, useActiveCurrency, useManagedBusinesses } from "@/features/desk/queries/businesses";
 import { useCreateSalonCalendar, useManagedStaff } from "@/features/desk/queries/staff";
@@ -184,11 +185,6 @@ function ServicesPage() {
         />
       )}
 
-      <Button variant="lime" size="lg" className="w-full" onClick={openNew}>
-        <Plus />
-        {t("svc_add")}
-      </Button>
-
       {rows.length === 0 ? (
         <div className="flex flex-col items-center py-6 text-center">
           <PropImage name="price-list" className="size-44" />
@@ -235,11 +231,17 @@ function ServicesPage() {
         </ul>
       )}
 
-      <ResponsiveSheet
+      <ActionBar aboveTabs>
+        <Button variant="lime" size="lg" className="w-full" onClick={openNew}>
+          <Plus />
+          {t("svc_add")}
+        </Button>
+      </ActionBar>
+
+      <FullPage
         open={Boolean(draft)}
         onOpenChange={(open) => !open && setDraft(null)}
         title={t(draft?.base.id ? "svc_edit" : "svc_add")}
-        tall
       >
         {draft && (
           <ServiceForm
@@ -254,7 +256,7 @@ function ServicesPage() {
             onDone={() => setDraft(null)}
           />
         )}
-      </ResponsiveSheet>
+      </FullPage>
     </div>
   );
 }
@@ -362,7 +364,7 @@ function ServiceForm({
   }
 
   return (
-    <form noValidate onSubmit={submit} className="space-y-6 pb-4">
+    <form noValidate onSubmit={submit} className="flex flex-1 flex-col gap-6">
       {isNew && !form.name && (
         <div>
           <p className="mb-2 text-lg font-semibold">{t("svc_quick")}</p>
@@ -476,14 +478,16 @@ function ServiceForm({
         />
       </More>
 
-      <Problem message={problem} />
-      <Button type="submit" variant="lime" size="lg" className="w-full" disabled={busy}>
-        {busy && <Loader className="animate-spin" />}
-        {t("save")}
-      </Button>
       {!isNew && (
         <DeleteButton asking={asking} busy={busy} onAsk={setAsking} onDelete={() => void erase()} />
       )}
+      <ActionBar>
+        <Problem message={problem} />
+        <Button type="submit" variant="lime" size="lg" className="w-full" disabled={busy}>
+          {busy && <Loader className="animate-spin" />}
+          {t("save")}
+        </Button>
+      </ActionBar>
     </form>
   );
 }

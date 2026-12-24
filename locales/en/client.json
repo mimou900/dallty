@@ -487,5 +487,6 @@
   "with_any_professional": "With any professional",
   "zoom": "Zoom",
   "photo_failed": "This photo could not be loaded.",
-  "sign_out": "Sign out"
+  "sign_out": "Sign out",
+  "check_your_connection": "Check your connection, then try again."
 }

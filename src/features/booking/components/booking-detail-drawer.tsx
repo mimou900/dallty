@@ -15,7 +15,7 @@ import { formatMoney } from "@/lib/countries";
 import { useLocale } from "@/lib/i18n";
 import { useTranslation } from "@/lib/i18n/hooks";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
-import { StatusBanner, StatusPill } from "@/features/booking/components/booking-status";
+import { StatusBanner } from "@/features/booking/components/booking-status";
 import { useDateFormat } from "@/hooks/use-date-format";
 import {
   type BookingRow,
@@ -29,13 +29,11 @@ const DRAWER_ACTION =
   "flex min-h-11 items-center justify-center gap-1.5 rounded-2xl glass-soft px-3 text-sm font-semibold";
 
 export function BookingDetailDrawer({
-  isManager,
   booking,
   open,
   onClose,
   onRequestCancel,
 }: {
-  isManager: boolean;
   booking: BookingRow | null;
   open: boolean;
   onClose: () => void;
@@ -53,11 +51,7 @@ export function BookingDetailDrawer({
     >
       {booking && (
         <div>
-          {isManager ? (
-            <StatusPill status={booking.status} forStaff />
-          ) : (
-            <StatusBanner status={booking.status} className="rounded-3xl" />
-          )}
+          <StatusBanner status={booking.status} className="rounded-3xl" />
 
           <div className="space-y-5 pb-4 pt-5">
             <div>

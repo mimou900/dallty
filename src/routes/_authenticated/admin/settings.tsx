@@ -32,6 +32,7 @@ import { MapPinPicker } from "@/features/desk/components/map-pin-picker";
 import { ImageDrop } from "@/components/shared/image-drop";
 import { PlacesAutocomplete } from "@/components/shared/places-autocomplete";
 import { IconTile } from "@/components/shared/tiles";
+import { ActionBar } from "@/components/ui/action-bar";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/features/auth/use-auth";
 import { useHere } from "@/hooks/use-here";
@@ -585,11 +586,13 @@ function SettingsForm({
         </>
       )}
 
-      <Problem message={problem} />
-      <Button type="submit" variant="lime" size="lg" className="w-full" disabled={save.isPending}>
-        {save.isPending && <Loader className="animate-spin" />}
-        {t("save")}
-      </Button>
+      <ActionBar aboveTabs>
+        <Problem message={problem} />
+        <Button type="submit" variant="lime" size="lg" className="w-full" disabled={save.isPending}>
+          {save.isPending && <Loader className="animate-spin" />}
+          {t("save")}
+        </Button>
+      </ActionBar>
     </form>
   );
 }

@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import { ListState } from "@/features/desk/components/form-parts";
 import { PropImage, type PropName } from "@/components/shared/prop-image";
+import { ActionBar } from "@/components/ui/action-bar";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useActiveBusiness } from "@/features/desk/queries/businesses";
@@ -172,16 +173,18 @@ function MyPage() {
             </ul>
           </section>
         ) : (
-          <Button
-            variant="lime"
-            size="lg"
-            className="w-full"
-            disabled={send.isPending}
-            onClick={() => send.mutate()}
-          >
-            {send.isPending && <Loader className="animate-spin" />}
-            {t("page_send")}
-          </Button>
+          <ActionBar aboveTabs>
+            <Button
+              variant="lime"
+              size="lg"
+              className="w-full"
+              disabled={send.isPending}
+              onClick={() => send.mutate()}
+            >
+              {send.isPending && <Loader className="animate-spin" />}
+              {t("page_send")}
+            </Button>
+          </ActionBar>
         ))}
     </div>
   );

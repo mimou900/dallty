@@ -10,12 +10,10 @@ import { type BookingRow, isTerminalNegative, mapsHref } from "@/features/bookin
  *  the two prominent actions; Reschedule/Cancel drop to small text-style
  *  secondary links below them (brief §9) — not four equal buttons. */
 export function NextAppointmentCard({
-  isManager,
   booking,
   onRequestCancel,
   onOpenDetail,
 }: {
-  isManager: boolean;
   booking: BookingRow;
   onRequestCancel: (booking: BookingRow) => void;
   onOpenDetail: (id: string) => void;
@@ -28,7 +26,7 @@ export function NextAppointmentCard({
 
   return (
     <section className="mt-4 overflow-hidden rounded-3xl bg-pink-soft">
-      {!isManager && <StatusBanner status={booking.status} />}
+      <StatusBanner status={booking.status} />
       <button
         type="button"
         onClick={() => onOpenDetail(booking.id)}

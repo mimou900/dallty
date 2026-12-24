@@ -13,6 +13,7 @@ import {
 } from "@/features/desk/components/form-parts";
 import { ImageDrop } from "@/components/shared/image-drop";
 import { PhoneField } from "@/components/shared/phone-field";
+import { ActionBar } from "@/components/ui/action-bar";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/features/auth/use-auth";
 import { money } from "@/features/desk/queries/businesses";
@@ -191,7 +192,7 @@ export function PersonForm({
   const email = form.email?.trim() ?? "";
 
   return (
-    <form noValidate onSubmit={submit} className="space-y-6 pb-4">
+    <form noValidate onSubmit={submit} className="flex flex-1 flex-col gap-6">
       <ImageDrop
         label={t("svc_photo")}
         file={photo}
@@ -377,14 +378,16 @@ export function PersonForm({
         )}
       </More>
 
-      <Problem message={problem} />
-      <Button type="submit" variant="lime" size="lg" className="w-full" disabled={busy}>
-        {busy && <Loader className="animate-spin" />}
-        {t("save")}
-      </Button>
       {!isNew && (
         <DeleteButton asking={asking} busy={busy} onAsk={setAsking} onDelete={() => void erase()} />
       )}
+      <ActionBar>
+        <Problem message={problem} />
+        <Button type="submit" variant="lime" size="lg" className="w-full" disabled={busy}>
+          {busy && <Loader className="animate-spin" />}
+          {t("save")}
+        </Button>
+      </ActionBar>
     </form>
   );
 }

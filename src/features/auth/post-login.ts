@@ -36,6 +36,24 @@ export async function resolveLandingForSession(): Promise<Landing> {
   return resolveLanding(data.user.id);
 }
 
+/** The two sides of Dallty. Each has its own sign-in page. */
+export type Area = "client" | "business";
+
+/** The front page of each side. /admin sends everyone on to the page that is theirs. */
+export const AREA_HOME = { client: "/bookings", business: "/admin" } as const;
+
+/** Where to go after signing in on the clients' or on the salons' page. */
+export async function landingInArea(area: Area, userId: string): Promise<Landing> {
+  if (area === "client") return AREA_HOME.client;
+  const landing = await resolveLanding(userId);
+  return landing === "/bookings" ? AREA_HOME.business : landing;
+}
+
+/** The sign-in page for an address that needs an account. */
+export function signInPageFor(path: string | undefined): "/auth" | "/business/login" {
+  return path && /^\/admin(?:[/?#]|$)/.test(path) ? "/business/login" : "/auth";
+}
+
 /** Landing derived from already-loaded roles (client-side, no request). */
 export function landingForRoles(roles: string[]): Landing {
   if (roles.includes("super_admin") || roles.includes("admin")) return "/admin/platform/overview";

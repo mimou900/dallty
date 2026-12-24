@@ -56,6 +56,7 @@ function buildLegacyM(t: (key: NamespaceKeyMap["common"]) => string) {
     listBusiness: t("menu.list_business"),
     businessSignIn: t("menu.business_sign_in"),
     staffSignIn: t("menu.staff_sign_in"),
+    mySalon: t("menu.my_salon"),
     businessDashboard: t("menu.business_dashboard"),
     createAccount: t("menu.create_account"),
     signOut: t("menu.sign_out"),
@@ -79,14 +80,15 @@ function useNavLinks() {
     { to: "/profile" as const, label: m.account, icon: User },
   ];
 
-  // Signed-in visitors must never see links that only work when logged out —
-  // "Business sign in" bounces them straight back, so it's hidden once authed.
-  const business = [
-    { to: "/business/signup" as const, label: m.listBusiness, icon: Store },
-    ...(user ? [] : [{ to: "/auth" as const, label: m.businessSignIn, icon: Briefcase }]),
-    { to: "/staff/signup" as const, label: m.staffSignIn, icon: Users },
-    ...(isManager ? [{ to: home, label: m.businessDashboard, icon: Dashboard }] : []),
-  ];
+  // Salons sign in on their own page. A signed-in client sees it too: it is where they open or
+  // join a salon, with this account or another one.
+  const business = isManager
+    ? [{ to: home, label: m.businessDashboard, icon: Dashboard }]
+    : [
+        { to: "/business/signup" as const, label: m.listBusiness, icon: Store },
+        { to: "/business/login" as const, label: m.businessSignIn, icon: Briefcase },
+        { to: "/staff/signup" as const, label: m.staffSignIn, icon: Users },
+      ];
 
   return { customer, business, user, home, isManager, m };
 }
@@ -190,6 +192,16 @@ export function SiteHeader({ children }: NavProps) {
             </DropdownMenuContent>
           </DropdownMenu>
 
+          {isManager && (
+            <Link
+              to={home}
+              className="press flex min-h-11 shrink-0 items-center gap-2 rounded-2xl glass-soft px-3 font-semibold lg:hidden"
+            >
+              <Store aria-hidden className="size-5" />
+              <span className="max-[359px]:sr-only">{m.mySalon}</span>
+            </Link>
+          )}
+
           <NotificationCenter variant="glass" />
 
           <LanguageSwitcher variant="icon" />
@@ -198,13 +210,20 @@ export function SiteHeader({ children }: NavProps) {
             <DropdownMenu>
               <DropdownMenuTrigger className="hidden min-h-11 shrink-0 items-center gap-2 rounded-full bg-primary px-4 font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary-hover lg:flex">
                 <User className="size-4" />
-                {isManager ? m.dashboard : m.account}
+                {m.account}
                 <ChevronDown className="size-4" />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56 glass">
+                {isManager && (
+                  <DropdownMenuItem asChild>
+                    <Link to={home} className="font-semibold">
+                      {m.dashboard}
+                    </Link>
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem asChild>
-                  <Link to={home} className="font-semibold">
-                    {isManager ? m.dashboard : m.bookings}
+                  <Link to="/bookings" className="font-semibold">
+                    {m.bookings}
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>

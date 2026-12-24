@@ -7,8 +7,16 @@ import { useAddBooking } from "@/features/desk/components/add-booking";
 import { BookingSheet, useBookingChanges } from "@/features/desk/components/booking-sheet";
 import { useBookingItem, type BookingItem } from "@/features/desk/use-booking-item";
 import { Avatar } from "@/components/shared/tiles";
-import { Button } from "@/components/ui/button";
-import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { useManagedBusinesses } from "@/features/desk/queries/businesses";
 import {
@@ -239,37 +247,33 @@ export function DayGrid({ day }: { day: Date }) {
         item={items.find((x) => x.id === openId) ?? null}
         onClose={() => setOpenId(null)}
       />
-      <ResponsiveSheet
-        open={Boolean(drop)}
-        onOpenChange={(open) => !open && setDrop(null)}
-        title={t("move_q")}
-      >
+      <AlertDialog open={Boolean(drop)} onOpenChange={(open) => !open && setDrop(null)}>
         {drop && (
-          <div className="space-y-3 pb-4">
-            <p className="text-lg">
-              <b>{drop.item.client}</b>
-              <br />
-              <bdi dir="ltr">
-                {show.time(drop.item.startsAt)} → <b>{show.time(drop.start)}</b>
-              </bdi>
-              {drop.staffId !== drop.item.staffId &&
-                ` · ${people.find((p) => p.id === drop.staffId)?.full_name}`}
-            </p>
-            <Button
-              variant="lime"
-              size="lg"
-              className="w-full"
-              disabled={busy}
-              onClick={() => move(drop.item, drop.start, drop.staffId)}
-            >
-              {t("yes_move")}
-            </Button>
-            <Button variant="outline" size="lg" className="w-full" onClick={() => setDrop(null)}>
-              {t("back")}
-            </Button>
-          </div>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>{t("move_q")}</AlertDialogTitle>
+              <AlertDialogDescription className="text-lg text-foreground">
+                <b>{drop.item.client}</b>
+                <br />
+                <bdi dir="ltr">
+                  {show.time(drop.item.startsAt)} → <b>{show.time(drop.start)}</b>
+                </bdi>
+                {drop.staffId !== drop.item.staffId &&
+                  ` · ${people.find((p) => p.id === drop.staffId)?.full_name}`}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>{t("back")}</AlertDialogCancel>
+              <AlertDialogAction
+                disabled={busy}
+                onClick={() => move(drop.item, drop.start, drop.staffId)}
+              >
+                {t("yes_move")}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
         )}
-      </ResponsiveSheet>
+      </AlertDialog>
     </>
   );
 }

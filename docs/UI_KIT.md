@@ -132,7 +132,15 @@ rules, not ours: do not recolour, reword or shrink them.
 
 ## 6. Windows and pages
 
-- `ResponsiveSheet` is the only window: from the bottom on phones, centred on a computer.
+- Clients: `ResponsiveSheet` is the only window: from the bottom on phones, centred on a computer.
+- Salons (everything under `/admin`): no window and no drawer. Adding, changing or opening something
+  is a `FullPage`: arrow and title at the top, and the phone's Back button closes it. A yes or no
+  question is an `AlertDialog`.
+- The main button (Save, Next, Add) goes in an `ActionBar`, last in its form or list, so it is
+  always in sight. `aboveTabs` on pages with the tab bar.
+- Two sign-in pages: `/auth` for clients, `/business/login` for salons. Links on the salon side go
+  to the second one. Opening or joining a salon goes through `AccountGate`, which asks a signed-in
+  client which account to use.
 - Photos are the one exception: `PhotoViewer` (`features/business/components/photo-viewer.tsx`)
   opens them full screen, with swipe, pinch zoom and, on Android, the Back button to close.
 - Ask before deleting with `DeleteButton`, never the browser's pop-up.

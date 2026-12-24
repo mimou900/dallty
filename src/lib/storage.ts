@@ -8,7 +8,8 @@ const cache = new Map<string, string>();
  */
 export async function signedUrl(bucket: string, path: string | null | undefined) {
   if (!path) return null;
-  if (path.startsWith("http")) return path;
+  // Already an address: another site, or a photo that ships with this one.
+  if (path.startsWith("http") || path.startsWith("/")) return path;
   const key = `${bucket}/${path}`;
   const hit = cache.get(key);
   if (hit) return hit;

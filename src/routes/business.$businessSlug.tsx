@@ -1,4 +1,4 @@
-import { createFileRoute, notFound, redirect } from "@tanstack/react-router";
+import { createFileRoute, notFound, redirect, useRouter } from "@tanstack/react-router";
 import { Phone } from "@/components/icons";
 import { formatMoney, formatInTimezone } from "@/lib/countries";
 import { supabase } from "@/integrations/supabase/client";
@@ -75,7 +75,7 @@ export const Route = createFileRoute("/business/$businessSlug")({
     service: typeof search.service === "string" ? search.service : undefined,
     staff: typeof search.staff === "string" ? search.staff : undefined,
   }),
-  errorComponent: () => <BusinessProblem reason="error" />,
+  errorComponent: ShopError,
   notFoundComponent: () => <BusinessProblem reason="gone" />,
   head: ({ loaderData, match }) => {
     const b = loaderData?.business;
@@ -112,6 +112,11 @@ export const Route = createFileRoute("/business/$businessSlug")({
   component: BusinessPage,
 });
 
+function ShopError() {
+  const router = useRouter();
+  return <BusinessProblem reason="error" onRetry={() => void router.invalidate()} />;
+}
+
 function BusinessPage() {
   const { t: tc } = useTranslation("client");
   const { lang } = useLocale();
@@ -142,9 +147,10 @@ function BusinessPage() {
     callNumber,
   } = flow;
 
-  // Never leave a blank page: a missing or failed shop gets its own screen.
-  if (businessQuery.isError) {
-    return <BusinessProblem reason="error" />;
+  // Never leave a blank page: a missing or failed shop gets its own screen. A refresh that fails
+  // while the shop is already on screen changes nothing.
+  if (businessQuery.isError && !business) {
+    return <BusinessProblem reason="error" onRetry={() => void businessQuery.refetch()} />;
   }
   if (businessQuery.isSuccess && !business) {
     return <BusinessProblem reason="gone" />;

@@ -5,6 +5,8 @@ import { Loader } from "@/components/icons";
 import { AdminShell } from "@/features/desk/components/admin-shell";
 import { SimplePage } from "@/components/shared/simple-page";
 import { Button } from "@/components/ui/button";
+import { OtherAccountButton, SignedInAs } from "@/features/auth/components/signed-in-as";
+import { chooseAccount } from "@/features/auth/chosen-account";
 import { useAuth } from "@/features/auth/use-auth";
 import { useManagedBusinesses } from "@/features/desk/queries/businesses";
 import { useMyStaffRecord } from "@/features/desk/queries/staff";
@@ -27,7 +29,7 @@ const OWNER_ONLY = ["/admin/marketplace"];
 
 function AdminLayout() {
   const { t } = useTranslation("desk");
-  const { hasRole, loading, rolesLoading } = useAuth();
+  const { user, hasRole, loading, rolesLoading } = useAuth();
   const isPlatformAdmin = hasRole("super_admin") || hasRole("admin");
   const { isStaffOnly, isLoading: staffLoading } = useMyStaffRecord();
   const managedBusinesses = useManagedBusinesses();
@@ -86,17 +88,36 @@ function AdminLayout() {
   }
 
   if (!allowed) {
+    // The account is shown right here, so opening or joining a salon does not ask about it again.
+    const choose = () => user && chooseAccount(user.id);
     return (
-      <SimplePage prop="shop">
+      <SimplePage prop="shop" business>
         <h1 className="text-balance text-h1">{t("area_title")}</h1>
+        <p className="mt-2 text-lg">{t("area_help")}</p>
         <div className="mt-6 space-y-3">
+          {user && <SignedInAs user={user} />}
           <Button variant="lime" size="lg" className="w-full" asChild>
-            <Link to="/business/signup">{t("new_create")}</Link>
+            <Link to="/business/signup" onClick={choose}>
+              {t("new_create")}
+            </Link>
           </Button>
-          <Button variant="outline" size="lg" className="w-full" asChild>
-            <Link to="/staff/signup">{t("area_join")}</Link>
+          <Button variant="secondary" size="lg" className="w-full" asChild>
+            <Link to="/staff/signup" onClick={choose}>
+              {t("area_join")}
+            </Link>
           </Button>
+          <OtherAccountButton
+            onSignedOut={() => void navigate({ to: "/business/login", replace: true })}
+          />
         </div>
+        <p className="mt-4 text-center">
+          <Link
+            to="/"
+            className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4"
+          >
+            {t("client_side")}
+          </Link>
+        </p>
       </SimplePage>
     );
   }

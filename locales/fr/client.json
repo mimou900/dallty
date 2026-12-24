@@ -487,5 +487,6 @@
   "with_any_professional": "Avec un professionnel disponible",
   "zoom": "Zoomer",
   "photo_failed": "Cette photo n'a pas pu être chargée.",
-  "sign_out": "Se déconnecter"
+  "sign_out": "Se déconnecter",
+  "check_your_connection": "Vérifiez votre connexion, puis réessayez."
 }

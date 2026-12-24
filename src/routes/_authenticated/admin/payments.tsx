@@ -9,7 +9,7 @@ import { ListState, Tabs } from "@/features/desk/components/form-parts";
 import { PaymentForm } from "@/features/desk/components/payment-form";
 import { Avatar } from "@/components/shared/tiles";
 import { Button } from "@/components/ui/button";
-import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
+import { FullPage } from "@/components/ui/full-page";
 import { money, useActiveCurrency, useManagedBusinesses } from "@/features/desk/queries/businesses";
 import { useBookingContacts, useManagedBookings } from "@/features/desk/queries/bookings";
 import { useDeskDate } from "@/features/desk/desk-date";
@@ -140,17 +140,13 @@ function PaymentsPage() {
         </Button>
       )}
 
-      <ResponsiveSheet
+      <FullPage
         open={Boolean(paying)}
         onOpenChange={(open) => !open && setPayingId(null)}
         title={paying?.client ?? ""}
       >
-        {paying && (
-          <div className="pb-4">
-            <PaymentForm key={paying.id} item={paying} onDone={() => setPayingId(null)} />
-          </div>
-        )}
-      </ResponsiveSheet>
+        {paying && <PaymentForm key={paying.id} item={paying} onDone={() => setPayingId(null)} />}
+      </FullPage>
       <BookingSheet item={find(openId)} onClose={() => setOpenId(null)} />
     </div>
   );

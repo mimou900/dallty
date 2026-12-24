@@ -8,6 +8,8 @@ export async function fetchBusiness(slug: string) {
     .from("businesses")
     .select(BUSINESS_COLUMNS)
     .eq("slug", slug)
+    // The page asks again by itself; doing it here too would hide the "try again" screen for long.
+    .retry(false)
     .maybeSingle();
   if (error) throw error;
   return data;

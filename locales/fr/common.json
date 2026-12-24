@@ -30,7 +30,8 @@
     "staff_sign_in": "Connexion employé",
     "business_dashboard": "Tableau de bord professionnel",
     "create_account": "Créer un compte",
-    "sign_out": "Déconnexion"
+    "sign_out": "Déconnexion",
+    "my_salon": "Mon salon"
   },
   "section_today": "Aujourd'hui",
   "section_business": "Établissement",

@@ -12,8 +12,9 @@ import { toast } from "sonner";
 
 import { Choice } from "@/features/desk/components/form-parts";
 import { PhoneField, type PhoneFieldValue } from "@/components/shared/phone-field";
+import { ActionBar } from "@/components/ui/action-bar";
 import { Button } from "@/components/ui/button";
-import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
+import { FullPage } from "@/components/ui/full-page";
 import {
   money,
   useActiveBusiness,
@@ -55,9 +56,9 @@ export function AddBookingProvider({ children }: { children: ReactNode }) {
       }}
     >
       {children}
-      <ResponsiveSheet open={open} onOpenChange={setOpen} title={t("add")} tall>
+      <FullPage open={open} onOpenChange={setOpen} title={t("add")}>
         <AddBookingForm from={from} onDone={() => setOpen(false)} />
-      </ResponsiveSheet>
+      </FullPage>
     </AddBookingContext.Provider>
   );
 }
@@ -175,7 +176,7 @@ function AddBookingForm({ from, onDone }: { from: AddStart; onDone: () => void }
     .reduce((sum, s) => sum + Number(s.discount_price ?? s.price), 0);
 
   return (
-    <form noValidate onSubmit={submit} className="space-y-7 pb-4">
+    <form noValidate onSubmit={submit} className="flex flex-1 flex-col gap-7">
       <fieldset>
         <legend className="mb-2 text-lg font-semibold">{t("which_service")}</legend>
         {loading ? (
@@ -299,7 +300,7 @@ function AddBookingForm({ from, onDone }: { from: AddStart; onDone: () => void }
         {!now && <DayTime day={day} time={time} onDay={setDay} onTime={setTime} className="mt-3" />}
       </fieldset>
 
-      <div className="space-y-3">
+      <ActionBar>
         <p role="alert" className="font-semibold text-destructive empty:hidden">
           {problem && t(problem)}
         </p>
@@ -314,7 +315,7 @@ function AddBookingForm({ from, onDone }: { from: AddStart; onDone: () => void }
           {t("add_short")}
           {total > 0 && ` · ${money(total, currency)}`}
         </Button>
-      </div>
+      </ActionBar>
     </form>
   );
 }

@@ -7,6 +7,7 @@ import { Choice, Choices, Problem, useRoles } from "@/features/desk/components/f
 import { AccountGate, type AccountProfile } from "@/features/auth/components/account-gate";
 import { PropImage } from "@/components/shared/prop-image";
 import { SimplePage } from "@/components/shared/simple-page";
+import { ActionBar } from "@/components/ui/action-bar";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useTranslation } from "@/lib/i18n/hooks";
@@ -34,8 +35,11 @@ function JoinPage() {
   const { salon } = Route.useSearch();
   const { t } = useTranslation("desk");
   return (
-    <SimplePage prop="tools">
-      <AccountGate title={t("join_phone")}>
+    <SimplePage prop="tools" business>
+      <AccountGate
+        title={t("join_phone")}
+        next={salon ? `/staff/signup?salon=${salon}` : "/staff/signup"}
+      >
         {(user, profile) => <Join userId={user.id} profile={profile} invitedTo={salon} />}
       </AccountGate>
     </SimplePage>
@@ -201,7 +205,7 @@ function Join({
     );
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-1 flex-col gap-6 lg:flex-none">
       <div className="flex items-center gap-3 rounded-3xl border bg-card p-4">
         <div className="min-w-0 flex-1">
           <p className="truncate text-h3">{salon.name}</p>
@@ -220,17 +224,19 @@ function Join({
         value={[title]}
         onToggle={setTitle}
       />
-      <Problem message={send.isError ? "error" : null} />
-      <Button
-        variant="lime"
-        size="lg"
-        className="w-full"
-        disabled={send.isPending}
-        onClick={() => send.mutate()}
-      >
-        {send.isPending && <Loader className="animate-spin" />}
-        {t("join_send")}
-      </Button>
+      <ActionBar className="-mx-5 px-5">
+        <Problem message={send.isError ? "error" : null} />
+        <Button
+          variant="lime"
+          size="lg"
+          className="w-full"
+          disabled={send.isPending}
+          onClick={() => send.mutate()}
+        >
+          {send.isPending && <Loader className="animate-spin" />}
+          {t("join_send")}
+        </Button>
+      </ActionBar>
     </div>
   );
 }

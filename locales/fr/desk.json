@@ -343,5 +343,15 @@
   "area_join": "Je travaille dans un salon",
   "no_free": "Pas de place ce jour.",
   "move_q": "Déplacer ce rendez-vous ?",
-  "yes_move": "Oui, déplacer"
+  "yes_move": "Oui, déplacer",
+  "login_title": "Connectez-vous à votre salon",
+  "login_new": "Nouveau sur Dallty ?",
+  "login_client": "Je suis client",
+  "area_help": "Ce compte n'a pas encore de salon.",
+  "account_title": "Quel compte pour votre salon ?",
+  "account_me": "Vous êtes connecté avec",
+  "account_help": "Avec ce compte, vous avez votre salon et vos rendez-vous personnels ensemble. Pour les séparer, utilisez une autre adresse e-mail.",
+  "account_keep": "Continuer avec ce compte",
+  "account_other": "Utiliser un autre compte",
+  "client_side": "Voir Dallty comme client"
 }

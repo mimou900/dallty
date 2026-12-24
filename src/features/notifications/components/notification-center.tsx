@@ -19,6 +19,7 @@ import { toast } from "sonner";
 
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { EmptyState } from "@/components/shared/empty-state";
+import { FullPage } from "@/components/ui/full-page";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { useBreakpoint } from "@/hooks/use-breakpoint";
 import { supabase } from "@/integrations/supabase/client";
@@ -235,6 +236,17 @@ export function NotificationCenter({
     </div>
   );
 
+  // Salon pages open everything as a page; the client side keeps its sheets.
+  if (phone && variant === "default") {
+    return (
+      <>
+        {trigger}
+        <FullPage open={open} onOpenChange={setOpen} title={t("title")} className="pb-6">
+          {list}
+        </FullPage>
+      </>
+    );
+  }
   if (phone) {
     return (
       <>

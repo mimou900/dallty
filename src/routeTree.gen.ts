@@ -30,6 +30,7 @@ import { Route as AuthSmsHookRouteImport } from './routes/auth/sms-hook'
 import { Route as AuthWhatsappWebhookRouteImport } from './routes/auth/whatsapp-webhook'
 import { Route as BusinessIdBusinessIdRouteImport } from './routes/business-id.$businessId'
 import { Route as BusinessBusinessSlugRouteImport } from './routes/business.$businessSlug'
+import { Route as BusinessLoginRouteImport } from './routes/business/login'
 import { Route as BusinessSignupRouteImport } from './routes/business/signup'
 import { Route as ProProIdRouteImport } from './routes/pro.$proId'
 import { Route as SalonSalonIdRouteImport } from './routes/salon.$salonId'
@@ -168,6 +169,11 @@ const BusinessIdBusinessIdRoute = BusinessIdBusinessIdRouteImport.update({
 const BusinessBusinessSlugRoute = BusinessBusinessSlugRouteImport.update({
   id: '/business/$businessSlug',
   path: '/business/$businessSlug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BusinessLoginRoute = BusinessLoginRouteImport.update({
+  id: '/business/login',
+  path: '/business/login',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BusinessSignupRoute = BusinessSignupRouteImport.update({
@@ -390,6 +396,7 @@ export interface FileRoutesByFullPath {
   '/auth/whatsapp-webhook': typeof AuthWhatsappWebhookRoute
   '/business-id/$businessId': typeof BusinessIdBusinessIdRoute
   '/business/$businessSlug': typeof BusinessBusinessSlugRoute
+  '/business/login': typeof BusinessLoginRoute
   '/business/signup': typeof BusinessSignupRoute
   '/pro/$proId': typeof ProProIdRoute
   '/salon/$salonId': typeof SalonSalonIdRoute
@@ -445,6 +452,7 @@ export interface FileRoutesByTo {
   '/auth/whatsapp-webhook': typeof AuthWhatsappWebhookRoute
   '/business-id/$businessId': typeof BusinessIdBusinessIdRoute
   '/business/$businessSlug': typeof BusinessBusinessSlugRoute
+  '/business/login': typeof BusinessLoginRoute
   '/business/signup': typeof BusinessSignupRoute
   '/pro/$proId': typeof ProProIdRoute
   '/salon/$salonId': typeof SalonSalonIdRoute
@@ -503,6 +511,7 @@ export interface FileRoutesById {
   '/auth/whatsapp-webhook': typeof AuthWhatsappWebhookRoute
   '/business-id/$businessId': typeof BusinessIdBusinessIdRoute
   '/business/$businessSlug': typeof BusinessBusinessSlugRoute
+  '/business/login': typeof BusinessLoginRoute
   '/business/signup': typeof BusinessSignupRoute
   '/pro/$proId': typeof ProProIdRoute
   '/salon/$salonId': typeof SalonSalonIdRoute
@@ -561,6 +570,7 @@ export interface FileRouteTypes {
     | '/auth/whatsapp-webhook'
     | '/business-id/$businessId'
     | '/business/$businessSlug'
+    | '/business/login'
     | '/business/signup'
     | '/pro/$proId'
     | '/salon/$salonId'
@@ -616,6 +626,7 @@ export interface FileRouteTypes {
     | '/auth/whatsapp-webhook'
     | '/business-id/$businessId'
     | '/business/$businessSlug'
+    | '/business/login'
     | '/business/signup'
     | '/pro/$proId'
     | '/salon/$salonId'
@@ -673,6 +684,7 @@ export interface FileRouteTypes {
     | '/auth/whatsapp-webhook'
     | '/business-id/$businessId'
     | '/business/$businessSlug'
+    | '/business/login'
     | '/business/signup'
     | '/pro/$proId'
     | '/salon/$salonId'
@@ -723,6 +735,7 @@ export interface RootRouteChildren {
   VerifyOtpRoute: typeof VerifyOtpRoute
   BusinessIdBusinessIdRoute: typeof BusinessIdBusinessIdRoute
   BusinessBusinessSlugRoute: typeof BusinessBusinessSlugRoute
+  BusinessLoginRoute: typeof BusinessLoginRoute
   BusinessSignupRoute: typeof BusinessSignupRoute
   ProProIdRoute: typeof ProProIdRoute
   SalonSalonIdRoute: typeof SalonSalonIdRoute
@@ -876,6 +889,13 @@ declare module '@tanstack/react-router' {
       path: '/business/$businessSlug'
       fullPath: '/business/$businessSlug'
       preLoaderRoute: typeof BusinessBusinessSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/business/login': {
+      id: '/business/login'
+      path: '/business/login'
+      fullPath: '/business/login'
+      preLoaderRoute: typeof BusinessLoginRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/business/signup': {
@@ -1250,6 +1270,7 @@ const rootRouteChildren: RootRouteChildren = {
   VerifyOtpRoute: VerifyOtpRoute,
   BusinessIdBusinessIdRoute: BusinessIdBusinessIdRoute,
   BusinessBusinessSlugRoute: BusinessBusinessSlugRoute,
+  BusinessLoginRoute: BusinessLoginRoute,
   BusinessSignupRoute: BusinessSignupRoute,
   ProProIdRoute: ProProIdRoute,
   SalonSalonIdRoute: SalonSalonIdRoute,
