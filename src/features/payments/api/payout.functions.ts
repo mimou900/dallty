@@ -172,7 +172,11 @@ export const createStaffPayout = createServerFn({ method: "POST" })
             amount: e.amount,
           })) as never,
         );
-        if (itemsErr) throw new Error(sanitizeDbError(itemsErr));
+        if (itemsErr) {
+          // Another payout already holds these earnings: this one covers nothing and must not stay.
+          await supabaseAdmin.from("staff_payouts").delete().eq("id", payout.id);
+          throw new Error(sanitizeDbError(itemsErr));
+        }
 
         await supabaseAdmin.from("admin_audit_log").insert({
           actor_id: context.userId,
@@ -191,6 +195,9 @@ export const createStaffPayout = createServerFn({ method: "POST" })
       },
     );
   });
+
+/** States a payout can still leave. Paid, failed and cancelled are final. */
+const LIVE = ["pending", "available", "processing"] as const;
 
 const settlePayoutInput = z.object({
   payoutId: z.string().uuid(),
@@ -234,14 +241,21 @@ export const settleStaffPayout = createServerFn({ method: "POST" })
     if (!owns && !permitted) throw new Error("NOT_AUTHORIZED");
 
     if (data.status === "failed" || data.status === "cancelled") {
-      if (payout.status === "paid") throw new Error("PAYOUT_ALREADY_PAID");
-      await supabaseAdmin.from("staff_payout_items").delete().eq("payout_id", payout.id);
-      const { error } = await supabaseAdmin
+      // Its state first: earnings are only given back once nobody can mark it paid any more.
+      const { data: closed, error } = await supabaseAdmin
         .from("staff_payouts")
         .update({ status: data.status, reference: data.reference ?? null } as never)
         .eq("id", payout.id)
-        .neq("status", "paid");
+        .in("status", [...LIVE])
+        .select("id")
+        .maybeSingle();
       if (error) throw new Error(sanitizeDbError(error));
+      if (!closed) throw new Error("PAYOUT_CLOSED");
+      const { error: freeError } = await supabaseAdmin
+        .from("staff_payout_items")
+        .delete()
+        .eq("payout_id", payout.id);
+      if (freeError) throw new Error(sanitizeDbError(freeError));
       await supabaseAdmin.from("admin_audit_log").insert({
         actor_id: context.userId,
         action: `payout.staff_${data.status}`,
@@ -253,12 +267,15 @@ export const settleStaffPayout = createServerFn({ method: "POST" })
     }
 
     if (data.status === "processing") {
-      const { error } = await supabaseAdmin
+      const { data: moved, error } = await supabaseAdmin
         .from("staff_payouts")
         .update({ status: "processing", reference: data.reference ?? null } as never)
         .eq("id", payout.id)
-        .neq("status", "paid");
+        .in("status", [...LIVE])
+        .select("id")
+        .maybeSingle();
       if (error) throw new Error(sanitizeDbError(error));
+      if (!moved) throw new Error("PAYOUT_CLOSED");
       return { ok: true };
     }
 
@@ -267,6 +284,14 @@ export const settleStaffPayout = createServerFn({ method: "POST" })
       supabaseAdmin,
       { actorId: context.userId, operation: "settle_staff_payout_paid", key: payout.id },
       async () => {
+        // The earnings are written all at once or not at all, so one is enough to know.
+        const { data: covered, error: coveredError } = await supabaseAdmin
+          .from("staff_payout_items")
+          .select("id")
+          .eq("payout_id", payout.id)
+          .limit(1);
+        if (coveredError) throw new Error(sanitizeDbError(coveredError));
+        if (!covered.length) throw new Error("PAYOUT_CLOSED");
         const { data: updated, error: updateErr } = await supabaseAdmin
           .from("staff_payouts")
           .update({
@@ -276,11 +301,14 @@ export const settleStaffPayout = createServerFn({ method: "POST" })
           } as never)
           .eq("id", payout.id)
           // Never one that was given up: its earnings are owed again.
-          .in("status", ["pending", "available", "processing"])
+          .in("status", [...LIVE])
           .select("id")
           .maybeSingle();
         if (updateErr) throw new Error(sanitizeDbError(updateErr));
-        if (!updated) return { ok: true, alreadyPaid: true };
+        if (!updated) {
+          if (payout.status === "paid") return { ok: true, alreadyPaid: true };
+          throw new Error("PAYOUT_CLOSED");
+        }
 
         // What was taken off goes back to the salon, so nobody still owes it.
         const deduction = Number(payout.deduction ?? 0);
