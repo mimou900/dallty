@@ -9,6 +9,7 @@ export function isOnlineMethod(value: unknown): value is OnlineMethod {
 
 /** Decimals of the currencies cards are charged in. One that is not here is not offered. */
 const CARD_DECIMALS: Record<string, 2 | 3> = {
+  EUR: 2,
   DZD: 2,
   MAD: 2,
   AED: 2,

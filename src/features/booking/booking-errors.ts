@@ -71,6 +71,8 @@ export function bookingErrorMessage(
       return tb("hold.error_limit_hour");
     case "BOOKING_LIMIT_DAY":
       return tb("hold.error_limit_day");
+    case "BOOKING_PAUSED":
+      return tb("hold.error_paused");
     case "INVALID_BOOKING_CONTEXT":
       return tb("hold.error_invalid_context");
     case "CUSTOMER_ACCOUNT_REQUIRED":

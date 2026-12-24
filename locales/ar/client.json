@@ -509,5 +509,6 @@
   "pay_time_gone": "لم يعد موعدك محجوزا",
   "pay_time_gone_sub": "لم يتم أي حجز. اختر موعدا من جديد.",
   "pay_choose_again": "اختر موعدا",
-  "photo_change": "تغيير الصورة"
+  "photo_change": "تغيير الصورة",
+  "pay_euro": "{{v1}}، رسوم الدفع مشمولة"
 }

@@ -1,6 +1,11 @@
+import { useQuery } from "@tanstack/react-query";
+
 import { CreditCard, Store, Wallet, type Icon } from "@/components/icons";
+import { cardPrice } from "@/features/payments/api/online-payment.functions";
 import { takesCurrency, type OnlineMethod } from "@/features/payments/online-methods";
 import { PAY_LABEL, useOnlineMethods, type PayWith } from "@/features/payments/pay-with";
+import { formatMoney } from "@/lib/countries";
+import { useLocale } from "@/lib/i18n";
 import { useTranslation } from "@/lib/i18n/hooks";
 import type { NamespaceKeyMap } from "@/lib/i18n/keys.gen";
 import { cn } from "@/lib/utils";
@@ -13,10 +18,21 @@ const ONLINE: { method: OnlineMethod; icon: Icon; also?: ClientKey }[] = [
   { method: "card", icon: CreditCard, also: "pay_phone" },
 ];
 
+/** What a foreign card pays, in euros. Null while cards pay in dinars, or nothing is owed. */
+export function useCardPrice(amount: number | null, currency: string) {
+  return useQuery({
+    queryKey: ["card-price", amount],
+    enabled: amount !== null && amount > 0 && currency === "DZD",
+    queryFn: () => cardPrice({ data: { amount: amount! } }),
+    staleTime: 5 * 60_000,
+  }).data;
+}
+
 /** How to pay. What cannot be used yet is shown and says why, so nobody looks for it. */
 export function PaymentOptions({
   labelledBy,
   currency,
+  amount = null,
   value,
   onChange,
   atSalon = false,
@@ -24,6 +40,8 @@ export function PaymentOptions({
 }: {
   labelledBy: string;
   currency: string;
+  /** What there is to pay, to say it in euros before anyone pays by card. */
+  amount?: number | null;
   value: PayWith | null;
   onChange: (value: PayWith) => void;
   atSalon?: boolean;
@@ -31,7 +49,9 @@ export function PaymentOptions({
   noPrice?: boolean;
 }) {
   const { t } = useTranslation("client");
+  const { lang } = useLocale();
   const { data: on = [] } = useOnlineMethods();
+  const euros = useCardPrice(on.includes("card") && !noPrice ? amount : null, currency);
 
   const option = (method: PayWith, IconFor: Icon, sub: string | null, off: ClientKey | null) => (
     <label
@@ -77,7 +97,11 @@ export function PaymentOptions({
           option(
             method,
             icon,
-            also ? t(also) : null,
+            method === "card" && euros
+              ? t("pay_euro", { v1: formatMoney(euros.total, "EUR", lang) })
+              : also
+                ? t(also)
+                : null,
             !on.includes(method) ? "pay_soon" : noPrice ? "price_on_request" : null,
           ),
       )}

@@ -16,6 +16,8 @@ import { type BookingPhase } from "@/features/booking/booking-phase";
 import { type HoldState } from "@/features/booking/booking-phase";
 import { extractBookingErrorCode } from "@/features/booking/booking-errors";
 import { bookingErrorMessage } from "@/features/booking/booking-errors";
+import { deviceLook } from "@/features/booking/device-look";
+import { sendSoon } from "@/features/notifications/send-soon";
 import { ANY_SPECIALIST } from "@/features/booking/any-specialist";
 import type { BookingSelection } from "@/features/booking/use-booking-selection";
 import type { BookingCustomer } from "@/features/booking/use-booking-customer";
@@ -151,6 +153,7 @@ export function useBookingHold({
         serviceIds: [service.id],
         staffId: params.staffId === ANY_SPECIALIST ? null : params.staffId,
         startsAt: params.startsAt,
+        look: deviceLook(),
       };
       return await createBookingHold({ data: payload });
     },
@@ -177,9 +180,6 @@ export function useBookingHold({
       // Signing in took a while and the time is gone, or it could not be held: choose again.
       setStep(3);
       queryClient.invalidateQueries({ queryKey: ["slots"] });
-      if (code !== "SLOT_UNAVAILABLE" && code !== "CUSTOMER_ACCOUNT_REQUIRED") {
-        toast.error(bookingErrorMessage(code, tb));
-      }
     },
   });
 
@@ -216,6 +216,7 @@ export function useBookingHold({
       queryClient.invalidateQueries({ queryKey: ["day-availability"] });
       clearPendingBooking();
       setBookingPhase("success");
+      sendSoon();
       // Nothing is booked yet: the time is kept, and the payment makes the appointment.
       if (data.status === "held" && payWith !== "salon") {
         void navigate({

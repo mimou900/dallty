@@ -68,7 +68,7 @@ export const NOTIFICATION_POLICY: Record<NotificationEventType, NotificationEven
   booking_pending_confirmation: {
     category: "transactional",
     priority: "normal",
-    recipients: { customer: ["email"] },
+    recipients: { customer: ["email"], owner: ["email"] },
     templateKey: "booking_pending_confirmation",
   },
   booking_cancelled: {
@@ -156,6 +156,7 @@ export const NOTIFICATION_POLICY: Record<NotificationEventType, NotificationEven
 export const OWNER_EMAIL_PREFERENCE_COLUMN: Partial<
   Record<NotificationEventType, "notify_new_booking" | "notify_cancellation">
 > = {
+  booking_pending_confirmation: "notify_new_booking",
   booking_confirmed: "notify_new_booking",
   booking_cancelled: "notify_cancellation",
 };

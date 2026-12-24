@@ -298,6 +298,10 @@ export async function holdCore(supabaseAdmin: Db, params: HoldParams) {
   ) {
     throw new Error("BUSINESS_CLOSED");
   }
+  if (business.owner_id) {
+    const { salonPlanIsOver } = await import("@/features/subscriptions/server/plan-bills.server");
+    if (await salonPlanIsOver(supabaseAdmin, business.id)) throw new Error("BUSINESS_CLOSED");
+  }
 
   // Hold duration: business override -> country default -> hardcoded fallback (brief §26).
   let holdMinutes = business.hold_minutes ?? HOLD_DURATION_MINUTES;

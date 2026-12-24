@@ -6,6 +6,7 @@ import {
   toMinorUnits,
   type OnlineMethod,
 } from "@/features/payments/online-methods";
+import { inEuros } from "@/features/payments/server/money-settings.server";
 import { isRealNumber } from "@/lib/phone";
 import { payingUntil } from "@/features/booking/server/booking-engine.server";
 import { emitFinancialEvent } from "@/features/payments/server/financial-event.server";
@@ -18,7 +19,13 @@ import { providerFor, type PaymentProvider } from "@/features/payments/server/pr
 import { onlinePostings } from "@/features/payments/server/settlement";
 
 /** Stripe closes its page after 31 minutes; before that, a second tap reopens the same page. */
-const REUSE_MINUTES = 25;
+export const REUSE_MINUTES = 25;
+const FEE: Record<string, string> = {
+  fr: "Frais de paiement",
+  ar: "رسوم الدفع",
+  en: "Payment fee",
+};
+export const feeLabel = (lang: string) => FEE[lang] ?? FEE.en;
 
 async function alreadyPaid(db: Db, bookingId: string): Promise<number> {
   const { data, error } = await db
@@ -64,14 +71,11 @@ export async function settle(db: Db, intentId: string): Promise<"paid" | "open" 
   }
 
   const amount = Number(intent.expected_amount);
-  if (
-    (answer.minorUnits !== undefined &&
-      answer.minorUnits !== toMinorUnits(amount, intent.currency)) ||
-    (answer.currency !== undefined && answer.currency !== intent.currency)
-  ) {
-    console.error("[payments] the provider was paid something else than the bill", intent.id);
-    throw new Error("PAYMENT_AMOUNT_MISMATCH");
-  }
+  assertSameMoney(answer, {
+    id: intent.id,
+    amount: Number(intent.charged_amount ?? amount),
+    currency: intent.charged_currency ?? intent.currency,
+  });
 
   const { data: booking, error: bookingError } = await db
     .from("bookings")
@@ -140,10 +144,30 @@ export async function settle(db: Db, intentId: string): Promise<"paid" | "open" 
       const { tellDallty } = await import("@/features/booking/server/salon-request.server");
       if (!live) await tellDallty(db, booking.id, "request_paid_cancelled");
       else if (!booking.businesses?.owner_id) await tellDallty(db, booking.id, "request_paid");
+      const { processNotificationOutbox } =
+        await import("@/features/notifications/server/notification-engine.server");
+      await processNotificationOutbox(db, 10).catch((error: unknown) =>
+        console.error("[payments] emails wait for the next run", error),
+      );
       return "paid";
     }
   }
   throw new Error("PAYMENT_BUSY");
+}
+
+/** The company must have been paid exactly what the bill says. */
+export function assertSameMoney(
+  answer: { minorUnits?: number; currency?: string },
+  bill: { id: string; amount: number; currency: string },
+) {
+  if (
+    (answer.minorUnits !== undefined &&
+      answer.minorUnits !== toMinorUnits(bill.amount, bill.currency)) ||
+    (answer.currency !== undefined && answer.currency !== bill.currency)
+  ) {
+    console.error("[payments] the provider was paid something else than the bill", bill.id);
+    throw new Error("PAYMENT_AMOUNT_MISMATCH");
+  }
 }
 
 async function endBill(db: Db, id: string, status: "failed" | "cancelled") {
@@ -246,6 +270,7 @@ export async function startPayment(
   const amount =
     Math.round((Number(booking.total_price) - (await alreadyPaid(db, booking.id))) * 100) / 100;
   if (amount <= 0) throw new Error("BOOKING_NOT_PAYABLE");
+  const euros = p.method === "card" && currency === "DZD" ? await inEuros(db, amount) : null;
 
   for (const [i, bill] of (earlier ?? []).entries()) {
     if (!bill.provider_reference) {
@@ -278,6 +303,7 @@ export async function startPayment(
       method_code: p.method,
       currency,
       expected_amount: amount,
+      ...(euros && { charged_amount: euros.total, charged_currency: "EUR" }),
     })
     .select("id")
     .single();
@@ -287,8 +313,15 @@ export async function startPayment(
 
   const bill = {
     intentId: intent.id,
-    amount,
-    currency,
+    amount: euros?.total ?? amount,
+    currency: euros ? "EUR" : currency,
+    fee: euros ? { label: feeLabel(p.lang), amount: euros.fee } : undefined,
+    record: {
+      booking: booking.id,
+      collected_for: booking.business_id,
+      forwarded: `${amount} ${currency}`,
+      ...(euros && { own_fee: `${euros.fee} EUR` }),
+    },
     label: [booking.services?.name, booking.businesses?.name].filter(Boolean).join(", "),
     lang: p.lang,
     customer: {

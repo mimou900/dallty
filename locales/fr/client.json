@@ -509,5 +509,6 @@
   "pay_time_gone": "Votre créneau n'est plus gardé",
   "pay_time_gone_sub": "Rien n'est réservé. Choisissez à nouveau un horaire.",
   "pay_choose_again": "Choisir un horaire",
-  "photo_change": "Changer la photo"
+  "photo_change": "Changer la photo",
+  "pay_euro": "{{v1}}, frais de paiement compris"
 }

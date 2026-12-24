@@ -30,6 +30,7 @@ export function TimeStep({ flow }: { flow: BookingFlow }) {
     stashBooking,
     businessSlug,
     bookingPhase,
+    bookingErrorCode,
     setBookingErrorCode,
     setBookingPhase,
     slot,
@@ -128,9 +129,12 @@ export function TimeStep({ flow }: { flow: BookingFlow }) {
         </div>
       ) : (
         <div className="mt-5 grid grid-cols-3 gap-3 sm:grid-cols-4">
-          {bookingPhase === "slot_unavailable" && (
-            <p className="col-span-full rounded-2xl bg-destructive/10 px-4 py-2.5 text-sm font-semibold text-destructive">
-              {bookingErrorMessage("SLOT_UNAVAILABLE", tb)}
+          {bookingErrorCode && bookingPhase !== "account_blocked" && (
+            <p
+              role="alert"
+              className="col-span-full rounded-2xl bg-destructive/10 px-4 py-2.5 font-semibold text-destructive"
+            >
+              {bookingErrorMessage(bookingErrorCode, tb)}
             </p>
           )}
           {bookingPhase === "account_blocked" && (

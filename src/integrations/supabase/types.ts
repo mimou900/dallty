@@ -494,12 +494,28 @@ export type Database = {
         ];
       };
       booking_devices: {
-        Row: { booking_id: string; device_hash: string; ip_hash: string; created_at: string };
-        Insert: { booking_id: string; device_hash: string; ip_hash: string; created_at?: string };
+        Row: {
+          booking_id: string;
+          client_cancelled: boolean;
+          device_hash: string;
+          ip_hash: string;
+          look_hash: string | null;
+          created_at: string;
+        };
+        Insert: {
+          booking_id: string;
+          client_cancelled?: boolean;
+          device_hash: string;
+          ip_hash: string;
+          look_hash?: string | null;
+          created_at?: string;
+        };
         Update: {
           booking_id?: string;
+          client_cancelled?: boolean;
           device_hash?: string;
           ip_hash?: string;
+          look_hash?: string | null;
           created_at?: string;
         };
         Relationships: [];
@@ -593,6 +609,39 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
+      };
+      booking_pauses: {
+        Row: {
+          created_at: string;
+          customer_id: string | null;
+          device_hash: string;
+          id: string;
+          ip_hash: string;
+          look_hash: string | null;
+          reason: string;
+          until: string;
+        };
+        Insert: {
+          created_at?: string;
+          customer_id?: string | null;
+          device_hash: string;
+          id?: string;
+          ip_hash: string;
+          look_hash?: string | null;
+          reason: string;
+          until: string;
+        };
+        Update: {
+          created_at?: string;
+          customer_id?: string | null;
+          device_hash?: string;
+          id?: string;
+          ip_hash?: string;
+          look_hash?: string | null;
+          reason?: string;
+          until?: string;
+        };
+        Relationships: [];
       };
       booking_status_history: {
         Row: {
@@ -2213,6 +2262,36 @@ export type Database = {
           },
         ];
       };
+      money_settings: {
+        Row: {
+          card_fee_fixed: number;
+          card_fee_percent: number;
+          euro_client_rate: number;
+          euro_salon_rate: number;
+          id: boolean;
+          minimum_payout: number;
+          updated_at: string;
+        };
+        Insert: {
+          card_fee_fixed?: number;
+          card_fee_percent?: number;
+          euro_client_rate?: number;
+          euro_salon_rate?: number;
+          id?: boolean;
+          minimum_payout?: number;
+          updated_at?: string;
+        };
+        Update: {
+          card_fee_fixed?: number;
+          card_fee_percent?: number;
+          euro_client_rate?: number;
+          euro_salon_rate?: number;
+          id?: boolean;
+          minimum_payout?: number;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       newsletter_subscribers: {
         Row: {
           created_at: string;
@@ -2483,6 +2562,8 @@ export type Database = {
         Row: {
           booking_id: string;
           business_id: string;
+          charged_amount: number | null;
+          charged_currency: string | null;
           checkout_url: string | null;
           completed_at: string | null;
           created_at: string;
@@ -2499,6 +2580,8 @@ export type Database = {
         Insert: {
           booking_id: string;
           business_id: string;
+          charged_amount?: number | null;
+          charged_currency?: string | null;
           checkout_url?: string | null;
           completed_at?: string | null;
           created_at?: string;
@@ -2515,6 +2598,8 @@ export type Database = {
         Update: {
           booking_id?: string;
           business_id?: string;
+          charged_amount?: number | null;
+          charged_currency?: string | null;
           checkout_url?: string | null;
           completed_at?: string | null;
           created_at?: string;
@@ -2710,6 +2795,36 @@ export type Database = {
           },
         ];
       };
+      payout_runs: {
+        Row: {
+          checkout_url: string | null;
+          created_at: string;
+          id: string;
+          paid_at: string | null;
+          provider_reference: string | null;
+          status: string;
+          total: number;
+        };
+        Insert: {
+          checkout_url?: string | null;
+          created_at?: string;
+          id?: string;
+          paid_at?: string | null;
+          provider_reference?: string | null;
+          status?: string;
+          total?: number;
+        };
+        Update: {
+          checkout_url?: string | null;
+          created_at?: string;
+          id?: string;
+          paid_at?: string | null;
+          provider_reference?: string | null;
+          status?: string;
+          total?: number;
+        };
+        Relationships: [];
+      };
       permissions: {
         Row: {
           created_at: string;
@@ -2730,6 +2845,81 @@ export type Database = {
           key?: string;
         };
         Relationships: [];
+      };
+      plan_bills: {
+        Row: {
+          amount: number;
+          billing_interval: string;
+          business_id: string;
+          charged_amount: number | null;
+          charged_currency: string | null;
+          checkout_url: string | null;
+          completed_at: string | null;
+          created_at: string;
+          created_by: string;
+          currency: string;
+          id: string;
+          method_code: string;
+          period_end: string;
+          period_start: string;
+          plan_key: string;
+          provider_reference: string | null;
+          status: string;
+        };
+        Insert: {
+          amount: number;
+          billing_interval: string;
+          business_id: string;
+          charged_amount?: number | null;
+          charged_currency?: string | null;
+          checkout_url?: string | null;
+          completed_at?: string | null;
+          created_at?: string;
+          created_by: string;
+          currency?: string;
+          id?: string;
+          method_code: string;
+          period_end: string;
+          period_start: string;
+          plan_key: string;
+          provider_reference?: string | null;
+          status?: string;
+        };
+        Update: {
+          amount?: number;
+          billing_interval?: string;
+          business_id?: string;
+          charged_amount?: number | null;
+          charged_currency?: string | null;
+          checkout_url?: string | null;
+          completed_at?: string | null;
+          created_at?: string;
+          created_by?: string;
+          currency?: string;
+          id?: string;
+          method_code?: string;
+          period_end?: string;
+          period_start?: string;
+          plan_key?: string;
+          provider_reference?: string | null;
+          status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "plan_bills_business_id_fkey";
+            columns: ["business_id"];
+            isOneToOne: false;
+            referencedRelation: "businesses";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "plan_bills_plan_key_fkey";
+            columns: ["plan_key"];
+            isOneToOne: false;
+            referencedRelation: "subscription_plans";
+            referencedColumns: ["plan_key"];
+          },
+        ];
       };
       platform_roles: {
         Row: {
@@ -3238,6 +3428,95 @@ export type Database = {
           },
         ];
       };
+      salon_bank_accounts: {
+        Row: {
+          address: string;
+          business_id: string;
+          contact_ref: string | null;
+          first_name: string;
+          last_name: string;
+          phone: string;
+          rib: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        Insert: {
+          address: string;
+          business_id: string;
+          contact_ref?: string | null;
+          first_name: string;
+          last_name: string;
+          phone: string;
+          rib: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          address?: string;
+          business_id?: string;
+          contact_ref?: string | null;
+          first_name?: string;
+          last_name?: string;
+          phone?: string;
+          rib?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "salon_bank_accounts_business_id_fkey";
+            columns: ["business_id"];
+            isOneToOne: true;
+            referencedRelation: "businesses";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      salon_payouts: {
+        Row: {
+          amount: number;
+          business_id: string;
+          created_at: string;
+          id: string;
+          paid_at: string | null;
+          run_id: string;
+          status: string;
+        };
+        Insert: {
+          amount: number;
+          business_id: string;
+          created_at?: string;
+          id?: string;
+          paid_at?: string | null;
+          run_id: string;
+          status?: string;
+        };
+        Update: {
+          amount?: number;
+          business_id?: string;
+          created_at?: string;
+          id?: string;
+          paid_at?: string | null;
+          run_id?: string;
+          status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "salon_payouts_business_id_fkey";
+            columns: ["business_id"];
+            isOneToOne: false;
+            referencedRelation: "businesses";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "salon_payouts_run_id_fkey";
+            columns: ["run_id"];
+            isOneToOne: false;
+            referencedRelation: "payout_runs";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       services: {
         Row: {
           buffer_minutes: number | null;
@@ -3619,6 +3898,45 @@ export type Database = {
           },
         ];
       };
+      staff_deductions: {
+        Row: {
+          business_id: string;
+          fixed_amount: number | null;
+          percentage: number | null;
+          staff_id: string;
+          updated_at: string;
+        };
+        Insert: {
+          business_id: string;
+          fixed_amount?: number | null;
+          percentage?: number | null;
+          staff_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          business_id?: string;
+          fixed_amount?: number | null;
+          percentage?: number | null;
+          staff_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "staff_deductions_business_id_fkey";
+            columns: ["business_id"];
+            isOneToOne: false;
+            referencedRelation: "businesses";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "staff_deductions_staff_id_fkey";
+            columns: ["staff_id"];
+            isOneToOne: true;
+            referencedRelation: "staff";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       staff_join_requests: {
         Row: {
           business_id: string;
@@ -3789,6 +4107,7 @@ export type Database = {
           business_id: string;
           created_at: string;
           currency: string;
+          deduction: number;
           id: string;
           method_code: string | null;
           paid_at: string | null;
@@ -3804,6 +4123,7 @@ export type Database = {
           business_id: string;
           created_at?: string;
           currency: string;
+          deduction?: number;
           id?: string;
           method_code?: string | null;
           paid_at?: string | null;
@@ -3819,6 +4139,7 @@ export type Database = {
           business_id?: string;
           created_at?: string;
           currency?: string;
+          deduction?: number;
           id?: string;
           method_code?: string | null;
           paid_at?: string | null;
@@ -4410,6 +4731,10 @@ export type Database = {
       };
     };
     Functions: {
+      booking_pause: {
+        Args: { _customer_id: string; _device_hash: string; _look_hash: string; _ip_hash: string };
+        Returns: string | null;
+      };
       bump_slug_redirect_hit: {
         Args: { _old_slug: string };
         Returns: undefined;
@@ -4444,6 +4769,10 @@ export type Database = {
           _except?: string;
         };
         Returns: string | null;
+      };
+      finish_payout_run: {
+        Args: { _run_id: string; _paid: boolean };
+        Returns: string;
       };
       popular_services: { Args: { _business_id: string }; Returns: string[] };
       claim_notification_outbox_batch: {
@@ -4604,6 +4933,10 @@ export type Database = {
         Args: { _salon_id: string; _user_id: string };
         Returns: boolean;
       };
+      prepare_payout_run: {
+        Args: never;
+        Returns: string | null;
+      };
       recompute_business_listing: {
         Args: { _salon_id: string };
         Returns: undefined;
@@ -4664,6 +4997,10 @@ export type Database = {
         Returns: undefined;
       };
       run_subscription_lifecycle_sweep: { Args: never; Returns: undefined };
+      salon_money: {
+        Args: { _business_id: string };
+        Returns: { ready: number; coming: number }[];
+      };
       search_businesses_page: {
         Args: {
           _category?: string;
@@ -4711,6 +5048,10 @@ export type Database = {
       };
       settle_online_payment: {
         Args: { _already_paid: number; _intent_id: string; _live: boolean; _postings: Json };
+        Returns: string;
+      };
+      settle_plan_bill: {
+        Args: { _bill_id: string };
         Returns: string;
       };
       submit_business_for_review: {

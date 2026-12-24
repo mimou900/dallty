@@ -199,7 +199,7 @@ Super-Admin-only write, editable from `/admin/platform/subscription-plans`.
 `grace_period_entered`/`entitlement_denied`) — mirrors Project 12's own `staff_payouts`/ledger
 split ("one current-state row, immutable trail for the history"), not a new pattern. Together
 they implement the real chain: plan → pricing → subscription → billing period → upgrade/
-downgrade (`changeSubscriptionPlan`) → cancellation (`cancelSubscription`/
+downgrade (`planQuote`, `payForPlan`) → cancellation (`cancelSubscription`/
 `reactivateSubscription`) → renewal (`recordSubscriptionPayment`) → expiration (the lifecycle
 sweep below). `subscription_events` is `INSERT`-only for `authenticated`/`service_role` —
 `UPDATE`/`DELETE` revoked from both, same append-only-audit-trail convention as
@@ -335,7 +335,7 @@ and `subscription.manage`/`subscription.view` are in fact only ever seeded to `'
 `owns_business() OR hasPermission(...)` check let the OR-clause silently override that
 restriction regardless. Fixed by using a literal `businesses.owner_id = userId` check
 (`isLiteralOwner`, `subscription.functions.ts`) instead of `owns_business()` in all 4
-subscription management functions (`getMySubscription`, `changeSubscriptionPlan`,
+subscription management functions (`getMySubscription`, `planQuote`, `payForPlan`,
 `cancelSubscription`, `reactivateSubscription`) **and** the 3 subscription tables' RLS SELECT
 policies, for defense in depth (those tables have no direct authenticated write path, but a
 future direct client read would otherwise have hit the identical gap). **Live-verified**
@@ -627,10 +627,41 @@ is posted to the client's `customer_balance` and logged as "to refund by hand".
 **Whose money.** It arrives in Dallty's own accounts. The salon's `business_balance` is credited,
 less commission and staff share, with the debit typed `online_received` (cash is
 `cash_received`), so what Dallty holds for a salon can always be told apart from its own till.
-Paying salons out is done by hand for now.
+See "Weekly payouts" for how it leaves.
+
+**Euro prices.** A foreign card pays in euros (`money_settings`, `euro.ts`): the price at 280 DA for
+1 EUR, and a fee on its own line that covers the gap to the salon's 270 and the card costs. The
+salon always gets its own price in dinars and never sees euros. `payment_intents.charged_amount`
+keeps what the card paid, and the payment at Stripe carries `collected_for`, `forwarded` and
+`own_fee`, so Dallty's own income can be told from money it passes on.
 
 **Refunds** of online payments are made on the provider's website. `createRefund` refuses them
 (`ONLINE_REFUND_BY_DALLTY`) rather than record a refund that never reached the card.
+
+## Plans paid online
+
+A salon pays its plan from its Dallty balance, by Edahabia/CIB or by card (`plan-bills.server.ts`,
+table `plan_bills`). `settle_plan_bill` writes the payment, the books and the new end in one
+transaction. The same plan starts where the last one ends; a bigger one starts today, with the
+unused days taken off; a smaller one can be paid in the last week. After the end and 3 days of
+grace, clients can no longer book (`salonPlanIsOver`). Before the script is run live, the page
+says paying comes soon and nothing is blocked.
+
+## Weekly payouts
+
+`salon_money()` says what Dallty holds: `ready` (the appointment took place) and `coming`. Once a
+week `prepare_payout_run()` gathers every salon that gave a bank account and is owed at least
+`minimum_payout`. SlickPay cannot send money from a balance by itself: it makes one page, and one
+card payment by the team reaches every salon. The daily job emails that page to the team until it
+is paid. A refused account is left out, the others go on.
+
+In the ledger a payout is `external_cash` to `external_cash`: money changes hands, the salon's
+earnings do not. Never post it on `business_balance`: a salon's balance already has its team's
+share taken off, and the guard against negative balances would refuse it.
+
+**Team pay.** The owner sets each person's share per service (`staff_payout_rules`) and what is
+taken off every payment, fixed or in percent (`staff_deductions`), on the Money page.
+`staff_payouts.amount` is what the person gets, `deduction` what the salon kept.
 
 ## IMPLEMENTED vs. PLANNED
 

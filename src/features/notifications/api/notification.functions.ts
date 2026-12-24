@@ -31,6 +31,22 @@ export const processNotificationOutboxNow = createServerFn({ method: "POST" })
     return processNotificationOutbox(supabaseAdmin, data.batchSize ?? 25);
   });
 
+/**
+ * Sends the emails that are waiting, right after something changed. It takes no list and tells
+ * nothing back: whoever calls it can only make the emails that are due leave a little sooner.
+ */
+export const sendWaitingEmails = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { assertRateLimit } = await import("@/lib/server/rate-limit.server");
+    const { processNotificationOutbox } =
+      await import("@/features/notifications/server/notification-engine.server");
+    await assertRateLimit(supabaseAdmin, `send_waiting:${context.userId}`, 30, 10);
+    await processNotificationOutbox(supabaseAdmin, 10);
+    return { ok: true };
+  });
+
 const registerDeviceTokenInput = z.object({
   token: z.string().trim().min(10).max(4096),
   platform: z.enum(["ios", "android", "web"]),

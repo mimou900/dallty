@@ -44,7 +44,7 @@ async function buildEventVars(
     notifyNewBooking: boolean;
     notifyCancellation: boolean;
   } | null;
-  vars: Record<string, string | number>;
+  varsIn: (lang: Lang) => Record<string, string | number>;
   ctaUrl: string;
 }> {
   const payload = (outbox.payload ?? {}) as Record<string, unknown>;
@@ -82,29 +82,30 @@ async function buildEventVars(
   }
 
   const startsAt = payload.startsAt as string | undefined;
-  const vars: Record<string, string | number> = {
-    business: business?.name ?? "",
-    service: (payload.serviceName as string | null) ?? "your appointment",
+  const varsIn = (lang: Lang) => {
+    const vars: Record<string, string | number> = {
+      business: business?.name ?? "",
+      service: (payload.serviceName as string | null) ?? "Dallty",
+    };
+    if (startsAt) {
+      const day = { weekday: "short", day: "numeric", month: "short" } as const;
+      const hour = { hour: "numeric", minute: "2-digit" } as const;
+      vars.date = formatInTimezone(startsAt, business?.timezone, day, lang);
+      vars.time = formatInTimezone(startsAt, business?.timezone, hour, lang);
+    }
+    if (payload.amount != null) {
+      vars.amount = formatMoney(
+        payload.amount as number,
+        (payload.currency as string) ?? "DZD",
+        lang,
+      );
+    }
+    return vars;
   };
-  if (startsAt) {
-    vars.date = formatInTimezone(startsAt, business?.timezone, {
-      weekday: "short",
-      day: "numeric",
-      month: "short",
-    });
-    vars.time = formatInTimezone(startsAt, business?.timezone, {
-      hour: "numeric",
-      minute: "2-digit",
-    });
-  }
-  if (payload.amount != null) {
-    vars.amount = formatMoney(payload.amount as number, (payload.currency as string) ?? "DZD");
-  }
-  if (payload.currency) vars.currency = payload.currency as string;
 
   const ctaUrl = outbox.booking_id ? `/bookings?open=${outbox.booking_id}` : "/bookings";
 
-  return { business, vars, ctaUrl };
+  return { business, varsIn, ctaUrl };
 }
 
 async function getUserEmail(supabaseAdmin: Db, userId: string): Promise<string | null> {
@@ -338,6 +339,16 @@ async function dispatchUnconfiguredChannel(
   });
 }
 
+/** Later than this, "you're booked" or "it was cancelled" is confusing instead of useful. */
+const TOO_OLD_MS = 24 * 60 * 60 * 1000;
+
+/** What the salon reads about the same event. The client's words say "your booking". */
+const OWNER_TEMPLATE: Partial<Record<NotificationEventType, EmailKey>> = {
+  booking_pending_confirmation: "owner_booking_pending",
+  booking_confirmed: "owner_booking_confirmed",
+  booking_cancelled: "owner_booking_cancelled",
+};
+
 /**
  * Claims a batch of pending outbox events and dispatches every async channel the policy
  * calls for, per recipient. In-app notifications are NOT handled here — they're already
@@ -366,8 +377,29 @@ export async function processNotificationOutbox(supabaseAdmin: Db, batchSize = 2
       continue;
     }
 
+    const starts = (outbox.payload as { startsAt?: string } | null)?.startsAt;
+    const missed = eventType.includes("reminder") && starts && Date.parse(starts) < Date.now();
+    if (missed || Date.now() - Date.parse(outbox.created_at) > TOO_OLD_MS) {
+      await supabaseAdmin.rpc("resolve_notification_outbox_event", {
+        _id: outbox.id,
+        _outcome: "failed",
+        _error: "too old to send",
+      });
+      summary.failed += 1;
+      continue;
+    }
+
     try {
-      const { business, vars, ctaUrl } = await buildEventVars(supabaseAdmin, outbox as OutboxRow);
+      const { business, varsIn, ctaUrl } = await buildEventVars(supabaseAdmin, outbox as OutboxRow);
+      // A salon that is not on Dallty itself: the team answers, and writes to the client then.
+      if (business && !business.ownerId && eventType.startsWith("booking_")) {
+        await supabaseAdmin.rpc("resolve_notification_outbox_event", {
+          _id: outbox.id,
+          _outcome: "cancelled",
+        });
+        summary.processed += 1;
+        continue;
+      }
       const recipients = await resolveRecipients(supabaseAdmin, outbox as OutboxRow, business);
 
       for (const recipient of recipients) {
@@ -387,9 +419,9 @@ export async function processNotificationOutbox(supabaseAdmin: Db, batchSize = 2
               supabaseAdmin,
               outbox as OutboxRow,
               recipient,
-              policy.templateKey,
-              vars,
-              ctaUrl,
+              (recipient.role === "owner" && OWNER_TEMPLATE[eventType]) || policy.templateKey,
+              varsIn(recipient.lang),
+              recipient.role === "owner" ? "/admin/appointments" : ctaUrl,
             );
           } else {
             await dispatchUnconfiguredChannel(

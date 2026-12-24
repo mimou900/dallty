@@ -11,6 +11,15 @@ export const onlinePaymentMethods = createServerFn({ method: "GET" }).handler(as
   return ONLINE_METHODS.filter((_, i) => ready[i]);
 });
 
+/** What a card pays for a price in dinars, or null when it pays in dinars too. */
+export const cardPrice = createServerFn({ method: "GET" })
+  .validator((input: unknown) => z.object({ amount: z.number().positive().max(1e7) }).parse(input))
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { inEuros } = await import("@/features/payments/server/money-settings.server");
+    return inEuros(supabaseAdmin, data.amount);
+  });
+
 /** Returns the page to pay on, or null when the booking is already paid. */
 export const startOnlinePayment = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

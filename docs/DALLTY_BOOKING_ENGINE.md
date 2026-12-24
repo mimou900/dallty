@@ -414,6 +414,14 @@ and never how it works behind the scenes.
 **Never in what the browser gets:** names of payment companies, the texts of emails
 (`locales/*/emails.json` is loaded by the server only), and how requests are answered.
 
+## People who only play with bookings
+
+`booking_pause()` stops an account or device for a day, then a week if it happens again within a
+month: 12 times given up in a day, 4 of its own cancellations in 7 days, or 3 no-shows in 30. A
+device is known by its cookie, its account, or its look (screen, processor, time zone; hashed) on
+the same connection, so changing browser is not enough. The look alone never counts: many phones
+are the same. The client only reads that online booking is closed to them for a few days.
+
 ## Rescheduling (brief §42-43)
 
 `reschedule_booking()` — a single Postgres function (`SECURITY DEFINER`), not multiple

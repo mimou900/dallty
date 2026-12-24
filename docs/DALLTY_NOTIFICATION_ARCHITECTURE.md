@@ -163,22 +163,11 @@ available on this Supabase project (confirmed by successfully enabling them) —
 job name `dallty-generate-due-reminders`). This is pure SQL with no external HTTP call, so
 it needed no secrets and was safe to wire fully automatically.
 
-**Manual today, PLANNED to be automatic:** actually *dispatching* a claimed outbox event
-(rendering + calling the email provider) requires TypeScript (React-Email rendering, the
-i18n loader) — Postgres/pg_net alone cannot do this. `processNotificationOutboxNow` (Super
-Admin only) is a real, fully working manual trigger today. Automating this specific step was
-evaluated and deliberately not wired up this session, for two concrete reasons rather than
-lack of effort:
-1. Calling back into this app's own deployed HTTP origin via `pg_net` would need a confirmed
-   production URL, which isn't established in this environment.
-2. The alternative — composing emails as raw SQL strings so `pg_net` could call the email
-   provider directly from Postgres — would mean duplicating the i18n/React-Email rendering pipeline as
-   a second, parallel email system, which is exactly the kind of duplication this whole
-   session has been built around avoiding.
-
-The correct real fix (a Supabase Edge Function, or a Cloudflare Cron Trigger once a stable
-URL exists) is an infrastructure decision beyond this project's scope — the underlying
-dispatch logic is complete and tested; only its automatic invocation is deferred.
+**Sending** a claimed outbox event needs TypeScript (React-Email, i18n). The site calls
+`processNotificationOutbox` right after a booking is made, paid, answered or cancelled
+(`sendSoon`), and `/auth/daily` (a Vercel cron, once a day) sends what was missed. An event older
+than 24 hours is dropped: late news confuses more than it helps. The salon's owner reads its own
+words (`owner_booking_*`), and salons that have not joined are left to the team's emails.
 
 ## Email — i18n (brief §24-26)
 

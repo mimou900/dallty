@@ -189,8 +189,14 @@ export const markCashPayment = createServerFn({ method: "POST" })
               booking.service_id,
             )
           : null;
+        // Never more than what is left: a fixed share can be higher than a cheap service's price.
         const staffEarning =
-          Math.round(computeStaffEarning(payoutRule, totalServiceRevenue) * 100) / 100;
+          Math.round(
+            Math.min(
+              computeStaffEarning(payoutRule, totalServiceRevenue),
+              totalServiceRevenue - commissionAmount,
+            ) * 100,
+          ) / 100;
 
         const postings = [
           {

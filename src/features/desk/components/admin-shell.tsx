@@ -31,6 +31,9 @@ import {
 } from "@/features/desk/navigation";
 import { GlobalCommand } from "@/features/desk/components/command-palette";
 import { useTheme } from "@/features/desk/use-theme";
+import { useDeskDate } from "@/features/desk/desk-date";
+import { getMySubscription } from "@/features/subscriptions/api/subscription.functions";
+import { daysLeft, planIsOver } from "@/features/subscriptions/plan-days";
 
 const MENU_TITLES: Record<string, NamespaceKeyMap["desk"]> = {
   section_today: "menu_day",
@@ -108,7 +111,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
     queryFn: async () => {
       const { data } = await supabase
         .from("businesses")
-        .select("id, name, marketplace_status, trial_ends_at")
+        .select("id, name, marketplace_status")
         .eq("owner_id", user!.id)
         .maybeSingle();
       return data;
@@ -421,6 +424,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
                         : tSettings("banner_not_listed")}
                 </p>
               )}
+            {pathname === today && ownedBusiness.data && (
+              <PlanBanner businessId={ownedBusiness.data.id} />
+            )}
             {!ownTitle && (
               <h1
                 className={`mb-5 text-h1 ${NARROW.includes(pathname) ? "mx-auto max-w-2xl" : ""}`}
@@ -464,6 +470,41 @@ export function AdminShell({ children }: { children: ReactNode }) {
         <GlobalCommand open={paletteOpen} onOpenChange={setPaletteOpen} label={label} />
       </div>
     </AddBookingProvider>
+  );
+}
+
+/** Only when there is something to do: the plan ends within days, or already has. */
+function PlanBanner({ businessId }: { businessId: string }) {
+  const { t } = useTranslation("desk");
+  const show = useDeskDate();
+  const { data } = useQuery({
+    queryKey: ["admin-billing", businessId],
+    queryFn: () => getMySubscription({ data: { businessId } }),
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
+  const sub = data?.subscription;
+  if (!sub?.current_period_end) return null;
+  const state = { ...sub, plan: sub.subscription_plans };
+  const left = daysLeft(sub);
+  if (!Number(state.plan?.monthly_price) || left === null || left > 5) return null;
+  const over = planIsOver(state);
+  const lastDay = new Date(
+    Date.parse(sub.current_period_end) + (state.plan?.grace_period_days ?? 0) * 86_400_000,
+  );
+  return (
+    <div className="mx-auto mb-6 max-w-2xl rounded-2xl bg-wait p-4 text-wait-foreground">
+      <p className="font-semibold">
+        {over
+          ? t("plan_banner_over")
+          : left > 0
+            ? t("plan_banner_left", { v1: show.day(sub.current_period_end) })
+            : t("plan_banner_late", { v1: show.day(lastDay) })}
+      </p>
+      <Button asChild variant="lime" size="lg" className="mt-3 w-full">
+        <Link to="/admin/billing">{t("plan_banner_go")}</Link>
+      </Button>
+    </div>
   );
 }
 

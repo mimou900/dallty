@@ -24,6 +24,7 @@ export function PaymentStep({ flow }: { flow: BookingFlow }) {
       <PaymentOptions
         labelledBy="pay-title"
         currency={currency}
+        amount={promo ? promo.final : basePrice}
         value={payWith}
         onChange={setPayWith}
         atSalon

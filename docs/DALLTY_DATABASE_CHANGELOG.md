@@ -397,3 +397,17 @@ only, hashed, 30 days), `booking_limit_reached()`, `enforce_booking_limits()` wi
 Modified: `classify_email_domain()`, `countries.default_hold_minutes` (default and saved values
 from 15 to 10).
 **Rollback considerations:** Drop the three triggers; the site works without the functions.
+
+### `20260907000000_salon_money_plans_and_trust.sql`
+
+**Purpose:** Plans salons really pay, euro prices, weekly payouts, deductions from a
+professional's pay, and pauses for people who play with bookings.
+**Affected:** New (service role only): `plan_bills`, `money_settings`, `salon_bank_accounts`,
+`payout_runs`, `salon_payouts`, `staff_deductions`, `booking_pauses`; `salon_money()`,
+`prepare_payout_run()`, `finish_payout_run()`, `settle_plan_bill()`, `booking_pause()`; the trigger
+`bookings_remember_client_cancelled`. Modified: `subscription_plans` (first real prices),
+`payment_intents` (`charged_amount`, `charged_currency`), `staff_payouts.deduction`,
+`booking_devices` (`look_hash`, `client_cancelled`).
+**Data migration:** Salons that never paid get a new 14-day trial, once, while prices are provisional.
+**Rollback considerations:** The site works without all of it (`notThereYet`): drop the trigger
+first, then the functions and tables. Keep the tables once money went through them.

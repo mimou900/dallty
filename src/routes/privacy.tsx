@@ -63,8 +63,10 @@ function PrivacyPage() {
               <strong>Device and usage information:</strong> standard technical data such as IP
               address, browser type, and pages visited, collected automatically to keep the service
               secure and working correctly. When you book, a cookie and a scrambled copy of your IP
-              address are used to limit how many bookings one device can make. The scrambled copies
-              are deleted after 30 days.
+              address are used to limit how many bookings one device can make, together with a
+              scrambled summary of the device (screen size, processor and time zone). Someone who
+              keeps taking times and giving them up may be unable to book for a few days. The
+              scrambled copies are deleted after 30 days, and a pause after 60 days.
             </li>
           </ul>
         </section>

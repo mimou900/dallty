@@ -68,19 +68,19 @@
   "payment_received": {
     "subject": "Paiement reçu — {{business}}",
     "heading": "Paiement reçu",
-    "body": "Nous avons enregistré votre paiement de {{amount}} {{currency}} pour {{service}} chez {{business}}.",
+    "body": "Nous avons enregistré votre paiement de {{amount}} pour {{service}} chez {{business}}.",
     "cta": "Voir le reçu"
   },
   "refund_completed": {
     "subject": "Remboursement effectué — {{business}}",
     "heading": "Remboursement effectué",
-    "body": "Un remboursement de {{amount}} {{currency}} pour votre réservation chez {{business}} a été effectué.",
+    "body": "Un remboursement de {{amount}} pour votre réservation chez {{business}} a été effectué.",
     "cta": "Voir la réservation"
   },
   "extra_service_added": {
     "subject": "Le total de votre réservation a changé — {{business}}",
     "heading": "Réservation mise à jour",
-    "body": "{{service}} a été ajouté à votre réservation chez {{business}}. Nouveau total : {{amount}} {{currency}}.",
+    "body": "{{service}} a été ajouté à votre réservation chez {{business}}. Nouveau total : {{amount}}.",
     "cta": "Voir la réservation"
   },
   "auth_code": {
@@ -192,5 +192,48 @@
     "heading": "Vous serez remboursé",
     "body": "{{business}} ne peut pas vous recevoir pour {{service}} le {{date}} à {{time}}. Nous vous remboursons {{amount}}, tout ce que vous avez payé.",
     "cta": "Trouver un autre salon"
+  },
+  "owner_booking_pending": {
+    "subject": "Nouvelle réservation à confirmer : {{date}} à {{time}}",
+    "heading": "Nouvelle réservation à confirmer",
+    "body": "{{service}} le {{date}} à {{time}}. Appelez le client, puis confirmez.",
+    "cta": "Voir la réservation"
+  },
+  "owner_booking_confirmed": {
+    "subject": "Nouvelle réservation : {{date}} à {{time}}",
+    "heading": "Nouvelle réservation",
+    "body": "{{service}} le {{date}} à {{time}}.",
+    "cta": "Voir la réservation"
+  },
+  "owner_booking_cancelled": {
+    "subject": "Réservation annulée : {{date}} à {{time}}",
+    "heading": "Réservation annulée",
+    "body": "{{service}} le {{date}} à {{time}} est annulé. L'heure est de nouveau libre.",
+    "cta": "Voir mes réservations"
+  },
+  "plan_ending": {
+    "subject": "Votre abonnement Dallty se termine {{day}}",
+    "heading": "Plus que 3 jours",
+    "body": "L'abonnement de {{business}} se termine {{day}}. En payant maintenant, vous gardez les jours restants.",
+    "cta": "Choisir mon abonnement"
+  },
+  "plan_ended": {
+    "subject": "Votre abonnement Dallty se termine aujourd'hui",
+    "heading": "Votre abonnement se termine aujourd'hui",
+    "body": "Payez l'abonnement de {{business}} pour que vos clients continuent à réserver en ligne.",
+    "cta": "Choisir mon abonnement"
+  },
+  "payout_sent": {
+    "subject": "{{amount}} arrivent sur votre compte",
+    "heading": "Votre argent arrive",
+    "body": "Nous avons envoyé {{amount}} sur votre compte.",
+    "cta": "Voir mon argent"
+  },
+  "changed_bank": {
+    "subject": "Le compte bancaire de {{business}} a été modifié",
+    "heading": "Compte bancaire modifié",
+    "body": "L'argent de {{business}} va maintenant sur le compte {{detail}}.",
+    "cta": "Voir mon argent",
+    "note": "Ce n'était pas vous ? Ouvrez votre compte et changez votre mot de passe maintenant."
   }
 }

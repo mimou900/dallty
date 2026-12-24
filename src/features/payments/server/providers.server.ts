@@ -15,6 +15,10 @@ export type StartPayment = {
   currency: string;
   /** "Coupe + barbe, Barber Art" */
   label: string;
+  /** Shown on its own line, and already part of `amount`. Cards only. */
+  fee?: { label: string; amount: number };
+  /** For the company's records and ours: whose money this is. Never shown to the client. */
+  record?: Record<string, string>;
   lang: string;
   customer: { name: string; phone: string; email: string };
   /** Where the client comes back, paid or not. */
@@ -49,7 +53,7 @@ function reason(body: string): string {
   }
 }
 
-async function call(name: string, url: string, init: RequestInit): Promise<unknown> {
+export async function callCompany(name: string, url: string, init: RequestInit): Promise<unknown> {
   const answer = await fetch(url, { ...init, signal: AbortSignal.timeout(TIMEOUT) });
   const body = await answer.text();
   if (!answer.ok) {
@@ -63,7 +67,7 @@ async function call(name: string, url: string, init: RequestInit): Promise<unkno
 /** Edahabia and CIB, on SATIM's page. Amounts in dinars. https://developers.slick-pay.com */
 export function slickPay(key: string, base: string): PaymentProvider {
   const send = (method: string, path: string, body?: unknown) =>
-    call("slickpay", `${base}/users/invoices${path}`, {
+    callCompany("slickpay", `${base}/users/invoices${path}`, {
       method,
       headers: {
         Authorization: `Bearer ${key}`,
@@ -127,7 +131,7 @@ export function stripe(key: string): PaymentProvider {
     body?: Record<string, string>,
     idempotencyKey?: string,
   ) =>
-    call("stripe", `https://api.stripe.com/v1${path}`, {
+    callCompany("stripe", `https://api.stripe.com/v1${path}`, {
       method,
       headers: {
         Authorization: `Bearer ${key}`,
@@ -151,8 +155,24 @@ export function stripe(key: string): PaymentProvider {
           "payment_method_types[0]": "card",
           "line_items[0][quantity]": "1",
           "line_items[0][price_data][currency]": p.currency.toLowerCase(),
-          "line_items[0][price_data][unit_amount]": String(toMinorUnits(p.amount, p.currency)),
+          "line_items[0][price_data][unit_amount]": String(
+            toMinorUnits(p.amount, p.currency) - toMinorUnits(p.fee?.amount ?? 0, p.currency),
+          ),
           "line_items[0][price_data][product_data][name]": p.label,
+          ...(p.fee && {
+            "line_items[1][quantity]": "1",
+            "line_items[1][price_data][currency]": p.currency.toLowerCase(),
+            "line_items[1][price_data][unit_amount]": String(
+              toMinorUnits(p.fee.amount, p.currency),
+            ),
+            "line_items[1][price_data][product_data][name]": p.fee.label,
+          }),
+          ...Object.fromEntries(
+            Object.entries(p.record ?? {}).map(([name, value]) => [
+              `payment_intent_data[metadata][${name}]`,
+              value,
+            ]),
+          ),
           success_url: p.returnUrl,
           cancel_url: p.returnUrl,
           client_reference_id: p.intentId,
@@ -214,7 +234,7 @@ export async function isReady(method: OnlineMethod): Promise<boolean> {
   }
 }
 
-function slickPayBase(): string {
+export function slickPayBase(): string {
   const host = process.env["SLICKPAY_SANDBOX"] === "true" ? "devapi" : "prodapi";
   return `https://${host}.slick-pay.com/api/v2`;
 }

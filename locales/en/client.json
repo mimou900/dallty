@@ -509,5 +509,6 @@
   "pay_time_gone": "Your time is no longer kept",
   "pay_time_gone_sub": "Nothing is booked. Choose a time again.",
   "pay_choose_again": "Choose a time",
-  "photo_change": "Change photo"
+  "photo_change": "Change photo",
+  "pay_euro": "{{v1}}, payment fee included"
 }

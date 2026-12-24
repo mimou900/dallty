@@ -26,11 +26,13 @@ import { Route as AuthenticatedAdminRouteRouteImport } from './routes/_authentic
 import { Route as AuthenticatedAvailabilityRouteImport } from './routes/_authenticated/availability'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
+import { Route as AuthDailyRouteImport } from './routes/auth/daily'
 import { Route as AuthEmailHookRouteImport } from './routes/auth/email-hook'
 import { Route as AuthPaymentUpdateRouteImport } from './routes/auth/payment-update'
 import { Route as AuthSalonApprovalRouteImport } from './routes/auth/salon-approval'
 import { Route as AuthSalonRequestRouteImport } from './routes/auth/salon-request'
 import { Route as AuthSmsHookRouteImport } from './routes/auth/sms-hook'
+import { Route as AuthWeeklyPayoutsRouteImport } from './routes/auth/weekly-payouts'
 import { Route as AuthWhatsappWebhookRouteImport } from './routes/auth/whatsapp-webhook'
 import { Route as BusinessIdBusinessIdRouteImport } from './routes/business-id.$businessId'
 import { Route as BusinessIndexRouteImport } from './routes/business/index'
@@ -156,6 +158,11 @@ const AuthenticatedProfileRoute = AuthenticatedProfileRouteImport.update({
   path: '/profile',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthDailyRoute = AuthDailyRouteImport.update({
+  id: '/daily',
+  path: '/daily',
+  getParentRoute: () => AuthRoute,
+} as any)
 const AuthEmailHookRoute = AuthEmailHookRouteImport.update({
   id: '/email-hook',
   path: '/email-hook',
@@ -179,6 +186,11 @@ const AuthSalonRequestRoute = AuthSalonRequestRouteImport.update({
 const AuthSmsHookRoute = AuthSmsHookRouteImport.update({
   id: '/sms-hook',
   path: '/sms-hook',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthWeeklyPayoutsRoute = AuthWeeklyPayoutsRouteImport.update({
+  id: '/weekly-payouts',
+  path: '/weekly-payouts',
   getParentRoute: () => AuthRoute,
 } as any)
 const AuthWhatsappWebhookRoute = AuthWhatsappWebhookRouteImport.update({
@@ -422,11 +434,13 @@ export interface FileRoutesByFullPath {
   '/availability': typeof AuthenticatedAvailabilityRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/profile': typeof AuthenticatedProfileRoute
+  '/auth/daily': typeof AuthDailyRoute
   '/auth/email-hook': typeof AuthEmailHookRoute
   '/auth/payment-update': typeof AuthPaymentUpdateRoute
   '/auth/salon-approval': typeof AuthSalonApprovalRoute
   '/auth/salon-request': typeof AuthSalonRequestRoute
   '/auth/sms-hook': typeof AuthSmsHookRoute
+  '/auth/weekly-payouts': typeof AuthWeeklyPayoutsRoute
   '/auth/whatsapp-webhook': typeof AuthWhatsappWebhookRoute
   '/business-id/$businessId': typeof BusinessIdBusinessIdRoute
   '/business/$businessSlug': typeof BusinessBusinessSlugRoute
@@ -483,11 +497,13 @@ export interface FileRoutesByTo {
   '/availability': typeof AuthenticatedAvailabilityRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/profile': typeof AuthenticatedProfileRoute
+  '/auth/daily': typeof AuthDailyRoute
   '/auth/email-hook': typeof AuthEmailHookRoute
   '/auth/payment-update': typeof AuthPaymentUpdateRoute
   '/auth/salon-approval': typeof AuthSalonApprovalRoute
   '/auth/salon-request': typeof AuthSalonRequestRoute
   '/auth/sms-hook': typeof AuthSmsHookRoute
+  '/auth/weekly-payouts': typeof AuthWeeklyPayoutsRoute
   '/auth/whatsapp-webhook': typeof AuthWhatsappWebhookRoute
   '/business-id/$businessId': typeof BusinessIdBusinessIdRoute
   '/business/$businessSlug': typeof BusinessBusinessSlugRoute
@@ -547,11 +563,13 @@ export interface FileRoutesById {
   '/_authenticated/availability': typeof AuthenticatedAvailabilityRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
+  '/auth/daily': typeof AuthDailyRoute
   '/auth/email-hook': typeof AuthEmailHookRoute
   '/auth/payment-update': typeof AuthPaymentUpdateRoute
   '/auth/salon-approval': typeof AuthSalonApprovalRoute
   '/auth/salon-request': typeof AuthSalonRequestRoute
   '/auth/sms-hook': typeof AuthSmsHookRoute
+  '/auth/weekly-payouts': typeof AuthWeeklyPayoutsRoute
   '/auth/whatsapp-webhook': typeof AuthWhatsappWebhookRoute
   '/business-id/$businessId': typeof BusinessIdBusinessIdRoute
   '/business/$businessSlug': typeof BusinessBusinessSlugRoute
@@ -611,11 +629,13 @@ export interface FileRouteTypes {
     | '/availability'
     | '/dashboard'
     | '/profile'
+    | '/auth/daily'
     | '/auth/email-hook'
     | '/auth/payment-update'
     | '/auth/salon-approval'
     | '/auth/salon-request'
     | '/auth/sms-hook'
+    | '/auth/weekly-payouts'
     | '/auth/whatsapp-webhook'
     | '/business-id/$businessId'
     | '/business/$businessSlug'
@@ -672,11 +692,13 @@ export interface FileRouteTypes {
     | '/availability'
     | '/dashboard'
     | '/profile'
+    | '/auth/daily'
     | '/auth/email-hook'
     | '/auth/payment-update'
     | '/auth/salon-approval'
     | '/auth/salon-request'
     | '/auth/sms-hook'
+    | '/auth/weekly-payouts'
     | '/auth/whatsapp-webhook'
     | '/business-id/$businessId'
     | '/business/$businessSlug'
@@ -735,11 +757,13 @@ export interface FileRouteTypes {
     | '/_authenticated/availability'
     | '/_authenticated/dashboard'
     | '/_authenticated/profile'
+    | '/auth/daily'
     | '/auth/email-hook'
     | '/auth/payment-update'
     | '/auth/salon-approval'
     | '/auth/salon-request'
     | '/auth/sms-hook'
+    | '/auth/weekly-payouts'
     | '/auth/whatsapp-webhook'
     | '/business-id/$businessId'
     | '/business/$businessSlug'
@@ -925,6 +949,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedProfileRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/auth/daily': {
+      id: '/auth/daily'
+      path: '/daily'
+      fullPath: '/auth/daily'
+      preLoaderRoute: typeof AuthDailyRouteImport
+      parentRoute: typeof AuthRoute
+    }
     '/auth/email-hook': {
       id: '/auth/email-hook'
       path: '/email-hook'
@@ -958,6 +989,13 @@ declare module '@tanstack/react-router' {
       path: '/sms-hook'
       fullPath: '/auth/sms-hook'
       preLoaderRoute: typeof AuthSmsHookRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/auth/weekly-payouts': {
+      id: '/auth/weekly-payouts'
+      path: '/weekly-payouts'
+      fullPath: '/auth/weekly-payouts'
+      preLoaderRoute: typeof AuthWeeklyPayoutsRouteImport
       parentRoute: typeof AuthRoute
     }
     '/auth/whatsapp-webhook': {
@@ -1340,20 +1378,24 @@ const AuthenticatedRouteRouteWithChildren =
   AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
 
 interface AuthRouteChildren {
+  AuthDailyRoute: typeof AuthDailyRoute
   AuthEmailHookRoute: typeof AuthEmailHookRoute
   AuthPaymentUpdateRoute: typeof AuthPaymentUpdateRoute
   AuthSalonApprovalRoute: typeof AuthSalonApprovalRoute
   AuthSalonRequestRoute: typeof AuthSalonRequestRoute
   AuthSmsHookRoute: typeof AuthSmsHookRoute
+  AuthWeeklyPayoutsRoute: typeof AuthWeeklyPayoutsRoute
   AuthWhatsappWebhookRoute: typeof AuthWhatsappWebhookRoute
 }
 
 const AuthRouteChildren: AuthRouteChildren = {
+  AuthDailyRoute: AuthDailyRoute,
   AuthEmailHookRoute: AuthEmailHookRoute,
   AuthPaymentUpdateRoute: AuthPaymentUpdateRoute,
   AuthSalonApprovalRoute: AuthSalonApprovalRoute,
   AuthSalonRequestRoute: AuthSalonRequestRoute,
   AuthSmsHookRoute: AuthSmsHookRoute,
+  AuthWeeklyPayoutsRoute: AuthWeeklyPayoutsRoute,
   AuthWhatsappWebhookRoute: AuthWhatsappWebhookRoute,
 }
 

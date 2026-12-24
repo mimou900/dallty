@@ -22,6 +22,7 @@ import { FullPage } from "@/components/ui/full-page";
 import { money, useActiveCurrency } from "@/features/desk/queries/businesses";
 import { useManagedStaff, useMyStaffRecord } from "@/features/desk/queries/staff";
 import { changeAppointment, markNoShow } from "@/features/booking/api/booking-ops.functions";
+import { sendSoon } from "@/features/notifications/send-soon";
 import { useDeskDate } from "@/features/desk/desk-date";
 import { useTranslation } from "@/lib/i18n/hooks";
 import { formatPhoneDisplay, telHref } from "@/lib/phone";
@@ -46,6 +47,7 @@ export function useBookingChanges(onSaved: () => void) {
     setBusy(true);
     try {
       await change();
+      sendSoon();
       toast.success(t("saved"));
       onSaved();
     } catch (err) {

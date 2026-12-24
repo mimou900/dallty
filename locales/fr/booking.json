@@ -109,7 +109,8 @@
     "error_limit_salon": "Vous avez déjà un rendez-vous à venir ici. Déplacez-le ou annulez-le pour en prendre un autre.",
     "error_limit_hour": "Deux réservations par heure au maximum. Réessayez un peu plus tard.",
     "error_limit_day": "Cinq réservations par jour au maximum. Réessayez demain.",
-    "error_phone_required": "Ajoutez d'abord un vrai numéro de téléphone à votre profil."
+    "error_phone_required": "Ajoutez d'abord un vrai numéro de téléphone à votre profil.",
+    "error_paused": "Vous ne pouvez pas réserver en ligne pendant quelques jours. Vous pouvez toujours appeler le salon."
   },
   "customer_status": {
     "confirmed": "Confirmé",

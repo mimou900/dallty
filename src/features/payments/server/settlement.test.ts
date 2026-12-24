@@ -29,6 +29,13 @@ describe("onlinePostings", () => {
     expect(of(lines, "staff_payable")).toBe(800);
   });
 
+  it("never gives the professional more than the service brought in", () => {
+    const lines = onlinePostings({ ...base, staffShare: () => 5000 });
+    expect(balanced(lines)).toBe(0);
+    expect(of(lines, "staff_payable")).toBe(1800);
+    expect(of(lines, "business_balance")).toBe(0);
+  });
+
   it("completes a deposit with the commission on the whole price", () => {
     const lines = onlinePostings({ ...base, amount: 1500, alreadyPaid: 500 });
     expect(balanced(lines)).toBe(0);

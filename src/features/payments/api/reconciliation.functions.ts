@@ -32,6 +32,8 @@ export const runReconciliation = createServerFn({ method: "POST" })
       .select("business_id, amount")
       .eq("account_type", "external_cash")
       .eq("direction", "debit")
+      // Money between Dallty and the salon, not from a client.
+      .not("type", "in", "(salon_payout,plan_from_balance,subscription_payment)")
       .not("business_id", "is", null);
     if (data.businessId) {
       paymentsQuery = paymentsQuery.eq("business_id", data.businessId);

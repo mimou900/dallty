@@ -68,19 +68,19 @@
   "payment_received": {
     "subject": "Payment received — {{business}}",
     "heading": "Payment received",
-    "body": "We recorded your payment of {{amount}} {{currency}} for {{service}} at {{business}}.",
+    "body": "We recorded your payment of {{amount}} for {{service}} at {{business}}.",
     "cta": "View receipt"
   },
   "refund_completed": {
     "subject": "Refund completed — {{business}}",
     "heading": "Refund completed",
-    "body": "A refund of {{amount}} {{currency}} for your booking at {{business}} has been completed.",
+    "body": "A refund of {{amount}} for your booking at {{business}} has been completed.",
     "cta": "View booking"
   },
   "extra_service_added": {
     "subject": "Your booking total changed — {{business}}",
     "heading": "Booking updated",
-    "body": "{{service}} was added to your booking at {{business}}. New total: {{amount}} {{currency}}.",
+    "body": "{{service}} was added to your booking at {{business}}. New total: {{amount}}.",
     "cta": "View booking"
   },
   "auth_code": {
@@ -192,5 +192,48 @@
     "heading": "You will be refunded",
     "body": "{{business}} cannot take you for {{service}} on {{date}} at {{time}}. We are sending you back {{amount}}, all that you paid.",
     "cta": "Find another salon"
+  },
+  "owner_booking_pending": {
+    "subject": "New booking to confirm: {{date}} at {{time}}",
+    "heading": "New booking to confirm",
+    "body": "{{service}} on {{date}} at {{time}}. Call the client, then confirm it.",
+    "cta": "See the booking"
+  },
+  "owner_booking_confirmed": {
+    "subject": "New booking: {{date}} at {{time}}",
+    "heading": "New booking",
+    "body": "{{service}} on {{date}} at {{time}}.",
+    "cta": "See the booking"
+  },
+  "owner_booking_cancelled": {
+    "subject": "Booking cancelled: {{date}} at {{time}}",
+    "heading": "Booking cancelled",
+    "body": "{{service}} on {{date}} at {{time}} is cancelled. The time is free again.",
+    "cta": "See my bookings"
+  },
+  "plan_ending": {
+    "subject": "Your Dallty plan ends on {{day}}",
+    "heading": "3 days left",
+    "body": "The plan of {{business}} ends on {{day}}. Pay now and you keep the days you have left.",
+    "cta": "Choose my plan"
+  },
+  "plan_ended": {
+    "subject": "Your Dallty plan ends today",
+    "heading": "Your plan ends today",
+    "body": "Pay the plan of {{business}} so that clients can keep booking online.",
+    "cta": "Choose my plan"
+  },
+  "payout_sent": {
+    "subject": "{{amount}} is on its way to you",
+    "heading": "Your money is on its way",
+    "body": "We sent {{amount}} to your account.",
+    "cta": "See my money"
+  },
+  "changed_bank": {
+    "subject": "The bank account of {{business}} was changed",
+    "heading": "Bank account changed",
+    "body": "The money of {{business}} now goes to the account {{detail}}.",
+    "cta": "See my money",
+    "note": "Was it not you? Open your account and change your password now."
   }
 }

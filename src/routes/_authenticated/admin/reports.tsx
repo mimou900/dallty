@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import {
   endOfDay,
   endOfMonth,
@@ -12,23 +12,25 @@ import {
   startOfYear,
   subMonths,
 } from "date-fns";
-import { Download, Loader } from "@/components/icons";
+import { Download } from "@/components/icons";
 import { toast } from "sonner";
 
 import { ListState, Tabs } from "@/features/desk/components/form-parts";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
-import { money, useActiveCurrency, useManagedBusinesses } from "@/features/desk/queries/businesses";
+import {
+  money,
+  useActiveBusiness,
+  useActiveCurrency,
+  useManagedBusinesses,
+} from "@/features/desk/queries/businesses";
 import { useManagedStaff } from "@/features/desk/queries/staff";
 import { useManagedServices } from "@/features/desk/queries/services";
 import { useManagedBookings } from "@/features/desk/queries/bookings";
 import { dayFromKey, dayKey } from "@/features/desk/desk-date";
 import { useTranslation } from "@/lib/i18n/hooks";
-import {
-  createStaffPayout,
-  listStaffOwedAmounts,
-  settleStaffPayout,
-} from "@/features/payments/api/payout.functions";
+import { HeldMoney } from "@/features/payments/components/held-money";
+import { TeamOwed, TeamPay } from "@/features/payments/components/team-pay";
 import { exportReportExcel } from "@/features/desk/report-export";
 
 export const Route = createFileRoute("/_authenticated/admin/reports")({
@@ -51,6 +53,7 @@ const PERIOD_KEY = {
 function MoneyPage() {
   const { t } = useTranslation("desk");
   const currency = useActiveCurrency();
+  const { businessId } = useActiveBusiness();
   const businesses = useManagedBusinesses();
   const ids = useMemo(() => (businesses.data ?? []).map((b) => b.id), [businesses.data]);
   const [period, setPeriod] = useState<Period>("month");
@@ -240,7 +243,13 @@ function MoneyPage() {
           {(team?.length ?? 0) > 1 && (
             <Ranking title={t("nav_team")} rows={stats.team} currency={currency} />
           )}
-          {ids[0] && <TeamPay businessId={ids[0]} />}
+          {businessId && (
+            <>
+              <HeldMoney businessId={businessId} />
+              <TeamOwed businessId={businessId} />
+              <TeamPay businessId={businessId} />
+            </>
+          )}
           <dl className="space-y-3 text-lg">
             {(
               [
@@ -311,76 +320,6 @@ function Ranking({
                 style={{ width: `${Math.max(3, (r.total / (rows[0].total || 1)) * 100)}%` }}
               />
             </div>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-/** What the salon still has to give to each person. */
-function TeamPay({ businessId }: { businessId: string }) {
-  const { t } = useTranslation("desk");
-  const currency = useActiveCurrency();
-  const queryClient = useQueryClient();
-  const [asking, setAsking] = useState<string | null>(null);
-  const owed = useQuery({
-    queryKey: ["staff-owed", businessId],
-    queryFn: () => listStaffOwedAmounts({ data: { businessId } }),
-    retry: false,
-  });
-  const pay = useMutation({
-    mutationFn: async (staffId: string) => {
-      const created = await createStaffPayout({
-        data: { businessId, staffId, periodStart: "2015-01-01", periodEnd: dayKey(new Date()) },
-      });
-      await settleStaffPayout({ data: { payoutId: created.payoutId, status: "paid" } });
-    },
-    onSuccess: () => toast.success(t("saved")),
-    onError: () => toast.error(t("error")),
-    onSettled: () => {
-      setAsking(null);
-      void queryClient.invalidateQueries({ queryKey: ["staff-owed", businessId] });
-    },
-  });
-  const rows = (owed.data ?? []).filter((r) => r.owed > 0);
-  if (!rows.length) return null;
-
-  return (
-    <section>
-      <h2 className="mb-3 text-h3">{t("money_owed")}</h2>
-      <ul className="space-y-3">
-        {rows.map((r) => (
-          <li key={r.staffId} className="rounded-3xl border bg-card p-4">
-            <p className="flex justify-between gap-3 text-lg font-semibold">
-              {r.fullName}
-              <span className="shrink-0">{money(r.owed, currency)}</span>
-            </p>
-            {asking === r.staffId ? (
-              <div className="mt-3 grid grid-cols-2 gap-2">
-                <Button variant="outline" size="lg" onClick={() => setAsking(null)}>
-                  {t("back")}
-                </Button>
-                <Button
-                  variant="default"
-                  size="lg"
-                  disabled={pay.isPending}
-                  onClick={() => pay.mutate(r.staffId)}
-                >
-                  {pay.isPending && <Loader className="animate-spin" />}
-                  {t("money_given_yes")}
-                </Button>
-              </div>
-            ) : (
-              <Button
-                variant="outline"
-                size="lg"
-                className="mt-3 w-full"
-                onClick={() => setAsking(r.staffId)}
-              >
-                {t("money_given")}
-              </Button>
-            )}
           </li>
         ))}
       </ul>

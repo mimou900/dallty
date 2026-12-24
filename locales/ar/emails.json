@@ -68,19 +68,19 @@
   "payment_received": {
     "subject": "تم استلام الدفعة — {{business}}",
     "heading": "تم استلام الدفعة",
-    "body": "سجّلنا دفعتك بقيمة {{amount}} {{currency}} مقابل {{service}} في {{business}}.",
+    "body": "سجّلنا دفعتك بقيمة {{amount}} مقابل {{service}} في {{business}}.",
     "cta": "عرض الإيصال"
   },
   "refund_completed": {
     "subject": "تم الاسترجاع — {{business}}",
     "heading": "تم الاسترجاع",
-    "body": "تم استرجاع مبلغ {{amount}} {{currency}} لحجزك في {{business}}.",
+    "body": "تم استرجاع مبلغ {{amount}} لحجزك في {{business}}.",
     "cta": "عرض الحجز"
   },
   "extra_service_added": {
     "subject": "تغيّر إجمالي حجزك — {{business}}",
     "heading": "تم تحديث الحجز",
-    "body": "تمت إضافة {{service}} إلى حجزك في {{business}}. الإجمالي الجديد: {{amount}} {{currency}}.",
+    "body": "تمت إضافة {{service}} إلى حجزك في {{business}}. الإجمالي الجديد: {{amount}}.",
     "cta": "عرض الحجز"
   },
   "auth_code": {
@@ -192,5 +192,48 @@
     "heading": "سنعيد لك المال",
     "body": "{{business}} لا يستطيع استقبالك لـ {{service}} يوم {{date}} على {{time}}. نعيد لك {{amount}}، أي كل ما دفعته.",
     "cta": "ابحث عن صالون آخر"
+  },
+  "owner_booking_pending": {
+    "subject": "حجز جديد للتأكيد: {{date}} على {{time}}",
+    "heading": "حجز جديد للتأكيد",
+    "body": "{{service}} يوم {{date}} على {{time}}. اتصل بالزبون ثم أكّد الحجز.",
+    "cta": "عرض الحجز"
+  },
+  "owner_booking_confirmed": {
+    "subject": "حجز جديد: {{date}} على {{time}}",
+    "heading": "حجز جديد",
+    "body": "{{service}} يوم {{date}} على {{time}}.",
+    "cta": "عرض الحجز"
+  },
+  "owner_booking_cancelled": {
+    "subject": "حجز ملغى: {{date}} على {{time}}",
+    "heading": "حجز ملغى",
+    "body": "أُلغي {{service}} يوم {{date}} على {{time}}. الوقت متاح من جديد.",
+    "cta": "عرض حجوزاتي"
+  },
+  "plan_ending": {
+    "subject": "ينتهي اشتراكك في Dallty يوم {{day}}",
+    "heading": "بقيت 3 أيام",
+    "body": "ينتهي اشتراك {{business}} يوم {{day}}. ادفع الآن وتحتفظ بالأيام المتبقية.",
+    "cta": "اختيار اشتراكي"
+  },
+  "plan_ended": {
+    "subject": "ينتهي اشتراكك في Dallty اليوم",
+    "heading": "ينتهي اشتراكك اليوم",
+    "body": "ادفع اشتراك {{business}} ليواصل زبائنك الحجز عبر الإنترنت.",
+    "cta": "اختيار اشتراكي"
+  },
+  "payout_sent": {
+    "subject": "{{amount}} في الطريق إلى حسابك",
+    "heading": "أموالك في الطريق",
+    "body": "أرسلنا {{amount}} إلى حسابك.",
+    "cta": "عرض أموالي"
+  },
+  "changed_bank": {
+    "subject": "تم تغيير الحساب البنكي لـ {{business}}",
+    "heading": "تم تغيير الحساب البنكي",
+    "body": "تُرسل أموال {{business}} الآن إلى الحساب {{detail}}.",
+    "cta": "عرض أموالي",
+    "note": "لم تكن أنت؟ افتح حسابك وغيّر كلمة المرور الآن."
   }
 }

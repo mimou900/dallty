@@ -3,6 +3,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { sanitizeDbError } from "@/lib/server/db-error.server";
+import { ONLINE_METHODS } from "@/features/payments/online-methods";
 import { getBusinessEntitlements } from "@/features/subscriptions/server/subscription.server";
 
 /**
@@ -87,91 +88,83 @@ export const getMySubscription = createServerFn({ method: "POST" })
     };
   });
 
-const changePlanInput = z.object({
+const planChoice = {
   businessId: z.string().uuid(),
-  planKey: z.string().min(1),
-  billingInterval: z.enum(["monthly", "yearly"]).optional(),
-});
+  planKey: z.string().min(1).max(40),
+  interval: z.enum(["monthly", "yearly"]),
+};
+
+async function assertPlanManager(
+  context: Parameters<typeof import("@/lib/server/permissions.server").hasPermission>[0],
+  businessId: string,
+) {
+  const supabaseAdmin = await adminClient();
+  const { hasPermission } = await import("@/lib/server/permissions.server");
+  const [owns, permitted] = await Promise.all([
+    isLiteralOwner(supabaseAdmin, context.userId, businessId),
+    hasPermission(context, businessId, "subscription.manage"),
+  ]);
+  if (!owns && !permitted) throw new Error("NOT_AUTHORIZED");
+  return supabaseAdmin;
+}
+
+/** What a plan costs this salon today, from which day, and whether its balance is enough. */
+export const planQuote = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input: unknown) => z.object(planChoice).parse(input))
+  .handler(async ({ data, context }) => {
+    const supabaseAdmin = await assertPlanManager(context, data.businessId);
+    const { quoteFor } = await import("@/features/subscriptions/server/plan-bills.server");
+    const { readSalonMoney } = await import("@/features/payments/server/salon-money.server");
+    const [quote, money] = await Promise.all([
+      quoteFor(supabaseAdmin, data),
+      readSalonMoney(supabaseAdmin, data.businessId),
+    ]);
+    if (!money) throw new Error("PLAN_PAYMENT_SOON");
+    return { ...quote, balance: money.ready };
+  });
 
 /**
- * Upgrade or downgrade — direction is derived from the two plans' monthly_price, never
- * assumed from the caller, so the event log stays honest even if plan pricing changes later.
- * Takes effect immediately (not at period end) — mirrors how most SaaS upgrade flows work;
- * downgrade-at-renewal is a real product nuance intentionally left for a future pass rather
- * than invented here.
+ * Pays a plan from the salon's balance, or returns the page to pay on. The plan only changes
+ * once the money is there: there is no other way for a salon to change it.
  */
-export const changeSubscriptionPlan = createServerFn({ method: "POST" })
+export const payForPlan = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((input: unknown) => changePlanInput.parse(input))
+  .validator((input: unknown) =>
+    z
+      .object({
+        ...planChoice,
+        method: z.enum([...ONLINE_METHODS, "balance"]),
+        lang: z.string().max(5),
+      })
+      .parse(input),
+  )
   .handler(async ({ data, context }) => {
+    const supabaseAdmin = await assertPlanManager(context, data.businessId);
+    const { assertRateLimit } = await import("@/lib/server/rate-limit.server");
+    const { payPlan } = await import("@/features/subscriptions/server/plan-bills.server");
+    const { getRequest } = await import("@tanstack/react-start/server");
+    await assertRateLimit(supabaseAdmin, `pay_plan:${data.businessId}`, 15, 10);
+    const url = await payPlan(supabaseAdmin, {
+      ...data,
+      userId: context.userId,
+      email: typeof context.claims.email === "string" ? context.claims.email : "",
+      origin: new URL(getRequest().url).origin,
+    });
+    return { url };
+  });
+
+/** Back from the payment page. */
+export const planPaymentResult = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input: unknown) => z.object({ bill: z.string().uuid() }).parse(input))
+  .handler(async ({ data }) => {
     const supabaseAdmin = await adminClient();
-    const { hasPermission } = await import("@/lib/server/permissions.server");
-
-    const [owns, permitted] = await Promise.all([
-      isLiteralOwner(supabaseAdmin, context.userId, data.businessId),
-      hasPermission(context, data.businessId, "subscription.manage"),
-    ]);
-    if (!owns && !permitted) throw new Error("NOT_AUTHORIZED");
-
-    const { data: sub, error: subErr } = await supabaseAdmin
-      .from("business_subscriptions")
-      .select("id, plan_key, billing_interval, status")
-      .eq("business_id", data.businessId)
-      .maybeSingle();
-    if (subErr) throw new Error(sanitizeDbError(subErr));
-    if (!sub) throw new Error("NO_SUBSCRIPTION");
-    if (sub.status === "canceled" || sub.status === "expired") {
-      throw new Error("SUBSCRIPTION_NOT_ACTIVE");
-    }
-
-    const [{ data: fromPlan }, { data: toPlan }] = await Promise.all([
-      supabaseAdmin
-        .from("subscription_plans")
-        .select("plan_key, monthly_price")
-        .eq("plan_key", sub.plan_key)
-        .single(),
-      supabaseAdmin
-        .from("subscription_plans")
-        .select("plan_key, monthly_price")
-        .eq("plan_key", data.planKey)
-        .eq("is_active", true)
-        .maybeSingle(),
-    ]);
-    if (!toPlan) throw new Error("INVALID_PLAN");
-    if (toPlan.plan_key === fromPlan?.plan_key && !data.billingInterval) {
-      throw new Error("ALREADY_ON_THIS_PLAN");
-    }
-
-    const eventType =
-      Number(toPlan.monthly_price) >= Number(fromPlan?.monthly_price ?? 0)
-        ? "upgraded"
-        : "downgraded";
-
-    const { error } = await supabaseAdmin
-      .from("business_subscriptions")
-      .update({
-        plan_key: toPlan.plan_key,
-        billing_interval: data.billingInterval ?? sub.billing_interval,
-      } as never)
-      .eq("id", sub.id);
-    if (error) throw new Error(sanitizeDbError(error));
-
-    await supabaseAdmin
-      .from("businesses")
-      .update({ plan: toPlan.plan_key } as never)
-      .eq("id", data.businessId);
-
-    await supabaseAdmin.from("subscription_events").insert({
-      business_id: data.businessId,
-      subscription_id: sub.id,
-      event_type: eventType,
-      from_plan_key: fromPlan?.plan_key ?? null,
-      to_plan_key: toPlan.plan_key,
-      actor_id: context.userId,
-      details: { billingInterval: data.billingInterval ?? sub.billing_interval },
-    } as never);
-
-    return { ok: true, eventType };
+    const { assertRateLimit } = await import("@/lib/server/rate-limit.server");
+    const { settlePlanBill } = await import("@/features/subscriptions/server/plan-bills.server");
+    await assertRateLimit(supabaseAdmin, `plan_result:${data.bill}`, 60, 10);
+    const { state } = await settlePlanBill(supabaseAdmin, data.bill);
+    return { state };
   });
 
 const cancelInput = z.object({
@@ -432,61 +425,16 @@ export const recordSubscriptionPayment = createServerFn({ method: "POST" })
           details: { paymentId: payment.id, amount: data.amount, currency: data.currency },
         } as never);
 
-        const triggers: { affiliateFired: boolean; businessReferralFired: boolean } = {
-          affiliateFired: false,
-          businessReferralFired: false,
-        };
-
-        if (isFirstPayment) {
-          const [{ data: pendingAffiliateReferral }, { data: pendingBusinessReferral }] =
-            await Promise.all([
-              supabaseAdmin
-                .from("affiliate_referrals")
-                .select("id")
-                .eq("referred_business_id", data.businessId)
-                .eq("status", "pending")
-                .maybeSingle(),
-              supabaseAdmin
-                .from("business_referrals")
-                .select("id")
-                .eq("referred_business_id", data.businessId)
-                .eq("status", "pending")
-                .maybeSingle(),
-            ]);
-
-          if (pendingAffiliateReferral) {
-            const { activateAffiliateReferralCore } =
-              await import("@/features/subscriptions/server/affiliate.server");
-            await activateAffiliateReferralCore(supabaseAdmin, {
-              referralId: pendingAffiliateReferral.id,
-              subscriptionAmount: data.amount,
+        const { rewardFirstPayment } =
+          await import("@/features/subscriptions/server/referral-rewards.server");
+        const triggers = isFirstPayment
+          ? await rewardFirstPayment(supabaseAdmin, {
+              businessId: data.businessId,
+              amount: data.amount,
               currency: data.currency,
               actorId: context.userId,
-            });
-            triggers.affiliateFired = true;
-          }
-
-          if (pendingBusinessReferral) {
-            const { data: settings } = await supabaseAdmin
-              .from("subscription_settings")
-              .select("business_referral_reward_percent")
-              .eq("id", true)
-              .single();
-            const rewardPercent = Number(settings?.business_referral_reward_percent ?? 10);
-            const rewardAmount = Math.round(data.amount * (rewardPercent / 100) * 100) / 100;
-            if (rewardAmount > 0) {
-              const { activateBusinessReferralCore } =
-                await import("@/features/subscriptions/server/business-referral.server");
-              await activateBusinessReferralCore(supabaseAdmin, {
-                referralId: pendingBusinessReferral.id,
-                rewardAmount,
-                currency: data.currency,
-                actorId: context.userId,
-              });
-              triggers.businessReferralFired = true;
-            }
-          }
-        }
+            })
+          : { affiliateFired: false, businessReferralFired: false };
 
         return { ok: true, paymentId: payment.id, isFirstPayment, triggers };
       },

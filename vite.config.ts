@@ -99,6 +99,10 @@ export default defineConfig(({ command }) => ({
       ? [
           nitro({
             preset: "vercel",
+            // Early morning in Algeria. The free Vercel plan allows once a day.
+            vercel: {
+              config: { version: 3, crons: [{ path: "/auth/daily", schedule: "0 6 * * *" }] },
+            },
             // Files in public/ keep their names, so not "immutable" except fonts; a month
             // in the phone's cache makes every visit after the first one start faster.
             routeRules: {

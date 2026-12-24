@@ -37,6 +37,7 @@ export const BOOKING_ERROR_CODES = [
   "BOOKING_LIMIT_SALON",
   "BOOKING_LIMIT_HOUR",
   "BOOKING_LIMIT_DAY",
+  "BOOKING_PAUSED",
   "BOOKING_CONFIRMATION_FAILED",
   "CUSTOMER_ACCOUNT_REQUIRED",
 ] as const;
@@ -55,7 +56,7 @@ const holdInputShape = {
   startsAt: z.string().datetime({ offset: true }),
 };
 
-const createHoldInput = z.object(holdInputShape);
+const createHoldInput = z.object({ ...holdInputShape, look: z.string().max(200).optional() });
 
 export const createBookingHold = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -63,11 +64,11 @@ export const createBookingHold = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { assertRateLimit } = await import("@/lib/server/rate-limit.server");
-    const { assertPerson, assertWithinLimits, bookingOrigin, rememberOrigin } =
+    const { assertNotPaused, assertPerson, assertWithinLimits, bookingOrigin, rememberOrigin } =
       await import("@/features/booking/server/booking-limits.server");
 
     assertPerson();
-    const origin = bookingOrigin();
+    const origin = bookingOrigin(data.look);
     // Trying several times is normal; keeping times from others all day long is not.
     try {
       await assertRateLimit(supabaseAdmin, `create_hold:${context.userId}`, 12, 10);
@@ -78,6 +79,7 @@ export const createBookingHold = createServerFn({ method: "POST" })
       throw new Error("BOOKING_LIMIT_REACHED");
     }
     await assertCustomerAccount(supabaseAdmin, context.userId);
+    await assertNotPaused(supabaseAdmin, context.userId, origin);
     // Said before they fill anything in. The database checks again when the booking is made.
     await assertWithinLimits(supabaseAdmin, context.userId, data.businessId, origin);
 

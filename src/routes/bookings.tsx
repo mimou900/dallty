@@ -11,6 +11,7 @@ import { claimGuestBookingsForCurrentUser } from "@/features/account/api/account
 import { ClientShell } from "@/components/shared/client-shell";
 import { LoggedOutCard } from "@/features/auth/components/logged-out-card";
 import { salonClock } from "@/lib/countries";
+import { sendSoon } from "@/features/notifications/send-soon";
 import { useTranslation } from "@/lib/i18n/hooks";
 import {
   AlertDialog,
@@ -214,6 +215,7 @@ function BookingsPage() {
       status === "cancelled" ? tc("booking_cancelled") : tc("marked_as", { v1: status }),
     );
     if (status === "cancelled") void reportCancelled({ data: { bookingId: id } }).catch(() => {});
+    sendSoon();
     queryClient.invalidateQueries({ queryKey: ["my-bookings"] });
   }
 

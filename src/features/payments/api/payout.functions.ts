@@ -3,6 +3,8 @@ import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { sanitizeDbError } from "@/lib/server/db-error.server";
+import type { Db } from "@/integrations/supabase/db";
+import { deductionOf, type Deduction } from "@/features/payments/deduction";
 
 /**
  * Project 12 Phase 1: staff payout recording. staff_payouts (Project 06) has existed since
@@ -11,6 +13,17 @@ import { sanitizeDbError } from "@/lib/server/db-error.server";
  * closes that gap with a real "how much is still owed" calculation and a two-step create ->
  * settle flow so a payout never posts to the ledger before it's actually confirmed paid.
  */
+
+/** By person. Empty while nothing is taken off anyone's pay. */
+async function readDeductions(db: Db, businessId: string): Promise<Map<string, Deduction>> {
+  const { notThereYet } = await import("@/features/payments/server/money-settings.server");
+  const { data, error } = await db
+    .from("staff_deductions")
+    .select("staff_id, fixed_amount, percentage")
+    .eq("business_id", businessId);
+  if (error && !notThereYet(error)) throw new Error(sanitizeDbError(error));
+  return new Map((data ?? []).map((row) => [row.staff_id, row]));
+}
 
 const createPayoutInput = z.object({
   businessId: z.string().uuid(),
@@ -84,13 +97,16 @@ export const createStaffPayout = createServerFn({ method: "POST" })
         const uncovered = (earnings ?? []).filter((e) => !coveredIds.has(e.id));
         const total = uncovered.reduce((sum, e) => sum + Number(e.amount), 0);
         if (total <= 0) throw new Error("NOTHING_TO_PAY_OUT");
+        const rules = await readDeductions(supabaseAdmin, data.businessId);
+        const deduction = deductionOf(total, rules.get(data.staffId) ?? null);
 
         const { data: payout, error: payoutErr } = await supabaseAdmin
           .from("staff_payouts")
           .insert({
             staff_id: data.staffId,
             business_id: data.businessId,
-            amount: total,
+            amount: total - deduction,
+            ...(deduction > 0 && { deduction }),
             currency: business?.currency ?? "DZD",
             period_start: data.periodStart,
             period_end: data.periodEnd,
@@ -117,10 +133,14 @@ export const createStaffPayout = createServerFn({ method: "POST" })
           target_type: "staff_payout",
           target_id: payout.id,
           business_id: data.businessId,
-          details: { staffId: data.staffId, amount: total } as never,
+          details: { staffId: data.staffId, amount: total - deduction, deduction } as never,
         } as never);
 
-        return { payoutId: payout.id as string, amount: total, itemCount: uncovered.length };
+        return {
+          payoutId: payout.id as string,
+          amount: total - deduction,
+          itemCount: uncovered.length,
+        };
       },
     );
   });
@@ -151,7 +171,7 @@ export const settleStaffPayout = createServerFn({ method: "POST" })
 
     const { data: payout, error: payoutErr } = await supabaseAdmin
       .from("staff_payouts")
-      .select("id, business_id, staff_id, amount, currency, status")
+      .select("*")
       .eq("id", data.payoutId)
       .maybeSingle();
     if (payoutErr) throw new Error(sanitizeDbError(payoutErr));
@@ -214,14 +234,23 @@ export const settleStaffPayout = createServerFn({ method: "POST" })
         if (updateErr) throw new Error(sanitizeDbError(updateErr));
         if (!updated) return { ok: true, alreadyPaid: true };
 
+        // What was taken off goes back to the salon, so nobody still owes it.
+        const deduction = Number(payout.deduction ?? 0);
         await postLedgerGroup(supabaseAdmin, {
           postings: [
             {
               accountType: "staff_payable",
               accountRef: payout.staff_id,
               direction: "debit",
-              amount: Number(payout.amount),
+              amount: Number(payout.amount) + deduction,
               type: "staff_payout",
+            },
+            {
+              accountType: "business_balance",
+              accountRef: payout.business_id,
+              direction: "credit",
+              amount: deduction,
+              type: "staff_deduction",
             },
             {
               accountType: "external_cash",
@@ -353,8 +382,13 @@ export const listStaffOwedAmounts = createServerFn({ method: "POST" })
       owedByStaff.set(e.account_ref, (owedByStaff.get(e.account_ref) ?? 0) + Number(e.amount));
     }
 
+    const rules = await readDeductions(supabaseAdmin, data.businessId);
     return (staffRows ?? [])
-      .map((s) => ({ staffId: s.id, fullName: s.full_name, owed: owedByStaff.get(s.id) ?? 0 }))
+      .map((s) => {
+        const owed = owedByStaff.get(s.id) ?? 0;
+        const deduction = deductionOf(owed, rules.get(s.id) ?? null);
+        return { staffId: s.id, fullName: s.full_name, owed, deduction, pay: owed - deduction };
+      })
       .filter((s) => s.owed > 0.005)
       .sort((a, b) => b.owed - a.owed);
   });

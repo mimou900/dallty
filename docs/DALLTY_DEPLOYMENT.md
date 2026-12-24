@@ -148,6 +148,12 @@ dashboard, `/admin`, localized routes (en/fr/ar, RTL rendering), `robots.txt`, s
 canonical URL, HTTPS, Supabase connectivity, and absence of 5xx responses on the pages above.
 Not performed this session — no deployed production URL was reachable/confirmed.
 
+### The daily job
+
+`/auth/daily` runs at 06:00 UTC (`crons` in `vite.config.ts`): plan bills left open, the weekly
+payout, plan reminders, waiting emails. It can run any number of times without doing anything
+twice. Set `CRON_SECRET` in Vercel to refuse everyone but Vercel.
+
 ## 9. Rollback (documented, not yet exercised)
 
 Application rollback: redeploy a previously known-good commit/Vercel deployment — never

@@ -9,7 +9,7 @@ import {
   paymentResult,
   startOnlinePayment,
 } from "@/features/payments/api/online-payment.functions";
-import { PaymentOptions } from "@/features/payments/components/payment-options";
+import { PaymentOptions, useCardPrice } from "@/features/payments/components/payment-options";
 import type { PayWith } from "@/features/payments/pay-with";
 import { isOnlineMethod, type OnlineMethod } from "@/features/payments/online-methods";
 import { useAuth } from "@/features/auth/use-auth";
@@ -159,6 +159,9 @@ function Pay({
     details.data?.status === "expired" ||
     (start.error instanceof Error && start.error.message.includes("HOLD_EXPIRED"));
   const partly = details.data?.payment_status === "partially_paid";
+  // What is left after a first part is only known on the payment page.
+  const owed = details.data && !partly ? Number(details.data.total_price) : null;
+  const euros = useCardPrice(payWith === "card" ? owed : null, currency);
 
   if (details.data?.payment_status === "paid" || start.data?.url === null)
     return (
@@ -198,6 +201,7 @@ function Pay({
       <PaymentOptions
         labelledBy="pay-heading"
         currency={currency}
+        amount={owed}
         value={payWith}
         onChange={setPayWith}
       />
@@ -208,8 +212,10 @@ function Pay({
         disabled={!booking || !isOnlineMethod(payWith)}
         onClick={() => isOnlineMethod(payWith) && start.mutate(payWith)}
       >
-        {details.data && !partly
-          ? t("pay_now", { v1: formatMoney(Number(details.data.total_price), currency, lang) })
+        {owed !== null
+          ? t("pay_now", {
+              v1: euros ? formatMoney(euros.total, "EUR", lang) : formatMoney(owed, currency, lang),
+            })
           : t("pay_online")}
       </Button>
       {kept ? <ChooseAgain slug={details.data?.businesses?.slug} /> : <SeeBooking id={booking} />}

@@ -24,7 +24,9 @@ export function onlinePostings(p: {
   const revenue = Math.min(p.amount, due);
   const completes = due > 0 && p.amount >= due;
   const commission = completes ? cents((p.total * p.commissionRate) / 100) : 0;
-  const share = completes && p.staffId ? cents(p.staffShare(p.total)) : 0;
+  // A fixed share can be more than a cheap service brings in: the salon cannot owe what never came.
+  const share =
+    completes && p.staffId ? cents(Math.min(p.staffShare(p.total), p.total - commission)) : 0;
 
   const line = (
     accountType: LedgerPosting["accountType"],

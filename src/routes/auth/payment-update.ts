@@ -6,14 +6,16 @@ import { z } from "zod";
  * used: it only makes us ask them, with our own key. So there is no signature to check, and
  * anyone else calling can do no more than make us look.
  *
- * SlickPay gets the bill in the address. Stripe sends the same address for every payment and
+ * SlickPay gets the bill in the address, `plan` for a salon paying its own plan. Stripe sends the same address for every payment and
  * names the bill in its message (events `checkout.session.completed`).
  */
 export const Route = createFileRoute("/auth/payment-update")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        let bill: unknown = new URL(request.url).searchParams.get("bill");
+        const query = new URL(request.url).searchParams;
+        const plan = query.get("plan");
+        let bill: unknown = plan ?? query.get("bill");
         if (!bill) {
           const body = (await request.json().catch(() => null)) as {
             data?: { object?: { client_reference_id?: unknown } };
@@ -26,9 +28,11 @@ export const Route = createFileRoute("/auth/payment-update")({
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const { assertRateLimit } = await import("@/lib/server/rate-limit.server");
         const { settle } = await import("@/features/payments/server/online-payment.server");
+        const { settlePlanBill } =
+          await import("@/features/subscriptions/server/plan-bills.server");
         try {
           await assertRateLimit(supabaseAdmin, `payment_update:${id.data}`, 30, 10);
-          await settle(supabaseAdmin, id.data);
+          await (plan ? settlePlanBill : settle)(supabaseAdmin, id.data);
         } catch (error) {
           if (error instanceof Error && error.message === "PAYMENT_NOT_FOUND")
             return new Response("ignored");
