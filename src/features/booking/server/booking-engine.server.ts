@@ -1,5 +1,6 @@
 import type { Db } from "@/integrations/supabase/db";
 import { sanitizeDbError } from "@/lib/server/db-error.server";
+import { freeAt } from "@/features/booking/any-specialist";
 
 const HOLD_DURATION_MINUTES = 15;
 
@@ -270,7 +271,24 @@ export async function holdCore(supabaseAdmin: Db, params: HoldParams) {
     candidates = [params.staffId];
   } else {
     if (!eligible.length) throw new Error("NO_ELIGIBLE_SPECIALIST");
-    candidates = eligible;
+    // Only people who work and are free at that time, the least busy first. The overlap
+    // constraint alone would hand the appointment to someone on their day off.
+    const day = new Intl.DateTimeFormat("en-CA", {
+      timeZone: business.timezone ?? "UTC",
+    }).format(startsAt);
+    const people = await Promise.all(
+      eligible.map(async (staffId) => {
+        const { data: slots, error } = await supabaseAdmin.rpc("get_available_slots", {
+          _staff_id: staffId,
+          _branch_id: branchId,
+          _service_id: params.serviceIds[0],
+          _day: day,
+        });
+        if (error) throw new Error(sanitizeDbError(error));
+        return { staffId, slots: slots ?? [] };
+      }),
+    );
+    candidates = freeAt(people, startsAt);
   }
 
   const expiresAt = new Date(Date.now() + holdMinutes * 60_000);

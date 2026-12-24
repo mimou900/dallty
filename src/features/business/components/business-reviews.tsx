@@ -5,6 +5,7 @@ import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { PhotoViewer } from "@/features/business/components/photo-viewer";
 import { useAuth } from "@/features/auth/use-auth";
 import { signedUrl, uploadTo } from "@/lib/storage";
 import { prepareImageForUpload } from "@/lib/image-upload";
@@ -67,6 +68,7 @@ function Stars({
 function ReviewPhotos({ paths }: { paths: string[] }) {
   const { t: tc } = useTranslation("client");
   const [urls, setUrls] = useState<string[]>([]);
+  const [open, setOpen] = useState<number | null>(null);
   useEffect(() => {
     let cancelled = false;
     Promise.all(paths.map((p) => signedUrl("review-photos", p))).then((list) => {
@@ -80,15 +82,26 @@ function ReviewPhotos({ paths }: { paths: string[] }) {
   if (!urls.length) return null;
   return (
     <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
-      {urls.map((url) => (
-        <img
+      {urls.map((url, i) => (
+        <button
           key={url}
-          src={url}
-          alt={tc("customer_photo_from_this_review")}
-          loading="lazy"
-          className="size-24 shrink-0 rounded-2xl object-cover"
-        />
+          type="button"
+          onClick={() => setOpen(i)}
+          aria-label={tc("open_photo", { v1: i + 1 })}
+          className="size-24 shrink-0 overflow-hidden rounded-2xl"
+        >
+          <img src={url} alt="" loading="lazy" className="size-full object-cover" />
+        </button>
       ))}
+      <PhotoViewer
+        photos={urls.map((src) => ({
+          id: src,
+          src,
+          caption: tc("customer_photo_from_this_review"),
+        }))}
+        index={open}
+        onClose={() => setOpen(null)}
+      />
     </div>
   );
 }

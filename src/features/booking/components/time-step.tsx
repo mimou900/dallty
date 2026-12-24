@@ -47,7 +47,7 @@ export function TimeStep({ flow }: { flow: BookingFlow }) {
       <p className="mt-1 text-sm text-muted-foreground">
         {tc("with_4", {
           v1: formatDate(new Date(day), "EEEE d MMMM"),
-          v2: staffMember?.full_name ?? "",
+          v2: staffMember?.full_name ?? tc("any_professional_inline"),
         })}
       </p>
 

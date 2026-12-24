@@ -23,7 +23,7 @@ export function DateStep({ flow }: { flow: BookingFlow }) {
     <section className="mt-7 animate-fade-up">
       <h2 className="text-h2">{tc("pick_a_date")}</h2>
       <p className="mt-1 text-sm text-muted-foreground">
-        {staffMember ? tc("with_3", { v1: staffMember.full_name }) : tc("choose_a_day")}
+        {staffMember ? tc("with_3", { v1: staffMember.full_name }) : tc("with_any_professional")}
       </p>
       <div className="mt-4">
         <AvailabilityCalendar

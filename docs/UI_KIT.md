@@ -93,7 +93,9 @@ so **a changed picture needs a new file name**.
 `lib/stock-photo.ts`). Never a stock photo: people would take it for the real place.
 
 **A listed salon that has not joined** (no owner, a phone number) has a Call button, says so in
-one sentence, and shows no booking, prices or reviews.
+one sentence, and shows no booking and no reviews. It lists the services and prices the salon
+publishes itself; where it publishes no price, `price` is 0 and the page says "Price on request".
+Never make up a service or a price for a real salon.
 
 Words to generate one, always the same so they match:
 
@@ -131,6 +133,8 @@ rules, not ours: do not recolour, reword or shrink them.
 ## 6. Windows and pages
 
 - `ResponsiveSheet` is the only window: from the bottom on phones, centred on a computer.
+- Photos are the one exception: `PhotoViewer` (`features/business/components/photo-viewer.tsx`)
+  opens them full screen, with swipe, pinch zoom and the phone's Back button to close.
 - Ask before deleting with `DeleteButton`, never the browser's pop-up.
 - Corners: 14 px fields, 24 px cards (`rounded-3xl`), 32 px windows (`rounded-4xl`).
 - Cards are white with a thin border. Glass only for the floating bar at the top.

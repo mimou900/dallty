@@ -1,6 +1,6 @@
 import { useMemo, type ComponentType } from "react";
 import { createFileRoute, Link, notFound, useRouter } from "@tanstack/react-router";
-import { ArrowLeft, Globe, MapPin, Star } from "@/components/icons";
+import { ArrowLeft, Globe, MapPin, Phone, Star } from "@/components/icons";
 
 import { FacebookLogo, InstagramLogo, TikTokLogo } from "@/components/shared/brand-icons";
 import { BottomNav } from "@/components/shared/bottom-nav";
@@ -34,7 +34,7 @@ async function fetchPro(param: string) {
   const { data, error } = await supabase
     .from("staff")
     .select(
-      "id, full_name, full_name_ar, title, title_ar, avatar_url, bio, experience_years, languages, certificates, portfolio, social_links, businesses(id, slug, name, name_ar, area, area_ar, city, address, currency, image_url, cover_url, logo_url, is_active, business_type, amenities)",
+      "id, full_name, full_name_ar, title, title_ar, avatar_url, bio, experience_years, languages, certificates, portfolio, social_links, businesses(id, slug, name, name_ar, area, area_ar, city, address, currency, image_url, cover_url, logo_url, is_active, business_type, amenities, owner_id, phone)",
     )
     .gte("id", range.from)
     .lte("id", range.to)
@@ -194,6 +194,9 @@ function ProPage() {
       amenities: salon.amenities,
     }) === "chair";
 
+  // Their salon has not joined Dallty: people call it, nobody books here.
+  const callNumber = salon.owner_id ? null : salon.phone;
+
   const bookLink = (service?: string) => ({
     to: "/business/$businessSlug" as const,
     params: { businessSlug: salon.slug },
@@ -301,7 +304,15 @@ function ProPage() {
             )}
 
             <div className="mt-6 flex flex-wrap items-center gap-2">
-              {services.length > 0 && (
+              {callNumber && (
+                <Button asChild variant="lime" size="lg" className="me-2 hidden lg:inline-flex">
+                  <a href={`tel:${callNumber}`}>
+                    <Phone />
+                    {tc("call")} <span dir="ltr">{callNumber}</span>
+                  </a>
+                </Button>
+              )}
+              {!callNumber && services.length > 0 && (
                 <Button asChild variant="lime" size="lg" className="me-2 hidden lg:inline-flex">
                   <Link {...bookLink()}>{tc("book_with", { v1: firstName })}</Link>
                 </Button>
@@ -336,25 +347,31 @@ function ProPage() {
             </ProfileSection>
           )}
 
-          <ProfileSection id="services" title={tc("services_prices")}>
-            {services.length > 0 ? (
-              <ServiceList
-                services={services}
-                currency={salon.currency}
-                renderBook={(s, label) => (
-                  <Button asChild>
-                    <Link {...bookLink(s.id)} aria-label={label}>
-                      {tc("book")}
-                    </Link>
-                  </Button>
-                )}
-              />
-            ) : (
-              <p className="text-muted-foreground">
-                {tc("doesnt_have_any_services_assigned_yet", { v1: name })}
-              </p>
-            )}
-          </ProfileSection>
+          {(!callNumber || services.length > 0) && (
+            <ProfileSection id="services" title={tc("services_prices")}>
+              {services.length > 0 ? (
+                <ServiceList
+                  services={services}
+                  currency={salon.currency}
+                  renderBook={
+                    callNumber
+                      ? undefined
+                      : (s, label) => (
+                          <Button asChild>
+                            <Link {...bookLink(s.id)} aria-label={label}>
+                              {tc("book")}
+                            </Link>
+                          </Button>
+                        )
+                  }
+                />
+              ) : (
+                <p className="text-muted-foreground">
+                  {tc("doesnt_have_any_services_assigned_yet", { v1: name })}
+                </p>
+              )}
+            </ProfileSection>
+          )}
 
           {reviews.length > 0 && (
             <ProfileSection id="reviews" title={tc("reviews")}>
@@ -414,7 +431,17 @@ function ProPage() {
         <MadeWithDallty />
       </main>
 
-      {services.length > 0 && (
+      {callNumber && (
+        <StickyBook aboveNav>
+          <Button asChild variant="lime" size="lg">
+            <a href={`tel:${callNumber}`}>
+              <Phone />
+              {tc("call")}
+            </a>
+          </Button>
+        </StickyBook>
+      )}
+      {!callNumber && services.length > 0 && (
         <StickyBook aboveNav>
           <Button asChild variant="lime" size="lg">
             <Link {...bookLink()}>{tc("book_with", { v1: firstName })}</Link>

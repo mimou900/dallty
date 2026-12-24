@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/features/auth/use-auth";
 import { useTranslation } from "@/lib/i18n/hooks";
+import { ANY_SPECIALIST } from "@/features/booking/any-specialist";
 import type { BookingSelection } from "@/features/booking/use-booking-selection";
 import type { BusinessProfile } from "@/features/business/use-business-profile";
 
@@ -11,14 +12,17 @@ import type { BusinessProfile } from "@/features/business/use-business-profile";
  * Joining the waitlist when a day is full.
  */
 export function useWaitlist({
-  staffId,
+  staffId: chosen,
+  eligibleStaff,
   serviceId,
   day,
   step,
   branchId,
   business,
 }: Pick<BookingSelection, "staffId" | "serviceId" | "day" | "step"> &
-  Pick<BusinessProfile, "branchId" | "business">) {
+  Pick<BusinessProfile, "branchId" | "business"> & { eligibleStaff: { id: string }[] }) {
+  // A waiting place belongs to one person's day, so "any professional" waits with the first.
+  const staffId = chosen === ANY_SPECIALIST ? (eligibleStaff[0]?.id ?? null) : chosen;
   const { user } = useAuth();
   const { t: tc } = useTranslation("client");
   const queryClient = useQueryClient();

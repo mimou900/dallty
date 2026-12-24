@@ -16,6 +16,7 @@ import { type BookingPhase } from "@/features/booking/booking-phase";
 import { type HoldState } from "@/features/booking/booking-phase";
 import { extractBookingErrorCode } from "@/features/booking/booking-errors";
 import { bookingErrorMessage } from "@/features/booking/booking-errors";
+import { ANY_SPECIALIST } from "@/features/booking/any-specialist";
 import type { BookingSelection } from "@/features/booking/use-booking-selection";
 import type { BookingCustomer } from "@/features/booking/use-booking-customer";
 import type { BookingCatalogue } from "@/features/booking/use-booking-catalogue";
@@ -32,7 +33,6 @@ export function useBookingHold({
   setStep,
   tab,
   staffId,
-  setStaffId,
   autoConfirm,
   slot,
   setAutoConfirm,
@@ -51,7 +51,7 @@ export function useBookingHold({
   coupon,
 }: Pick<
   BookingSelection,
-  "step" | "setStep" | "tab" | "staffId" | "setStaffId" | "autoConfirm" | "slot" | "setAutoConfirm"
+  "step" | "setStep" | "tab" | "staffId" | "autoConfirm" | "slot" | "setAutoConfirm"
 > &
   Pick<
     BookingCustomer,
@@ -170,7 +170,7 @@ export function useBookingHold({
         businessId: business!.id,
         branchId,
         serviceIds: [service.id],
-        staffId: params.staffId,
+        staffId: params.staffId === ANY_SPECIALIST ? null : params.staffId,
         startsAt: params.startsAt,
       };
       return await createBookingHold({ data: payload });
@@ -183,8 +183,6 @@ export function useBookingHold({
       setHold(result as HoldState);
       idempotencyKeyRef.current = crypto.randomUUID();
       setBookingPhase("held");
-      // "Any specialist" resolves to a real one server-side — reflect that choice back.
-      if (result.staffId !== staffId) setStaffId(result.staffId);
       setStep(4);
     },
     onError: (error) => {
@@ -318,6 +316,8 @@ export function useBookingHold({
   }, [autoConfirm, user, service, staffId, slot, needsPhone, profileQuery.isSuccess, bookingPhase]);
 
   return {
+    /** Who has the appointment, once "any professional" has been given to someone. */
+    heldStaffId: hold?.staffId ?? null,
     resetHold,
     bookingPhase,
     exitBlocker,

@@ -11,6 +11,7 @@ import { prepareImageForUpload } from "@/lib/image-upload";
 import { SERVICE_CATEGORIES } from "@/features/desk/queries/services";
 import { ClientShell } from "@/components/shared/client-shell";
 import { AccountSecurity } from "@/features/account/components/account-security";
+import { SignOutButton } from "@/features/account/components/sign-out-button";
 import { BirthdayField } from "@/features/account/components/birthday-field";
 import { PropImage, propForService } from "@/components/shared/prop-image";
 import { Avatar } from "@/components/shared/tiles";
@@ -529,6 +530,7 @@ function ProfilePage() {
           </form>
 
           <AccountSecurity />
+          <SignOutButton />
         </div>
       </div>
     </ClientShell>

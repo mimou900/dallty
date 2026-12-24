@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { isSalonCalendar } from "@/features/booking/any-specialist";
 
 /**
  * "Professionnels" search mode (Search redesign, §16) — there is no
@@ -87,31 +88,33 @@ export const searchProfessionals = createServerFn({ method: "POST" })
     const { data: rows, error } = staffOutcome.value;
     if (error) throw new Error("PROFESSIONAL_SEARCH_FAILED");
 
-    const staffRows = (rows ?? []) as unknown as Array<{
-      id: string;
-      full_name: string;
-      full_name_ar: string | null;
-      title: string | null;
-      title_ar: string | null;
-      avatar_url: string | null;
-      business_id: string;
-      businesses: {
+    const staffRows = (
+      (rows ?? []) as unknown as Array<{
         id: string;
-        slug: string;
-        name: string;
-        name_ar: string | null;
-        city: string | null;
-        district: string | null;
-        area: string | null;
-        area_ar: string | null;
-        latitude: number | null;
-        longitude: number | null;
-        rating: number | null;
-        review_count: number | null;
-        country_code: string;
-        business_type: string | null;
-      };
-    }>;
+        full_name: string;
+        full_name_ar: string | null;
+        title: string | null;
+        title_ar: string | null;
+        avatar_url: string | null;
+        business_id: string;
+        businesses: {
+          id: string;
+          slug: string;
+          name: string;
+          name_ar: string | null;
+          city: string | null;
+          district: string | null;
+          area: string | null;
+          area_ar: string | null;
+          latitude: number | null;
+          longitude: number | null;
+          rating: number | null;
+          review_count: number | null;
+          country_code: string;
+          business_type: string | null;
+        };
+      }>
+    ).filter((s) => !isSalonCalendar(s, s.businesses.name));
 
     const staffIds = staffRows.map((s) => s.id);
     const topServicesByStaff = new Map<

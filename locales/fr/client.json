@@ -477,7 +477,15 @@
   "choose": "Choisir",
   "find": "Rechercher",
   "nothing_found": "Aucun résultat",
+  "price_on_request": "Prix sur demande",
   "not_joined_title": "Pas encore sur Dallty",
   "not_joined_sub": "Vous ne pouvez pas réserver {{v1}} ici. Appelez pour prendre rendez-vous.",
-  "is_this_your_salon": "C'est votre salon ?"
+  "is_this_your_salon": "C'est votre salon ?",
+  "any_professional": "Sans préférence",
+  "any_professional_inline": "un professionnel disponible",
+  "any_professional_sub": "Nous choisissons une personne disponible. Vous avez plus d'horaires.",
+  "with_any_professional": "Avec un professionnel disponible",
+  "zoom": "Zoomer",
+  "photo_failed": "Cette photo n'a pas pu être chargée.",
+  "sign_out": "Se déconnecter"
 }

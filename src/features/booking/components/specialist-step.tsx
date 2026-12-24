@@ -1,7 +1,8 @@
-import { Star } from "@/components/icons";
+import { Star, Users } from "@/components/icons";
 import { VerifiedBadge } from "@/components/shared/verified-badge";
 import { useTranslation } from "@/lib/i18n/hooks";
 import { useDateFormat } from "@/hooks/use-date-format";
+import { ANY_SPECIALIST, isSalonCalendar } from "@/features/booking/any-specialist";
 import type { BookingFlow } from "@/features/booking/use-booking-flow";
 
 export function SpecialistStep({ flow }: { flow: BookingFlow }) {
@@ -18,7 +19,10 @@ export function SpecialistStep({ flow }: { flow: BookingFlow }) {
     staffRatings,
     nextAvailableByStaff,
     selectStaff,
+    business,
   } = flow;
+
+  const people = eligibleStaff.filter((m) => !isSalonCalendar(m, business?.name ?? ""));
 
   return (
     <section className="mt-7 animate-fade-up">
@@ -42,13 +46,35 @@ export function SpecialistStep({ flow }: { flow: BookingFlow }) {
         </div>
       ) : (
         <>
-          {eligibleStaff.length === 1 && (
+          {eligibleStaff.length === 1 && people.length === 1 && (
             <p className="mt-3 rounded-2xl bg-primary-surface px-4 py-2.5 text-sm font-semibold text-foreground">
               {tc("is_the_only_specialist_for_this", { v1: eligibleStaff[0].full_name })}
             </p>
           )}
           <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {eligibleStaff.map((m) => {
+            <button
+              type="button"
+              onClick={() => selectStaff(ANY_SPECIALIST)}
+              aria-pressed={staffId === ANY_SPECIALIST}
+              className={`press flex items-center gap-3 rounded-3xl p-4 text-start transition-colors sm:col-span-2 ${
+                staffId === ANY_SPECIALIST ? "bg-primary text-primary-foreground" : "glass"
+              }`}
+            >
+              <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-secondary text-secondary-foreground">
+                <Users className="size-6" />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-base font-bold">{tc("any_professional")}</span>
+                <span
+                  className={`block text-sm ${
+                    staffId === ANY_SPECIALIST ? "opacity-80" : "text-muted-foreground"
+                  }`}
+                >
+                  {tc("any_professional_sub")}
+                </span>
+              </span>
+            </button>
+            {people.map((m) => {
               const info = pairInfo(m.id, serviceId);
               const open = Number(info?.open_slots ?? 0);
               const free = availabilityQuery.isLoading || open > 0;

@@ -21,7 +21,7 @@ import { Button } from "@/components/ui/button";
 import { ResponsiveSheet } from "@/components/ui/responsive-sheet";
 import { useAuth } from "@/features/auth/use-auth";
 import { money, useActiveCurrency, useManagedBusinesses } from "@/features/desk/queries/businesses";
-import { useManagedStaff } from "@/features/desk/queries/staff";
+import { useCreateSalonCalendar, useManagedStaff } from "@/features/desk/queries/staff";
 import {
   SERVICE_CATEGORIES,
   useDeleteService,
@@ -244,6 +244,7 @@ function ServicesPage() {
         {draft && (
           <ServiceForm
             start={draft}
+            salon={business}
             people={people}
             linked={(links.data ?? [])
               .filter((l) => l.service_id === draft.base.id)
@@ -260,6 +261,7 @@ function ServicesPage() {
 
 function ServiceForm({
   start,
+  salon,
   people,
   linked,
   currency,
@@ -267,6 +269,7 @@ function ServiceForm({
   onDone,
 }: {
   start: Draft;
+  salon: { id: string; name: string };
   people: { id: string; full_name: string }[];
   linked: string[];
   currency: string;
@@ -286,6 +289,8 @@ function ServiceForm({
   const isNew = !start.base.id;
   // If a later part fails, a second tap on Save changes this service instead of adding another.
   const savedId = useRef(start.base.id);
+  const calendarId = useRef<string | null>(null);
+  const createCalendar = useCreateSalonCalendar();
   const set = (patch: Partial<Draft>) => setForm((f) => ({ ...f, ...patch }));
 
   async function submit(e: FormEvent) {
@@ -323,6 +328,11 @@ function ServiceForm({
         image_url: image,
       });
       savedId.current = serviceId;
+      if (!people.length) {
+        const calendar = calendarId.current ?? (await createCalendar.mutateAsync(salon));
+        calendarId.current = calendar;
+        await link.mutateAsync({ staffId: calendar, serviceId, enabled: true });
+      }
       for (const person of people) {
         const on = form.staffIds.includes(person.id);
         if (on !== linked.includes(person.id))

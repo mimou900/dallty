@@ -1,6 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
+import { mergeDays, mergeSlots } from "@/features/booking/any-specialist";
+
 /**
  * Rate-limited server-side wrappers for the public business-detail page's read RPCs.
  *
@@ -66,8 +68,13 @@ export const getBusinessAvailabilityOverview = createServerFn({ method: "POST" }
     return rows ?? [];
   });
 
+/** One person, or everyone who can do it ("any professional"). */
+const staffIdsInput = z
+  .union([z.string().uuid(), z.array(z.string().uuid()).min(1).max(40)])
+  .transform((ids) => (Array.isArray(ids) ? ids : [ids]));
+
 const staffDayInput = z.object({
-  staffId: z.string().uuid(),
+  staffId: staffIdsInput,
   branchId: z.string().uuid(),
   serviceId: z.string().uuid(),
   days: z.number().int().min(1).max(60).default(14),
@@ -83,18 +90,23 @@ export const getStaffDayAvailability = createServerFn({ method: "POST" })
     const ip = clientIpFromHeaders(getRequest()?.headers ?? new Headers());
     await assertRateLimit(supabaseAdmin, `staff_day_availability:${ip}`, 120, 10);
 
-    const { data: rows, error } = await supabaseAdmin.rpc("get_staff_day_availability", {
-      _staff_id: data.staffId,
-      _branch_id: data.branchId,
-      _service_id: data.serviceId,
-      _days: data.days,
-    });
-    if (error) throw new Error("DAY_AVAILABILITY_FAILED");
-    return rows ?? [];
+    const people = await Promise.all(
+      data.staffId.map(async (id) => {
+        const { data: rows, error } = await supabaseAdmin.rpc("get_staff_day_availability", {
+          _staff_id: id,
+          _branch_id: data.branchId,
+          _service_id: data.serviceId,
+          _days: data.days,
+        });
+        if (error) throw new Error("DAY_AVAILABILITY_FAILED");
+        return rows ?? [];
+      }),
+    );
+    return people.length === 1 ? people[0] : mergeDays(people);
   });
 
 const slotsInput = z.object({
-  staffId: z.string().uuid(),
+  staffId: staffIdsInput,
   branchId: z.string().uuid(),
   serviceId: z.string().uuid(),
   day: z.string(),
@@ -110,14 +122,19 @@ export const getAvailableSlots = createServerFn({ method: "POST" })
     const ip = clientIpFromHeaders(getRequest()?.headers ?? new Headers());
     await assertRateLimit(supabaseAdmin, `available_slots:${ip}`, 120, 10);
 
-    const { data: rows, error } = await supabaseAdmin.rpc("get_available_slots", {
-      _staff_id: data.staffId,
-      _branch_id: data.branchId,
-      _service_id: data.serviceId,
-      _day: data.day,
-    });
-    if (error) throw new Error("SLOTS_LOOKUP_FAILED");
-    return rows ?? [];
+    const people = await Promise.all(
+      data.staffId.map(async (id) => {
+        const { data: rows, error } = await supabaseAdmin.rpc("get_available_slots", {
+          _staff_id: id,
+          _branch_id: data.branchId,
+          _service_id: data.serviceId,
+          _day: data.day,
+        });
+        if (error) throw new Error("SLOTS_LOOKUP_FAILED");
+        return rows ?? [];
+      }),
+    );
+    return people.length === 1 ? people[0] : mergeSlots(people);
   });
 
 const promoInput = z.object({

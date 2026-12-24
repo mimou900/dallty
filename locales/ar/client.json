@@ -477,7 +477,15 @@
   "choose": "اختر",
   "find": "بحث",
   "nothing_found": "لا توجد نتائج",
+  "price_on_request": "السعر عند الطلب",
   "not_joined_title": "ليس على Dallty بعد",
   "not_joined_sub": "لا يمكنك حجز موعد لدى {{v1}} من هنا. اتصل بهم لأخذ موعد.",
-  "is_this_your_salon": "هل هذا صالونك؟"
+  "is_this_your_salon": "هل هذا صالونك؟",
+  "any_professional": "أي مختص متاح",
+  "any_professional_inline": "أي مختص متاح",
+  "any_professional_sub": "نختار لك شخصًا متاحًا، فتجد مواعيد أكثر.",
+  "with_any_professional": "مع أي مختص متاح",
+  "zoom": "تكبير",
+  "photo_failed": "تعذر تحميل هذه الصورة.",
+  "sign_out": "تسجيل الخروج"
 }

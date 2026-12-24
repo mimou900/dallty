@@ -1,3 +1,4 @@
+import { ANY_SPECIALIST, isSalonCalendar } from "@/features/booking/any-specialist";
 import { useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/features/auth/use-auth";
@@ -78,7 +79,7 @@ export function useBookingFlow(
   const {
     service,
     staffQuery,
-    staffMember,
+    staffMember: chosenMember,
     servicesQuery,
     staffRatings,
     fromPrice,
@@ -101,17 +102,23 @@ export function useBookingFlow(
   function selectService(id: string) {
     resetHold();
     setServiceId(id);
-    const staffStillEligible =
-      staffId &&
-      (staffQuery.data ?? []).some((m) => m.id === staffId && (m.service_ids ?? []).includes(id));
+    const able = (staffQuery.data ?? []).filter((m) => (m.service_ids ?? []).includes(id));
     setSlot(null);
-    if (staffStillEligible) {
+    if (staffId && able.some((m) => m.id === staffId)) {
       setStep(2);
     } else {
-      setStaffId(null);
-      setStep(1);
+      // Any professional, unless they pick someone. With nobody to choose between, the
+      // question is skipped.
+      setStaffId(able.length === 1 ? able[0].id : able.length ? ANY_SPECIALIST : null);
+      setStep(able.length === 1 ? 2 : 1);
     }
   }
+
+  // "Book again" and shared links can name a service only: same default.
+  useEffect(() => {
+    if (tab === "book" && step === 1 && serviceId && !staffId && eligibleStaff.length)
+      setStaffId(ANY_SPECIALIST);
+  }, [tab, step, serviceId, staffId, eligibleStaff.length, setStaffId]);
 
   /** Selecting a specialist resets the time, then advances to the date step. */
   function selectStaff(id: string) {
@@ -123,6 +130,7 @@ export function useBookingFlow(
 
   const { dayBookable, dayStatuses, dayAvailabilityQuery, slotsQuery } = useBookingTimes({
     staffId,
+    eligibleStaff,
     serviceId,
     day,
     step,
@@ -172,6 +180,7 @@ export function useBookingFlow(
   } = useCoupon({ service, business, serviceId });
 
   const {
+    heldStaffId,
     resetHold,
     bookingPhase,
     exitBlocker,
@@ -187,7 +196,6 @@ export function useBookingFlow(
     setStep,
     tab,
     staffId,
-    setStaffId,
     autoConfirm,
     slot,
     setAutoConfirm,
@@ -206,6 +214,9 @@ export function useBookingFlow(
     coupon,
   });
 
+  const staffMember =
+    chosenMember ?? staffQuery.data?.find((m) => m.id === heldStaffId && staffId) ?? null;
+
   const {
     waitlistEntry,
     autoBook,
@@ -213,7 +224,7 @@ export function useBookingFlow(
     requireConfirmation,
     setRequireConfirmation,
     joinWaitlist,
-  } = useWaitlist({ staffId, serviceId, day, step, branchId, business });
+  } = useWaitlist({ staffId, eligibleStaff, serviceId, day, step, branchId, business });
 
   const canContinue = [
     Boolean(serviceId),
@@ -259,8 +270,16 @@ export function useBookingFlow(
   const callNumber = business && !business.owner_id ? business.phone : null;
 
   const sections = [
-    { id: "services", label: tc("services"), hide: Boolean(callNumber) },
-    { id: "team", label: tc("meet_the_team"), hide: !staffQuery.data?.length },
+    {
+      id: "services",
+      label: tc("services"),
+      hide: Boolean(callNumber) && !servicesQuery.data?.length,
+    },
+    {
+      id: "team",
+      label: tc("meet_the_team"),
+      hide: !staffQuery.data?.some((m) => !isSalonCalendar(m, business?.name ?? "")),
+    },
     { id: "photos", label: tc("photos"), hide: photos.length < 4 },
     { id: "reviews", label: tc("reviews"), hide: Boolean(callNumber) },
     { id: "info", label: tc("practical_info") },
@@ -288,7 +307,8 @@ export function useBookingFlow(
     staffRatings,
     photos,
     activeBranch,
-    fromPrice,
+    // "From" and the Book buttons belong together: neither for a salon nobody can book.
+    fromPrice: callNumber ? null : fromPrice,
     startBooking,
     gate,
     stashBooking,

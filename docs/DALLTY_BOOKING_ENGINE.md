@@ -495,3 +495,10 @@ waitlist notification-eligibility wiring beyond the pre-existing trigger; realti
 live-availability UI refresh polish (unchanged since Project 05); a dedicated dashboard UI for
 staff to work the confirmation-call queue or launch a walk-in booking (the server functions
 exist; the buttons/screens to drive them from the staff/business dashboard don't yet).
+
+**IMPLEMENTED (24 Dec 2026): automatic professional.** "Any professional" (`ANY_SPECIALIST` in
+`features/booking/any-specialist.ts`) is the default choice in step 2; the customer can still pick
+one person. Dates and times then show the slots of everyone who does the service, and `holdCore`
+gives the appointment to someone who works and is free at that time, the least busy first. A salon
+without a team books through one hidden calendar named after the salon (`isSalonCalendar`), which
+is never shown as a person.

@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { ChevronLeft, ChevronRight, Clock, Share, Star } from "@/components/icons";
+import { Clock, Share, Star } from "@/components/icons";
 import { toast } from "sonner";
 
 import { PropImage, propForService } from "@/components/shared/prop-image";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { PhotoViewer } from "@/features/business/components/photo-viewer";
 import type { ProfilePhoto } from "@/features/business/use-business-gallery";
 import { useCatalogLabels } from "@/features/business/catalog-labels";
 import { formatMoney } from "@/lib/countries";
@@ -146,8 +146,12 @@ export function ServiceList({
 }: {
   services: ProfileService[];
   currency: string;
-  /** The Book control of one row: a button in the salon page, a link elsewhere. */
-  renderBook: (service: ProfileService, label: string) => ReactNode;
+  /**
+   * The Book control of one row: a button in the salon page, a link elsewhere. Without it the
+   * list is a published price list: we do not know how long each service takes, and a price of
+   * 0 means the salon gives it on request.
+   */
+  renderBook?: (service: ProfileService, label: string) => ReactNode;
 }) {
   const { t: tc } = useTranslation("client");
   const { lang } = useLocale();
@@ -178,20 +182,24 @@ export function ServiceList({
                     )}
                     <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5">
                       <span className="font-semibold">
-                        {formatMoney(Number(s.discount_price ?? s.price), currency, lang)}
+                        {!renderBook && Number(s.price) === 0
+                          ? tc("price_on_request")
+                          : formatMoney(Number(s.discount_price ?? s.price), currency, lang)}
                       </span>
                       {s.discount_price != null && (
                         <s className="text-sm text-muted-foreground">
                           {formatMoney(Number(s.price), currency, lang)}
                         </s>
                       )}
-                      <span className="inline-flex items-center gap-1 text-muted-foreground">
-                        <Clock aria-hidden className="size-4" />
-                        {s.duration_minutes} {tc("min_2")}
-                      </span>
+                      {renderBook && (
+                        <span className="inline-flex items-center gap-1 text-muted-foreground">
+                          <Clock aria-hidden className="size-4" />
+                          {s.duration_minutes} {tc("min_2")}
+                        </span>
+                      )}
                     </p>
                   </div>
-                  {renderBook(s, tc("book_named", { v1: name }))}
+                  {renderBook?.(s, tc("book_named", { v1: name }))}
                 </li>
               );
             })}
@@ -253,101 +261,6 @@ export function PhotoGrid({ photos }: { photos: ProfilePhoto[] }) {
       </div>
       <PhotoViewer photos={photos} index={open} onClose={() => setOpen(null)} />
     </>
-  );
-}
-
-/** Full-screen photos: swipe on a phone, arrows on a computer. */
-export function PhotoViewer({
-  photos,
-  index,
-  onClose,
-}: {
-  photos: ProfilePhoto[];
-  index: number | null;
-  onClose: () => void;
-}) {
-  const { t: tc } = useTranslation("client");
-  const row = useRef<HTMLDivElement>(null);
-  const [current, setCurrent] = useState(0);
-  const slides = photos.flatMap((p) => (p.before ? [{ ...p, src: p.before }, p] : [p]));
-  const start = index === null ? 0 : slides.findIndex((s) => s.id === photos[index]?.id);
-
-  const go = (i: number, behavior: ScrollBehavior = "smooth") =>
-    row.current?.children[i]?.scrollIntoView({ behavior, inline: "center", block: "nearest" });
-
-  useEffect(() => {
-    if (index === null) return;
-    setCurrent(start);
-    const frame = requestAnimationFrame(() => go(start, "instant"));
-    return () => cancelAnimationFrame(frame);
-  }, [index, start]);
-
-  const arrow =
-    "absolute top-1/2 hidden size-12 -translate-y-1/2 place-items-center rounded-full bg-card text-foreground sm:grid";
-
-  return (
-    <Dialog open={index !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent
-        className="h-[92dvh] w-[95vw] max-w-5xl overflow-hidden border-none bg-[#101613] p-0 text-white [&>button:last-child]:bg-card"
-        onKeyDown={(e) => {
-          const rtl = document.documentElement.dir === "rtl" ? -1 : 1;
-          if (e.key === "ArrowRight") go(current + rtl);
-          if (e.key === "ArrowLeft") go(current - rtl);
-        }}
-      >
-        <DialogTitle className="sr-only">{tc("photo_gallery")}</DialogTitle>
-        <div
-          ref={row}
-          onScroll={(e) => {
-            const el = e.currentTarget;
-            setCurrent(Math.round(Math.abs(el.scrollLeft) / el.clientWidth));
-          }}
-          className="scrollbar-hide flex size-full snap-x snap-mandatory overflow-x-auto"
-        >
-          {slides.map((s, i) => (
-            <figure
-              key={`${s.id}-${i}`}
-              className="grid h-full w-full shrink-0 snap-center place-items-center overflow-hidden"
-            >
-              <img
-                src={s.src}
-                alt={s.caption ?? tc("business_photo")}
-                loading={Math.abs(i - start) < 2 ? "eager" : "lazy"}
-                className="max-h-[92dvh] max-w-full object-contain"
-              />
-            </figure>
-          ))}
-        </div>
-        {slides.length > 1 && (
-          <p
-            aria-live="polite"
-            className="absolute bottom-4 start-1/2 -translate-x-1/2 rounded-full bg-black/60 px-3 py-1 text-sm font-semibold rtl:translate-x-1/2"
-          >
-            {current + 1} / {slides.length}
-          </p>
-        )}
-        {current > 0 && (
-          <button
-            type="button"
-            aria-label={tc("previous_photo")}
-            onClick={() => go(current - 1)}
-            className={cn(arrow, "start-4")}
-          >
-            <ChevronLeft className="size-6 rtl:rotate-180" />
-          </button>
-        )}
-        {current < slides.length - 1 && (
-          <button
-            type="button"
-            aria-label={tc("next_photo")}
-            onClick={() => go(current + 1)}
-            className={cn(arrow, "end-4")}
-          >
-            <ChevronRight className="size-6 rtl:rotate-180" />
-          </button>
-        )}
-      </DialogContent>
-    </Dialog>
   );
 }
 

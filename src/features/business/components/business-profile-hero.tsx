@@ -3,12 +3,8 @@ import { Clock, Globe, Images, MapPin, Navigation } from "@/components/icons";
 
 import { FacebookLogo, InstagramLogo, TikTokLogo } from "@/components/shared/brand-icons";
 import { VerifiedBadge } from "@/components/shared/verified-badge";
-import {
-  PhotoViewer,
-  ProfileAvatar,
-  RatingLine,
-  ShareButton,
-} from "@/features/business/components/profile-kit";
+import { PhotoViewer } from "@/features/business/components/photo-viewer";
+import { ProfileAvatar, RatingLine, ShareButton } from "@/features/business/components/profile-kit";
 import { Button } from "@/components/ui/button";
 import { useBusinessGallery, type ProfilePhoto } from "@/features/business/use-business-gallery";
 import { businessCategoryLabel } from "@/features/business/business-category-label";
@@ -222,7 +218,8 @@ export function BusinessIdentity({
     <div className="relative">
       <ProfileAvatar
         name={name}
-        src={business.logo_url}
+        // No logo: the cover stands in, so the salon keeps a face of its own.
+        src={business.logo_url ?? business.cover_url ?? business.image_url}
         className="-mt-12 size-24 ring-4 ring-background lg:ms-6 lg:-mt-14 lg:size-28"
       />
       <h1 className="mt-4 text-balance text-h1">

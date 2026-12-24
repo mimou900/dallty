@@ -166,3 +166,44 @@ export function useDeleteStaff() {
     onSuccess: () => invalidateCatalogue(queryClient),
   });
 }
+
+/**
+ * A salon that has not added its team still takes bookings: they go to one calendar in the
+ * salon's own name (`isSalonCalendar`). It is open around the clock, so the salon's opening
+ * hours alone decide the times.
+ */
+export function useCreateSalonCalendar() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (business: { id: string; name: string }) => {
+      const { data: branch, error: branchError } = await supabase
+        .from("business_branches")
+        .select("id")
+        .eq("business_id", business.id)
+        .eq("is_main", true)
+        .single();
+      if (branchError) throw branchError;
+      const { data: staff, error } = await supabase
+        .from("staff")
+        .insert({ business_id: business.id, full_name: business.name, title: "", is_active: true })
+        .select("id")
+        .single();
+      if (error) throw error;
+      const { error: hoursError } = await supabase.from("staff_branch_schedules").insert(
+        [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({
+          staff_id: staff.id,
+          branch_id: branch.id,
+          weekday,
+          starts_at: "00:00",
+          ends_at: "23:59",
+        })),
+      );
+      if (hoursError) throw hoursError;
+      return staff.id;
+    },
+    onSuccess: () => {
+      invalidateCatalogue(queryClient);
+      void queryClient.invalidateQueries({ queryKey: ["admin-staff-schedules"] });
+    },
+  });
+}

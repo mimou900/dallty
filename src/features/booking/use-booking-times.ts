@@ -6,6 +6,7 @@ import {
   getStaffDayAvailability,
   getAvailableSlots,
 } from "@/features/business/api/business-detail.functions";
+import { ANY_SPECIALIST } from "@/features/booking/any-specialist";
 import type { BookingSelection } from "@/features/booking/use-booking-selection";
 import type { BusinessProfile } from "@/features/business/use-business-profile";
 
@@ -14,6 +15,7 @@ import type { BusinessProfile } from "@/features/business/use-business-profile";
  */
 export function useBookingTimes({
   staffId,
+  eligibleStaff,
   serviceId,
   day,
   step,
@@ -26,15 +28,19 @@ export function useBookingTimes({
   BookingSelection,
   "staffId" | "serviceId" | "day" | "step" | "dayWindowOffset" | "setDay" | "setSlot"
 > &
-  Pick<BusinessProfile, "branchId" | "business">) {
+  Pick<BusinessProfile, "branchId" | "business"> & { eligibleStaff: { id: string }[] }) {
   const queryClient = useQueryClient();
 
+  /** Whose calendar counts: the chosen person's, or everyone's who does this service. */
+  const staffIds =
+    staffId === ANY_SPECIALIST ? eligibleStaff.map((m) => m.id) : staffId ? [staffId] : [];
+
   const slotsQuery = useQuery({
-    queryKey: ["slots", staffId, serviceId, day, branchId],
-    enabled: Boolean(staffId && serviceId && branchId && step >= 3),
+    queryKey: ["slots", staffIds, serviceId, day, branchId],
+    enabled: Boolean(staffIds.length && serviceId && branchId && step >= 3),
     queryFn: async () =>
       getAvailableSlots({
-        data: { staffId: staffId!, branchId: branchId!, serviceId: serviceId!, day },
+        data: { staffId: staffIds, branchId: branchId!, serviceId: serviceId!, day },
       }),
   });
 
@@ -44,12 +50,12 @@ export function useBookingTimes({
    * Refetches instantly whenever the specialist or service changes.
    */
   const dayAvailabilityQuery = useQuery({
-    queryKey: ["day-availability", staffId, serviceId, branchId, dayWindowOffset],
-    enabled: Boolean(staffId && serviceId && branchId),
+    queryKey: ["day-availability", staffIds, serviceId, branchId, dayWindowOffset],
+    enabled: Boolean(staffIds.length && serviceId && branchId),
     queryFn: async () =>
       (await getStaffDayAvailability({
         data: {
-          staffId: staffId!,
+          staffId: staffIds,
           branchId: branchId!,
           serviceId: serviceId!,
           days: dayWindowOffset + 30,
