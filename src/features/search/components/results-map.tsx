@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import mapboxgl from "mapbox-gl";
-import "mapbox-gl/dist/mapbox-gl.css";
 import { Link } from "@tanstack/react-router";
 import { Locate, Minus, Plus } from "@/components/icons";
 
@@ -9,10 +8,8 @@ import type { ViewportBounds } from "@/features/search/use-search-results";
 import { Rating } from "@/features/business/components/business-card";
 import { EmptyState } from "@/components/shared/empty-state";
 import { FavoriteButton } from "@/features/business/components/favorite-button";
+import { canShowMaps, createMap, photoPin } from "@/lib/dallty-map";
 import { useTranslation } from "@/lib/i18n/hooks";
-
-const TOKEN: string = import.meta.env.VITE_MAPBOX_TOKEN ?? "";
-mapboxgl.accessToken = TOKEN;
 
 export type MapPin = {
   id: string;
@@ -31,7 +28,7 @@ export type MapPin = {
 
 type Located = MapPin & { lat: number; lng: number };
 
-/** Groups pins whose labels would overlap on screen at the current zoom. The
+/** Groups pins whose photos would overlap on screen at the current zoom. The
  *  selected pin always stays on its own. */
 function groupPins(map: mapboxgl.Map, pins: Located[], selectedId: string | null) {
   const groups: { pins: Located[]; x: number; y: number }[] = [];
@@ -42,7 +39,7 @@ function groupPins(map: mapboxgl.Map, pins: Located[], selectedId: string | null
         ? undefined
         : groups.find(
             (g) =>
-              g.pins[0].id !== selectedId && Math.abs(g.x - p.x) < 58 && Math.abs(g.y - p.y) < 36,
+              g.pins[0].id !== selectedId && Math.abs(g.x - p.x) < 50 && Math.abs(g.y - p.y) < 56,
           );
     if (near) near.pins.push(pin);
     else groups.push({ pins: [pin], x: p.x, y: p.y });
@@ -50,21 +47,20 @@ function groupPins(map: mapboxgl.Map, pins: Located[], selectedId: string | null
   return groups;
 }
 
-/** textContent only: names come from businesses, so they never touch innerHTML. */
-function markerButton(label: string, text: string, className: string) {
+function pinButton(name: string, className: string, face: HTMLElement) {
   const el = document.createElement("button");
   el.type = "button";
+  // Mapbox calls its markers images unless told otherwise.
+  el.setAttribute("role", "button");
   el.className = `map-pin ${className}`;
-  el.setAttribute("aria-label", label);
-  const face = document.createElement("span");
-  face.textContent = text;
+  el.setAttribute("aria-label", name);
   el.append(face);
   return el;
 }
 
 /**
- * The results map. Pins show the rating, because that is what people compare;
- * the selected one turns green and lime and shows the name. On phones the
+ * The results map. Every pin is the salon's own photo, with its rating once it has one; the
+ * selected one is bigger and shows the name. On phones the
  * salons are a swipeable strip: swiping moves the map, tapping a pin moves the
  * strip. On desktop the list sits beside the map and shares the selection.
  */
@@ -107,38 +103,13 @@ export function ResultsMap({
 
   useEffect(() => {
     if (!containerRef.current) return;
-    if (!TOKEN || !mapboxgl.supported()) {
+    if (!canShowMaps()) {
       setFailed(true);
       return;
     }
-    const m = new mapboxgl.Map({
-      container: containerRef.current,
-      style: "mapbox://styles/mapbox/light-v11",
-      center: [3.05, 36.75],
-      zoom: 11,
-      minZoom: 4,
-      pitchWithRotate: false,
-      dragRotate: false,
-      attributionControl: false,
-      // Arabic labels need a plugin the site's script policy blocks, so Arabic
-      // visitors get the French place names used on Algerian road signs.
-      language: lang === "ar" ? "fr" : lang,
-    });
-    m.touchZoomRotate.disableRotation();
-    m.addControl(new mapboxgl.AttributionControl({ compact: true }), "bottom-left");
-    m.on("load", () => {
-      // Brand the neutral base map: soft mint land, cool water, quiet parks.
-      const paint: [string, "background-color" | "fill-color", string][] = [
-        ["land", "background-color", "#f3f7f2"],
-        ["landuse", "fill-color", "#dcebd9"],
-        ["national-park", "fill-color", "#dcebd9"],
-        ["water", "fill-color", "#bfdde0"],
-      ];
-      for (const [layer, prop, color] of paint) {
-        if (m.getLayer(layer)) m.setPaintProperty(layer, prop, color);
-      }
-      setMap(m);
-    });
+    const m = createMap(containerRef.current, lang);
+    // Not "load", which waits for every last tile: on a slow phone the salons would come late.
+    m.once("style.load", () => setMap(m));
     m.on("error", (e) => {
       const status = (e.error as { status?: number } | undefined)?.status;
       if (status === 401 || status === 403) setFailed(true);
@@ -171,10 +142,14 @@ export function ResultsMap({
         if (pins.length > 1) {
           const lng = pins.reduce((n, p) => n + p.lng, 0) / pins.length;
           const lat = pins.reduce((n, p) => n + p.lat, 0) / pins.length;
-          const el = markerButton(
+          const el = pinButton(
             t("map_group_aria", { count: pins.length }),
-            String(pins.length),
             "map-pin-group",
+            photoPin(
+              pins.map((p) => p.image),
+              undefined,
+              pins.length,
+            ),
           );
           el.addEventListener("click", (e) => {
             e.stopPropagation();
@@ -183,11 +158,11 @@ export function ResultsMap({
           return new mapboxgl.Marker({ element: el }).setLngLat([lng, lat]).addTo(map);
         }
         const selected = first.id === selectedId;
-        const score = first.reviews > 0 ? `★ ${first.rating.toFixed(1)}` : t("badge_new");
-        const el = markerButton(
-          `${nameOf(first)}, ${score}`,
-          selected ? nameOf(first) : score,
+        const score = first.reviews > 0 ? `★ ${first.rating.toFixed(1)}` : undefined;
+        const el = pinButton(
+          [nameOf(first), score ?? t("badge_new")].join(", "),
           selected ? "map-pin-selected" : "",
+          photoPin([first.image], selected ? nameOf(first) : score),
         );
         el.setAttribute("aria-pressed", String(selected));
         el.addEventListener("click", (e) => {
@@ -244,8 +219,7 @@ export function ResultsMap({
   useEffect(() => {
     const pin = located.find((b) => b.id === selectedId);
     if (!map || !pin) return;
-    const phone = window.matchMedia("(max-width: 1023px)").matches;
-    map.easeTo({ center: [pin.lng, pin.lat], offset: phone ? [0, -70] : [0, 0], duration: 350 });
+    map.easeTo({ center: [pin.lng, pin.lat], duration: 350 });
     const strip = stripRef.current;
     const card = strip?.querySelector<HTMLElement>(`[data-id="${CSS.escape(pin.id)}"]`);
     if (strip && card) {
@@ -303,7 +277,7 @@ export function ResultsMap({
   const control = "grid size-11 place-items-center transition-colors hover:bg-secondary";
 
   return (
-    <div className="relative size-full overflow-hidden bg-[#f3f7f2] lg:rounded-4xl">
+    <div className="relative size-full overflow-hidden bg-secondary lg:rounded-4xl">
       <div ref={containerRef} className="size-full" />
 
       {moved && map && (

@@ -2472,6 +2472,7 @@ export type Database = {
         Row: {
           booking_id: string;
           business_id: string;
+          checkout_url: string | null;
           completed_at: string | null;
           created_at: string;
           currency: string;
@@ -2487,6 +2488,7 @@ export type Database = {
         Insert: {
           booking_id: string;
           business_id: string;
+          checkout_url?: string | null;
           completed_at?: string | null;
           created_at?: string;
           currency: string;
@@ -2502,6 +2504,7 @@ export type Database = {
         Update: {
           booking_id?: string;
           business_id?: string;
+          checkout_url?: string | null;
           completed_at?: string | null;
           created_at?: string;
           currency?: string;
@@ -4683,6 +4686,10 @@ export type Database = {
           review_count: number;
           slug: string;
         }[];
+      };
+      settle_online_payment: {
+        Args: { _already_paid: number; _intent_id: string; _postings: Json };
+        Returns: string;
       };
       submit_business_for_review: {
         Args: { _salon_id: string };

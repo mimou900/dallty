@@ -79,7 +79,7 @@ export async function sendEmail(
 ): Promise<SendEmailResult> {
   return getEmailProvider().send({
     to,
-    from: "Dallty <noreply@dallty.com>",
+    from: "Dallty <hello@dallty.com>",
     ...(await renderEmail(email)),
     tag: email.key,
     idempotencyKey,

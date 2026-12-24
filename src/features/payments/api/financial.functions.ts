@@ -5,42 +5,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { sanitizeDbError } from "@/lib/server/db-error.server";
 
-/** Emits a notification-engine domain event (Project 07). Never throws — a notification
- * failure must never roll back a financial transaction that already committed (brief §80 of
- * Project 07, same principle as notifyBusinessStatus's "never throws" in Project 02).
- *
- * `dedupeKey` is threaded into `emit_notification_event`'s own `_dedupe_key` param, which
- * already enforces a real `ON CONFLICT (dedupe_key) ... DO NOTHING` at the DB level — that
- * protection existed but was never engaged, since every call site here previously passed
- * `null`. Callers should key on something that's freshly unique per real event (a row id
- * generated once for this specific occurrence), never on something that would collide across
- * two genuinely separate events. */
-async function emitFinancialEvent(
-  supabaseAdmin: Db,
-  params: {
-    eventType: "payment_received" | "refund_completed" | "extra_service_added";
-    businessId: string;
-    bookingId: string | null;
-    paymentId: string | null;
-    actorId: string;
-    payload: Record<string, unknown>;
-    dedupeKey: string;
-  },
-) {
-  try {
-    await supabaseAdmin.rpc("emit_notification_event", {
-      _event_type: params.eventType,
-      _business_id: params.businessId,
-      _booking_id: params.bookingId as never,
-      _payment_id: params.paymentId as never,
-      _actor_id: params.actorId,
-      _payload: params.payload as never,
-      _dedupe_key: params.dedupeKey,
-    });
-  } catch (error) {
-    console.error("[financial] emitFinancialEvent failed", error);
-  }
-}
+const financialEvents = () => import("@/features/payments/server/financial-event.server");
 
 /**
  * Project 11: extended to also accept a granular has_permission() grant (e.g.
@@ -318,7 +283,9 @@ export const markCashPayment = createServerFn({ method: "POST" })
           } as never,
         } as never);
 
-        await emitFinancialEvent(supabaseAdmin, {
+        await (
+          await financialEvents()
+        ).emitFinancialEvent(supabaseAdmin, {
           eventType: "payment_received",
           businessId: booking.business_id,
           bookingId: booking.id,
@@ -418,7 +385,9 @@ export const addExtraService = createServerFn({ method: "POST" })
       details: { serviceId: service.id, price } as never,
     } as never);
 
-    await emitFinancialEvent(supabaseAdmin, {
+    await (
+      await financialEvents()
+    ).emitFinancialEvent(supabaseAdmin, {
       eventType: "extra_service_added",
       businessId: booking.business_id,
       bookingId: booking.id,
@@ -468,11 +437,14 @@ export const createRefund = createServerFn({ method: "POST" })
       async () => {
         const { data: payment, error: paymentErr } = await supabaseAdmin
           .from("payments")
-          .select("id, business_id, booking_id, received_amount, currency, status")
+          .select("id, business_id, booking_id, received_amount, currency, status, provider")
           .eq("id", data.paymentId)
           .maybeSingle();
         if (paymentErr) throw new Error(sanitizeDbError(paymentErr));
         if (!payment) throw new Error("PAYMENT_NOT_FOUND");
+        // Paid online: the money is not in the salon's till. Writing it down here would say
+        // "refunded" to someone whose card never got anything back.
+        if (payment.provider) throw new Error("ONLINE_REFUND_BY_DALLTY");
         if (payment.status !== "paid" && payment.status !== "partially_paid") {
           throw new Error("PAYMENT_NOT_REFUNDABLE");
         }
@@ -566,7 +538,9 @@ export const createRefund = createServerFn({ method: "POST" })
           details: { paymentId: payment.id, amount: data.amount, reason: data.reason } as never,
         } as never);
 
-        await emitFinancialEvent(supabaseAdmin, {
+        await (
+          await financialEvents()
+        ).emitFinancialEvent(supabaseAdmin, {
           eventType: "refund_completed",
           businessId: payment.business_id,
           bookingId: payment.booking_id,

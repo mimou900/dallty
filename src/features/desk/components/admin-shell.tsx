@@ -14,6 +14,7 @@ import { IconTile } from "@/components/shared/tiles";
 import { NotificationCenter } from "@/features/notifications/components/notification-center";
 import wordmarkUrl from "@/assets/dallty-wordmark.webp";
 import { LANGUAGES, useLocale } from "@/lib/i18n";
+import { useKeyboard } from "@/lib/use-keyboard";
 import { useTranslation } from "@/lib/i18n/hooks";
 import { preloadNamespaces } from "@/lib/i18n/loader";
 import type { NamespaceKeyMap } from "@/lib/i18n/keys.gen";
@@ -118,6 +119,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
   const [mobileOpen, setMobileOpen] = useState(false);
+  const typing = useKeyboard() !== "closed";
   const [paletteOpen, setPaletteOpen] = useState(false);
 
   useEffect(() => setMobileOpen(false), [pathname]);
@@ -418,7 +420,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
           </main>
         </div>
 
-        {tabs.length > 0 && (
+        {tabs.length > 0 && !typing && (
           <nav
             aria-label={tDesk("menu")}
             className="fixed inset-x-0 bottom-0 z-(--z-nav) border-t bg-card px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1 lg:hidden"

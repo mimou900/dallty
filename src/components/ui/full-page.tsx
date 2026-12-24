@@ -63,7 +63,7 @@ export function FullPage({
               </DialogPrimitive.Title>
             </div>
           </header>
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[var(--keyboard,0px)]">
             <div
               className={cn(
                 "mx-auto flex min-h-full w-full max-w-2xl flex-col px-4 pt-5",

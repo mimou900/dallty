@@ -291,7 +291,7 @@
   "set_bio_ar": "Quelques mots en arabe",
   "set_private_phone": "Téléphone pour Dallty seulement",
   "set_cover": "Grande photo",
-  "set_pin": "Mettez le point sur votre porte.",
+  "set_pin": "Touchez la carte pour poser l'épingle sur votre porte.",
   "set_auto": "Accepter tous les rendez-vous tout seul",
   "set_notice": "Réserver combien de temps avant ?",
   "set_cancel_until": "Annuler jusqu'à combien de temps avant ?",
@@ -342,5 +342,7 @@
   "client_side": "Voir Dallty comme client",
   "svc_ideas": "Idées de noms",
   "new_who": "Qui recevez-vous ?",
-  "new_need_who": "Choisissez une réponse."
+  "new_need_who": "Choisissez une réponse.",
+  "map_two_fingers": "Utilisez deux doigts pour déplacer la carte",
+  "map_ctrl_scroll": "Maintenez Ctrl et faites défiler pour zoomer"
 }

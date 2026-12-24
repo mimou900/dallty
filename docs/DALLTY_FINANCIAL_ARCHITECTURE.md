@@ -2,23 +2,24 @@
 
 **Status:** Living document. Produced by Project 06 (Payments, Deposits, Cash Settlement &
 Financial Ledger); extended by Project 12 (Central Financial Ledger + Revenue + Commissions
-+ Payouts — staff payout recording, deposit collection, no-show policy, reconciliation,
-affiliate and business-referral foundations, country payout config); extended by Project 13
-(Subscription/Billing Architecture — plan configuration, subscription lifecycle, temporary
-manual payment recording reusing this project's own ledger, affiliate/business-referral
-activation triggers, staff-limit entitlement enforcement). **Project 12 is code-complete on
-branch `project-12-financial-ledger`, not yet merged to `main` or deployed** — everything in
-the Project 12 update section below is real, working code, verified only on that branch.
-**Project 13 is code-complete on branch `project-13-subscriptions`, not yet merged to `main`
-or deployed** — everything in the Project 13 update section below is real, working code,
-verified only on that branch.
-**Last updated:** 2026-08-22.
+
+- Payouts — staff payout recording, deposit collection, no-show policy, reconciliation,
+  affiliate and business-referral foundations, country payout config); extended by Project 13
+  (Subscription/Billing Architecture — plan configuration, subscription lifecycle, temporary
+  manual payment recording reusing this project's own ledger, affiliate/business-referral
+  activation triggers, staff-limit entitlement enforcement). **Project 12 is code-complete on
+  branch `project-12-financial-ledger`, not yet merged to `main` or deployed** — everything in
+  the Project 12 update section below is real, working code, verified only on that branch.
+  **Project 13 is code-complete on branch `project-13-subscriptions`, not yet merged to `main`
+  or deployed** — everything in the Project 13 update section below is real, working code,
+  verified only on that branch.
+  **Last updated:** 2026-08-22.
 
 **Read this first:** no payment provider credentials (CIB, Edahabia, Stripe, or any other)
 exist anywhere in this project's environment — confirmed repeatedly across every project in
 this session. Everything "online payment" in this document is a real, working **schema and
 abstraction**, not a real integration. Nothing here claims money was processed through a
-provider that was never actually confirmed. What *is* real, working, and live-tested: the
+provider that was never actually confirmed. What _is_ real, working, and live-tested: the
 three-layer model, the immutable double-entry ledger, and cash payment settlement —
 including the overage/underage reconciliation flow, which is the most detailed part of the
 brief and the part actually usable by a real business today.
@@ -44,24 +45,25 @@ same earning can never be double-paid across concurrent or retried payout runs.
 was a clean swap, not a data migration).
 
 The flow is a deliberate two step **create → settle**:
+
 - `createStaffPayout` computes what a specialist is still owed — every `staff_earning`
   credit to their `staff_payable` account, ever, minus whatever's already locked into a
   non-cancelled/non-failed payout — and inserts a `staff_payouts` row plus the covering
   `staff_payout_items` rows. **This step never touches the ledger.**
-- `settleStaffPayout`'s transition to `'paid'` is the *only* step that posts to the ledger: a
+- `settleStaffPayout`'s transition to `'paid'` is the _only_ step that posts to the ledger: a
   debit against `staff_payable` (what's owed shrinks) balanced by a credit to
   `external_cash` (money actually left the business), type `staff_payout`. Moving to
   `'failed'`/`'cancelled'` instead deletes the payout's `staff_payout_items`, releasing the
   earnings back into the pool for a future run, since no ledger effect ever happened for
   them.
 
-Idempotent via `withIdempotency` (keyed on the payout id for the `'paid'` transition) *and* a
+Idempotent via `withIdempotency` (keyed on the payout id for the `'paid'` transition) _and_ a
 `.eq("status", "pending")` guard on the update — a retried or double-clicked confirmation can
 never post the ledger entry twice.
 
 ### Deposit collection (brief §13-15 — closes Project 06's other documented gap)
 
-`calculateDeposit` (Project 06) only ever computed what *should* be collected; nothing
+`calculateDeposit` (Project 06) only ever computed what _should_ be collected; nothing
 recorded one actually being received. `collectDepositPayment`
 (`src/features/payments/api/financial.functions.ts`) closes that: posts `cash_received`/`service_revenue` for
 the deposit amount only, deliberately with **zero commission/staff-earning split** — that
@@ -128,7 +130,7 @@ instead of duplicating the commission logic.
 `business_referrals` (`src/features/subscriptions/api/business-referral.functions.ts`) is distinct from the
 affiliate model above: one business refers another business a single time, for a one-off
 reward — not an ongoing per-person commission relationship. The reward is credited to the
-*referring* business's `promotional_credit` ledger account — **explicitly not the same
+_referring_ business's `promotional_credit` ledger account — **explicitly not the same
 account as `business_balance`'s real cash revenue.** Same Project-13-dependent boundary as
 affiliates: `activateBusinessReferral` is Super-Admin-callable manually today, documented as
 the hook a real subscription-payment-success handler should call once one exists.
@@ -444,7 +446,7 @@ account) — not a cached/stored column, so it can never drift from the ledger b
 construction. Documented as a candidate to swap for a materialized view later purely for
 performance, with zero change to any consumer's query shape, if volume ever justifies it
 (brief §108's own framing — "any aggregate must be rebuildable from the ledger", which a
-plain view trivially satisfies since it *is* the rebuild).
+plain view trivially satisfies since it _is_ the rebuild).
 
 ### Real double-entry, not a one-sided balance log
 
@@ -494,9 +496,9 @@ same constraint hit twice already in Project 05).
 only the amount actually received; everything else is computed server-side:
 
 - **Exact match**: straightforward, posts service revenue only.
-- **Overpayment** (received > expected): a `differenceReason` is *required*
+- **Overpayment** (received > expected): a `differenceReason` is _required_
   (`tip`/`extra_service`/`other`; `discount_adjustment` is rejected here — a discount cannot
-  explain receiving *more*). For `tip`, the service-revenue line stays at `expected` and the
+  explain receiving _more_). For `tip`, the service-revenue line stays at `expected` and the
   overage becomes its own `tip` ledger line — **never inflated into service revenue**,
   exactly as the brief's worked example demands. For `extra_service`/`other`, the full
   received amount is counted as (unitemized) service revenue.
@@ -521,7 +523,7 @@ never trusts a client-submitted figure. **Scoped honestly**: the brief's global�
 business configuration hierarchy is schema-ready in principle but only the business level is
 actually wired up in this project, because no country- or plan-level override table exists
 yet and nothing consumes one — adding one later doesn't change this function's contract.
-Deposits collected *online* are blocked on a real payment provider (infrastructure this
+Deposits collected _online_ are blocked on a real payment provider (infrastructure this
 project doesn't have); deposits collected as cash-in-advance can be recorded through
 `markCashPayment` against a `kind: 'deposit'` payment today.
 
@@ -549,7 +551,7 @@ confirms it, which cannot exist without a real provider.
 ## Commission (brief §49-51)
 
 `commission_rules`: `business_id` override → `country_id` default → global default,
-snapshotted at transaction time (the *rate applied* is stored in the ledger transaction's
+snapshotted at transaction time (the _rate applied_ is stored in the ledger transaction's
 metadata, so a later rule change never rewrites a historical booking's commission). Seeded
 with one global row at **0%** — an explicit configuration value, not an invented number;
 Super Admin can change it per country/business without a code deploy.
@@ -601,18 +603,35 @@ documented status. Real enforcement in this project uses the same pattern as eve
 project: `owns_business()`/`is_business_staff()`/`is_super_admin()`, with `createRefund`
 deliberately narrower (owner/admin only, not staff) to match §41's specific instruction.
 
-## Webhooks and provider abstraction (brief §17-20, §69-71, §94-95)
+## Online payments
 
-`PaymentProvider` interface (`src/features/payments/payment-provider.ts`): `createPayment`/
-`getPaymentStatus`/`cancelPayment`/`refundPayment`/`verifyWebhook`/`parseWebhookEvent` — the
-contract every future adapter (CIB, Edahabia, Stripe...) implements, so core booking/ledger
-code never depends on a specific provider's SDK. `reconcileWebhookEvent()` is a real,
-usable-today function checking a webhook's reference/amount/currency against what Dallty
-expected — returns `unknown_reference`/`amount_mismatch`/`currency_mismatch`/`ok`, never
-silently accepting a mismatch (brief §70's exact scenario). **No adapter implementing this
-interface was written** — there is no provider to adapt to. `payment_methods` for `cib`/
-`edahabia` exist as real seeded rows with `active = false`, so the config-driven method list
-is genuinely populated (not empty), while nothing pretends those methods actually work yet.
+Edahabia and CIB go through SlickPay, cards with Apple Pay and Google Pay through Stripe
+Checkout. Both are behind the small `PaymentProvider` contract (`start`, `read`, `close`) in
+`src/features/payments/server/providers.server.ts`. A method is on when its key is in the
+environment (`SLICKPAY_PUBLIC_KEY`, `STRIPE_SECRET_KEY`); until then clients see "Soon".
+
+**Book first, pay second.** The appointment is confirmed like any other, then `/pay` sends the
+client to the provider's page. A payment that fails or is abandoned leaves a normal booking that
+can be paid at the salon, or online later from "My bookings". Nothing depends on a hold still
+being valid while someone types a card number. Where the salon approves each request, paying
+online opens only after its yes, so no money has to be sent back for a refusal.
+
+**Nobody is believed on their word.** The client coming back (`/pay?bill=`), the provider's
+message (`/auth/payment-update`) and opening "My bookings" all do the same thing: `settle()`
+asks the provider with our own key. No webhook secret exists because no webhook content is used.
+
+**Once only.** `settle_online_payment` (migration 20260905000000) writes the payment, the ledger
+lines, the booking and the bill in one transaction, behind a lock. A second tap reopens the same
+page; changing method closes the first page. If two pages are paid all the same, the second
+amount is posted to the client's `customer_balance` and logged as "to refund by hand".
+
+**Whose money.** It arrives in Dallty's own accounts. The salon's `business_balance` is credited,
+less commission and staff share, with the debit typed `online_received` (cash is
+`cash_received`), so what Dallty holds for a salon can always be told apart from its own till.
+Paying salons out is done by hand for now.
+
+**Refunds** of online payments are made on the provider's website. `createRefund` refuses them
+(`ONLINE_REFUND_BY_DALLTY`) rather than record a refund that never reached the card.
 
 ## IMPLEMENTED vs. PLANNED
 

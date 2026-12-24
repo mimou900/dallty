@@ -49,12 +49,12 @@ in front of Vercel — nameservers are never moved to Vercel.
 
 ## 3. Branch strategy (target)
 
-| Branch | Purpose | Protection (target) |
-|---|---|---|
-| `main` | Production — deploys to `https://dallty.com` | Protected, PR required, CI required, no force-push, no deletion |
-| `develop` | Staging/integration | CI required, PR preferred |
-| `feature/*` | Individual work | None — freely rebased/force-pushed by its author |
-| `hotfix/*` | Urgent production fixes | Same protection posture as `main` once merged |
+| Branch      | Purpose                                      | Protection (target)                                             |
+| ----------- | -------------------------------------------- | --------------------------------------------------------------- |
+| `main`      | Production — deploys to `https://dallty.com` | Protected, PR required, CI required, no force-push, no deletion |
+| `develop`   | Staging/integration                          | CI required, PR preferred                                       |
+| `feature/*` | Individual work                              | None — freely rebased/force-pushed by its author                |
+| `hotfix/*`  | Urgent production fixes                      | Same protection posture as `main` once merged                   |
 
 **Not yet created locally** — the repository is still on `master` with no `develop` branch.
 Renaming `master` → `main` and creating `develop` are both real, git-history-preserving,
@@ -112,12 +112,12 @@ any step stops the whole sequence — no partial/best-effort publish.
 
 ## 6. Environments
 
-| Environment | Status |
-|---|---|
-| Local | Real, working (`npm run dev`, linked to the single existing Supabase project) |
-| Preview | Target: Vercel PR previews. **Unconfirmed** — no verified Vercel project access this session (§7) |
-| Staging | **Does not exist yet.** No separate `develop`-deployed environment, no separate Supabase project. Documented here as the honest next infrastructure step, not invented as a shortcut, per the brief's own §22 instruction |
-| Production | Target: `https://dallty.com` via Vercel + Cloudflare. **Unconfirmed** — no verified access this session (§7) |
+| Environment | Status                                                                                                                                                                                                                    |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Local       | Real, working (`npm run dev`, linked to the single existing Supabase project)                                                                                                                                             |
+| Preview     | Target: Vercel PR previews. **Unconfirmed** — no verified Vercel project access this session (§7)                                                                                                                         |
+| Staging     | **Does not exist yet.** No separate `develop`-deployed environment, no separate Supabase project. Documented here as the honest next infrastructure step, not invented as a shortcut, per the brief's own §22 instruction |
+| Production  | Target: `https://dallty.com` via Vercel + Cloudflare. **Unconfirmed** — no verified access this session (§7)                                                                                                              |
 
 Only one Supabase project exists in this environment and is used for all current
 development/verification work. There is no database-level separation between "local
@@ -133,11 +133,11 @@ live in this section is resolved. The one real blocker left:
 **No environment variables are configured on the Vercel project.** This assistant can name
 the required variables (see `DALLTY_VENDOR_INDEPENDENCE.md` §5 for the full current list —
 `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `OTP_HMAC_SECRET`,
-`VITE_SUPABASE_*`, `VITE_GOOGLE_MAPS_*`, and optionally `RESEND_API_KEY`/
+`VITE_SUPABASE_*`, `VITE_MAPBOX_TOKEN`, and optionally `RESEND_API_KEY`/
 `SUPABASE_AUTH_EMAIL_HOOK_SECRET`/`GOOGLE_MAPS_API_KEY` for the features that need them) but
 cannot type secret values into Vercel's dashboard — that is deliberately left to the
 developer. Until they're set, the Vercel deployment cannot serve real Supabase-backed
-requests, independent of the Lovable removal (the removal fixes the *crash*; it doesn't
+requests, independent of the Lovable removal (the removal fixes the _crash_; it doesn't
 supply credentials that were never in this environment to begin with).
 
 ## 8. Health check (once production access exists)

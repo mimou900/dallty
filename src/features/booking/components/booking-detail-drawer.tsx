@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import {
   CalendarClock,
   CalendarDays,
+  CreditCard,
   Info,
   MapPin,
   Phone,
@@ -11,6 +12,9 @@ import {
   X,
 } from "@/components/icons";
 import { VerifiedBadge } from "@/components/shared/verified-badge";
+import { Button } from "@/components/ui/button";
+import { useOnlineMethods } from "@/features/payments/pay-with";
+import { canPayOnline } from "@/features/payments/online-methods";
 import { formatMoney } from "@/lib/countries";
 import { useLocale } from "@/lib/i18n";
 import { useTranslation } from "@/lib/i18n/hooks";
@@ -43,6 +47,7 @@ export function BookingDetailDrawer({
   const { t: tc } = useTranslation("client");
   const formatDate = useDateFormat();
   const { t } = useTranslation("booking");
+  const online = useOnlineMethods();
   return (
     <ResponsiveSheet
       open={open}
@@ -134,6 +139,15 @@ export function BookingDetailDrawer({
                 )}
               </div>
             </div>
+
+            {canPayOnline(booking) && Boolean(online.data?.length) && (
+              <Button asChild variant="lime" size="lg" className="w-full">
+                <Link to="/pay" search={{ booking: booking.id }}>
+                  <CreditCard aria-hidden />
+                  {tc("pay_online")}
+                </Link>
+              </Button>
+            )}
 
             {booking.businesses?.phone && (
               <a

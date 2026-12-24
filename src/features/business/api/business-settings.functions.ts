@@ -265,6 +265,18 @@ export const saveBusinessSettings = createServerFn({ method: "POST" })
       if (error) throw new Error(sanitizeDbError(error));
     }
 
+    // Clients read the place of the main branch: the page, the map and the directions.
+    const { address, city, latitude, longitude } = data.patch;
+    const place = { address, city, latitude, longitude };
+    if (Object.values(place).some((part) => part !== undefined)) {
+      const { resolveMainBranchId } = await import("@/features/business/server/branch.server");
+      const { error } = await admin
+        .from("business_branches")
+        .update(place as never)
+        .eq("id", await resolveMainBranchId(admin, data.businessId));
+      if (error) throw new Error(sanitizeDbError(error));
+    }
+
     if (data.hours && data.hours.length > 0) {
       const { resolveMainBranchId } = await import("@/features/business/server/branch.server");
       const branchId = await resolveMainBranchId(admin, data.businessId);

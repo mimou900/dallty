@@ -8,6 +8,7 @@ import { HoldExpired } from "@/features/booking/components/hold-expired";
 import { PriceLines } from "@/features/booking/components/price-lines";
 import { bookingErrorMessage } from "@/features/booking/booking-errors";
 import { Row } from "@/features/booking/components/summary-row";
+import { PAY_LABEL } from "@/features/payments/pay-with";
 import type { BookingFlow } from "@/features/booking/use-booking-flow";
 
 export function ConfirmStep({ flow }: { flow: BookingFlow }) {
@@ -30,6 +31,7 @@ export function ConfirmStep({ flow }: { flow: BookingFlow }) {
     businessTz,
     notJoined,
     activeBranch,
+    payWith,
   } = flow;
   const place = [activeBranch?.address ?? business?.address, business?.area]
     .filter(Boolean)
@@ -131,7 +133,7 @@ export function ConfirmStep({ flow }: { flow: BookingFlow }) {
             <Row
               icon={<Wallet className="size-4" />}
               label={tc("step_payment")}
-              value={tc("pay_at_salon")}
+              value={tc(PAY_LABEL[payWith])}
             />
             <div className="border-t border-border pt-4">
               <PriceLines flow={flow} />

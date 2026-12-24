@@ -13,6 +13,7 @@ import { useCoupon } from "@/features/booking/use-coupon";
 import { useBookingHold } from "@/features/booking/use-booking-hold";
 import { clearPendingBooking } from "@/features/booking/pending-booking";
 import { useWaitlist } from "@/features/booking/use-waitlist";
+import type { PayWith } from "@/features/payments/pay-with";
 import type { BusinessPageSearch } from "@/features/booking/booking-steps";
 import type { Business } from "@/features/business/fetch-business";
 
@@ -199,6 +200,8 @@ export function useBookingFlow(
     couponError,
   } = useCoupon({ service, business, serviceId });
 
+  const [payWith, setPayWith] = useState<PayWith>("salon");
+
   const {
     heldStaffId,
     resetHold,
@@ -224,6 +227,8 @@ export function useBookingFlow(
     business,
     promo,
     coupon,
+    refused,
+    payWith,
   });
 
   const staffMember =
@@ -371,6 +376,8 @@ export function useBookingFlow(
     setCouponError,
     applyCoupon,
     couponError,
+    payWith,
+    setPayWith,
     canContinue,
     next,
     back,

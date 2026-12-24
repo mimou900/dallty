@@ -154,6 +154,7 @@ export function QuickSignIn({ title }: { title: string }) {
               {method === "phone" ? formatPhoneDisplay(e164) : email.trim()}
             </bdi>
           </p>
+          {method === "email" && <p className="mt-1 text-muted-foreground">{t("code_spam")}</p>}
         </div>
         <OtpCodeInput
           ref={codeInput}

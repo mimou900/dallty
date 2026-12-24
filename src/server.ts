@@ -49,11 +49,10 @@ function isH3SwallowedErrorBody(body: string): boolean {
 // so it's the correct single injection point rather than per-route configuration.
 //
 // CSP is scoped to the third-party origins this app actually loads from today (confirmed by
-// reading the source, not guessed): Google Maps JS API (src/lib/maps-loader.ts), Google
+// reading the source, not guessed): Google
 // Fonts and Fontshare — Clash Display, project-ui-ux-transformation — (src/routes/__root.tsx's
 // preconnect links) for script/style/font, Supabase (REST + Realtime websocket) for
-// connect-src, and Mapbox GL JS (src/features/search/components/results-map.tsx, lazy-loaded
-// only when "Afficher la carte" is opened) — style/sprite/glyph/tile data all comes through
+// connect-src, and Mapbox GL JS (src/lib/dallty-map.ts, loaded only where a map is shown) — style/sprite/glyph/tile data all comes through
 // `fetch()` inside its own worker (already covered by the existing `worker-src blob:` entry),
 // never `<img>`, so it only needs `connect-src`, not `img-src` — the logo is a bundled
 // same-origin asset (src/assets/dallty-*.png), not a separate host, so it needs no extra entry.
@@ -78,11 +77,11 @@ const SUPABASE_ORIGIN = new URL(
 ).origin;
 const CSP = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' https://maps.googleapis.com https://appleid.cdn-apple.com`,
+  `script-src 'self' 'unsafe-inline' https://appleid.cdn-apple.com`,
   `style-src 'self' 'unsafe-inline'`,
   `font-src 'self'`,
-  `img-src 'self' data: blob: https://maps.gstatic.com https://maps.googleapis.com ${SUPABASE_ORIGIN}`,
-  `connect-src 'self' ${SUPABASE_ORIGIN} ${SUPABASE_ORIGIN.replace("https:", "wss:")} https://maps.googleapis.com https://api.mapbox.com https://events.mapbox.com`,
+  `img-src 'self' data: blob: ${SUPABASE_ORIGIN}`,
+  `connect-src 'self' ${SUPABASE_ORIGIN} ${SUPABASE_ORIGIN.replace("https:", "wss:")} https://api.mapbox.com https://events.mapbox.com`,
   // Google draws its sign-in button in a frame of its own.
   // A library in this app spins up a blob: Web Worker (confirmed by testing — the browser
   // reported a blocked `Creating a worker from 'blob:...'` without worker-src set,

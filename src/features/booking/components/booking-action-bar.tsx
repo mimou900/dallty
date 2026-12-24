@@ -1,12 +1,15 @@
 import { Check, Loader } from "@/components/icons";
 import { CONFIRM_STEP } from "@/features/booking/booking-steps";
 import type { BookingFlow } from "@/features/booking/use-booking-flow";
+import { useKeyboard } from "@/lib/use-keyboard";
 import { useTranslation } from "@/lib/i18n/hooks";
 
 export function BookingActionBar({ flow }: { flow: BookingFlow }) {
   const { t: tc } = useTranslation("client");
   const { step, canContinue, next, back, confirmBooking, bookingPhase } = flow;
-  const { instant, notJoined, refuse } = flow;
+  const { instant, notJoined, refuse, payWith } = flow;
+  // Typing a coupon: the bar would cover the field.
+  if (useKeyboard() !== "closed") return null;
 
   return (
     <div className="fixed inset-x-0 bottom-0 z-50 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
@@ -42,7 +45,7 @@ export function BookingActionBar({ flow }: { flow: BookingFlow }) {
             ) : (
               <Check className="size-5" />
             )}
-            {tc(instant ? "confirm_booking" : "send_request")}
+            {tc(payWith !== "salon" ? "pay_confirm" : instant ? "confirm_booking" : "send_request")}
           </button>
         )}
       </div>

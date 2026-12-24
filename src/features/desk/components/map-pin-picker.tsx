@@ -1,110 +1,148 @@
 import { useEffect, useRef, useState } from "react";
-import { Crosshair, Loader } from "@/components/icons";
+import mapboxgl from "mapbox-gl";
 
+import { MapPin, Minus, Plus } from "@/components/icons";
+import { useLocale } from "@/lib/i18n";
 import { useTranslation } from "@/lib/i18n/hooks";
-import { loadMaps } from "@/lib/maps-loader";
+import { canShowMaps, createMap, roughPlace } from "@/lib/dallty-map";
 
 export type LatLng = { lat: number; lng: number };
 
 /**
- * Interactive Google map with a draggable pin. Dragging the pin (or clicking
- * the map) reports the new coordinates so the owner can fine-tune the exact
- * shop entrance, not just the street address Places returned.
+ * The salon's exact place: tap the map or drag the pin onto the door. Before there is a pin, the
+ * map opens on the written address, only to have less to search.
  */
-export function MapPinPicker({
+export default function MapPinPicker({
   value,
   onChange,
-  height = 260,
+  address,
+  countryCode,
 }: {
   value: LatLng | null;
   onChange: (next: LatLng) => void;
-  height?: number;
+  address: string;
+  countryCode: string;
 }) {
   const { t } = useTranslation("desk");
+  const { t: tm } = useTranslation("marketplace");
+  const { lang } = useLocale();
   const boxRef = useRef<HTMLDivElement | null>(null);
-  const mapRef = useRef<google.maps.Map | null>(null);
-  const markerRef = useRef<google.maps.Marker | null>(null);
+  const markerRef = useRef<mapboxgl.Marker | null>(null);
   const changeRef = useRef(onChange);
   changeRef.current = onChange;
+  const startRef = useRef(value);
 
-  const [ready, setReady] = useState(false);
+  const [map, setMap] = useState<mapboxgl.Map | null>(null);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        await loadMaps();
-        if (cancelled || !boxRef.current) return;
-        const { Map } = (await google.maps.importLibrary("maps")) as google.maps.MapsLibrary;
-        const center = value ?? { lat: 36.7538, lng: 3.0588 };
-        const map = new Map(boxRef.current, {
-          center,
-          zoom: value ? 16 : 5,
-          disableDefaultUI: true,
-          zoomControl: true,
-          gestureHandling: "cooperative",
-        });
-        const marker = new google.maps.Marker({
-          map,
-          position: center,
-          draggable: true,
-        });
-        marker.addListener("dragend", () => {
-          const p = marker.getPosition();
-          if (p) changeRef.current({ lat: p.lat(), lng: p.lng() });
-        });
-        map.addListener("click", (e: google.maps.MapMouseEvent) => {
-          if (!e.latLng) return;
-          marker.setPosition(e.latLng);
-          changeRef.current({ lat: e.latLng.lat(), lng: e.latLng.lng() });
-        });
-        mapRef.current = map;
-        markerRef.current = marker;
-        setReady(true);
-      } catch {
-        if (!cancelled) setFailed(true);
-      }
-    })();
+    if (!boxRef.current) return;
+    if (!canShowMaps()) {
+      setFailed(true);
+      return;
+    }
+    const start = startRef.current;
+    const m = createMap(boxRef.current, lang, {
+      ...(start && { center: [start.lng, start.lat] as [number, number], zoom: 16 }),
+      // One finger scrolls the page, two move the map.
+      cooperativeGestures: true,
+      locale: {
+        "TouchPanBlocker.Message": t("map_two_fingers"),
+        "ScrollZoomBlocker.CtrlMessage": t("map_ctrl_scroll"),
+        "ScrollZoomBlocker.CmdMessage": t("map_ctrl_scroll"),
+      },
+    });
+    m.on("click", (e) => changeRef.current({ lat: e.lngLat.lat, lng: e.lngLat.lng }));
+    m.on("error", (e) => {
+      const status = (e.error as { status?: number } | undefined)?.status;
+      if (status === 401 || status === 403) setFailed(true);
+    });
+    const observer = new ResizeObserver(() => m.resize());
+    observer.observe(boxRef.current);
+    setMap(m);
     return () => {
-      cancelled = true;
+      observer.disconnect();
+      markerRef.current = null;
+      m.remove();
+      setMap(null);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Keep the pin in sync when the address field updates the coordinates.
+  // No pin yet: look at the address, once they stop typing.
+  const hasPin = value !== null;
   useEffect(() => {
-    if (!ready || !value || !markerRef.current) return;
-    const current = markerRef.current.getPosition();
-    if (
-      current &&
-      Math.abs(current.lat() - value.lat) < 1e-6 &&
-      Math.abs(current.lng() - value.lng) < 1e-6
-    ) {
+    if (!map || hasPin) return;
+    let stale = false;
+    const timer = setTimeout(() => {
+      void roughPlace(address, countryCode).then((at) => {
+        if (at && !stale) map.easeTo({ center: at, zoom: 14 });
+      });
+    }, 700);
+    return () => {
+      stale = true;
+      clearTimeout(timer);
+    };
+  }, [map, hasPin, address, countryCode]);
+
+  useEffect(() => {
+    if (!map) return;
+    if (!value) {
+      markerRef.current?.remove();
+      markerRef.current = null;
       return;
     }
-    markerRef.current.setPosition(value);
-    mapRef.current?.panTo(value);
-    mapRef.current?.setZoom(Math.max(mapRef.current.getZoom() ?? 5, 16));
+    if (!markerRef.current) {
+      const el = document.createElement("div");
+      el.className = "map-door";
+      const marker = new mapboxgl.Marker({ element: el, anchor: "bottom", draggable: true });
+      marker.on("dragend", () => {
+        const at = marker.getLngLat();
+        changeRef.current({ lat: at.lat, lng: at.lng });
+      });
+      markerRef.current = marker.setLngLat([value.lng, value.lat]).addTo(map);
+    } else {
+      markerRef.current.setLngLat([value.lng, value.lat]);
+    }
+    // "I'm in my salon now" can be far from what is on screen. A tap never is.
+    if (!map.getBounds()?.contains([value.lng, value.lat]) || map.getZoom() < 13) {
+      map.jumpTo({ center: [value.lng, value.lat], zoom: Math.max(map.getZoom(), 16) });
+    }
     // Compared by coordinates: a new object with the same place must not move the map.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, value?.lat, value?.lng]);
+  }, [map, value?.lat, value?.lng]);
 
   // Without the map the address is enough.
   if (failed) return null;
 
+  const zoom = "grid size-11 place-items-center hover:bg-secondary";
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-border/70">
-      <div ref={boxRef} style={{ height }} className="w-full bg-secondary" />
-      {!ready && (
-        <div className="absolute inset-0 grid place-items-center bg-secondary/70">
-          <Loader className="size-5 animate-spin text-muted-foreground" />
-        </div>
-      )}
-      <p className="flex items-center gap-1.5 border-t border-border/70 bg-card px-3 py-2 font-medium">
-        <Crosshair className="size-3.5 shrink-0" />
+    <div>
+      <p className="mb-2 flex items-center gap-2 text-lg font-semibold">
+        <MapPin aria-hidden className="size-5 shrink-0" />
         {t("set_pin")}
       </p>
+      <div className="relative h-80 overflow-hidden rounded-3xl border bg-secondary">
+        <div ref={boxRef} data-pin-map className="size-full" />
+        <div className="absolute end-3 top-3 overflow-hidden rounded-2xl bg-card shadow-elevation-medium">
+          <button
+            type="button"
+            aria-label={tm("map_zoom_in")}
+            onClick={() => map?.zoomIn()}
+            className={zoom}
+          >
+            <Plus className="size-5" />
+          </button>
+          <button
+            type="button"
+            aria-label={tm("map_zoom_out")}
+            onClick={() => map?.zoomOut()}
+            className={zoom}
+          >
+            <Minus className="size-5" />
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

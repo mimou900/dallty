@@ -180,7 +180,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       {
         name: "viewport",
-        content: "width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=5",
+        // The last one: Android makes the page shorter for its keyboard (src/lib/use-keyboard.ts).
+        content:
+          "width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=5, interactive-widget=resizes-content",
       },
       { name: "theme-color", content: "#fffdfc" },
       { name: "apple-mobile-web-app-capable", content: "yes" },

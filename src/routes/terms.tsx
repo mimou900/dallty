@@ -84,12 +84,12 @@ function TermsPage() {
         <section>
           <h2 className="text-lg font-bold">4. Payments</h2>
           <p>
-            Payment terms (cash on arrival, deposits, or other methods a business enables) are set
-            by the individual business and shown to you before you confirm a booking. Dallty does
-            not store your payment card details. Refunds and disputes about payment for services
-            rendered are handled directly with the business, except where Dallty facilitated a
-            deposit payment, in which case Dallty's refund policy for that payment applies as shown
-            at checkout.
+            You can pay at the salon or, where it is offered, online: by Edahabia or CIB card
+            through SlickPay, or by bank card, Apple Pay or Google Pay through Stripe. You pay on
+            their secure page, and Dallty never sees or stores your card details. Dallty receives an
+            online payment on behalf of the salon. If the salon cancels an appointment you paid for
+            online, write to us and we will refund you. Refunds and disputes about services you
+            received, or that you paid for at the salon, are handled directly with the salon.
           </p>
         </section>
 

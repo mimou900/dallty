@@ -15,6 +15,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as BookingsRouteImport } from './routes/bookings'
 import { Route as FavoritesRouteImport } from './routes/favorites'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as PayRouteImport } from './routes/pay'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SearchRouteImport } from './routes/search'
@@ -26,6 +27,7 @@ import { Route as AuthenticatedAvailabilityRouteImport } from './routes/_authent
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthEmailHookRouteImport } from './routes/auth/email-hook'
+import { Route as AuthPaymentUpdateRouteImport } from './routes/auth/payment-update'
 import { Route as AuthSmsHookRouteImport } from './routes/auth/sms-hook'
 import { Route as AuthWhatsappWebhookRouteImport } from './routes/auth/whatsapp-webhook'
 import { Route as BusinessIdBusinessIdRouteImport } from './routes/business-id.$businessId'
@@ -95,6 +97,11 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PayRoute = PayRouteImport.update({
+  id: '/pay',
+  path: '/pay',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
@@ -149,6 +156,11 @@ const AuthenticatedProfileRoute = AuthenticatedProfileRouteImport.update({
 const AuthEmailHookRoute = AuthEmailHookRouteImport.update({
   id: '/email-hook',
   path: '/email-hook',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthPaymentUpdateRoute = AuthPaymentUpdateRouteImport.update({
+  id: '/payment-update',
+  path: '/payment-update',
   getParentRoute: () => AuthRoute,
 } as any)
 const AuthSmsHookRoute = AuthSmsHookRouteImport.update({
@@ -381,6 +393,7 @@ export interface FileRoutesByFullPath {
   '/bookings': typeof BookingsRoute
   '/favorites': typeof FavoritesRoute
   '/login': typeof LoginRoute
+  '/pay': typeof PayRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/search': typeof SearchRoute
@@ -392,6 +405,7 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/auth/email-hook': typeof AuthEmailHookRoute
+  '/auth/payment-update': typeof AuthPaymentUpdateRoute
   '/auth/sms-hook': typeof AuthSmsHookRoute
   '/auth/whatsapp-webhook': typeof AuthWhatsappWebhookRoute
   '/business-id/$businessId': typeof BusinessIdBusinessIdRoute
@@ -438,6 +452,7 @@ export interface FileRoutesByTo {
   '/bookings': typeof BookingsRoute
   '/favorites': typeof FavoritesRoute
   '/login': typeof LoginRoute
+  '/pay': typeof PayRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/search': typeof SearchRoute
@@ -448,6 +463,7 @@ export interface FileRoutesByTo {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/auth/email-hook': typeof AuthEmailHookRoute
+  '/auth/payment-update': typeof AuthPaymentUpdateRoute
   '/auth/sms-hook': typeof AuthSmsHookRoute
   '/auth/whatsapp-webhook': typeof AuthWhatsappWebhookRoute
   '/business-id/$businessId': typeof BusinessIdBusinessIdRoute
@@ -496,6 +512,7 @@ export interface FileRoutesById {
   '/bookings': typeof BookingsRoute
   '/favorites': typeof FavoritesRoute
   '/login': typeof LoginRoute
+  '/pay': typeof PayRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/search': typeof SearchRoute
@@ -507,6 +524,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/auth/email-hook': typeof AuthEmailHookRoute
+  '/auth/payment-update': typeof AuthPaymentUpdateRoute
   '/auth/sms-hook': typeof AuthSmsHookRoute
   '/auth/whatsapp-webhook': typeof AuthWhatsappWebhookRoute
   '/business-id/$businessId': typeof BusinessIdBusinessIdRoute
@@ -555,6 +573,7 @@ export interface FileRouteTypes {
     | '/bookings'
     | '/favorites'
     | '/login'
+    | '/pay'
     | '/privacy'
     | '/reset-password'
     | '/search'
@@ -566,6 +585,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/profile'
     | '/auth/email-hook'
+    | '/auth/payment-update'
     | '/auth/sms-hook'
     | '/auth/whatsapp-webhook'
     | '/business-id/$businessId'
@@ -612,6 +632,7 @@ export interface FileRouteTypes {
     | '/bookings'
     | '/favorites'
     | '/login'
+    | '/pay'
     | '/privacy'
     | '/reset-password'
     | '/search'
@@ -622,6 +643,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/profile'
     | '/auth/email-hook'
+    | '/auth/payment-update'
     | '/auth/sms-hook'
     | '/auth/whatsapp-webhook'
     | '/business-id/$businessId'
@@ -669,6 +691,7 @@ export interface FileRouteTypes {
     | '/bookings'
     | '/favorites'
     | '/login'
+    | '/pay'
     | '/privacy'
     | '/reset-password'
     | '/search'
@@ -680,6 +703,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard'
     | '/_authenticated/profile'
     | '/auth/email-hook'
+    | '/auth/payment-update'
     | '/auth/sms-hook'
     | '/auth/whatsapp-webhook'
     | '/business-id/$businessId'
@@ -728,6 +752,7 @@ export interface RootRouteChildren {
   BookingsRoute: typeof BookingsRoute
   FavoritesRoute: typeof FavoritesRoute
   LoginRoute: typeof LoginRoute
+  PayRoute: typeof PayRoute
   PrivacyRoute: typeof PrivacyRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SearchRoute: typeof SearchRoute
@@ -784,6 +809,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pay': {
+      id: '/pay'
+      path: '/pay'
+      fullPath: '/pay'
+      preLoaderRoute: typeof PayRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy': {
@@ -861,6 +893,13 @@ declare module '@tanstack/react-router' {
       path: '/email-hook'
       fullPath: '/auth/email-hook'
       preLoaderRoute: typeof AuthEmailHookRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/auth/payment-update': {
+      id: '/auth/payment-update'
+      path: '/payment-update'
+      fullPath: '/auth/payment-update'
+      preLoaderRoute: typeof AuthPaymentUpdateRouteImport
       parentRoute: typeof AuthRoute
     }
     '/auth/sms-hook': {
@@ -1244,12 +1283,14 @@ const AuthenticatedRouteRouteWithChildren =
 
 interface AuthRouteChildren {
   AuthEmailHookRoute: typeof AuthEmailHookRoute
+  AuthPaymentUpdateRoute: typeof AuthPaymentUpdateRoute
   AuthSmsHookRoute: typeof AuthSmsHookRoute
   AuthWhatsappWebhookRoute: typeof AuthWhatsappWebhookRoute
 }
 
 const AuthRouteChildren: AuthRouteChildren = {
   AuthEmailHookRoute: AuthEmailHookRoute,
+  AuthPaymentUpdateRoute: AuthPaymentUpdateRoute,
   AuthSmsHookRoute: AuthSmsHookRoute,
   AuthWhatsappWebhookRoute: AuthWhatsappWebhookRoute,
 }
@@ -1263,6 +1304,7 @@ const rootRouteChildren: RootRouteChildren = {
   BookingsRoute: BookingsRoute,
   FavoritesRoute: FavoritesRoute,
   LoginRoute: LoginRoute,
+  PayRoute: PayRoute,
   PrivacyRoute: PrivacyRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SearchRoute: SearchRoute,

@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
+import { useKeyboard } from "@/lib/use-keyboard";
 import { Calendar, Heart, Home, Search, User } from "@/components/icons";
 
 const items = [
@@ -44,10 +45,12 @@ function useSmallOnScroll(pathname: string) {
 export function BottomNav({ tabs }: { tabs: string[] }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   useSmallOnScroll(pathname);
+  const typing = useKeyboard() !== "closed";
 
   return (
     <nav
       aria-label="Main"
+      hidden={typing}
       className="pointer-events-none fixed inset-x-0 bottom-0 z-(--z-nav) px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden"
     >
       <ul className="nav-bar glass-chrome pointer-events-auto mx-auto flex items-stretch rounded-4xl">

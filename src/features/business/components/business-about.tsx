@@ -128,7 +128,12 @@ export function BusinessInfo({
         <div className="flex flex-col gap-4 rounded-3xl border bg-card p-5">
           <h3 className="text-h3">{tc("location")}</h3>
           {branchLat != null && branchLng != null && (
-            <BusinessLocationMap lat={branchLat} lng={branchLng} name={business.name} />
+            <BusinessLocationMap
+              lat={branchLat}
+              lng={branchLng}
+              name={business.name}
+              image={business.logo_url ?? business.cover_url ?? business.image_url}
+            />
           )}
           <AddressLine business={business} />
           <Button asChild variant="outline" className="mt-auto">

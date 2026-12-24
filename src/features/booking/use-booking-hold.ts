@@ -11,6 +11,7 @@ import {
   cancelBookingHold,
 } from "@/features/booking/api/booking-engine.functions";
 import { INFO_STEP, PAYMENT_STEP } from "@/features/booking/booking-steps";
+import type { BusinessPageSearch } from "@/features/booking/booking-steps";
 import { type BookingPhase } from "@/features/booking/booking-phase";
 import { type HoldState } from "@/features/booking/booking-phase";
 import { extractBookingErrorCode } from "@/features/booking/booking-errors";
@@ -20,6 +21,7 @@ import type { BookingSelection } from "@/features/booking/use-booking-selection"
 import type { BookingCustomer } from "@/features/booking/use-booking-customer";
 import type { BookingCatalogue } from "@/features/booking/use-booking-catalogue";
 import type { BusinessProfile } from "@/features/business/use-business-profile";
+import type { PayWith } from "@/features/payments/pay-with";
 import type { BookingCoupon } from "@/features/booking/use-coupon";
 
 /**
@@ -40,11 +42,17 @@ export function useBookingHold({
   business,
   promo,
   coupon,
+  refused,
+  payWith,
 }: Pick<BookingSelection, "step" | "setStep" | "tab" | "staffId" | "slot"> &
   Pick<BookingCustomer, "identityLoading" | "identityComplete"> &
   Pick<BookingCatalogue, "service"> &
   Pick<BusinessProfile, "branchId" | "business"> &
-  Pick<BookingCoupon, "promo" | "coupon">) {
+  Pick<BookingCoupon, "promo" | "coupon"> & {
+    /** The salon has not joined, and said so: there is nothing left to lose. */
+    refused: boolean;
+    payWith: PayWith;
+  }) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const { t: tb } = useTranslation("booking");
@@ -111,18 +119,17 @@ export function useBookingHold({
     };
   }, []);
 
-  // Warn before losing real progress -- reaching the Time step means a slot was actually
-  // picked (or is about to be), which is the point real work starts being at risk. Nothing to
-  // lose before that (still just browsing services/specialists/dates), and nothing to lose
-  // after a successful confirmation either. `enableBeforeUnload` also wires up the browser's
-  // own (unstylable, but real) confirmation for an actual tab close or refresh -- this custom
-  // modal only covers in-app navigation (clicking Home, Search, the back button, etc.).
   const joined = Boolean(business?.owner_id);
-  const hasBookingProgress = joined && tab === "book" && step >= 3 && bookingPhase !== "success";
 
+  // Asked before leaving from the moment a service is chosen, at every salon, until the booking
+  // is made or the salon said no.
+  // The browser asks in its own words when the tab is closed or refreshed.
+  const inProgress = tab === "book" && step >= 1 && bookingPhase !== "success" && !refused;
   const exitBlocker = useBlocker({
-    shouldBlockFn: () => hasBookingProgress,
-    enableBeforeUnload: hasBookingProgress,
+    shouldBlockFn: ({ current, next }) =>
+      inProgress &&
+      (next.pathname !== current.pathname || (next.search as BusinessPageSearch).tab !== "book"),
+    enableBeforeUnload: () => inProgress,
     withResolver: true,
   });
 
@@ -216,6 +223,17 @@ export function useBookingHold({
       queryClient.invalidateQueries({ queryKey: ["day-availability"] });
       clearPendingBooking();
       setBookingPhase("success");
+      // The appointment is made first and paid right after, so a payment that fails or is left
+      // halfway never costs the client their time.
+      if (payWith !== "salon" && data.status === "confirmed") {
+        void navigate({
+          to: "/pay",
+          search: { booking: data.id, method: payWith },
+          replace: true,
+          ignoreBlocker: true,
+        });
+        return;
+      }
       setBookingResult({ id: data.id, reference: data.reference, status: data.status });
       queryClient.invalidateQueries({ queryKey: ["my-bookings"] });
       queryClient.invalidateQueries({ queryKey: ["booking-profile"] });

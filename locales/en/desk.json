@@ -291,7 +291,7 @@
   "set_bio_ar": "A few words in Arabic",
   "set_private_phone": "Phone for Dallty only",
   "set_cover": "Big photo",
-  "set_pin": "Put the pin on your door.",
+  "set_pin": "Tap the map to put the pin on your door.",
   "set_auto": "Accept every appointment by itself",
   "set_notice": "Clients must book how long before?",
   "set_cancel_until": "They can cancel until how long before?",
@@ -342,5 +342,7 @@
   "client_side": "See Dallty as a client",
   "svc_ideas": "Name ideas",
   "new_who": "Who do you receive?",
-  "new_need_who": "Choose one answer."
+  "new_need_who": "Choose one answer.",
+  "map_two_fingers": "Use two fingers to move the map",
+  "map_ctrl_scroll": "Hold Ctrl and scroll to zoom"
 }

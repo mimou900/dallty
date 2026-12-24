@@ -1,25 +1,20 @@
-import { ShieldAlert, CreditCard, Smartphone, Store, Wallet } from "@/components/icons";
+import { ShieldAlert } from "@/components/icons";
 import { CouponBox } from "@/features/booking/components/coupon-box";
 import { HoldCountdown } from "@/features/booking/components/hold-countdown";
 import { HoldExpired } from "@/features/booking/components/hold-expired";
 import { PriceLines } from "@/features/booking/components/price-lines";
 import type { BookingFlow } from "@/features/booking/use-booking-flow";
+import { PaymentOptions } from "@/features/payments/components/payment-options";
 import { formatMoney } from "@/lib/countries";
 import { useLocale } from "@/lib/i18n";
 import { useTranslation } from "@/lib/i18n/hooks";
-
-/** Shown so clients know what is coming. None of them can be chosen until it really works. */
-const LATER = [
-  { key: "pay_edahabia", icon: Wallet },
-  { key: "pay_phone", icon: Smartphone },
-  { key: "pay_card", icon: CreditCard },
-] as const;
 
 export function PaymentStep({ flow }: { flow: BookingFlow }) {
   const { t: tc } = useTranslation("client");
   const { t: tb } = useTranslation("booking");
   const { lang } = useLocale();
   const { bookingPhase, holdSecondsLeft, business, promo, basePrice, currency } = flow;
+  const { payWith, setPayWith, instant, notJoined } = flow;
 
   return (
     <section className="mt-7 animate-fade-up">
@@ -31,35 +26,15 @@ export function PaymentStep({ flow }: { flow: BookingFlow }) {
       </div>
       <HoldExpired flow={flow} />
 
-      <div
-        role="radiogroup"
-        aria-labelledby="pay-title"
-        className="mt-5 divide-y overflow-hidden rounded-3xl border bg-card"
-      >
-        <label className="flex min-h-18 cursor-pointer items-center gap-4 bg-primary-surface px-5 py-3">
-          <Store aria-hidden className="size-6 shrink-0" />
-          <span className="min-w-0 flex-1">
-            <span className="block font-semibold">{tc("pay_at_salon")}</span>
-            <span className="block text-sm text-muted-foreground">{tc("pay_salon_sub")}</span>
-          </span>
-          <input
-            type="radio"
-            name="payment"
-            defaultChecked
-            className="size-5 shrink-0 accent-primary"
-          />
-        </label>
-        {LATER.map(({ key, icon: Icon }) => (
-          <label key={key} className="flex min-h-15 items-center gap-4 px-5 py-3">
-            <Icon aria-hidden className="size-6 shrink-0 text-muted-foreground" />
-            <span className="min-w-0 flex-1 text-muted-foreground">{tc(key)}</span>
-            <span className="shrink-0 rounded-full bg-secondary px-2.5 py-1 text-xs font-semibold">
-              {tc("pay_soon")}
-            </span>
-            <input type="radio" name="payment" disabled className="sr-only" />
-          </label>
-        ))}
-      </div>
+      <PaymentOptions
+        labelledBy="pay-title"
+        currency={currency}
+        value={payWith}
+        onChange={setPayWith}
+        atSalon
+        // The salon answers first: paying comes after its yes, from "My bookings".
+        onlineLater={!instant && !notJoined}
+      />
 
       <CouponBox flow={flow} />
 

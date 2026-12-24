@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import type { User } from "@supabase/supabase-js";
 import { ArrowLeft, Check, Loader, Man, MapPin, Woman } from "@/components/icons";
@@ -8,7 +8,6 @@ import { Problem, TextInput } from "@/features/desk/components/form-parts";
 import { AccountGate, type AccountProfile } from "@/features/auth/components/account-gate";
 import { ImageDrop } from "@/components/shared/image-drop";
 import { PhoneField } from "@/components/shared/phone-field";
-import { PlacesAutocomplete, type PlaceResult } from "@/components/shared/places-autocomplete";
 import { PropImage, propForCategory } from "@/components/shared/prop-image";
 import { SimplePage } from "@/components/shared/simple-page";
 import { ActionBar } from "@/components/ui/action-bar";
@@ -30,11 +29,12 @@ import {
   categoryName,
   getDefaultCountry,
   useCategories,
-  useCountries,
 } from "@/lib/reference-data";
 import { uploadAndSign } from "@/lib/storage";
 import { cn } from "@/lib/utils";
 import { asOptions, SelectField } from "@/components/shared/select-field";
+
+const MapPinPicker = lazy(() => import("@/features/desk/components/map-pin-picker"));
 
 export const Route = createFileRoute("/business/signup")({
   /** The question on screen, so the phone's Back button goes to the one before. */
@@ -120,7 +120,6 @@ function NewSalon({ user, profile }: { user: User; profile: AccountProfile }) {
   const { lang } = useLocale();
   const navigate = useNavigate();
   const categories = useCategories();
-  const countries = useCountries();
   const asked = (Route.useSearch().step ?? 1) - 1;
   const [saved] = useState(() => readDraft(user.id));
   const [problem, setProblem] = useState<DeskKey | null>(null);
@@ -205,21 +204,6 @@ function NewSalon({ user, profile }: { user: User; profile: AccountProfile }) {
   }, [done, user.id, name, who, types, place, phone, email, opensAt, closesAt]);
 
   useEffect(() => setProblem(null), [step]);
-
-  function applyPlace(found: PlaceResult) {
-    setPlace((p) => ({
-      countryCode: (countries.data ?? []).some((c) => c.iso_code === found.countryCode)
-        ? found.countryCode
-        : p.countryCode,
-      city: found.city || p.city,
-      district: found.district || p.district,
-      address: found.address || p.address,
-      postalCode: found.postalCode || p.postalCode,
-      mapsUrl: found.mapsUrl || p.mapsUrl,
-      latitude: found.latitude ?? p.latitude,
-      longitude: found.longitude ?? p.longitude,
-    }));
-  }
 
   /** Barbers usually do this from the shop: the phone knows the exact place. */
   const { locating, lost, locate } = useHere((at) => setPlace((p) => ({ ...p, ...at })));
@@ -445,14 +429,26 @@ function NewSalon({ user, profile }: { user: User; profile: AccountProfile }) {
           />
           <label className="block">
             <span className="mb-2 block text-lg font-semibold">{t("new_address")}</span>
-            <PlacesAutocomplete
+            <input
               className="field h-14 text-lg"
-              placeholder=""
+              autoComplete="street-address"
+              maxLength={200}
               value={place.address}
-              onChange={(address) => setPlace((p) => ({ ...p, address }))}
-              onSelect={applyPlace}
+              onChange={(e) => setPlace((p) => ({ ...p, address: e.target.value }))}
             />
           </label>
+          <Suspense fallback={<div className="h-80 rounded-3xl bg-secondary" />}>
+            <MapPinPicker
+              value={
+                place.latitude !== null && place.longitude !== null
+                  ? { lat: place.latitude, lng: place.longitude }
+                  : null
+              }
+              onChange={(at) => setPlace((p) => ({ ...p, latitude: at.lat, longitude: at.lng }))}
+              address={[place.address, place.city].filter(Boolean).join(", ")}
+              countryCode={place.countryCode}
+            />
+          </Suspense>
           <PhoneField
             id="salon-phone"
             large

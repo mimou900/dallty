@@ -142,8 +142,16 @@ rules, not ours: do not recolour, reword or shrink them.
   salon that has not said it and whose type does not tell (a spa) has no badge and stays in both.
 - Booking, in this order (`booking-steps.ts`): service, person, date, time, sign in (or create an
   account, on the same page), full name and phone if missing, payment, confirmation. A client who
-  is signed in and complete goes from the time straight to payment. Only "at the salon" can be
-  chosen for now; the others say "Soon". The coupon is a small button on the payment step.
+  is signed in and complete goes from the time straight to payment. The coupon is a small button on
+  the payment step.
+- Ways to pay are one list, `PaymentOptions`. What cannot be used says why: "Soon" without its key,
+  "After the salon confirms" where requests are approved. Paying online happens on `/pay`, after
+  the appointment is made, and "Pay online" in the booking's details opens the same page.
+- Leaving a booking that has begun asks "Are you sure you want to leave?" (`LeaveBookingDialog`),
+  whatever the way out: arrow, Back button, link. Closing the tab gets the browser's own question.
+- Maps are Mapbox, always made with `createMap` (`lib/dallty-map.ts`), which gives them our
+  colours. A salon is a photo pin (`photoPin`), close ones are two photos and a number. A salon
+  places its own pin with `MapPinPicker`: tap the door, or drag.
 - Places: a pin or a distance only from the salon's real `latitude` and `longitude`, never guessed
   from its town. The visitor's position is asked only when they tap. Towns live in
   `features/search/arab-cities.ts`; a commune also finds the salons whose `area` is that commune.
@@ -154,7 +162,8 @@ rules, not ours: do not recolour, reword or shrink them.
 - A salon's picture comes from `useBusinessGalleries`, everywhere. The drawn object (`coverFor`) is
   only for a salon with no photo at all.
 - The main button (Save, Next, Add) goes in an `ActionBar`, last in its form or list, so it is
-  always in sight. `aboveTabs` on pages with the tab bar.
+  always in sight. `aboveTabs` on pages with the tab bar. While someone types, the tab bar goes; on
+  Android the button sits on the keyboard, on iPhone it waits under the last field (`useKeyboard`).
 - Two sign-in pages: `/auth` for clients, `/business/login` for salons. Links on the salon side go
   to the second one. Opening or joining a salon goes through `AccountGate`, which asks a signed-in
   client which account to use.

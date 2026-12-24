@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { lazy, Suspense, useState, type FormEvent } from "react";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -27,9 +27,7 @@ import {
   SalonSelect,
   TextInput,
 } from "@/features/desk/components/form-parts";
-import { MapPinPicker } from "@/features/desk/components/map-pin-picker";
 import { ImageDrop } from "@/components/shared/image-drop";
-import { PlacesAutocomplete } from "@/components/shared/places-autocomplete";
 import { IconTile } from "@/components/shared/tiles";
 import { ActionBar } from "@/components/ui/action-bar";
 import { Button } from "@/components/ui/button";
@@ -71,6 +69,8 @@ const TABS = [
 ] as const satisfies readonly { key: string; label: DeskKey; icon: Icon }[];
 
 type TabKey = (typeof TABS)[number]["key"];
+
+const MapPinPicker = lazy(() => import("@/features/desk/components/map-pin-picker"));
 
 export const Route = createFileRoute("/_authenticated/admin/settings")({
   validateSearch: (search: Record<string, unknown>): { tab?: TabKey } => {
@@ -431,37 +431,26 @@ function SettingsForm({
           />
           <label className="block">
             <span className="mb-2 block text-lg font-semibold">{t("new_address")}</span>
-            <PlacesAutocomplete
+            <input
               className="field h-14 text-lg"
-              placeholder=""
+              autoComplete="street-address"
+              maxLength={200}
               value={v.address ?? ""}
-              onChange={(address) => set({ address })}
-              onSelect={(place) =>
-                set({
-                  address: place.address,
-                  latitude: place.latitude,
-                  longitude: place.longitude,
-                  ...(place.city && { city: place.city }),
-                  ...(place.district && { district: place.district, area: place.district }),
-                  ...(place.postalCode && { postal_code: place.postalCode }),
-                  ...(place.mapsUrl && { maps_url: place.mapsUrl }),
-                  ...(place.country &&
-                    place.countryCode && {
-                      country: place.country,
-                      country_code: place.countryCode.toUpperCase(),
-                    }),
-                })
-              }
+              onChange={(e) => set({ address: e.target.value })}
             />
           </label>
-          <MapPinPicker
-            value={
-              v.latitude != null && v.longitude != null
-                ? { lat: Number(v.latitude), lng: Number(v.longitude) }
-                : null
-            }
-            onChange={(at) => set({ latitude: at.lat, longitude: at.lng })}
-          />
+          <Suspense fallback={<div className="h-80 rounded-3xl bg-secondary" />}>
+            <MapPinPicker
+              value={
+                v.latitude != null && v.longitude != null
+                  ? { lat: Number(v.latitude), lng: Number(v.longitude) }
+                  : null
+              }
+              onChange={(at) => set({ latitude: at.lat, longitude: at.lng })}
+              address={[v.address, v.city].filter(Boolean).join(", ")}
+              countryCode={v.country_code ?? "DZ"}
+            />
+          </Suspense>
         </>
       )}
 
