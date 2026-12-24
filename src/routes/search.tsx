@@ -402,6 +402,23 @@ function SearchPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params.mode, results.hasNextPage, results.isFetchingNextPage]);
 
+  // The map has no end to scroll to, and a town is filtered here, page by page: both need the
+  // rest of the salons straight away, up to a sensible number.
+  const wantsAll = params.map || Boolean(params.city || params.state);
+  useEffect(() => {
+    if (!wantsAll || params.mode !== "establishments") return;
+    if (!results.hasNextPage || results.isFetchingNextPage || results.isError) return;
+    if (results.businesses.length < 200) void results.fetchNextPage();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    wantsAll,
+    params.mode,
+    results.hasNextPage,
+    results.isFetchingNextPage,
+    results.isError,
+    results.businesses.length,
+  ]);
+
   const activeFilterCount =
     (params.sort !== "best-match" ? 1 : 0) +
     (params.price ? 1 : 0) +
