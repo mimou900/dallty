@@ -143,7 +143,7 @@ GRANT EXECUTE ON FUNCTION public.check_rate_limit(text, int, int) TO service_rol
 -- Only places they agreed to count (`staff.invite_accepted_at`): a salon can add anyone's email,
 -- and must not fill, or learn, that person's times somewhere else. So a browser never writes who
 -- an entry of the team belongs to, nor that they agreed.
-CREATE OR REPLACE FUNCTION public.guard_staff_link()
+CREATE OR REPLACE FUNCTION public.guard_staff_account()
 RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE
@@ -168,10 +168,10 @@ BEGIN
   RETURN NEW;
 END;
 $$;
-REVOKE ALL ON FUNCTION public.guard_staff_link() FROM PUBLIC, anon, authenticated;
-DROP TRIGGER IF EXISTS staff_guard_link ON public.staff;
-CREATE TRIGGER staff_guard_link BEFORE INSERT OR UPDATE ON public.staff
-FOR EACH ROW EXECUTE FUNCTION public.guard_staff_link();
+REVOKE ALL ON FUNCTION public.guard_staff_account() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS staff_guard_account ON public.staff;
+CREATE TRIGGER staff_guard_account BEFORE INSERT OR UPDATE ON public.staff
+FOR EACH ROW EXECUTE FUNCTION public.guard_staff_account();
 
 CREATE OR REPLACE FUNCTION public.same_person(_staff_id uuid)
 RETURNS uuid[]

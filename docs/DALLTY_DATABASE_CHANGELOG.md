@@ -420,7 +420,7 @@ first, then the functions and tables. Keep the tables once money went through th
 **Purpose:** Coupons that cannot be used more than allowed, a professional's own coupons, and
 who can ask to join a salon. Run after `20260907000000`.
 **Affected:** New: `coupon_counts()`, `coupon_problem()`, `check_coupon()`, `coupon_uses()`,
-`claim_coupon()`, `same_person()`, `one_place_at_a_time()`, `guard_staff_link()` (only the server
+`claim_coupon()`, `same_person()`, `one_place_at_a_time()`, `guard_staff_account()` (only the server
 says whose place it is and that they agreed), `guard_join_request()` and their
 triggers. Modified: `promotions` (`staff_id`, `created_by`, `promotions_fair_value`),
 `check_rate_limit()` (one count at a time per key), `get_available_slots()` (someone working in
