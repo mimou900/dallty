@@ -1,6 +1,6 @@
 {
   "hero_title": "Votre salon, réservé.",
-  "hero_sub": "Trouvez un salon, un barbier ou un spa près de chez vous, voyez les créneaux libres et réservez en ligne.",
+  "hero_sub": "Coiffure pour femmes, barbiers pour hommes et spas près de chez vous. Voyez les créneaux libres et réservez en ligne.",
   "search_btn": "Rechercher",
   "search_service_placeholder": "Rechercher un service ou un établissement",
   "search_location_placeholder": "Choisissez votre emplacement",
@@ -37,8 +37,8 @@
   "professional_sub": "Recevez des réservations en ligne et gérez votre agenda, votre équipe et vos prestations au même endroit.",
   "professional_cta": "Inscrire mon salon",
   "categories": {
-    "hair": "Coiffure",
-    "barber": "Barbier",
+    "hair": "Coiffure femmes",
+    "barber": "Barbier hommes",
     "nails": "Manucure",
     "spa": "Spa",
     "makeup": "Maquillage",
@@ -138,8 +138,6 @@
   "filter_shop_type_label": "Type d'établissement",
   "filter_gender_label": "Pour qui ?",
   "filter_gender_all": "Tout le monde",
-  "filter_gender_women": "Femmes seulement",
-  "filter_gender_men": "Hommes seulement",
   "filter_amenities_label": "Sur place",
   "filter_booking_options_label": "Options de réservation",
   "filter_has_offers": "En promotion",
@@ -210,5 +208,8 @@
   "results_count": "{{count}} salons",
   "price_low": "Petit prix",
   "price_mid": "Prix moyen",
-  "price_high": "Tous budgets"
+  "price_high": "Tous budgets",
+  "who_women": "Femmes",
+  "who_men": "Hommes",
+  "who_both": "Femmes et hommes"
 }

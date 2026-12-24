@@ -136,6 +136,11 @@ rules, not ours: do not recolour, reword or shrink them.
 - Salons (everything under `/admin`): no window and no drawer. Adding, changing or opening something
   is a `FullPage`: arrow and title at the top, and the phone's Back button closes it. A yes or no
   question is an `AlertDialog`.
+- Women or men comes first, everywhere (`features/business/audience.ts`): the first choice on the
+  homepage and in search, kept on the device (`useWho`), a badge on every card and salon page
+  (`AudienceBadge`), and a question when a salon opens. The words are Femmes / Hommes / Femmes et
+  hommes, نساء / رجال. In lists, hair is "Coiffure femmes" and "Barbier hommes" (`categoryName`).
+  A salon that has not said it and whose type does not tell (a spa) has no badge and stays in both.
 - Search: categories and filters are two slim rows of small chips, never big buttons. The first
   salon must be in sight right away.
 - A salon's picture comes from `useBusinessGalleries`, everywhere. The drawn object (`coverFor`) is

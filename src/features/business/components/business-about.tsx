@@ -8,10 +8,8 @@ import {
   Paw,
   Home,
   Hotel,
-  Man,
   Navigation,
   Play,
-  Woman,
   Wifi,
   type Icon as LucideIcon,
 } from "@/components/icons";
@@ -33,6 +31,7 @@ import {
 import { useLocale } from "@/lib/i18n";
 import { useTranslation } from "@/lib/i18n/hooks";
 import type { NamespaceKeyMap } from "@/lib/i18n/keys.gen";
+import { AUDIENCE_AMENITIES } from "@/features/business/audience";
 import { safeUrl } from "@/features/business/public-profile";
 
 const AMENITIES: Record<string, { icon: LucideIcon; label: NamespaceKeyMap["client"] }> = {
@@ -43,13 +42,10 @@ const AMENITIES: Record<string, { icon: LucideIcon; label: NamespaceKeyMap["clie
   pet_friendly: { icon: Paw, label: "amenity.pet_friendly" },
   home_service: { icon: Home, label: "amenity.home_service" },
   hotel_service: { icon: Hotel, label: "amenity.hotel_service" },
-  women_only: { icon: Woman, label: "amenity.women_only" },
-  men_only: { icon: Man, label: "amenity.men_only" },
   kids: { icon: Baby, label: "amenity.kids" },
 };
 
 export type BusinessDetails = BusinessProfile & {
-  amenities: string[];
   languages: string[];
   awards: string[];
   certifications: string[];
@@ -106,6 +102,8 @@ export function BusinessInfo({
   const { lang } = useLocale();
   const ar = lang === "ar";
   const today = todayWeekdayInTimezone(business.timezone);
+  // Women, men or both is already said at the top, beside the name.
+  const amenities = (business.amenities ?? []).filter((a) => !AUDIENCE_AMENITIES.includes(a));
   const video = safeUrl(business.video_tour_url);
   const faq = Array.isArray(business.faq)
     ? (business.faq as { q?: string; a?: string }[]).filter((f) => f.q && f.a)
@@ -171,9 +169,9 @@ export function BusinessInfo({
 
       <BusinessAbout business={business} />
 
-      {business.amenities?.length > 0 && (
+      {amenities.length > 0 && (
         <ul className="flex flex-wrap gap-2">
-          {business.amenities.map((key) => {
+          {amenities.map((key) => {
             const known = AMENITIES[key];
             const Icon = known?.icon ?? Check;
             return (

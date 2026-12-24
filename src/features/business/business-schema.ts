@@ -86,6 +86,8 @@ export const businessDetailsSchema = z.object({
     .array(z.string().trim().min(2).max(60))
     .min(1, "Pick at least one category")
     .max(13),
+  /** Asked in the form; without it the salon's types decide (features/business/audience.ts). */
+  audience: z.enum(["women", "men", "both"]).optional(),
   description: z.string().trim().max(2000).optional().default(""),
   businessEmail: z.string().trim().email("Enter a valid business email").max(255),
   businessPhone: phoneSchema,

@@ -1,6 +1,6 @@
 {
   "hero_title": "Your salon, booked.",
-  "hero_sub": "Find a salon, barber or spa near you, see free times and book online.",
+  "hero_sub": "Hair salons for women, barbers for men and spas near you. See free times and book online.",
   "search_btn": "Search",
   "search_service_placeholder": "Search by service or business",
   "search_location_placeholder": "Choose your location",
@@ -37,8 +37,8 @@
   "professional_sub": "Take bookings online and manage your calendar, team and services in one place.",
   "professional_cta": "List your business",
   "categories": {
-    "hair": "Hair",
-    "barber": "Barber",
+    "hair": "Women's hair",
+    "barber": "Men's barber",
     "nails": "Nails",
     "spa": "Spa",
     "makeup": "Makeup",
@@ -138,8 +138,6 @@
   "filter_shop_type_label": "Shop type",
   "filter_gender_label": "For whom?",
   "filter_gender_all": "Everyone",
-  "filter_gender_women": "Women only",
-  "filter_gender_men": "Men only",
   "filter_amenities_label": "At the salon",
   "filter_booking_options_label": "Booking options",
   "filter_has_offers": "On offer",
@@ -210,5 +208,8 @@
   "results_count": "{{count}} salons",
   "price_low": "Low price",
   "price_mid": "Mid price",
-  "price_high": "Any budget"
+  "price_high": "Any budget",
+  "who_women": "Women",
+  "who_men": "Men",
+  "who_both": "Women and men"
 }

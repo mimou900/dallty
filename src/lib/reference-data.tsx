@@ -66,6 +66,20 @@ export function translate(
   return row.translations?.[lang] ?? row.default_name;
 }
 
+/** Said with who they are for: here a barber is for men, and a hair salon for women. */
+const HAIR_NAMES: Record<string, Translations> = {
+  "Hair Salon": { fr: "Coiffure femmes", ar: "حلاقة نساء", en: "Women's hair" },
+  Barbershop: { fr: "Barbier hommes", ar: "حلاقة رجال", en: "Men's barber" },
+};
+
+/** A category in a list to choose from. On one salon's page `translate` is enough. */
+export function categoryName(
+  row: { default_name: string; translations: Translations },
+  lang: string,
+): string {
+  return HAIR_NAMES[row.default_name]?.[lang] ?? translate(row, lang);
+}
+
 /** Minimal fallback used only before the first Countries fetch resolves. */
 const FALLBACK_COUNTRY: Country = {
   id: "",

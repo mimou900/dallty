@@ -1,6 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
+import { audienceOf } from "@/features/business/audience";
+
 /**
  * Real, server-side, rate-limited, cursor-paginated marketplace search (Project 08) —
  * replaces the client-side-filtering approach `useLiveBusinesses()` used (still present,
@@ -117,6 +119,19 @@ export const searchBusinesses = createServerFn({ method: "POST" })
     // row on every page load for a value nothing displays. Cursor pagination above
     // still uses the untrimmed `rawResults` (needs `rank_score`/`distance_km`/`rating`
     // cursor fields regardless of sort mode); only the client-facing payload is trimmed.
+    // Women, men or both: the search function does not return what this is read from. Without
+    // it the salons still show, going by their type alone.
+    const { data: details } = rawResults.length
+      ? await supabaseAdmin
+          .from("businesses")
+          .select("id, amenities, categories")
+          .in(
+            "id",
+            rawResults.map((r) => r.id),
+          )
+      : { data: [] };
+    const detailsOf = new Map((details ?? []).map((d) => [d.id, d]));
+
     const results = rawResults.map((r) => ({
       id: r.id,
       slug: r.slug,
@@ -135,6 +150,7 @@ export const searchBusinesses = createServerFn({ method: "POST" })
       open_now: r.open_now,
       country_code: r.country_code,
       business_type: r.business_type,
+      audience: audienceOf({ business_type: r.business_type, ...detailsOf.get(r.id) }),
       latitude: r.latitude,
       longitude: r.longitude,
       distance_km: r.distance_km,

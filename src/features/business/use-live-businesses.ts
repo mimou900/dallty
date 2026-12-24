@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 
+import type { Audience } from "@/features/business/audience";
 import { provinceOfCity } from "@/features/search/arab-cities";
 import type { Business } from "@/lib/dallty-content";
 import { getDefaultCountry } from "@/lib/reference-data";
@@ -12,6 +13,8 @@ export type LiveBusiness = Business & {
   state: string;
   city: string;
   businessType: string;
+  /** Null when neither the salon nor its type says it. */
+  audience: Audience | null;
   lat: number | null;
   lng: number | null;
 };
@@ -47,6 +50,7 @@ export function mapSearchRowToLiveBusiness(b: SearchRow): LiveBusiness {
     state: b.district ?? provinceOfCity((b.country_code ?? "").toUpperCase(), b.city ?? ""),
     city: b.city ?? "",
     businessType: b.business_type ?? "",
+    audience: b.audience,
     lat: b.latitude === null || b.latitude === undefined ? null : Number(b.latitude),
     lng: b.longitude === null || b.longitude === undefined ? null : Number(b.longitude),
   };

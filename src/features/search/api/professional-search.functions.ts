@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { audienceOf } from "@/features/business/audience";
 import { isSalonCalendar } from "@/features/booking/any-specialist";
 
 /**
@@ -70,7 +71,7 @@ export const searchProfessionals = createServerFn({ method: "POST" })
             `id, full_name, full_name_ar, title, title_ar, avatar_url, business_id,
              businesses!inner(id, slug, name, name_ar, city, district, area, area_ar,
                latitude, longitude, rating, review_count, is_listed, is_active,
-               country_code, business_type)`,
+               country_code, business_type, categories, amenities)`,
           )
           .eq("is_active", true)
           .eq("businesses.is_listed", true)
@@ -112,6 +113,8 @@ export const searchProfessionals = createServerFn({ method: "POST" })
           review_count: number | null;
           country_code: string;
           business_type: string | null;
+          categories: string[] | null;
+          amenities: string[] | null;
         };
       }>
     ).filter((s) => !isSalonCalendar(s, s.businesses.name));
@@ -173,6 +176,7 @@ export const searchProfessionals = createServerFn({ method: "POST" })
       reviewCount: s.businesses.review_count,
       countryCode: s.businesses.country_code,
       businessType: s.businesses.business_type,
+      audience: audienceOf(s.businesses),
       topServices: topServicesByStaff.get(s.id) ?? [],
       startingPrice: startingPriceByStaff.get(s.id) ?? null,
     }));

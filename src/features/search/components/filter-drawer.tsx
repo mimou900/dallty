@@ -47,11 +47,8 @@ export const EMPTY_FILTERS: FilterState = {
   shopType: "",
 };
 
-/** Excludes `women_only`/`men_only` — those two values power the separate
- *  "Type de prestation" group above, not the amenities list (Search
- *  redesign §8's gender-restriction reality check: they're two of the same
- *  free-text `amenities` array, not a distinct column, so they're the same
- *  underlying filter split into two UI groups). "Group bookings" has no
+/** Without women, men or both, which are kept in the same array but have their own group
+ *  (see features/business/audience.ts). "Group bookings" has no
  *  real backend field anywhere in the schema (confirmed during planning) —
  *  deliberately not offered as a checkbox here rather than shipping a
  *  control that can never do anything. */
@@ -150,6 +147,23 @@ function FilterBody({
 
   return (
     <div className="space-y-7 pb-4">
+      <Group title={t("filter_gender_label")}>
+        <Tile
+          active={draft.gender === "women"}
+          onClick={() => set({ gender: draft.gender === "women" ? "all" : "women" })}
+          icon={Woman}
+        >
+          {t("who_women")}
+        </Tile>
+        <Tile
+          active={draft.gender === "men"}
+          onClick={() => set({ gender: draft.gender === "men" ? "all" : "men" })}
+          icon={Man}
+        >
+          {t("who_men")}
+        </Tile>
+      </Group>
+
       <button
         type="button"
         role="switch"
@@ -209,23 +223,6 @@ function FilterBody({
             {t(label)}
           </Tile>
         ))}
-      </Group>
-
-      <Group title={t("filter_gender_label")}>
-        <Tile
-          active={draft.gender === "women"}
-          onClick={() => set({ gender: draft.gender === "women" ? "all" : "women" })}
-          icon={Woman}
-        >
-          {t("filter_gender_women")}
-        </Tile>
-        <Tile
-          active={draft.gender === "men"}
-          onClick={() => set({ gender: draft.gender === "men" ? "all" : "men" })}
-          icon={Man}
-        >
-          {t("filter_gender_men")}
-        </Tile>
       </Group>
 
       <Group title={t("filter_amenities_label")}>

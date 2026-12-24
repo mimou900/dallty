@@ -38,6 +38,7 @@ import { useHere } from "@/hooks/use-here";
 import { useActiveBusiness } from "@/features/desk/queries/businesses";
 import { invalidateCatalogue } from "@/features/desk/queries/services";
 import { citiesFor } from "@/features/search/arab-cities";
+import { audienceOf, withAudience } from "@/features/business/audience";
 import { businessTypeFor } from "@/features/business/business-schema";
 import {
   getBusinessSettings,
@@ -47,7 +48,7 @@ import {
 import { useLocale } from "@/lib/i18n";
 import { useTranslation } from "@/lib/i18n/hooks";
 import type { NamespaceKeyMap } from "@/lib/i18n/keys.gen";
-import { translate, useCategories } from "@/lib/reference-data";
+import { categoryName, useCategories } from "@/lib/reference-data";
 import { uploadAndSign } from "@/lib/storage";
 import { asOptions, SelectField } from "@/components/shared/select-field";
 import { type Hours, Week } from "@/features/desk/components/opening-hours-editor";
@@ -173,8 +174,6 @@ const AMENITIES = [
   "coffee",
   "wheelchair",
   "kids",
-  "women_only",
-  "men_only",
   "home_service",
   "hotel_service",
   "pet_friendly",
@@ -191,6 +190,7 @@ function SettingsForm({
 }) {
   const { t } = useTranslation("desk");
   const { t: tc } = useTranslation("client");
+  const { t: tm } = useTranslation("marketplace");
   const { lang } = useLocale();
   const { user } = useAuth();
   const queryClient = useQueryClient();
@@ -321,10 +321,19 @@ function SettingsForm({
         <>
           <TextInput label={t("svc_name")} maxLength={120} {...text("name")} />
           <Choices
+            legend={t("new_who")}
+            options={(["women", "men", "both"] as const).map((side) => ({
+              value: side,
+              label: tm(`who_${side}`),
+            }))}
+            value={[audienceOf(v)].filter((side) => side !== null)}
+            onToggle={(side) => set({ amenities: withAudience(v.amenities, side) })}
+          />
+          <Choices
             legend={t("new_type")}
             options={(categories.data ?? []).map((c) => ({
               value: c.default_name,
-              label: translate(c, lang),
+              label: categoryName(c, lang),
             }))}
             value={v.categories ?? []}
             onToggle={(name) => {

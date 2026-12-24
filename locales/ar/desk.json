@@ -340,5 +340,7 @@
   "account_keep": "المتابعة بهذا الحساب",
   "account_other": "استعمال حساب آخر",
   "client_side": "تصفح Dallty كزبون",
-  "svc_ideas": "أسماء مقترحة"
+  "svc_ideas": "أسماء مقترحة",
+  "new_who": "من تستقبلون؟",
+  "new_need_who": "اختر إجابة."
 }

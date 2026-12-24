@@ -1,6 +1,6 @@
 {
   "hero_title": "صالونك، محجوز.",
-  "hero_sub": "اعثر على صالون أو حلاق أو سبا بالقرب منك، شاهد الأوقات المتاحة واحجز عبر الإنترنت.",
+  "hero_sub": "صالونات للنساء، حلاقون للرجال وسبا بالقرب منك. شاهد الأوقات المتاحة واحجز عبر الإنترنت.",
   "search_btn": "بحث",
   "search_service_placeholder": "ابحث عن خدمة أو نشاط تجاري",
   "search_location_placeholder": "اختر موقعك",
@@ -37,8 +37,8 @@
   "professional_sub": "استقبل الحجوزات عبر الإنترنت وأدر مواعيدك وفريقك وخدماتك من مكان واحد.",
   "professional_cta": "أضف نشاطك",
   "categories": {
-    "hair": "تصفيف الشعر",
-    "barber": "حلاقة",
+    "hair": "حلاقة نساء",
+    "barber": "حلاقة رجال",
     "nails": "مانيكير",
     "spa": "سبا",
     "makeup": "مكياج",
@@ -138,8 +138,6 @@
   "filter_shop_type_label": "نوع المحل",
   "filter_gender_label": "لمن؟",
   "filter_gender_all": "الجميع",
-  "filter_gender_women": "للنساء فقط",
-  "filter_gender_men": "للرجال فقط",
   "filter_amenities_label": "في الصالون",
   "filter_booking_options_label": "خيارات الحجز",
   "filter_has_offers": "عروض وتخفيضات",
@@ -210,5 +208,8 @@
   "results_count": "{{count}} صالون",
   "price_low": "سعر منخفض",
   "price_mid": "سعر متوسط",
-  "price_high": "كل الميزانيات"
+  "price_high": "كل الميزانيات",
+  "who_women": "نساء",
+  "who_men": "رجال",
+  "who_both": "نساء ورجال"
 }

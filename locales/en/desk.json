@@ -340,5 +340,7 @@
   "account_keep": "Continue with this account",
   "account_other": "Use another account",
   "client_side": "See Dallty as a client",
-  "svc_ideas": "Name ideas"
+  "svc_ideas": "Name ideas",
+  "new_who": "Who do you receive?",
+  "new_need_who": "Choose one answer."
 }

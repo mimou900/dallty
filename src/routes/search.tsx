@@ -6,12 +6,14 @@ import {
   Clock,
   List,
   Loader,
+  Man,
   Map as MapIcon,
   MapPin,
   Sliders,
   Star,
   Tag,
   Users,
+  Woman,
   X,
 } from "@/components/icons";
 
@@ -29,6 +31,8 @@ import { SearchBar, type SearchSelection } from "@/features/search/components/se
 import { SiteHeader } from "@/components/shared/site-nav";
 import { Button } from "@/components/ui/button";
 import { useBusinessFilterExtras } from "@/features/search/use-business-filter-extras";
+import { categorySuits, receives } from "@/features/business/audience";
+import { rememberedWho, rememberWho } from "@/features/search/use-who";
 import { useBusinessGalleries } from "@/features/business/use-business-galleries";
 import { useBreakpoint } from "@/hooks/use-breakpoint";
 import { useSearchResults, type ViewportBounds } from "@/features/search/use-search-results";
@@ -39,7 +43,7 @@ import { dirFor, useLocale } from "@/lib/i18n";
 import { useTranslation } from "@/lib/i18n/hooks";
 import { searchBusinesses } from "@/features/search/api/marketplace-search.functions";
 import { searchProfessionals } from "@/features/search/api/professional-search.functions";
-import { getDefaultCountry, translate, useCategories } from "@/lib/reference-data";
+import { categoryName, getDefaultCountry, useCategories } from "@/lib/reference-data";
 import { DEFAULT_SEARCH, locationPatch, servicePatch } from "@/features/search/search-params";
 import { approximateLocationFor } from "@/features/search/wilaya-coords";
 
@@ -172,8 +176,23 @@ function SearchPage() {
   }, [params.city, params.state, params.service, params.category, params.sort, params.mode]);
 
   function update(patch: Partial<SearchParams>) {
+    if (patch.gender) rememberWho(patch.gender);
     void navigate({ search: (prev: SearchParams) => ({ ...prev, ...patch }), replace: true });
   }
+
+  /** Women or men. A category of the other side would leave an empty page, so it goes. */
+  function chooseWho(gender: SearchParams["gender"]) {
+    update({ gender, category: categorySuits(params.category, gender) ? params.category : "" });
+  }
+
+  // Chosen before, on the homepage or here: a plain link to this page keeps to it. An address
+  // that says women or men always wins.
+  useEffect(() => {
+    const who = rememberedWho();
+    if (params.gender === "all" && who !== "all" && categorySuits(params.category, who))
+      update({ gender: who });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // The URL is the source of truth; the search bar just shows it.
   const selection = useMemo<SearchSelection>(() => {
@@ -187,7 +206,7 @@ function SearchPage() {
           ? {
               kind: "category",
               value: params.category,
-              label: category ? translate(category, lang) : params.category,
+              label: category ? categoryName(category, lang) : params.category,
             }
           : null,
       location:
@@ -242,6 +261,7 @@ function SearchPage() {
       sort: next.sort,
       price: next.price,
       gender: next.gender,
+      category: categorySuits(params.category, next.gender) ? params.category : "",
       amenities: next.amenities.join(","),
       offers: next.offers,
       type: next.shopType,
@@ -260,6 +280,7 @@ function SearchPage() {
     lat: geo.coords?.lat,
     lng: geo.coords?.lng,
     sort: SORT_TO_RPC[params.sort],
+    who: params.gender,
     pageSize: 16,
     firstPage: Route.useLoaderData(),
     bounds: mapBounds,
@@ -282,12 +303,11 @@ function SearchPage() {
 
   // Client-side layer for everything the RPC can't filter server-side —
   // shop type, wilaya (region_id is always null in production, confirmed
-  // during planning), price tier, gender/amenities (both live in the same
-  // free-text `amenities` array, not a distinct column), active offers, and
+  // during planning), price tier, women or men, amenities, active offers, and
   // "open now" — same honest layering `/search` already used before this
   // redesign for type/instant/open.
   const filteredBusinesses = useMemo(() => {
-    let list = results.businesses;
+    let list = results.businesses.filter((b) => receives(b.audience, params.gender));
     if (params.state) list = list.filter((b) => b.state === params.state);
     if (params.type) {
       const kw = params.type.toLowerCase();
@@ -299,7 +319,7 @@ function SearchPage() {
       list = list.filter((b) => (PRICE_RANK[b.price] ?? 2) <= max);
     }
     return list;
-  }, [results.businesses, params.state, params.type, params.price, wantsOpenNow]);
+  }, [results.businesses, params.gender, params.state, params.type, params.price, wantsOpenNow]);
 
   const visibleIds = useMemo(() => filteredBusinesses.map((b) => b.id), [filteredBusinesses]);
   const galleries = useBusinessGalleries(visibleIds);
@@ -309,13 +329,11 @@ function SearchPage() {
     if (!extras.data) return filteredBusinesses;
     return filteredBusinesses.filter((b) => {
       const amenities = extras.data!.amenitiesByBusiness.get(b.id) ?? [];
-      if (params.gender === "women" && !amenities.includes("women_only")) return false;
-      if (params.gender === "men" && !amenities.includes("men_only")) return false;
       if (amenitiesList.some((a) => !amenities.includes(a))) return false;
       if (params.offers && !extras.data!.hasOfferByBusiness.has(b.id)) return false;
       return true;
     });
-  }, [filteredBusinesses, extras.data, params.gender, amenitiesList, params.offers]);
+  }, [filteredBusinesses, extras.data, amenitiesList, params.offers]);
 
   // Travel times only once the visitor granted location access — same
   // pattern as before this redesign.
@@ -425,6 +443,10 @@ function SearchPage() {
     };
   });
 
+  const shownCategories = categories.data?.filter((c) =>
+    categorySuits(c.default_name, params.gender),
+  );
+
   // Arriving with a category from the homepage: bring it into view in its row.
   const categoryRow = useRef<HTMLUListElement>(null);
   const categoriesReady = Boolean(categories.data?.length);
@@ -438,11 +460,16 @@ function SearchPage() {
   const locating = params.sort === "nearest" && geo.status === "prompting";
   const isMapView = params.mode === "establishments" && params.map;
   const places = params.mode === "establishments";
-  const loading = places ? results.isLoading : professionalsQuery.isLoading;
+  // Nothing left of this page after the filters, but more to come: still looking, not empty.
+  const loading = places
+    ? results.isLoading || (finalBusinesses.length === 0 && results.hasNextPage)
+    : professionalsQuery.isLoading;
   const failed = places
     ? results.isError && finalBusinesses.length === 0
     : professionalsQuery.isError;
-  const professionals = professionalsQuery.data?.results ?? [];
+  const professionals = (professionalsQuery.data?.results ?? []).filter((p) =>
+    receives(p.audience, params.gender),
+  );
   const isEmpty = !loading && !failed && (places ? finalBusinesses : professionals).length === 0;
 
   function selectOnMap(id: string | null) {
@@ -572,39 +599,28 @@ function SearchPage() {
 
       <main className={`mx-auto max-w-7xl px-4 sm:px-6 ${phoneMap ? "" : "pb-nav-safe lg:pb-12"}`}>
         <h1 className="sr-only">{t("search_prompt")}</h1>
-        {/* Two slim rows, so the salons start right away: what, then how. */}
-        {places && !phoneMap && (
-          <ul
-            ref={categoryRow}
-            className="scrollbar-hide -mx-4 flex h-12 items-center gap-1.5 overflow-x-auto px-4 pt-1 sm:-mx-6 sm:px-6"
-          >
-            {categories.data?.map((c) => {
-              const on = params.category === c.default_name;
-              return (
-                <li key={c.id} className="shrink-0">
-                  <Chip
-                    active={on}
-                    onClick={() =>
-                      update({ category: on ? "" : c.default_name, service: "", type: "" })
-                    }
-                  >
-                    <PropImage
-                      name={propForCategory(c.default_name)}
-                      eager
-                      className="-ms-1.5 size-7"
-                    />
-                    {translate(c, lang)}
-                  </Chip>
-                </li>
-              );
-            })}
-          </ul>
-        )}
+        {/* Two slim rows, so the salons start right away: for whom and how, then what. */}
         <div
-          className={`scrollbar-hide relative -mx-4 flex items-center gap-1.5 overflow-x-auto px-4 pb-3 pt-1.5 sm:-mx-6 sm:px-6 ${
+          className={`scrollbar-hide relative -mx-4 flex items-center gap-1.5 overflow-x-auto px-4 pb-1 pt-1.5 sm:-mx-6 sm:px-6 ${
             phoneMap ? "w-fit max-w-dvw" : ""
           }`}
         >
+          {(
+            [
+              ["women", Woman],
+              ["men", Man],
+            ] as const
+          ).map(([side, Sign]) => (
+            <Chip
+              key={side}
+              active={params.gender === side}
+              onClick={() => chooseWho(params.gender === side ? "all" : side)}
+            >
+              <Sign aria-hidden className="size-4.5" />
+              {t(`who_${side}`)}
+            </Chip>
+          ))}
+          <span aria-hidden className="mx-1 h-6 w-px shrink-0 bg-border" />
           {places && (
             <>
               <Chip
@@ -663,6 +679,34 @@ function SearchPage() {
             </Button>
           )}
         </div>
+
+        {places && !phoneMap && (
+          <ul
+            ref={categoryRow}
+            className="scrollbar-hide -mx-4 mb-2 flex h-12 items-center gap-1.5 overflow-x-auto px-4 sm:-mx-6 sm:px-6"
+          >
+            {shownCategories?.map((c) => {
+              const on = params.category === c.default_name;
+              return (
+                <li key={c.id} className="shrink-0">
+                  <Chip
+                    active={on}
+                    onClick={() =>
+                      update({ category: on ? "" : c.default_name, service: "", type: "" })
+                    }
+                  >
+                    <PropImage
+                      name={propForCategory(c.default_name)}
+                      eager
+                      className="-ms-1.5 size-7"
+                    />
+                    {categoryName(c, lang)}
+                  </Chip>
+                </li>
+              );
+            })}
+          </ul>
+        )}
 
         {places && params.sort === "nearest" && geo.status === "denied" && (
           <p role="status" className="pb-3 text-muted-foreground">

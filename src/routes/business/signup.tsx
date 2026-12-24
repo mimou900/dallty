@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import type { User } from "@supabase/supabase-js";
-import { ArrowLeft, Check, Loader, MapPin } from "@/components/icons";
+import { ArrowLeft, Check, Loader, Man, MapPin, Woman } from "@/components/icons";
 import { useQuery } from "@tanstack/react-query";
 
 import { Problem, TextInput } from "@/features/desk/components/form-parts";
@@ -18,6 +18,7 @@ import { useHere } from "@/hooks/use-here";
 import { supabase } from "@/integrations/supabase/client";
 import { citiesFor } from "@/features/search/arab-cities";
 import { registerBusiness } from "@/features/business/api/business.functions";
+import { categorySuits, type Audience } from "@/features/business/audience";
 import { businessDetailsSchema, businessTypeFor } from "@/features/business/business-schema";
 import { timeList } from "@/features/desk/desk-date";
 import { useLocale } from "@/lib/i18n";
@@ -26,8 +27,8 @@ import type { NamespaceKeyMap } from "@/lib/i18n/keys.gen";
 import { isValidNational, splitE164, toE164 } from "@/lib/phone";
 import {
   getCountryByCode,
+  categoryName,
   getDefaultCountry,
-  translate,
   useCategories,
   useCountries,
 } from "@/lib/reference-data";
@@ -79,12 +80,13 @@ function NewSalonPage() {
   );
 }
 
-const STEPS = ["name", "type", "where", "photo", "hours"] as const;
+const STEPS = ["name", "who", "type", "where", "photo", "hours"] as const;
 
 const DRAFT_KEY = "dallty-new-salon";
 
 type Draft = {
   name: string;
+  who: Audience | null;
   types: string[];
   place: {
     countryCode: string;
@@ -114,6 +116,7 @@ function readDraft(userId: string): Partial<Draft> {
 
 function NewSalon({ user, profile }: { user: User; profile: AccountProfile }) {
   const { t } = useTranslation("desk");
+  const { t: tm } = useTranslation("marketplace");
   const { lang } = useLocale();
   const navigate = useNavigate();
   const categories = useCategories();
@@ -125,6 +128,7 @@ function NewSalon({ user, profile }: { user: User; profile: AccountProfile }) {
   const [done, setDone] = useState(false);
 
   const [name, setName] = useState(saved.name ?? "");
+  const [who, setWho] = useState<Audience | null>(saved.who ?? null);
   const [types, setTypes] = useState<string[]>(saved.types ?? []);
   const [place, setPlace] = useState<Draft["place"]>({
     countryCode: getDefaultCountry().iso_code,
@@ -169,6 +173,8 @@ function NewSalon({ user, profile }: { user: User; profile: AccountProfile }) {
     switch (STEPS[index]) {
       case "name":
         return name.trim().length < 2 ? "new_need_name" : null;
+      case "who":
+        return who ? null : "new_need_who";
       case "type":
         return types.length ? null : "new_need_type";
       case "where":
@@ -190,13 +196,13 @@ function NewSalon({ user, profile }: { user: User; profile: AccountProfile }) {
 
   useEffect(() => {
     if (done) return;
-    const draft: Draft = { name, types, place, phone, email, opensAt, closesAt };
+    const draft: Draft = { name, who, types, place, phone, email, opensAt, closesAt };
     try {
       sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ userId: user.id, draft }));
     } catch {
       // Private browsing without storage: the form works, it is only not remembered.
     }
-  }, [done, user.id, name, types, place, phone, email, opensAt, closesAt]);
+  }, [done, user.id, name, who, types, place, phone, email, opensAt, closesAt]);
 
   useEffect(() => setProblem(null), [step]);
 
@@ -241,6 +247,7 @@ function NewSalon({ user, profile }: { user: User; profile: AccountProfile }) {
             name,
             businessType: businessTypeFor(types[0]),
             categories: types,
+            audience: who ?? undefined,
             businessEmail: email,
             businessPhone: toE164(dial, phone.national),
             country: country.default_name,
@@ -283,6 +290,7 @@ function NewSalon({ user, profile }: { user: User; profile: AccountProfile }) {
   const title = (
     {
       name: "new_name",
+      who: "new_who",
       type: "new_type",
       where: "new_where",
       photo: "new_photo",
@@ -339,35 +347,68 @@ function NewSalon({ user, profile }: { user: User; profile: AccountProfile }) {
         />
       )}
 
+      {current === "who" && (
+        <div className="grid gap-3">
+          {(["women", "men", "both"] as const).map((side) => (
+            <button
+              key={side}
+              type="button"
+              aria-pressed={who === side}
+              onClick={() => {
+                setWho(side);
+                setTypes(types.filter((type) => categorySuits(type, side)));
+              }}
+              className={cn(
+                "press flex min-h-18 items-center gap-3 rounded-3xl border-2 px-5 text-start text-lg font-semibold",
+                who === side ? "border-primary bg-primary-surface" : "bg-card",
+              )}
+            >
+              <span className="flex w-14 justify-center" aria-hidden>
+                {side !== "men" && <Woman className="size-8" />}
+                {side !== "women" && <Man className="size-8" />}
+              </span>
+              <span className="flex-1">{tm(`who_${side}`)}</span>
+              {who === side && (
+                <span className="grid size-8 place-items-center rounded-full bg-primary text-primary-foreground">
+                  <Check className="size-5" weight="bold" />
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+      )}
+
       {current === "type" && (
         <div className="grid grid-cols-2 gap-3">
-          {(categories.data ?? []).map((c) => {
-            const on = types.includes(c.default_name);
-            return (
-              <button
-                key={c.id}
-                type="button"
-                aria-pressed={on}
-                onClick={() =>
-                  setTypes(
-                    on ? types.filter((x) => x !== c.default_name) : [...types, c.default_name],
-                  )
-                }
-                className={cn(
-                  "press relative flex flex-col items-center gap-1 rounded-3xl border-2 p-3 text-center font-semibold",
-                  on ? "border-primary bg-primary-surface" : "bg-card",
-                )}
-              >
-                <PropImage name={propForCategory(c.default_name)} className="size-24" />
-                {translate(c, lang)}
-                {on && (
-                  <span className="absolute end-2 top-2 grid size-8 place-items-center rounded-full bg-primary text-primary-foreground">
-                    <Check className="size-5" weight="bold" />
-                  </span>
-                )}
-              </button>
-            );
-          })}
+          {(categories.data ?? [])
+            .filter((c) => categorySuits(c.default_name, who ?? "both"))
+            .map((c) => {
+              const on = types.includes(c.default_name);
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() =>
+                    setTypes(
+                      on ? types.filter((x) => x !== c.default_name) : [...types, c.default_name],
+                    )
+                  }
+                  className={cn(
+                    "press relative flex flex-col items-center gap-1 rounded-3xl border-2 p-3 text-center font-semibold",
+                    on ? "border-primary bg-primary-surface" : "bg-card",
+                  )}
+                >
+                  <PropImage name={propForCategory(c.default_name)} className="size-24" />
+                  {categoryName(c, lang)}
+                  {on && (
+                    <span className="absolute end-2 top-2 grid size-8 place-items-center rounded-full bg-primary text-primary-foreground">
+                      <Check className="size-5" weight="bold" />
+                    </span>
+                  )}
+                </button>
+              );
+            })}
         </div>
       )}
 

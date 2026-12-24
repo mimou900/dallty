@@ -1,6 +1,7 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 
+import { sureFirst, type Who } from "@/features/business/audience";
 import { searchBusinesses } from "@/features/search/api/marketplace-search.functions";
 import {
   mapSearchRowToLiveBusiness,
@@ -22,6 +23,8 @@ export type SearchResultsParams = {
   instantOnly?: boolean;
   verifiedOnly?: boolean;
   sort: ServerSort;
+  /** Women's or men's salons first in each page. Hiding the others is the page's job. */
+  who?: Who;
   pageSize?: number;
   /** Map's "Search this area" viewport, committed only when the user taps
    *  the trigger — not the live/uncommitted map position (see
@@ -115,6 +118,9 @@ export function useSearchResults(params: SearchResultsParams) {
       : {}),
   });
 
-  const businesses: LiveBusiness[] = infinite.data?.pages.flatMap((p) => p.results) ?? [];
+  const businesses: LiveBusiness[] =
+    infinite.data?.pages.flatMap((p) =>
+      params.sort === "relevance" ? sureFirst(p.results, params.who ?? "all") : p.results,
+    ) ?? [];
   return { ...infinite, businesses };
 }

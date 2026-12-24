@@ -5,6 +5,7 @@ import {
   businessRegistrationSchema,
   type BusinessRegistration,
 } from "@/features/business/business-schema";
+import { withAudience } from "@/features/business/audience";
 import { resolveUniqueSlug } from "@/features/business/server/slug.server";
 import { slugify } from "@/features/business/slug";
 import { sanitizeDbError } from "@/lib/server/db-error.server";
@@ -84,6 +85,7 @@ export const registerBusiness = createServerFn({ method: "POST" })
         description: b.description || null,
         business_type: b.businessType || b.categories[0],
         categories: b.categories,
+        ...(b.audience ? { amenities: withAudience([], b.audience) } : {}),
 
         business_email: b.businessEmail,
         business_phone: b.businessPhone,

@@ -1,7 +1,9 @@
 import { useMemo } from "react";
 import { History, Search } from "@/components/icons";
 
-import { useCategories, translate } from "@/lib/reference-data";
+import { categorySuits } from "@/features/business/audience";
+import { useWho } from "@/features/search/use-who";
+import { categoryName, useCategories } from "@/lib/reference-data";
 import { useBusinessGalleries } from "@/features/business/use-business-galleries";
 import { useLiveBusinesses } from "@/features/business/use-live-businesses";
 import { useLocale } from "@/lib/i18n";
@@ -37,15 +39,19 @@ export function ServiceSearchPanel({
   const categories = useCategories();
   const { data: liveBusinesses } = useLiveBusinesses();
   const term = query.trim();
+  const who = useWho();
 
   const matchingCategories = useMemo(() => {
     const all = categories.data ?? [];
     const q = foldText(term);
-    if (!q) return all;
+    // Typing finds everything; the pictures keep to the side they chose.
+    if (!q) return all.filter((c) => categorySuits(c.default_name, who));
     return all.filter((c) =>
-      [c.default_name, ...Object.values(c.translations)].some((n) => foldText(n).includes(q)),
+      [c.default_name, categoryName(c, lang), ...Object.values(c.translations)].some((n) =>
+        foldText(n).includes(q),
+      ),
     );
-  }, [categories.data, term]);
+  }, [categories.data, term, who, lang]);
 
   const matchingBusinesses = useMemo(() => {
     const q = foldText(term);
@@ -151,13 +157,13 @@ export function ServiceSearchPanel({
                   onSelect({
                     kind: "category",
                     value: cat.default_name,
-                    label: translate(cat, lang),
+                    label: categoryName(cat, lang),
                   })
                 }
                 className="flex h-full w-full flex-col items-center gap-1 rounded-2xl px-1 py-2.5 text-center text-sm font-semibold hover:bg-secondary"
               >
                 <PropImage name={propForCategory(cat.default_name)} className="size-14" />
-                <span className="text-balance leading-tight">{translate(cat, lang)}</span>
+                <span className="text-balance leading-tight">{categoryName(cat, lang)}</span>
               </button>
             </li>
           ))}

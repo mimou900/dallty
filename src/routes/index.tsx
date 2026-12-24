@@ -1,6 +1,10 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 
 import { BottomNav } from "@/components/shared/bottom-nav";
+import { Man, Woman } from "@/components/icons";
+import { categorySuits, receives, sureFirst } from "@/features/business/audience";
+import { rememberWho, useWho } from "@/features/search/use-who";
+import { cn } from "@/lib/utils";
 import { BusinessCard, BusinessCardSkeleton } from "@/features/business/components/business-card";
 import { Footer } from "@/components/shared/footer/footer";
 import { PropImage, type PropName } from "@/components/shared/prop-image";
@@ -28,6 +32,8 @@ import { DEFAULT_SEARCH, locationPatch, servicePatch } from "@/features/search/s
 
 /** Salons on the homepage. */
 const SHOWN = 8;
+/** Fetched, so that enough are left when only women's or only men's salons show. */
+const FETCHED = 40;
 
 export const Route = createFileRoute("/")({
   // Matches useLiveBusinesses' staleTime, so a same-session revisit is instant.
@@ -40,7 +46,7 @@ export const Route = createFileRoute("/")({
   }> => {
     try {
       const { results } = await searchBusinesses({
-        data: { countryCode: getDefaultCountry().iso_code, limit: 12 },
+        data: { countryCode: getDefaultCountry().iso_code, limit: FETCHED },
       });
       // Mapped in the page, not here: loaders ship in the first script everyone downloads.
       // Without the photos the page still shows, and asks for them itself.
@@ -94,8 +100,16 @@ function Index() {
     isLoading,
     isError,
     refetch,
-  } = useLiveBusinesses(getDefaultCountry().iso_code, 12, seed?.map(mapSearchRowToLiveBusiness));
-  const recommended = (businesses ?? []).slice(0, SHOWN);
+  } = useLiveBusinesses(
+    getDefaultCountry().iso_code,
+    FETCHED,
+    seed?.map(mapSearchRowToLiveBusiness),
+  );
+  const who = useWho();
+  const recommended = sureFirst(
+    (businesses ?? []).filter((b) => receives(b.audience, who)),
+    who,
+  ).slice(0, SHOWN);
   const galleries = useBusinessGalleries(
     recommended.map((b) => b.id),
     // Only when it covers the salons on screen: the list may have been refreshed since.
@@ -143,6 +157,31 @@ function Index() {
             </h1>
             <p className="mt-4 max-w-md text-pretty text-lg text-white/85">{t("hero_sub")}</p>
             <div className="mt-7 max-w-2xl xl:mt-10 xl:max-w-[38rem]">
+              {/* First question of all: a barber's shop and a women's salon are two places. */}
+              <div role="group" aria-label={t("filter_gender_label")} className="mb-3 flex gap-2">
+                {(
+                  [
+                    ["women", Woman],
+                    ["men", Man],
+                  ] as const
+                ).map(([side, Sign]) => (
+                  <button
+                    key={side}
+                    type="button"
+                    aria-pressed={who === side}
+                    onClick={() => rememberWho(who === side ? "all" : side)}
+                    className={cn(
+                      "press flex min-h-11 items-center gap-1.5 rounded-full border px-4 font-semibold transition-colors",
+                      who === side
+                        ? "border-white bg-white text-(--hero)"
+                        : "border-white/50 text-white hover:border-white",
+                    )}
+                  >
+                    <Sign aria-hidden className="size-5" />
+                    {t(`who_${side}`)}
+                  </button>
+                ))}
+              </div>
               <SearchBar
                 value={EMPTY_SELECTION}
                 geo={geo}
@@ -153,6 +192,7 @@ function Index() {
                       ...DEFAULT_SEARCH,
                       ...servicePatch(selection.service),
                       ...locationPatch(selection.location),
+                      gender: who,
                       sort: selection.location?.kind === "current" ? "nearest" : "best-match",
                     },
                   })
@@ -165,11 +205,11 @@ function Index() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <nav aria-label={t("explore_title")} className="pt-6 sm:pt-10">
             <ul className="grid grid-cols-4 gap-x-1 gap-y-3 md:grid-cols-8">
-              {CATEGORIES.map((c) => (
+              {CATEGORIES.filter((c) => categorySuits(c.category, who)).map((c) => (
                 <li key={c.key}>
                   <Link
                     to="/search"
-                    search={{ ...DEFAULT_SEARCH, category: c.category }}
+                    search={{ ...DEFAULT_SEARCH, category: c.category, gender: who }}
                     className="group flex h-full flex-col items-center gap-1 rounded-3xl px-0.5 py-2 text-center"
                   >
                     <PropImage
@@ -230,7 +270,7 @@ function Index() {
               <h2 className="text-h2 max-w-[14ch] text-balance">{t("map_panel_title")}</h2>
               <p className="mt-2 max-w-xs text-pretty text-foreground/80">{t("map_panel_sub")}</p>
               <Button asChild size="lg" className="mt-5">
-                <Link to="/search" search={{ ...DEFAULT_SEARCH, map: true }}>
+                <Link to="/search" search={{ ...DEFAULT_SEARCH, map: true, gender: who }}>
                   {t("map_panel_cta")}
                 </Link>
               </Button>

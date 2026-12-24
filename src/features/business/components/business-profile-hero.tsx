@@ -6,6 +6,8 @@ import { VerifiedBadge } from "@/components/shared/verified-badge";
 import { PhotoViewer } from "@/features/business/components/photo-viewer";
 import { ProfileAvatar, RatingLine } from "@/features/business/components/profile-kit";
 import { Button } from "@/components/ui/button";
+import { audienceOf } from "@/features/business/audience";
+import { AudienceBadge } from "@/features/business/components/audience-badge";
 import { useBusinessGallery, type ProfilePhoto } from "@/features/business/use-business-gallery";
 import { businessCategoryLabel } from "@/features/business/business-category-label";
 import {
@@ -41,6 +43,7 @@ export type BusinessProfile = {
   categories: string[] | null;
   is_verified: boolean;
   business_type: string | null;
+  amenities: string[];
   timezone: string | null;
   booking_confirmation: string;
   instagram_url: string | null;
@@ -221,6 +224,7 @@ export function BusinessIdentity({
         {category} · {placeLine(business, lang)}
       </p>
       <p className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2">
+        <AudienceBadge audience={audienceOf(business)} />
         {!notJoined && (
           <a href="#reviews" className="inline-flex min-h-6 items-center">
             <RatingLine rating={Number(business.rating)} count={business.review_count} />

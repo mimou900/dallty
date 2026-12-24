@@ -6,6 +6,7 @@ import type { Lang } from "@/lib/dallty-content";
 import type { LiveBusiness } from "@/features/business/use-live-businesses";
 import { useCatalogLabels } from "@/features/business/catalog-labels";
 import { useTranslation } from "@/lib/i18n/hooks";
+import { AudienceBadge } from "@/features/business/components/audience-badge";
 import { FavoriteButton } from "@/features/business/components/favorite-button";
 import { ResultGallery, type GalleryImage } from "@/features/search/components/result-gallery";
 import { Skeleton } from "@/components/shared/skeleton";
@@ -98,11 +99,14 @@ export function BusinessCard({
             })
           }
         />
-        {offer && (
-          <span className="pointer-events-none absolute start-3 top-3 rounded-full bg-pink px-3 py-1 text-sm font-semibold text-foreground">
-            {t("badge_offer")}
-          </span>
-        )}
+        <span className="pointer-events-none absolute start-3 top-3 flex flex-wrap items-center gap-1.5 pe-12">
+          <AudienceBadge audience={business.audience} />
+          {offer && (
+            <span className="rounded-full bg-lime px-2.5 py-1 text-sm font-semibold leading-5 text-lime-foreground">
+              {t("badge_offer")}
+            </span>
+          )}
+        </span>
         <FavoriteButton
           kind="business"
           targetId={business.id}
