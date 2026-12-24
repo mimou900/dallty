@@ -1,5 +1,4 @@
 import { createFileRoute, notFound, redirect, useRouter } from "@tanstack/react-router";
-import { Phone } from "@/components/icons";
 import { formatMoney, formatInTimezone } from "@/lib/countries";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -16,6 +15,7 @@ import { BusinessProblem } from "@/features/business/components/business-problem
 import type { BusinessPageSearch } from "@/features/booking/booking-steps";
 import { useBookingFlow } from "@/features/booking/use-booking-flow";
 import { LeaveBookingDialog } from "@/features/booking/components/leave-booking-dialog";
+import { NotAccepting } from "@/features/booking/components/not-accepting";
 import { BusinessPageHeader } from "@/features/business/components/business-page-header";
 import { BusinessOverview } from "@/features/business/components/business-overview";
 import { BookingGate } from "@/features/booking/components/booking-gate";
@@ -133,7 +133,6 @@ function BusinessPage() {
     needsBranchChoice,
     branchId,
     activeBranch,
-    fromPrice,
     service,
     staffMember,
     basePrice,
@@ -144,7 +143,7 @@ function BusinessPage() {
     gate,
     currency,
     businessTz,
-    callNumber,
+    canBook,
   } = flow;
 
   // Never leave a blank page: a missing or failed shop gets its own screen. A refresh that fails
@@ -159,6 +158,7 @@ function BusinessPage() {
   return (
     <div className="relative min-h-dvh pb-nav-safe lg:pb-12">
       <LeaveBookingDialog flow={flow} />
+      <NotAccepting flow={flow} />
       {bookingPhase === "success" && bookingResult && (
         <BookingDone
           bookingId={bookingResult.id}
@@ -242,19 +242,8 @@ function BusinessPage() {
         <BookingActionBar flow={flow} />
       )}
 
-      {tab !== "book" && callNumber && (
-        <StickyBook aboveNav>
-          <Button asChild variant="lime" size="lg">
-            <a href={`tel:${callNumber}`}>
-              <Phone />
-              {tc("call")}
-            </a>
-          </Button>
-        </StickyBook>
-      )}
-
       {/* Phones and tablets: the one main action, always in reach above the nav. */}
-      {tab !== "book" && fromPrice != null && (
+      {tab !== "book" && canBook && (
         <StickyBook aboveNav>
           <Button variant="lime" size="lg" onClick={startBooking}>
             {tc("book_now")}

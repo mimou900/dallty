@@ -16,6 +16,7 @@ export function ImageDrop({
   onChange,
   currentUrl,
   aspect = "square",
+  className,
 }: {
   label: string;
   file: File | null;
@@ -23,6 +24,7 @@ export function ImageDrop({
   /** Already saved photo, shown until a new one is chosen. */
   currentUrl?: string | null;
   aspect?: "square" | "wide";
+  className?: string;
 }) {
   const { t } = useTranslation("desk");
   const inputRef = useRef<HTMLInputElement>(null);
@@ -56,6 +58,7 @@ export function ImageDrop({
         className={cn(
           "relative overflow-hidden rounded-3xl bg-secondary",
           aspect === "wide" ? "aspect-[16/8]" : "size-36",
+          className,
         )}
       >
         <button

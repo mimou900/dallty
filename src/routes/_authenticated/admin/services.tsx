@@ -1,13 +1,12 @@
 import { useMemo, useRef, useState, type FormEvent } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { Check, ChevronRight, EyeOff, Loader, Plus } from "@/components/icons";
+import { ChevronRight, EyeOff, Loader, Plus } from "@/components/icons";
 
 import {
-  Choice,
   Choices,
   DeleteButton,
-  More,
+  OnOff,
   Problem,
   SalonSelect,
   TextInput,
@@ -15,6 +14,7 @@ import {
 import { ListingReadiness } from "@/features/desk/components/listing-readiness";
 import { ImageDrop } from "@/components/shared/image-drop";
 import { PropImage } from "@/components/shared/prop-image";
+import { SelectField } from "@/components/shared/select-field";
 import { ServiceTile } from "@/components/shared/tiles";
 import { ListSkeleton } from "@/components/shared/skeletons";
 import { ActionBar } from "@/components/ui/action-bar";
@@ -32,7 +32,9 @@ import {
   useToggleStaffService,
   type ServiceInput,
 } from "@/features/desk/queries/services";
+import { serviceTypes, suggestServices } from "@/features/desk/service-names";
 import { useCatalogLabels } from "@/features/business/catalog-labels";
+import { useLocale } from "@/lib/i18n";
 import { useTranslation } from "@/lib/i18n/hooks";
 import type { NamespaceKeyMap } from "@/lib/i18n/keys.gen";
 import { uploadAndSign } from "@/lib/storage";
@@ -43,22 +45,6 @@ export const Route = createFileRoute("/_authenticated/admin/services")({
 });
 
 type DeskKey = NamespaceKeyMap["desk"];
-
-/** Usual services: one tap fills the name, the type and the time. */
-const QUICK: { name: DeskKey; category: string; minutes: number }[] = [
-  { name: "q_cut", category: "barber", minutes: 30 },
-  { name: "q_beard", category: "barber", minutes: 20 },
-  { name: "q_cut_beard", category: "barber", minutes: 45 },
-  { name: "q_kid", category: "barber", minutes: 20 },
-  { name: "q_blowdry", category: "hair", minutes: 45 },
-  { name: "q_colour", category: "hair", minutes: 120 },
-  { name: "q_keratin", category: "hair", minutes: 180 },
-  { name: "q_manicure", category: "nails", minutes: 45 },
-  { name: "q_gel", category: "nails", minutes: 60 },
-  { name: "q_makeup", category: "makeup", minutes: 60 },
-  { name: "q_facial", category: "facial", minutes: 60 },
-  { name: "q_waxing", category: "waxing", minutes: 30 },
-];
 
 const MINUTES = ["15", "20", "30", "45", "60", "90", "120"];
 
@@ -124,7 +110,7 @@ function ServicesPage() {
       name: "",
       price: "",
       minutes: "",
-      category: rows[0]?.category ?? "hair",
+      category: serviceTypes(business!, rows)[0],
       staffIds: people.map((p) => p.id),
       promo: "",
       deposit: "",
@@ -247,6 +233,7 @@ function ServicesPage() {
           <ServiceForm
             start={draft}
             salon={business}
+            existing={rows}
             people={people}
             linked={(links.data ?? [])
               .filter((l) => l.service_id === draft.base.id)
@@ -264,6 +251,7 @@ function ServicesPage() {
 function ServiceForm({
   start,
   salon,
+  existing,
   people,
   linked,
   currency,
@@ -271,7 +259,8 @@ function ServiceForm({
   onDone,
 }: {
   start: Draft;
-  salon: { id: string; name: string };
+  salon: { id: string; name: string; business_type: string | null; categories: string[] | null };
+  existing: { id: string; name: string; category: string }[];
   people: { id: string; full_name: string }[];
   linked: string[];
   currency: string;
@@ -289,6 +278,10 @@ function ServiceForm({
   const [asking, setAsking] = useState(false);
   const [problem, setProblem] = useState<DeskKey | null>(null);
   const isNew = !start.base.id;
+  const { lang } = useLocale();
+  const suggestions = isNew
+    ? suggestServices(form.name, serviceTypes(salon, existing), existing)
+    : [];
   // If a later part fails, a second tap on Save changes this service instead of adding another.
   const savedId = useRef(start.base.id);
   const calendarId = useRef<string | null>(null);
@@ -365,47 +358,98 @@ function ServiceForm({
 
   return (
     <form noValidate onSubmit={submit} className="flex flex-1 flex-col gap-6">
-      {isNew && !form.name && (
-        <div>
-          <p className="mb-2 text-lg font-semibold">{t("svc_quick")}</p>
-          <div className="flex flex-wrap gap-2">
-            {QUICK.map((q) => (
-              <Choice
-                key={q.name}
-                on={false}
+      <div>
+        <TextInput
+          id="svc-name"
+          label={t("svc_name")}
+          value={form.name}
+          maxLength={120}
+          onChange={(name) => set({ name })}
+        />
+        {suggestions.length > 0 && (
+          <div
+            role="group"
+            aria-label={t("svc_ideas")}
+            className="scrollbar-hide -mx-4 mt-1 flex gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0"
+          >
+            {suggestions.map((s) => (
+              <button
+                key={s.en + s.category}
+                type="button"
                 onClick={() =>
-                  set({ name: t(q.name), category: q.category, minutes: String(q.minutes) })
+                  set({ name: s[lang], category: s.category, minutes: String(s.minutes) })
                 }
+                className="press flex min-h-11 shrink-0 items-center"
               >
-                {t(q.name)}
-              </Choice>
+                <span className="rounded-full bg-secondary px-3 py-1 text-sm font-medium">
+                  {s[lang]}
+                </span>
+              </button>
             ))}
           </div>
-        </div>
-      )}
-
-      <TextInput
-        id="svc-name"
-        label={t("svc_name")}
-        value={form.name}
-        maxLength={120}
-        onChange={(name) => set({ name })}
-      />
-      <TextInput
-        id="svc-price"
-        label={t("svc_price")}
-        value={form.price}
-        inputMode="numeric"
-        suffix={currency}
-        onChange={(price) => set({ price })}
-      />
-      <Choices
-        legend={t("svc_time")}
-        options={[...new Set([...MINUTES, ...(Number(start.minutes) ? [start.minutes] : [])])]
-          .sort((a, b) => Number(a) - Number(b))
-          .map((m) => ({ value: m, label: t("minutes", { v1: m }) }))}
-        value={[form.minutes]}
-        onToggle={(minutes) => set({ minutes })}
+        )}
+      </div>
+      <div className="grid grid-cols-2 items-end gap-3">
+        <TextInput
+          id="svc-price"
+          label={t("svc_price")}
+          value={form.price}
+          inputMode="numeric"
+          suffix={currency}
+          onChange={(price) => set({ price })}
+        />
+        <TextInput
+          label={t("svc_promo")}
+          value={form.promo}
+          inputMode="numeric"
+          suffix={currency}
+          onChange={(promo) => set({ promo })}
+        />
+      </div>
+      <div>
+        <Choices
+          legend={t("svc_time")}
+          options={MINUTES.map((m) => ({ value: m, label: t("minutes", { v1: m }) }))}
+          value={[form.minutes]}
+          onToggle={(minutes) => set({ minutes })}
+        />
+        <label className="mt-3 flex items-center gap-3">
+          <span>{t("svc_other_time")}</span>
+          <input
+            inputMode="numeric"
+            autoComplete="off"
+            maxLength={3}
+            value={form.minutes}
+            onChange={(e) => set({ minutes: e.target.value.replace(/\D/g, "") })}
+            className="field w-24"
+          />
+        </label>
+      </div>
+      <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-3">
+        <ImageDrop
+          label={t("svc_photo")}
+          file={photo}
+          onChange={setPhoto}
+          currentUrl={start.base.image_url}
+          className="size-30"
+        />
+        <TextInput
+          label={t("svc_text")}
+          value={form.description}
+          multiline
+          className="h-30 resize-none"
+          onChange={(description) => set({ description })}
+        />
+      </div>
+      <SelectField
+        label={t("svc_type")}
+        value={form.category}
+        onChange={(category) => set({ category })}
+        options={[...new Set([...SERVICE_CATEGORIES, form.category])].map((c) => ({
+          value: c,
+          label: categoryLabel(c),
+        }))}
+        className="h-14 text-lg"
       />
       {people.length > 1 && (
         <Choices
@@ -421,42 +465,7 @@ function ServiceForm({
           }
         />
       )}
-      <Choice
-        on={form.visible}
-        onClick={() => set({ visible: !form.visible })}
-        className="w-full justify-between"
-      >
-        {t(form.visible ? "svc_visible" : "svc_hidden")}
-        {form.visible && <Check className="size-5" />}
-      </Choice>
-
-      <More>
-        <Choices
-          legend={t("svc_type")}
-          options={SERVICE_CATEGORIES.map((c) => ({ value: c as string, label: categoryLabel(c) }))}
-          value={[form.category]}
-          onToggle={(category) => set({ category })}
-        />
-        <ImageDrop
-          label={t("svc_photo")}
-          file={photo}
-          onChange={setPhoto}
-          currentUrl={start.base.image_url}
-          aspect="wide"
-        />
-        <TextInput
-          label={t("svc_text")}
-          value={form.description}
-          multiline
-          onChange={(description) => set({ description })}
-        />
-        <TextInput
-          label={t("svc_promo")}
-          value={form.promo}
-          inputMode="numeric"
-          suffix={currency}
-          onChange={(promo) => set({ promo })}
-        />
+      <div className="grid grid-cols-2 items-end gap-3">
         <TextInput
           label={t("svc_deposit")}
           value={form.deposit}
@@ -465,18 +474,14 @@ function ServiceForm({
           onChange={(deposit) => set({ deposit })}
         />
         <TextInput
-          label={t("svc_other_time")}
-          value={form.minutes}
-          inputMode="numeric"
-          onChange={(minutes) => set({ minutes })}
-        />
-        <TextInput
           label={t("svc_pause")}
           value={form.pause}
           inputMode="numeric"
+          suffix={t("minutes", { v1: "" }).trim()}
           onChange={(pause) => set({ pause })}
         />
-      </More>
+      </div>
+      <OnOff label={t("svc_visible")} on={form.visible} onChange={(visible) => set({ visible })} />
 
       {!isNew && (
         <DeleteButton asking={asking} busy={busy} onAsk={setAsking} onDelete={() => void erase()} />

@@ -10,12 +10,12 @@ vi.mock("@/features/business/catalog-labels", () => ({
   useCatalogLabels: () => ({ serviceCategory: (c: string) => c }),
 }));
 
-import { ServiceList } from "./profile-kit";
+import { ServiceList, type ProfileService } from "./profile-kit";
 import { ANY_SPECIALIST } from "@/features/booking/any-specialist";
 import { SpecialistStep } from "@/features/booking/components/specialist-step";
 import type { BookingFlow } from "@/features/booking/use-booking-flow";
 
-const service = {
+const service: ProfileService = {
   id: "1",
   name: "Balayage",
   description: null,
@@ -26,21 +26,34 @@ const service = {
 };
 
 describe("ServiceList", () => {
-  it("is a price list without Book or a made-up duration for a salon nobody can book", () => {
-    const html = renderToStaticMarkup(h(ServiceList, { services: [service], currency: "DZD" }));
-    expect(html).toContain("Balayage");
+  const render = (services: ProfileService[], published = false) =>
+    renderToStaticMarkup(
+      h(ServiceList, { services, currency: "DZD", published, renderBook: () => "BOOK" }),
+    );
+
+  it("can be booked at a salon that has not joined, without a made-up duration", () => {
+    const html = render([service], true);
+    expect(html).toContain("BOOK");
     expect(html).toContain("price_on_request");
     expect(html).not.toContain("min_2");
-    expect(html).not.toContain("<button");
   });
 
   it("shows price, duration and Book for a salon on Dallty", () => {
-    const html = renderToStaticMarkup(
-      h(ServiceList, { services: [service], currency: "DZD", renderBook: () => "BOOK" }),
-    );
+    const html = render([{ ...service, price: 1500 }]);
     expect(html).toContain("BOOK");
     expect(html).toContain("min_2");
     expect(html).not.toContain("price_on_request");
+  });
+
+  it("names the types only when there are several, the biggest first", () => {
+    expect(render([service])).not.toContain("<h3");
+    const html = render([
+      { ...service, id: "2", category: "makeup" },
+      { ...service, id: "3", category: "barber" },
+      { ...service, id: "4", category: "barber", price: 900 },
+    ]);
+    expect(html.match(/<h3/g)).toHaveLength(2);
+    expect(html.indexOf(">barber<")).toBeLessThan(html.indexOf(">makeup<"));
   });
 });
 

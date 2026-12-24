@@ -151,7 +151,13 @@ rules, not ours: do not recolour, reword or shrink them.
 - Corners: 14 px fields, 24 px cards (`rounded-3xl`), 32 px windows (`rounded-4xl`).
 - Cards are white with a thin border. Glass only for the floating bar at the top.
 - Anything you tap is at least 44 px, main buttons 52 px.
-- One title, one main button. Rare options go under "More".
+- One title, one main button. On the salon side nothing hides under "More": every option is on the
+  page, the important ones first, short fields side by side (price and special price).
+- Name suggestions (`features/desk/service-names.ts`) are one row of small chips under the field:
+  the salon's own types, filtered by what is typed. Never big buttons above it.
+- A salon's page: name, then services and Book. Its words, links and address come after.
+- A salon we list that has not joined (`owner_id` empty) is booked like any other, up to "Confirm",
+  which opens `NotAccepting`. Nothing is saved. Its page never says it has not joined.
 - Text: `text-h1`, `text-h2`, `text-h3`, body 16 px or more in the dashboard 18 px.
 - Empty list: `EmptyState` (customers) or `ListState` (salons): picture, one line, one button.
 - People are a photo or an initial (`Avatar`), always grey.

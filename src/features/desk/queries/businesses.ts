@@ -43,7 +43,7 @@ export function useManagedBusinesses() {
     enabled: Boolean(user) && allowed && !loading,
     queryFn: async () => {
       const columns =
-        "id, name, area, city, image_url, opens_at, closes_at, phone, address, status, is_active, is_listed, plan, trial_ends_at, owner_id, country_code, currency, timezone";
+        "id, name, area, city, image_url, opens_at, closes_at, phone, address, status, is_active, is_listed, plan, trial_ends_at, owner_id, country_code, currency, timezone, business_type, categories";
 
       if (isPlatform) {
         const { data, error } = await supabase.from("businesses").select(columns).order("name");

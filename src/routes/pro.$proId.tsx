@@ -1,6 +1,6 @@
 import { useMemo, type ComponentType } from "react";
 import { createFileRoute, Link, notFound, useRouter } from "@tanstack/react-router";
-import { ArrowLeft, Globe, MapPin, Phone, Star } from "@/components/icons";
+import { ArrowLeft, Globe, MapPin, Star } from "@/components/icons";
 
 import { FacebookLogo, InstagramLogo, TikTokLogo } from "@/components/shared/brand-icons";
 import { BottomNav } from "@/components/shared/bottom-nav";
@@ -34,7 +34,7 @@ async function fetchPro(param: string) {
   const { data, error } = await supabase
     .from("staff")
     .select(
-      "id, full_name, full_name_ar, title, title_ar, avatar_url, bio, experience_years, languages, certificates, portfolio, social_links, businesses(id, slug, name, name_ar, area, area_ar, city, address, currency, image_url, cover_url, logo_url, is_active, business_type, amenities, owner_id, phone)",
+      "id, full_name, full_name_ar, title, title_ar, avatar_url, bio, experience_years, languages, certificates, portfolio, social_links, businesses(id, slug, name, name_ar, area, area_ar, city, address, currency, image_url, cover_url, logo_url, is_active, business_type, amenities, owner_id)",
     )
     .gte("id", range.from)
     .lte("id", range.to)
@@ -194,8 +194,9 @@ function ProPage() {
       amenities: salon.amenities,
     }) === "chair";
 
-  // Their salon has not joined Dallty: people call it, nobody books here.
-  const callNumber = salon.owner_id ? null : salon.phone;
+  // Their salon has not joined Dallty yet: its page takes the choices and says so at the end.
+  const notJoined = !salon.owner_id;
+  const canBook = notJoined || services.length > 0;
 
   const bookLink = (service?: string) => ({
     to: "/business/$businessSlug" as const,
@@ -304,15 +305,7 @@ function ProPage() {
             )}
 
             <div className="mt-6 flex flex-wrap items-center gap-2">
-              {callNumber && (
-                <Button asChild variant="lime" size="lg" className="me-2 hidden lg:inline-flex">
-                  <a href={`tel:${callNumber}`}>
-                    <Phone />
-                    {tc("call")} <span dir="ltr">{callNumber}</span>
-                  </a>
-                </Button>
-              )}
-              {!callNumber && services.length > 0 && (
+              {canBook && (
                 <Button asChild variant="lime" size="lg" className="me-2 hidden lg:inline-flex">
                   <Link {...bookLink()}>{tc("book_with", { v1: firstName })}</Link>
                 </Button>
@@ -347,23 +340,20 @@ function ProPage() {
             </ProfileSection>
           )}
 
-          {(!callNumber || services.length > 0) && (
+          {(!notJoined || services.length > 0) && (
             <ProfileSection id="services" title={tc("services_prices")}>
               {services.length > 0 ? (
                 <ServiceList
                   services={services}
                   currency={salon.currency}
-                  renderBook={
-                    callNumber
-                      ? undefined
-                      : (s, label) => (
-                          <Button asChild>
-                            <Link {...bookLink(s.id)} aria-label={label}>
-                              {tc("book")}
-                            </Link>
-                          </Button>
-                        )
-                  }
+                  published={notJoined}
+                  renderBook={(s, label) => (
+                    <Button asChild>
+                      <Link {...bookLink(s.id)} aria-label={label}>
+                        {tc("book")}
+                      </Link>
+                    </Button>
+                  )}
                 />
               ) : (
                 <p className="text-muted-foreground">
@@ -431,17 +421,7 @@ function ProPage() {
         <MadeWithDallty />
       </main>
 
-      {callNumber && (
-        <StickyBook aboveNav>
-          <Button asChild variant="lime" size="lg">
-            <a href={`tel:${callNumber}`}>
-              <Phone />
-              {tc("call")}
-            </a>
-          </Button>
-        </StickyBook>
-      )}
-      {!callNumber && services.length > 0 && (
+      {canBook && (
         <StickyBook aboveNav>
           <Button asChild variant="lime" size="lg">
             <Link {...bookLink()}>{tc("book_with", { v1: firstName })}</Link>

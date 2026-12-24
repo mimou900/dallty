@@ -20,6 +20,7 @@ export function SpecialistStep({ flow }: { flow: BookingFlow }) {
     nextAvailableByStaff,
     selectStaff,
     business,
+    notJoined,
   } = flow;
 
   const people = eligibleStaff.filter((m) => !isSalonCalendar(m, business?.name ?? ""));
@@ -31,7 +32,7 @@ export function SpecialistStep({ flow }: { flow: BookingFlow }) {
         {service ? tc("specialists_who_perform", { v1: service.name }) : tc("pick_a_service_first")}
       </p>
 
-      {eligibleStaff.length === 0 ? (
+      {eligibleStaff.length === 0 && !notJoined ? (
         <div className="mt-5 space-y-4 rounded-3xl glass p-6 text-center">
           <p className="text-sm text-muted-foreground">
             {tc("no_specialists_are_currently_available_for")}
@@ -77,7 +78,7 @@ export function SpecialistStep({ flow }: { flow: BookingFlow }) {
             {people.map((m) => {
               const info = pairInfo(m.id, serviceId);
               const open = Number(info?.open_slots ?? 0);
-              const free = availabilityQuery.isLoading || open > 0;
+              const free = notJoined || availabilityQuery.isLoading || open > 0;
               const chip = availabilityQuery.isLoading
                 ? tc("checking")
                 : open > 0
@@ -130,17 +131,19 @@ export function SpecialistStep({ flow }: { flow: BookingFlow }) {
                           {rating.avg.toFixed(1)} ({rating.count})
                         </span>
                       ) : null}
-                      <span
-                        className={`inline-block rounded-xl px-2 py-0.5 text-xs font-bold ${
-                          selected
-                            ? "bg-primary-foreground/20 text-primary-foreground"
-                            : open > 0
-                              ? "bg-primary-surface text-foreground"
-                              : "bg-gold/20 text-foreground"
-                        }`}
-                      >
-                        {chip}
-                      </span>
+                      {!notJoined && (
+                        <span
+                          className={`inline-block rounded-xl px-2 py-0.5 text-xs font-bold ${
+                            selected
+                              ? "bg-primary-foreground/20 text-primary-foreground"
+                              : open > 0
+                                ? "bg-primary-surface text-foreground"
+                                : "bg-gold/20 text-foreground"
+                          }`}
+                        >
+                          {chip}
+                        </span>
+                      )}
                     </span>
                     {nextDay ? (
                       <span

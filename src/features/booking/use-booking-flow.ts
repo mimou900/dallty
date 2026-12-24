@@ -1,5 +1,5 @@
 import { ANY_SPECIALIST, isSalonCalendar } from "@/features/booking/any-specialist";
-import { useEffect } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/features/auth/use-auth";
 import { useTranslation } from "@/lib/i18n/hooks";
@@ -11,6 +11,7 @@ import { useBookingTimes } from "@/features/booking/use-booking-times";
 import { useBookingCustomer } from "@/features/booking/use-booking-customer";
 import { useCoupon } from "@/features/booking/use-coupon";
 import { useBookingHold } from "@/features/booking/use-booking-hold";
+import { clearPendingBooking } from "@/features/booking/pending-booking";
 import { useWaitlist } from "@/features/booking/use-waitlist";
 import type { BusinessPageSearch } from "@/features/booking/booking-steps";
 import type { Business } from "@/features/business/fetch-business";
@@ -62,6 +63,12 @@ export function useBookingFlow(
     setSelectedBranchId,
   } = useBusinessProfile(businessSlug, initialBusiness);
 
+  // A real salon we list that has not joined yet. Clients choose everything as usual, and
+  // "Confirm" says that it does not take bookings yet. Once it has an owner this is false and
+  // its bookings are real, with nothing to change.
+  const notJoined = Boolean(business && !business.owner_id);
+  const [refused, setRefused] = useState(false);
+
   // Links to the reviews (from a finished booking) land on that section.
   const hasBusiness = Boolean(business);
   useEffect(() => {
@@ -87,10 +94,19 @@ export function useBookingFlow(
     bookableServices,
     serviceInfo,
     availabilityQuery,
-    eligibleStaff,
+    eligibleStaff: capableStaff,
     pairInfo,
     nextAvailableByStaff,
-  } = useBookingCatalogue({ business, branchId, staffId, serviceId, rebookStaffId });
+  } = useBookingCatalogue({ business, branchId, staffId, serviceId, rebookStaffId, notJoined });
+
+  // Who does what is only known once a salon has joined: until then, anyone on its team.
+  const eligibleStaff = useMemo(
+    () =>
+      notJoined
+        ? (staffQuery.data ?? []).filter((m) => !isSalonCalendar(m, business!.name))
+        : capableStaff,
+    [notJoined, staffQuery.data, capableStaff, business],
+  );
 
   /** Selecting a service normally resets the specialist too (a service picked from scratch
    * has no specialist context yet) — EXCEPT when a specialist was already chosen coming in
@@ -102,9 +118,14 @@ export function useBookingFlow(
   function selectService(id: string) {
     resetHold();
     setServiceId(id);
-    const able = (staffQuery.data ?? []).filter((m) => (m.service_ids ?? []).includes(id));
+    const able = notJoined
+      ? eligibleStaff
+      : (staffQuery.data ?? []).filter((m) => (m.service_ids ?? []).includes(id));
     setSlot(null);
     if (staffId && able.some((m) => m.id === staffId)) {
+      setStep(2);
+    } else if (notJoined && !able.length) {
+      setStaffId(ANY_SPECIALIST);
       setStep(2);
     } else {
       // Any professional, unless they pick someone. With nobody to choose between, the
@@ -116,9 +137,15 @@ export function useBookingFlow(
 
   // "Book again" and shared links can name a service only: same default.
   useEffect(() => {
-    if (tab === "book" && step === 1 && serviceId && !staffId && eligibleStaff.length)
+    if (
+      tab === "book" &&
+      step === 1 &&
+      serviceId &&
+      !staffId &&
+      (eligibleStaff.length || notJoined)
+    )
       setStaffId(ANY_SPECIALIST);
-  }, [tab, step, serviceId, staffId, eligibleStaff.length, setStaffId]);
+  }, [tab, step, serviceId, staffId, eligibleStaff.length, notJoined, setStaffId]);
 
   /** Selecting a specialist resets the time, then advances to the date step. */
   function selectStaff(id: string) {
@@ -128,7 +155,7 @@ export function useBookingFlow(
     setStep(2);
   }
 
-  const { dayBookable, dayStatuses, dayAvailabilityQuery, slotsQuery } = useBookingTimes({
+  const { dayBookable, dayStatuses, dayAvailabilityQuery, slots, slotsLoading } = useBookingTimes({
     staffId,
     eligibleStaff,
     serviceId,
@@ -139,6 +166,7 @@ export function useBookingFlow(
     setSlot,
     branchId,
     business,
+    openingHours: notJoined ? (branchHoursQuery.data ?? []) : null,
   });
 
   // Keep a lightweight "recently viewed" trail for signed-in customers.
@@ -233,7 +261,7 @@ export function useBookingFlow(
     // The time step advances automatically once its hold succeeds (createHold.onSuccess) —
     // "held" here just guards the sticky-footer Continue button from double-advancing while
     // the hold request for the just-tapped slot is still in flight or already failed.
-    Boolean(slot) && bookingPhase === "held",
+    Boolean(slot) && (notJoined || bookingPhase === "held"),
     // Signed out: the inline-auth UI has its own send/verify buttons, not this footer, so
     // there's nothing for Continue to gate here until `user` exists.
     Boolean(user) && phoneReady && nameReady,
@@ -243,7 +271,7 @@ export function useBookingFlow(
   // Booking starts by saying who you are, before any choice is made. Everything after
   // this can count on a signed-in customer with a name and a number.
   const gate =
-    tab !== "book"
+    tab !== "book" || notJoined
       ? null
       : identityLoading
         ? "loading"
@@ -254,8 +282,16 @@ export function useBookingFlow(
             : null;
 
   function next() {
-    if (step < 5) setStep(step + 1);
+    if (step < 5) setStep(notJoined && step === 3 ? 5 : step + 1);
   }
+
+  // Nothing is booked at a salon that has not joined, so nobody has to say who they are, and
+  // the choices are not kept for later.
+  useEffect(() => {
+    if (!notJoined || step < 4) return;
+    clearPendingBooking();
+    if (step === 4) setStep(slot ? 5 : 3);
+  }, [notJoined, step, slot, setStep]);
 
   // Prices and times always follow the business's own country settings.
   const currency = business?.currency ?? "AED";
@@ -266,14 +302,13 @@ export function useBookingFlow(
 
   const photos = gallery.data ?? [];
 
-  // A real salon we list that has not joined yet: people call it, nobody books here.
-  const callNumber = business && !business.owner_id ? business.phone : null;
+  const canBook = Boolean(servicesQuery.data?.length);
 
   const sections = [
     {
       id: "services",
       label: tc("services"),
-      hide: Boolean(callNumber) && !servicesQuery.data?.length,
+      hide: notJoined && servicesQuery.isSuccess && !canBook,
     },
     {
       id: "team",
@@ -281,21 +316,19 @@ export function useBookingFlow(
       hide: !staffQuery.data?.some((m) => !isSalonCalendar(m, business?.name ?? "")),
     },
     { id: "photos", label: tc("photos"), hide: photos.length < 4 },
-    { id: "reviews", label: tc("reviews"), hide: Boolean(callNumber) },
+    { id: "reviews", label: tc("reviews"), hide: notJoined },
     { id: "info", label: tc("practical_info") },
   ].filter((x) => !x.hide);
-
-  // An old or typed "?tab=book" link must not open a booking nobody would receive.
-  useEffect(() => {
-    if (callNumber && tab === "book") setTab("overview");
-  }, [callNumber, tab]);
 
   return {
     exitBlocker,
     tab,
     business,
     branchHoursQuery,
-    callNumber,
+    notJoined,
+    refused,
+    setRefused,
+    canBook,
     sections,
     servicesQuery,
     setServiceId,
@@ -307,8 +340,7 @@ export function useBookingFlow(
     staffRatings,
     photos,
     activeBranch,
-    // "From" and the Book buttons belong together: neither for a salon nobody can book.
-    fromPrice: callNumber ? null : fromPrice,
+    fromPrice,
     startBooking,
     gate,
     stashBooking,
@@ -339,7 +371,8 @@ export function useBookingFlow(
     day,
     resetHold,
     setDay,
-    slotsQuery,
+    slots,
+    slotsLoading,
     waitlistEntry,
     autoBook,
     setAutoBook,

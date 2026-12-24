@@ -140,7 +140,8 @@ export function useBookingHold({
   // after a successful confirmation either. `enableBeforeUnload` also wires up the browser's
   // own (unstylable, but real) confirmation for an actual tab close or refresh -- this custom
   // modal only covers in-app navigation (clicking Home, Search, the back button, etc.).
-  const hasBookingProgress = tab === "book" && step >= 3 && bookingPhase !== "success";
+  const joined = Boolean(business?.owner_id);
+  const hasBookingProgress = joined && tab === "book" && step >= 3 && bookingPhase !== "success";
 
   const exitBlocker = useBlocker({
     shouldBlockFn: () => hasBookingProgress,
@@ -209,12 +210,13 @@ export function useBookingHold({
   // rather than skipping ahead. Distinct from the `autoConfirm` effect below, which is only
   // for the OAuth-redirect-and-fully-resume case and deliberately also auto-confirms.
   useEffect(() => {
-    if (autoConfirm) return;
+    // A salon that has not joined has nobody to keep a time for.
+    if (autoConfirm || !joined) return;
     if (!user || !service || !slot || hold) return;
     if (bookingPhase !== "idle" || createHold.isPending) return;
     createHold.mutate({ staffId, startsAt: slot });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, service, staffId, slot, hold, bookingPhase, autoConfirm]);
+  }, [user, service, staffId, slot, hold, bookingPhase, autoConfirm, joined]);
 
   const confirmBooking = useMutation({
     mutationFn: async () => {
@@ -295,7 +297,7 @@ export function useBookingHold({
   // Finish the booking the customer started before the sign-in detour: create the hold now
   // that they're authenticated, then confirm it, same two-step flow as a live customer.
   useEffect(() => {
-    if (!autoConfirm || !user || !service || !slot) return;
+    if (!autoConfirm || !joined || !user || !service || !slot) return;
     if (!profileQuery.isSuccess) return;
     if (needsPhone) {
       setAutoConfirm(false);

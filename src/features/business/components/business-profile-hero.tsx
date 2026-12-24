@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { Clock, Globe, Images, MapPin, Navigation } from "@/components/icons";
+import { Clock, Globe, Images, MapPin } from "@/components/icons";
 
 import { FacebookLogo, InstagramLogo, TikTokLogo } from "@/components/shared/brand-icons";
 import { VerifiedBadge } from "@/components/shared/verified-badge";
 import { PhotoViewer } from "@/features/business/components/photo-viewer";
-import { ProfileAvatar, RatingLine, ShareButton } from "@/features/business/components/profile-kit";
+import { ProfileAvatar, RatingLine } from "@/features/business/components/profile-kit";
 import { Button } from "@/components/ui/button";
 import { useBusinessGallery, type ProfilePhoto } from "@/features/business/use-business-gallery";
 import { businessCategoryLabel } from "@/features/business/business-category-label";
@@ -106,7 +106,7 @@ function Gallery({ name, photos }: { name: string; photos: ProfilePhoto[] }) {
           const el = e.currentTarget;
           setCurrent(Math.round(Math.abs(el.scrollLeft) / el.clientWidth));
         }}
-        className={`scrollbar-hide flex h-80 snap-x snap-mandatory overflow-x-auto sm:h-96 ${mosaic ? "lg:hidden" : "lg:h-[26rem] lg:rounded-4xl"}`}
+        className={`scrollbar-hide flex h-56 snap-x snap-mandatory overflow-x-auto sm:h-96 ${mosaic ? "lg:hidden" : "lg:h-80 lg:rounded-4xl"}`}
       >
         {photos.map((p, i) => (
           <button
@@ -135,7 +135,7 @@ function Gallery({ name, photos }: { name: string; photos: ProfilePhoto[] }) {
       {/* Computers: one large photo and the next ones beside it. */}
       {mosaic && (
         <div
-          className={`hidden h-[27rem] grid-rows-2 gap-2 overflow-hidden rounded-4xl lg:grid ${tiles.length === 5 ? "grid-cols-4" : "grid-cols-3"}`}
+          className={`hidden h-80 grid-rows-2 gap-2 overflow-hidden rounded-4xl lg:grid ${tiles.length === 5 ? "grid-cols-4" : "grid-cols-3"}`}
         >
           {tiles.map((p, i) => (
             <button
@@ -191,28 +191,19 @@ export function BusinessIdentity({
   business: BusinessProfile;
   categories: Category[];
   hours: BranchHoursRow[] | undefined;
-  /** A real salon we list that has not joined: no reviews and no booking here. */
+  /** A real salon we list that has not joined: nobody could review it yet. */
   notJoined?: boolean;
 }) {
-  const { t: tc } = useTranslation("client");
   const { t } = useTranslation("marketplace");
   const { lang } = useLocale();
-  const [long, setLong] = useState(false);
 
   const name = (lang === "ar" && business.name_ar) || business.name;
-  const about = (lang === "ar" && business.description_ar) || business.description;
   const category = businessCategoryLabel(
     categories,
     business.categories,
     lang,
     t("business_type_fallback"),
   );
-  const links = [
-    { icon: InstagramLogo, label: "Instagram", href: safeUrl(business.instagram_url) },
-    { icon: TikTokLogo, label: "TikTok", href: safeUrl(business.tiktok_url) },
-    { icon: FacebookLogo, label: "Facebook", href: safeUrl(business.facebook_url) },
-    { icon: Globe, label: tc("website"), href: safeUrl(business.website_url) },
-  ].filter((l) => l.href);
 
   return (
     <div className="relative">
@@ -220,16 +211,16 @@ export function BusinessIdentity({
         name={name}
         // No logo: the cover stands in, so the salon keeps a face of its own.
         src={business.logo_url ?? business.cover_url ?? business.image_url}
-        className="-mt-12 size-24 ring-4 ring-background lg:ms-6 lg:-mt-14 lg:size-28"
+        className="-mt-10 size-20 ring-4 ring-background lg:ms-6 lg:-mt-14 lg:size-28"
       />
-      <h1 className="mt-4 text-balance text-h1">
+      <h1 className="mt-3 text-balance text-h1">
         {name}
         {business.is_verified && <VerifiedBadge className="ms-2 size-6 align-baseline" />}
       </h1>
       <p className="mt-1 text-lg text-muted-foreground">
         {category} · {placeLine(business, lang)}
       </p>
-      <p className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
+      <p className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2">
         {!notJoined && (
           <a href="#reviews" className="inline-flex min-h-6 items-center">
             <RatingLine rating={Number(business.rating)} count={business.review_count} />
@@ -237,40 +228,37 @@ export function BusinessIdentity({
         )}
         <OpenNow hours={hours} timezone={business.timezone} />
       </p>
+    </div>
+  );
+}
 
-      {about && (
-        <div className="mt-4 max-w-2xl">
-          <p className={`text-pretty ${long ? "whitespace-pre-line" : "line-clamp-3"}`}>{about}</p>
-          {about.length > 180 && (
-            <button
-              type="button"
-              aria-expanded={long}
-              onClick={() => setLong((v) => !v)}
-              className="min-h-11 font-semibold underline underline-offset-4"
-            >
-              {tc(long ? "show_less" : "read_more")}
-            </button>
-          )}
+/** The salon in its own words, and where else to find it. After the services, never before. */
+export function BusinessAbout({ business }: { business: BusinessProfile }) {
+  const { t: tc } = useTranslation("client");
+  const { lang } = useLocale();
+  const about = (lang === "ar" && business.description_ar) || business.description;
+  const links = [
+    { icon: InstagramLogo, label: "Instagram", href: safeUrl(business.instagram_url) },
+    { icon: TikTokLogo, label: "TikTok", href: safeUrl(business.tiktok_url) },
+    { icon: FacebookLogo, label: "Facebook", href: safeUrl(business.facebook_url) },
+    { icon: Globe, label: tc("website"), href: safeUrl(business.website_url) },
+  ].filter((l) => l.href);
+  if (!about && !links.length) return null;
+  return (
+    <div className="max-w-2xl space-y-4">
+      {about && <p className="whitespace-pre-line text-pretty">{about}</p>}
+      {links.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {links.map(({ icon: Icon, label, href }) => (
+            <Button key={label} asChild variant="outline">
+              <a href={href!} target="_blank" rel="noreferrer noopener">
+                <Icon />
+                {label}
+              </a>
+            </Button>
+          ))}
         </div>
       )}
-
-      <div className="scrollbar-hide -mx-4 mt-5 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
-        <Button asChild variant="outline">
-          <a href={directionsUrl(business)} target="_blank" rel="noreferrer noopener">
-            <Navigation />
-            {tc("get_directions")}
-          </a>
-        </Button>
-        <ShareButton title={name} path={`/business/${business.slug}`} />
-        {links.map(({ icon: Icon, label, href }) => (
-          <Button key={label} asChild variant="outline">
-            <a href={href!} target="_blank" rel="noreferrer noopener">
-              <Icon />
-              {label}
-            </a>
-          </Button>
-        ))}
-      </div>
     </div>
   );
 }

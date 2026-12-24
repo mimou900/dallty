@@ -18,7 +18,9 @@ export function TimeStep({ flow }: { flow: BookingFlow }) {
   const {
     day,
     staffMember,
-    slotsQuery,
+    slots,
+    slotsLoading,
+    notJoined,
     waitlistEntry,
     autoBook,
     setAutoBook,
@@ -51,13 +53,13 @@ export function TimeStep({ flow }: { flow: BookingFlow }) {
         })}
       </p>
 
-      {slotsQuery.isLoading ? (
+      {slotsLoading ? (
         <div className="mt-5 grid grid-cols-3 gap-3 sm:grid-cols-4">
           {Array.from({ length: 8 }).map((_, i) => (
             <div key={i} className="h-12 animate-pulse rounded-2xl bg-muted" />
           ))}
         </div>
-      ) : (slotsQuery.data?.filter((s) => s.available).length ?? 0) === 0 ? (
+      ) : !slots.some((s) => s.available) ? (
         <div className="mt-6 space-y-4 rounded-3xl glass p-6">
           <p className="text-sm text-muted-foreground">{tc("no_times_left_on_this_day")}</p>
           {waitlistEntry ? (
@@ -149,7 +151,7 @@ export function TimeStep({ flow }: { flow: BookingFlow }) {
               </button>
             </div>
           )}
-          {slotsQuery.data?.map((s) => {
+          {slots.map((s) => {
             const active = slot === s.slot;
             const pickingThis = active && createHold.isPending;
             return (
@@ -166,7 +168,9 @@ export function TimeStep({ flow }: { flow: BookingFlow }) {
                   // automatically the moment `user` lands (see the effect near
                   // createHold's declaration), through the same authenticated path
                   // a returning customer uses.
-                  if (user) {
+                  if (notJoined) {
+                    setStep(5);
+                  } else if (user) {
                     createHold.mutate({ staffId, startsAt: s.slot });
                   } else {
                     setStep(4);

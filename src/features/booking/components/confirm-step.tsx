@@ -36,6 +36,7 @@ export function ConfirmStep({ flow }: { flow: BookingFlow }) {
     setCouponError,
     applyCoupon,
     couponError,
+    notJoined,
   } = flow;
 
   return (
@@ -111,12 +112,18 @@ export function ConfirmStep({ flow }: { flow: BookingFlow }) {
             <Row
               icon={<Scissors className="size-4" />}
               label={tc("service")}
-              value={service ? `${service.name} · ${service.duration_minutes} min` : ""}
+              value={
+                !service
+                  ? ""
+                  : notJoined
+                    ? service.name
+                    : `${service.name} · ${service.duration_minutes} min`
+              }
             />
             <Row
               icon={<User className="size-4" />}
               label={tc("specialist")}
-              value={staffMember?.full_name ?? ""}
+              value={staffMember?.full_name ?? tc("any_professional")}
             />
             <Row
               label={tc("when")}
@@ -157,7 +164,9 @@ export function ConfirmStep({ flow }: { flow: BookingFlow }) {
                   {promo ? tc("final_price") : tc("total")}
                 </span>
                 <span className="text-h2">
-                  {formatMoney(promo ? promo.final : basePrice, currency, lang)}
+                  {basePrice === 0
+                    ? tc("price_on_request")
+                    : formatMoney(promo ? promo.final : basePrice, currency, lang)}
                 </span>
               </div>
             </div>
@@ -177,45 +186,47 @@ export function ConfirmStep({ flow }: { flow: BookingFlow }) {
             </p>
           )}
 
-          <div className="mt-4 rounded-3xl glass-soft p-4">
-            <label htmlFor="coupon" className="text-sm font-bold">
-              {tc("coupon_code")}{" "}
-              <span className="font-semibold text-muted-foreground">{tc("optional")}</span>
-            </label>
-            <div className="mt-2 flex gap-2">
-              <input
-                id="coupon"
-                value={coupon}
-                onChange={(e) => {
-                  setCoupon(e.target.value);
-                  setPromo(null);
-                  setCouponError(null);
-                }}
-                placeholder={tc("enter_code")}
-                autoComplete="off"
-                className="field min-w-0 flex-1 font-semibold uppercase"
-              />
-              <button
-                type="button"
-                disabled={!coupon.trim() || applyCoupon.isPending}
-                onClick={() => applyCoupon.mutate()}
-                className="press min-h-12 shrink-0 rounded-2xl bg-secondary px-5 text-sm font-bold disabled:opacity-50"
-              >
-                {applyCoupon.isPending ? tc("checking") : promo ? tc("applied") : tc("apply")}
-              </button>
+          {!notJoined && (
+            <div className="mt-4 rounded-3xl glass-soft p-4">
+              <label htmlFor="coupon" className="text-sm font-bold">
+                {tc("coupon_code")}{" "}
+                <span className="font-semibold text-muted-foreground">{tc("optional")}</span>
+              </label>
+              <div className="mt-2 flex gap-2">
+                <input
+                  id="coupon"
+                  value={coupon}
+                  onChange={(e) => {
+                    setCoupon(e.target.value);
+                    setPromo(null);
+                    setCouponError(null);
+                  }}
+                  placeholder={tc("enter_code")}
+                  autoComplete="off"
+                  className="field min-w-0 flex-1 font-semibold uppercase"
+                />
+                <button
+                  type="button"
+                  disabled={!coupon.trim() || applyCoupon.isPending}
+                  onClick={() => applyCoupon.mutate()}
+                  className="press min-h-12 shrink-0 rounded-2xl bg-secondary px-5 text-sm font-bold disabled:opacity-50"
+                >
+                  {applyCoupon.isPending ? tc("checking") : promo ? tc("applied") : tc("apply")}
+                </button>
+              </div>
+              {couponError && (
+                <p className="mt-2 text-xs font-semibold text-destructive">{couponError}</p>
+              )}
+              {promo && (
+                <p className="mt-2 text-xs font-semibold text-foreground">
+                  {tc("applied_you_save", {
+                    v1: promo.code,
+                    v2: formatMoney(promo.discount, currency, lang),
+                  })}
+                </p>
+              )}
             </div>
-            {couponError && (
-              <p className="mt-2 text-xs font-semibold text-destructive">{couponError}</p>
-            )}
-            {promo && (
-              <p className="mt-2 text-xs font-semibold text-foreground">
-                {tc("applied_you_save", {
-                  v1: promo.code,
-                  v2: formatMoney(promo.discount, currency, lang),
-                })}
-              </p>
-            )}
-          </div>
+          )}
         </>
       ) : null}
     </section>

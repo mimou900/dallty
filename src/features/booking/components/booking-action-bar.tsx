@@ -14,6 +14,8 @@ export function BookingActionBar({ flow }: { flow: BookingFlow }) {
     phoneReady,
     nameReady,
     instant,
+    notJoined,
+    setRefused,
   } = flow;
 
   return (
@@ -41,9 +43,10 @@ export function BookingActionBar({ flow }: { flow: BookingFlow }) {
           <button
             type="button"
             disabled={
-              confirmBooking.isPending || bookingPhase !== "held" || !phoneReady || !nameReady
+              !notJoined &&
+              (confirmBooking.isPending || bookingPhase !== "held" || !phoneReady || !nameReady)
             }
-            onClick={() => confirmBooking.mutate()}
+            onClick={() => (notJoined ? setRefused(true) : confirmBooking.mutate())}
             className="press flex min-h-12 flex-1 items-center justify-center gap-2 rounded-2xl bg-lime text-base font-bold text-lime-foreground disabled:opacity-60"
           >
             {confirmBooking.isPending ? (

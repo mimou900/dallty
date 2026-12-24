@@ -20,16 +20,21 @@ export function ProfileSection({
   id,
   title,
   action,
+  quiet,
   children,
 }: {
   id: string;
   title: string;
+  /** What it is is plain to see: the title is only read aloud, and the list starts higher. */
+  quiet?: boolean;
   action?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-24">
-      <div className="mb-4 flex min-h-11 items-center justify-between gap-3">
+      <div
+        className={cn("mb-3 flex min-h-11 items-center justify-between gap-3", quiet && "sr-only")}
+      >
         <h2 id={`${id}-title`} className="text-h2">
           {title}
         </h2>
@@ -137,61 +142,95 @@ export type ProfileService = {
   discount_price: number | string | null;
 };
 
-const FIRST_SERVICES = 8;
+/** Types with the most services first; services without a price after the ones with one. */
+export function groupServices(services: ProfileService[]): [string, ProfileService[]][] {
+  const groups = new Map<string, ProfileService[]>();
+  for (const s of services) groups.set(s.category, [...(groups.get(s.category) ?? []), s]);
+  for (const list of groups.values())
+    list.sort((a, b) => Number(Number(a.price) === 0) - Number(Number(b.price) === 0));
+  return [...groups].sort((a, b) => b[1].length - a[1].length);
+}
 
 export function ServiceList({
   services,
   currency,
+  published,
   renderBook,
 }: {
   services: ProfileService[];
   currency: string;
-  /**
-   * The Book control of one row: a button in the salon page, a link elsewhere. Without it the
-   * list is a published price list: we do not know how long each service takes, and a price of
-   * 0 means the salon gives it on request.
-   */
-  renderBook?: (service: ProfileService, label: string) => ReactNode;
+  /** The salon has not joined: we know what it publishes, not how long each service takes. */
+  published?: boolean;
+  /** The Book control of one row: a button in the salon page, a link elsewhere. */
+  renderBook: (service: ProfileService, label: string) => ReactNode;
 }) {
   const { t: tc } = useTranslation("client");
   const { lang } = useLocale();
   const { serviceCategory } = useCatalogLabels();
-  const [all, setAll] = useState(false);
+  const [only, setOnly] = useState<string | null>(null);
 
-  const shown = all ? services : services.slice(0, FIRST_SERVICES);
-  const groups = new Map<string, ProfileService[]>();
-  for (const s of shown) groups.set(s.category, [...(groups.get(s.category) ?? []), s]);
+  const groups = groupServices(services);
+  const shown = only ? groups.filter(([category]) => category === only) : groups;
 
   return (
-    <div className="space-y-6">
-      {[...groups].map(([category, list]) => (
-        <div key={category}>
-          <h3 className="flex items-center gap-3 rounded-3xl bg-secondary px-4 py-2 font-sans text-lg font-semibold">
-            <PropImage name={propForService(category)} className="size-14" />
-            {serviceCategory(category)}
-          </h3>
+    <div className="space-y-4">
+      {groups.length > 1 && (
+        <div className="scrollbar-hide -mx-4 flex gap-5 overflow-x-auto border-b px-4 sm:mx-0 sm:px-0">
+          {[null, ...groups.map(([category]) => category)].map((category) => (
+            <button
+              key={category ?? "all"}
+              type="button"
+              aria-pressed={only === category}
+              onClick={() => setOnly(category)}
+              className={cn(
+                "-mb-px min-h-11 shrink-0 border-b-2 font-semibold transition-colors",
+                only === category
+                  ? "border-foreground"
+                  : "border-transparent text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {category ? serviceCategory(category) : tc("all")}
+            </button>
+          ))}
+        </div>
+      )}
+      {shown.map(([category, list]) => (
+        <section
+          key={category}
+          aria-label={serviceCategory(category)}
+          className="rounded-3xl border bg-card px-4 sm:px-5"
+        >
+          {groups.length > 1 && !only && (
+            <h3 className="flex items-center gap-2.5 pt-4 font-sans text-xl font-semibold">
+              <PropImage name={propForService(category)} className="size-9" />
+              {serviceCategory(category)}
+              <span className="text-base font-normal text-muted-foreground">{list.length}</span>
+            </h3>
+          )}
           <ul className="divide-y">
             {list.map((s) => {
               const name = (lang === "ar" && s.name_ar) || s.name;
               return (
-                <li key={s.id} className="flex items-center justify-between gap-4 py-4">
+                <li key={s.id} className="flex items-center justify-between gap-4 py-3.5">
                   <div className="min-w-0">
                     <p className="text-lg font-semibold leading-snug">{name}</p>
                     {s.description && (
                       <p className="mt-0.5 line-clamp-2 text-muted-foreground">{s.description}</p>
                     )}
-                    <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5">
-                      <span className="font-semibold">
-                        {!renderBook && Number(s.price) === 0
-                          ? tc("price_on_request")
-                          : formatMoney(Number(s.discount_price ?? s.price), currency, lang)}
-                      </span>
+                    <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                      {Number(s.price) === 0 ? (
+                        <span className="text-muted-foreground">{tc("price_on_request")}</span>
+                      ) : (
+                        <span className="font-semibold">
+                          {formatMoney(Number(s.discount_price ?? s.price), currency, lang)}
+                        </span>
+                      )}
                       {s.discount_price != null && (
                         <s className="text-sm text-muted-foreground">
                           {formatMoney(Number(s.price), currency, lang)}
                         </s>
                       )}
-                      {renderBook && (
+                      {!published && (
                         <span className="inline-flex items-center gap-1 text-muted-foreground">
                           <Clock aria-hidden className="size-4" />
                           {s.duration_minutes} {tc("min_2")}
@@ -199,18 +238,13 @@ export function ServiceList({
                       )}
                     </p>
                   </div>
-                  {renderBook?.(s, tc("book_named", { v1: name }))}
+                  {renderBook(s, tc("book_named", { v1: name }))}
                 </li>
               );
             })}
           </ul>
-        </div>
+        </section>
       ))}
-      {!all && services.length > FIRST_SERVICES && (
-        <Button variant="outline" className="w-full" onClick={() => setAll(true)}>
-          {tc("show_all_count", { v1: services.length })}
-        </Button>
-      )}
     </div>
   );
 }

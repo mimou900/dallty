@@ -152,7 +152,8 @@ export function AvailabilityCalendar({
         </div>
       )}
 
-      {ready && !loading && selected && (
+      {/* An open day with no numbers: the salon has no calendar here yet. */}
+      {ready && !loading && selected && (selected.status !== "open" || selected.open_slots > 0) && (
         <p
           className={`mt-4 rounded-2xl px-4 py-3 text-sm font-semibold ${
             selected.status === "open" || selected.status === "limited"

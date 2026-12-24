@@ -21,7 +21,6 @@ import {
 } from "@/features/business/components/profile-kit";
 import { useCategories } from "@/lib/reference-data";
 import { useLocale } from "@/lib/i18n";
-import { NotJoined } from "@/features/business/components/not-joined";
 import { isSalonCalendar } from "@/features/booking/any-specialist";
 import type { BookingFlow } from "@/features/booking/use-booking-flow";
 
@@ -33,7 +32,8 @@ export function BusinessOverview({ flow }: { flow: BookingFlow }) {
   const {
     business,
     branchHoursQuery,
-    callNumber,
+    notJoined,
+    canBook,
     sections,
     servicesQuery,
     selectService,
@@ -59,42 +59,43 @@ export function BusinessOverview({ flow }: { flow: BookingFlow }) {
             business={business}
             categories={categories ?? []}
             hours={branchHoursQuery.data}
-            notJoined={Boolean(callNumber)}
+            notJoined={notJoined}
           />
-          {callNumber && <NotJoined name={business.name} phone={callNumber} />}
-          <div className="mb-10 mt-8">
-            <ProfileNav sections={sections} />
+          {/* Two sections need no menu: the services are right here. */}
+          <div className="mb-3 mt-4">
+            {sections.length > 2 && <ProfileNav sections={sections} />}
           </div>
           <div className="space-y-14">
-            {(!callNumber || Boolean(servicesQuery.data?.length)) && (
-              <ProfileSection id="services" title={tc("services_prices")}>
+            {(!notJoined || canBook || servicesQuery.isLoading) && (
+              <ProfileSection id="services" title={tc("services_prices")} quiet>
                 {servicesQuery.data?.length ? (
                   <ServiceList
                     services={servicesQuery.data as ProfileService[]}
                     currency={business.currency}
-                    renderBook={
-                      callNumber
-                        ? undefined
-                        : (s, label) => (
-                            <Button
-                              aria-label={label}
-                              onClick={() => {
-                                selectService(s.id);
-                                setTab("book");
-                                window.scrollTo({ top: 0 });
-                              }}
-                            >
-                              {tc("book")}
-                            </Button>
-                          )
-                    }
+                    published={notJoined}
+                    renderBook={(s, label) => (
+                      <Button
+                        aria-label={label}
+                        onClick={() => {
+                          selectService(s.id);
+                          setTab("book");
+                          window.scrollTo({ top: 0 });
+                        }}
+                      >
+                        {tc("book")}
+                      </Button>
+                    )}
                   />
                 ) : (
-                  !servicesQuery.isLoading && (
-                    <p className="text-muted-foreground">
-                      {tc("this_shop_hasnt_published_its_service")}
-                    </p>
-                  )
+                  <>
+                    {servicesQuery.isLoading ? (
+                      <div aria-busy="true" className="h-80 animate-pulse rounded-3xl bg-muted" />
+                    ) : (
+                      <p className="text-muted-foreground">
+                        {tc("this_shop_hasnt_published_its_service")}
+                      </p>
+                    )}
+                  </>
                 )}
               </ProfileSection>
             )}
@@ -108,7 +109,7 @@ export function BusinessOverview({ flow }: { flow: BookingFlow }) {
                 <PhotoGrid photos={photos} />
               </ProfileSection>
             )}
-            {!callNumber && (
+            {!notJoined && (
               <ProfileSection id="reviews" title={tc("reviews")}>
                 <BusinessReviews
                   businessId={business.id}
@@ -126,16 +127,20 @@ export function BusinessOverview({ flow }: { flow: BookingFlow }) {
             </ProfileSection>
           </div>
         </div>
-        {fromPrice != null && (
+        {canBook && (
           <aside className="sticky top-24 mt-6 hidden rounded-4xl border bg-card p-6 lg:block">
             <p className="text-h3">{business.name}</p>
             <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-              <RatingLine rating={Number(business.rating)} count={business.review_count} />
+              {!notJoined && (
+                <RatingLine rating={Number(business.rating)} count={business.review_count} />
+              )}
               <OpenNow hours={branchHoursQuery.data} timezone={business.timezone} />
             </p>
-            <p className="mt-4 text-lg font-semibold">
-              {tc("from", { v1: formatMoney(fromPrice, business.currency, lang) })}
-            </p>
+            {fromPrice != null && (
+              <p className="mt-4 text-lg font-semibold">
+                {tc("from", { v1: formatMoney(fromPrice, business.currency, lang) })}
+              </p>
+            )}
             <Button variant="lime" size="lg" className="mt-3 w-full" onClick={startBooking}>
               {tc("book_now")}
             </Button>

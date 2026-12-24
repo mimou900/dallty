@@ -20,6 +20,7 @@ import type { ReactNode } from "react";
 import { BusinessLocationMap } from "@/features/business/components/business-location-map";
 import {
   AddressLine,
+  BusinessAbout,
   directionsUrl,
   type BusinessProfile,
 } from "@/features/business/components/business-profile-hero";
@@ -167,6 +168,8 @@ export function BusinessInfo({
           </div>
         )}
       </div>
+
+      <BusinessAbout business={business} />
 
       {business.amenities?.length > 0 && (
         <ul className="flex flex-wrap gap-2">

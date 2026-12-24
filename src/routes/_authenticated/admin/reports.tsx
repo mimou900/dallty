@@ -15,7 +15,7 @@ import {
 import { Download, Loader } from "@/components/icons";
 import { toast } from "sonner";
 
-import { ListState, More, Tabs } from "@/features/desk/components/form-parts";
+import { ListState, Tabs } from "@/features/desk/components/form-parts";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { money, useActiveCurrency, useManagedBusinesses } from "@/features/desk/queries/businesses";
@@ -241,26 +241,24 @@ function MoneyPage() {
             <Ranking title={t("nav_team")} rows={stats.team} currency={currency} />
           )}
           {ids[0] && <TeamPay businessId={ids[0]} />}
-          <More>
-            <dl className="space-y-3 text-lg">
-              {(
-                [
-                  ["pay_tip", parts.tips],
-                  ["money_team_share", parts.team],
-                  ["money_commission", parts.commission],
-                  ["money_refunds", parts.refunds],
-                ] as const
-              ).map(([key, value]) => (
-                <div key={key} className="flex justify-between gap-3">
-                  <dt>{t(key)}</dt>
-                  <dd className="font-semibold">{ledger.isError ? "—" : money(value, currency)}</dd>
-                </div>
-              ))}
-            </dl>
-            <Button variant="outline" size="lg" className="w-full" onClick={() => void download()}>
-              <Download /> {t("money_download")}
-            </Button>
-          </More>
+          <dl className="space-y-3 text-lg">
+            {(
+              [
+                ["pay_tip", parts.tips],
+                ["money_team_share", parts.team],
+                ["money_commission", parts.commission],
+                ["money_refunds", parts.refunds],
+              ] as const
+            ).map(([key, value]) => (
+              <div key={key} className="flex justify-between gap-3">
+                <dt>{t(key)}</dt>
+                <dd className="font-semibold">{ledger.isError ? "—" : money(value, currency)}</dd>
+              </div>
+            ))}
+          </dl>
+          <Button variant="outline" size="lg" className="w-full" onClick={() => void download()}>
+            <Download /> {t("money_download")}
+          </Button>
         </>
       )}
     </div>

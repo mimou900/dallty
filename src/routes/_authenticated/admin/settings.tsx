@@ -22,7 +22,6 @@ import { toast } from "sonner";
 import {
   Choices,
   ListState,
-  More,
   OnOff,
   Problem,
   SalonSelect,
@@ -343,45 +342,37 @@ function SettingsForm({
             {...text("business_email")}
           />
           <TextInput label={t("team_bio")} multiline {...text("description")} />
-          <More>
-            <TextInput label={t("set_name_ar")} maxLength={120} {...text("name_ar")} />
-            <TextInput label={t("set_bio_ar")} multiline {...text("description_ar")} />
-            <TextInput
-              label="Instagram"
-              type="url"
-              dir="ltr"
-              maxLength={300}
-              {...text("instagram_url")}
-            />
-            <TextInput
-              label="TikTok"
-              type="url"
-              dir="ltr"
-              maxLength={300}
-              {...text("tiktok_url")}
-            />
-            <TextInput
-              label="Facebook"
-              type="url"
-              dir="ltr"
-              maxLength={300}
-              {...text("facebook_url")}
-            />
-            <TextInput
-              label={t("team_website")}
-              type="url"
-              dir="ltr"
-              maxLength={300}
-              {...text("website_url")}
-            />
-            <TextInput
-              label={t("set_private_phone")}
-              type="tel"
-              dir="ltr"
-              maxLength={40}
-              {...text("business_phone")}
-            />
-          </More>
+          <TextInput label={t("set_name_ar")} maxLength={120} {...text("name_ar")} />
+          <TextInput label={t("set_bio_ar")} multiline {...text("description_ar")} />
+          <TextInput
+            label="Instagram"
+            type="url"
+            dir="ltr"
+            maxLength={300}
+            {...text("instagram_url")}
+          />
+          <TextInput label="TikTok" type="url" dir="ltr" maxLength={300} {...text("tiktok_url")} />
+          <TextInput
+            label="Facebook"
+            type="url"
+            dir="ltr"
+            maxLength={300}
+            {...text("facebook_url")}
+          />
+          <TextInput
+            label={t("team_website")}
+            type="url"
+            dir="ltr"
+            maxLength={300}
+            {...text("website_url")}
+          />
+          <TextInput
+            label={t("set_private_phone")}
+            type="tel"
+            dir="ltr"
+            maxLength={40}
+            {...text("business_phone")}
+          />
         </>
       )}
 
@@ -481,15 +472,11 @@ function SettingsForm({
           {pick("set_ahead", "max_booking_days", [7, 14, 30, 60, 90], (n) =>
             t("set_days", { v1: n }),
           )}
-          <More>
-            <OnOff label={t("set_waitlist")} {...yesNo("allow_waitlist")} />
-            {pick("set_pause_between", "buffer_minutes", [0, 5, 10, 15], (n) =>
-              t("minutes", { v1: n }),
-            )}
-            {pick("set_every", "slot_interval_minutes", [15, 30, 60], (n) =>
-              t("minutes", { v1: n }),
-            )}
-          </More>
+          <OnOff label={t("set_waitlist")} {...yesNo("allow_waitlist")} />
+          {pick("set_pause_between", "buffer_minutes", [0, 5, 10, 15], (n) =>
+            t("minutes", { v1: n }),
+          )}
+          {pick("set_every", "slot_interval_minutes", [15, 30, 60], (n) => t("minutes", { v1: n }))}
         </>
       )}
 
@@ -546,14 +533,12 @@ function SettingsForm({
         <>
           <TextInput label={t("set_rule_cancel")} multiline {...text("cancellation_policy")} />
           <TextInput label={t("set_rule_house")} multiline {...text("house_rules")} />
-          <More>
-            <TextInput
-              label={t("set_rule_cancel_ar")}
-              multiline
-              {...text("cancellation_policy_ar")}
-            />
-            <TextInput label={t("set_rule_house_ar")} multiline {...text("house_rules_ar")} />
-          </More>
+          <TextInput
+            label={t("set_rule_cancel_ar")}
+            multiline
+            {...text("cancellation_policy_ar")}
+          />
+          <TextInput label={t("set_rule_house_ar")} multiline {...text("house_rules_ar")} />
         </>
       )}
 

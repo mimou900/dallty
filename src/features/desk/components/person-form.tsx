@@ -1,12 +1,11 @@
 import { useRef, useState, type FormEvent } from "react";
-import { Check, Image, Loader, Trash } from "@/components/icons";
+import { Image, Loader, Trash } from "@/components/icons";
 import { toast } from "sonner";
 
 import {
-  Choice,
   Choices,
   DeleteButton,
-  More,
+  OnOff,
   Problem,
   TextInput,
   useRoles,
@@ -193,19 +192,22 @@ export function PersonForm({
 
   return (
     <form noValidate onSubmit={submit} className="flex flex-1 flex-col gap-6">
-      <ImageDrop
-        label={t("svc_photo")}
-        file={photo}
-        onChange={setPhoto}
-        currentUrl={start.avatarUrl}
-      />
-      <TextInput
-        id="person-name"
-        label={t("team_name")}
-        value={form.name}
-        maxLength={120}
-        onChange={(name) => set({ name })}
-      />
+      <div className="grid grid-cols-[auto_minmax(0,1fr)] items-end gap-3">
+        <ImageDrop
+          label={t("svc_photo")}
+          file={photo}
+          onChange={setPhoto}
+          currentUrl={start.avatarUrl}
+          className="size-28"
+        />
+        <TextInput
+          id="person-name"
+          label={t("team_name")}
+          value={form.name}
+          maxLength={120}
+          onChange={(name) => set({ name })}
+        />
+      </div>
       <Choices
         legend={t("team_role")}
         options={roleOptions}
@@ -231,66 +233,62 @@ export function PersonForm({
         label={t("phone")}
         hint=""
       />
-      <Choice
-        on={form.isActive}
-        onClick={() => set({ isActive: !form.isActive })}
-        className="w-full justify-between"
-      >
-        {t(form.isActive ? "team_active" : "team_paused")}
-        {form.isActive && <Check className="size-5" />}
-      </Choice>
-
-      <More>
-        <TextInput
-          label={t("team_bio")}
-          value={form.bio}
-          multiline
-          onChange={(bio) => set({ bio })}
+      <TextInput
+        label={t("team_bio")}
+        value={form.bio}
+        multiline
+        onChange={(bio) => set({ bio })}
+      />
+      <div>
+        <p className="mb-2 text-lg font-semibold">{t("team_work")}</p>
+        <div className="grid grid-cols-3 gap-2">
+          {form.portfolio.map((url) => (
+            <div key={url} className="relative aspect-square overflow-hidden rounded-2xl">
+              <img src={url} alt="" className="size-full object-cover" />
+              <button
+                type="button"
+                aria-label={t("remove")}
+                onClick={() => set({ portfolio: form.portfolio.filter((p) => p !== url) })}
+                className="press absolute end-1 top-1 grid size-11 place-items-center rounded-full bg-background text-destructive"
+              >
+                <Trash className="size-5" />
+              </button>
+            </div>
+          ))}
+          <button
+            type="button"
+            aria-label={t("photo_add")}
+            disabled={busy}
+            onClick={() => morePhotos.current?.click()}
+            className="press grid aspect-square place-items-center rounded-2xl bg-secondary"
+          >
+            {busy ? <Loader className="size-7 animate-spin" /> : <Image className="size-7" />}
+          </button>
+        </div>
+        <input
+          ref={morePhotos}
+          type="file"
+          accept="image/*"
+          multiple
+          aria-label={t("team_work")}
+          className="hidden"
+          onChange={(e) => {
+            void addPhotos(e.target.files);
+          }}
         />
+      </div>
+      <div className="grid grid-cols-2 items-end gap-3">
         <TextInput
           label={t("team_years")}
           value={form.years}
           inputMode="numeric"
           onChange={(years) => set({ years })}
         />
-        <div>
-          <p className="mb-2 text-lg font-semibold">{t("team_work")}</p>
-          <div className="grid grid-cols-3 gap-2">
-            {form.portfolio.map((url) => (
-              <div key={url} className="relative aspect-square overflow-hidden rounded-2xl">
-                <img src={url} alt="" className="size-full object-cover" />
-                <button
-                  type="button"
-                  aria-label={t("remove")}
-                  onClick={() => set({ portfolio: form.portfolio.filter((p) => p !== url) })}
-                  className="press absolute end-1 top-1 grid size-11 place-items-center rounded-full bg-background text-destructive"
-                >
-                  <Trash className="size-5" />
-                </button>
-              </div>
-            ))}
-            <button
-              type="button"
-              aria-label={t("photo_add")}
-              disabled={busy}
-              onClick={() => morePhotos.current?.click()}
-              className="press grid aspect-square place-items-center rounded-2xl bg-secondary"
-            >
-              {busy ? <Loader className="size-7 animate-spin" /> : <Image className="size-7" />}
-            </button>
-          </div>
-          <input
-            ref={morePhotos}
-            type="file"
-            accept="image/*"
-            multiple
-            aria-label={t("team_work")}
-            className="hidden"
-            onChange={(e) => {
-              void addPhotos(e.target.files);
-            }}
-          />
-        </div>
+        <TextInput
+          label={t("team_languages")}
+          value={form.languages}
+          onChange={(languages) => set({ languages })}
+        />
         {(["instagram", "tiktok", "website"] as const).map((key) => (
           <TextInput
             key={key}
@@ -304,79 +302,80 @@ export function PersonForm({
           />
         ))}
         <TextInput
-          label={t("team_languages")}
-          value={form.languages}
-          onChange={(languages) => set({ languages })}
-        />
-        <TextInput
           label={t("team_certificates")}
           value={form.certificates}
           onChange={(certificates) => set({ certificates })}
         />
-        {form.assignments.length > 0 && (
-          <fieldset className="space-y-3">
-            <legend className="mb-2 text-lg font-semibold">{t("team_own_price")}</legend>
-            {form.assignments.map((a) => {
-              const service = services.find((s) => s.id === a.serviceId);
-              if (!service) return null;
-              return (
-                <label key={a.serviceId} className="flex items-center gap-3">
-                  <span className="min-w-0 flex-1 truncate">{service.name}</span>
-                  <input
-                    inputMode="numeric"
-                    placeholder={money(service.price, currency)}
-                    value={a.customPrice ?? ""}
-                    onChange={(e) => {
-                      const digits = e.target.value.replace(/\D/g, "");
-                      set({
-                        assignments: form.assignments.map((x) =>
-                          x === a ? { ...a, customPrice: digits ? Number(digits) : null } : x,
-                        ),
-                      });
-                    }}
-                    className="field h-13 w-36"
-                  />
-                </label>
-              );
-            })}
-          </fieldset>
-        )}
-        {form.email !== undefined && (
-          <div className="space-y-2">
-            <TextInput
-              label={t("team_email")}
-              type="email"
-              dir="ltr"
-              value={form.email}
-              onChange={(value) => set({ email: value })}
-            />
-            {start.id && email && (
-              <Button
-                type="button"
-                variant="outline"
-                size="lg"
-                className="w-full"
-                disabled={busy}
-                onClick={() => void send(() => onSendLogin(start.id!, email))}
-              >
-                {t("team_send_login")}
-              </Button>
-            )}
-            {start.id && start.hasLogin && start.email && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="lg"
-                className="w-full"
-                disabled={busy}
-                onClick={() => void send(() => onResetPassword(start.id!))}
-              >
-                {t("team_reset")}
-              </Button>
-            )}
-          </div>
-        )}
-      </More>
+      </div>
+      {form.assignments.length > 0 && (
+        <fieldset className="space-y-3">
+          <legend className="mb-2 text-lg font-semibold">{t("team_own_price")}</legend>
+          {form.assignments.map((a) => {
+            const service = services.find((s) => s.id === a.serviceId);
+            if (!service) return null;
+            return (
+              <label key={a.serviceId} className="flex items-center gap-3">
+                <span className="min-w-0 flex-1 truncate">{service.name}</span>
+                <input
+                  inputMode="numeric"
+                  placeholder={money(service.price, currency)}
+                  value={a.customPrice ?? ""}
+                  onChange={(e) => {
+                    const digits = e.target.value.replace(/\D/g, "");
+                    set({
+                      assignments: form.assignments.map((x) =>
+                        x === a ? { ...a, customPrice: digits ? Number(digits) : null } : x,
+                      ),
+                    });
+                  }}
+                  className="field h-13 w-36"
+                />
+              </label>
+            );
+          })}
+        </fieldset>
+      )}
+      {form.email !== undefined && (
+        <div className="space-y-2">
+          <TextInput
+            label={t("team_email")}
+            type="email"
+            dir="ltr"
+            value={form.email}
+            onChange={(value) => set({ email: value })}
+          />
+          {start.id && email && (
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              className="w-full"
+              disabled={busy}
+              onClick={() => void send(() => onSendLogin(start.id!, email))}
+            >
+              {t("team_send_login")}
+            </Button>
+          )}
+          {start.id && start.hasLogin && start.email && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="lg"
+              className="w-full"
+              disabled={busy}
+              onClick={() => void send(() => onResetPassword(start.id!))}
+            >
+              {t("team_reset")}
+            </Button>
+          )}
+        </div>
+      )}
+
+      <OnOff
+        label={t("team_active")}
+        on={form.isActive}
+        onChange={(isActive) => set({ isActive })}
+      />
 
       {!isNew && (
         <DeleteButton asking={asking} busy={busy} onAsk={setAsking} onDelete={() => void erase()} />

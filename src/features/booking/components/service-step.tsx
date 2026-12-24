@@ -14,6 +14,7 @@ export function ServiceStep({ flow }: { flow: BookingFlow }) {
     serviceId,
     selectService,
     currency,
+    notJoined,
   } = flow;
 
   return (
@@ -27,7 +28,7 @@ export function ServiceStep({ flow }: { flow: BookingFlow }) {
         {bookableServices.map((s) => {
           const info = serviceInfo(s.id);
           const loadingAvailability = availabilityQuery.isLoading;
-          const bookable = loadingAvailability || info.openSlots > 0;
+          const bookable = notJoined || loadingAvailability || info.openSlots > 0;
           const reason =
             info.specialists === 0
               ? tc("service_unavailable")
@@ -47,18 +48,20 @@ export function ServiceStep({ flow }: { flow: BookingFlow }) {
               } ${bookable ? "" : "cursor-not-allowed opacity-60"}`}
             >
               <span className="min-w-0">
-                <span className="block truncate text-base font-bold">{s.name}</span>
-                <span
-                  className={`block text-sm ${selected ? "opacity-80" : "text-muted-foreground"}`}
-                >
-                  {tc("min", {
-                    v1: s.duration_minutes,
-                    v2:
-                      bookable && !loadingAvailability
-                        ? ` · ${tc("times_open", { v1: info.openSlots })}`
-                        : "",
-                  })}
-                </span>
+                <span className="block text-base font-bold">{s.name}</span>
+                {!notJoined && (
+                  <span
+                    className={`block text-sm ${selected ? "opacity-80" : "text-muted-foreground"}`}
+                  >
+                    {tc("min", {
+                      v1: s.duration_minutes,
+                      v2:
+                        bookable && !loadingAvailability
+                          ? ` · ${tc("times_open", { v1: info.openSlots })}`
+                          : "",
+                    })}
+                  </span>
+                )}
                 {s.description ? (
                   <span
                     className={`mt-1 block line-clamp-2 text-xs ${selected ? "opacity-80" : "text-muted-foreground"}`}
@@ -73,7 +76,11 @@ export function ServiceStep({ flow }: { flow: BookingFlow }) {
                 )}
               </span>
               <span className="shrink-0 text-lg font-extrabold">
-                {formatMoney(s.discount_price ?? s.price, currency, lang)}
+                {Number(s.price) === 0 ? (
+                  <span className="text-sm font-semibold">{tc("price_on_request")}</span>
+                ) : (
+                  formatMoney(s.discount_price ?? s.price, currency, lang)
+                )}
               </span>
             </button>
           );

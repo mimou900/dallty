@@ -478,9 +478,6 @@
   "find": "Search",
   "nothing_found": "Nothing found",
   "price_on_request": "Price on request",
-  "not_joined_title": "Not on Dallty yet",
-  "not_joined_sub": "You can't book {{v1}} here. Call them to make an appointment.",
-  "is_this_your_salon": "Is this your salon?",
   "any_professional": "Any professional",
   "any_professional_inline": "any professional",
   "any_professional_sub": "We choose someone who is free. You get the most times.",
@@ -488,5 +485,9 @@
   "zoom": "Zoom",
   "photo_failed": "This photo could not be loaded.",
   "sign_out": "Sign out",
-  "check_your_connection": "Check your connection, then try again."
+  "check_your_connection": "Check your connection, then try again.",
+  "not_accepting_title": "No bookings here yet",
+  "not_accepting_sub": "{{v1}} is not accepting bookings on Dallty yet. Nothing was booked.",
+  "see_other_salons": "See other salons",
+  "all": "All"
 }

@@ -19,8 +19,12 @@ export function useBookingCatalogue({
   staffId,
   serviceId,
   rebookStaffId,
+  notJoined,
 }: Pick<BusinessProfile, "business" | "branchId"> &
-  Pick<BookingSelection, "staffId" | "serviceId"> & { rebookStaffId?: string }) {
+  Pick<BookingSelection, "staffId" | "serviceId"> & {
+    rebookStaffId?: string;
+    notJoined: boolean;
+  }) {
   const servicesQuery = useQuery({
     queryKey: ["services", business?.id],
     enabled: Boolean(business?.id),
@@ -49,10 +53,13 @@ export function useBookingCatalogue({
       : undefined;
 
   const bookableServices = (servicesQuery.data ?? []).filter(
-    (s) => !chosenPro || chosenPro.service_ids?.includes(s.id),
+    (s) => notJoined || !chosenPro || chosenPro.service_ids?.includes(s.id),
   );
 
-  const prices = (servicesQuery.data ?? []).map((x) => Number(x.discount_price ?? x.price));
+  // 0 means "on request": it is not the lowest price.
+  const prices = (servicesQuery.data ?? [])
+    .map((x) => Number(x.discount_price ?? x.price))
+    .filter((price) => price > 0);
 
   const fromPrice = prices.length > 0 ? Math.min(...prices) : null;
 
@@ -62,7 +69,7 @@ export function useBookingCatalogue({
    */
   const availabilityQuery = useQuery({
     queryKey: ["availability-summary", business?.id, branchId],
-    enabled: Boolean(business?.id && branchId),
+    enabled: Boolean(business?.id && branchId) && !notJoined,
     queryFn: async () =>
       getBusinessAvailabilityOverview({
         data: { businessId: business!.id, branchId: branchId!, days: 14 },

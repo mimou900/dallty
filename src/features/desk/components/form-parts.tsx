@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Check, ChevronDown, Loader } from "@/components/icons";
+import { Check, Loader } from "@/components/icons";
 
 import { PropImage, type PropName } from "@/components/shared/prop-image";
 import { Button } from "@/components/ui/button";
@@ -55,9 +55,14 @@ export function Choices<T extends string>({
       <legend className="mb-2 text-lg font-semibold">{legend}</legend>
       <div className="flex flex-wrap gap-2">
         {options.map((o) => (
-          <Choice key={o.value} on={value.includes(o.value)} onClick={() => onToggle(o.value)}>
+          <Choice
+            key={o.value}
+            on={value.includes(o.value)}
+            onClick={() => onToggle(o.value)}
+            className="min-h-11 gap-1.5 rounded-full px-3.5 font-medium"
+          >
             {o.label}
-            {value.includes(o.value) && <Check className="size-5" />}
+            {value.includes(o.value) && <Check className="size-4.5" />}
           </Choice>
         ))}
       </div>
@@ -71,6 +76,7 @@ export function TextInput({
   onChange,
   suffix,
   multiline,
+  className,
   ...rest
 }: {
   label: string;
@@ -78,6 +84,7 @@ export function TextInput({
   onChange: (value: string) => void;
   suffix?: string;
   multiline?: boolean;
+  className?: string;
   id?: string;
   type?: "text" | "email" | "url" | "tel";
   inputMode?: "numeric";
@@ -93,7 +100,7 @@ export function TextInput({
           rows={3}
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className="field text-lg"
+          className={cn("field text-lg", className)}
         />
       ) : (
         <span className="relative block">
@@ -106,7 +113,7 @@ export function TextInput({
                 rest.inputMode === "numeric" ? e.target.value.replace(/\D/g, "") : e.target.value,
               )
             }
-            className={cn("field h-14 text-lg", suffix && "pe-16")}
+            className={cn("field h-14 text-lg", suffix && "pe-14", className)}
           />
           {suffix && (
             <span className="pointer-events-none absolute inset-y-0 end-4 flex items-center text-muted-foreground">
@@ -206,20 +213,6 @@ export function ListState({
         </Button>
       )}
     </div>
-  );
-}
-
-/** Everything most people never need, out of the way. */
-export function More({ children }: { children: ReactNode }) {
-  const { t } = useTranslation("desk");
-  return (
-    <details className="group">
-      <summary className="press flex min-h-13 cursor-pointer list-none items-center justify-between rounded-2xl bg-secondary px-4 text-lg font-semibold [&::-webkit-details-marker]:hidden">
-        {t("more")}
-        <ChevronDown className="size-5 transition-transform group-open:rotate-180" />
-      </summary>
-      <div className="space-y-5 pt-5">{children}</div>
-    </details>
   );
 }
 

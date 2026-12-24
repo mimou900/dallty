@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { type DayAvailability } from "@/features/booking/components/availability-calendar";
@@ -7,6 +7,8 @@ import {
   getAvailableSlots,
 } from "@/features/business/api/business-detail.functions";
 import { ANY_SPECIALIST } from "@/features/booking/any-specialist";
+import { openingDays, openingSlots } from "@/features/booking/opening-times";
+import type { BranchHoursRow } from "@/features/business/business-hours";
 import type { BookingSelection } from "@/features/booking/use-booking-selection";
 import type { BusinessProfile } from "@/features/business/use-business-profile";
 
@@ -24,11 +26,16 @@ export function useBookingTimes({
   setSlot,
   branchId,
   business,
+  openingHours,
 }: Pick<
   BookingSelection,
   "staffId" | "serviceId" | "day" | "step" | "dayWindowOffset" | "setDay" | "setSlot"
 > &
-  Pick<BusinessProfile, "branchId" | "business"> & { eligibleStaff: { id: string }[] }) {
+  Pick<BusinessProfile, "branchId" | "business"> & {
+    eligibleStaff: { id: string }[];
+    /** Set for a salon that has not joined: it has opening hours and no calendar. */
+    openingHours: BranchHoursRow[] | null;
+  }) {
   const queryClient = useQueryClient();
 
   /** Whose calendar counts: the chosen person's, or everyone's who does this service. */
@@ -37,7 +44,7 @@ export function useBookingTimes({
 
   const slotsQuery = useQuery({
     queryKey: ["slots", staffIds, serviceId, day, branchId],
-    enabled: Boolean(staffIds.length && serviceId && branchId && step >= 3),
+    enabled: Boolean(!openingHours && staffIds.length && serviceId && branchId && step >= 3),
     queryFn: async () =>
       getAvailableSlots({
         data: { staffId: staffIds, branchId: branchId!, serviceId: serviceId!, day },
@@ -51,7 +58,7 @@ export function useBookingTimes({
    */
   const dayAvailabilityQuery = useQuery({
     queryKey: ["day-availability", staffIds, serviceId, branchId, dayWindowOffset],
-    enabled: Boolean(staffIds.length && serviceId && branchId),
+    enabled: Boolean(!openingHours && staffIds.length && serviceId && branchId),
     queryFn: async () =>
       (await getStaffDayAvailability({
         data: {
@@ -63,7 +70,21 @@ export function useBookingTimes({
       })) as DayAvailability[],
   });
 
-  const dayStatuses = dayAvailabilityQuery.data ?? [];
+  const timezone = business?.timezone;
+  const hoursKey = JSON.stringify(openingHours);
+  const opening = useMemo(
+    () => {
+      if (!openingHours) return null;
+      return {
+        days: openingDays(dayWindowOffset + 30, openingHours, timezone),
+        slots: openingSlots(day, openingHours, timezone),
+      };
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [hoursKey, timezone, day, dayWindowOffset],
+  );
+
+  const dayStatuses = opening?.days ?? dayAvailabilityQuery.data ?? [];
 
   const selectedDayInfo = dayStatuses.find((d) => d.day === day);
 
@@ -88,11 +109,11 @@ export function useBookingTimes({
       setSlot(null);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dayAvailabilityQuery.data]);
+  }, [dayAvailabilityQuery.data, opening?.days]);
 
   // Real-time availability: any booking change for this business refreshes open slots.
   useEffect(() => {
-    if (!business?.id) return;
+    if (!business?.owner_id) return;
     const channel = supabase
       .channel(`bookings-${business.id}`)
       .on(
@@ -113,9 +134,15 @@ export function useBookingTimes({
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [business?.id, queryClient]);
+  }, [business?.id, business?.owner_id, queryClient]);
 
-  return { dayBookable, dayStatuses, dayAvailabilityQuery, slotsQuery };
+  return {
+    dayBookable,
+    dayStatuses,
+    dayAvailabilityQuery,
+    slots: opening?.slots ?? slotsQuery.data ?? [],
+    slotsLoading: slotsQuery.isLoading,
+  };
 }
 
 export type BookingTimes = ReturnType<typeof useBookingTimes>;
