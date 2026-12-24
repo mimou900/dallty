@@ -77,7 +77,7 @@ async function openPage(db: Db, run: Run) {
     return;
   }
   const page = await payTogether(receivers);
-  const { error } = await db
+  const { data: kept, error } = await db
     .from("payout_runs")
     .update({
       provider_reference: page.reference,
@@ -85,7 +85,11 @@ async function openPage(db: Db, run: Run) {
       total: receivers.reduce((sum, r) => sum + r.amount, 0),
     })
     .eq("id", run.id)
-    .eq("status", "waiting");
+    .eq("status", "waiting")
+    .is("provider_reference", null)
+    .select("id");
+  // Another call was faster, or it was not saved: only one page may ever be paid.
+  if (error || !kept.length) await closePage(page.reference);
   if (error) throw new Error(sanitizeDbError(error));
 }
 

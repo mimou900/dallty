@@ -68,6 +68,15 @@ export const createStaffPayout = createServerFn({ method: "POST" })
         key: data.idempotencyKey ?? `${data.staffId}:${data.periodStart}:${data.periodEnd}`,
       },
       async () => {
+        // Someone else's employee: their earnings are not this salon's to pay out.
+        const { data: person } = await supabaseAdmin
+          .from("staff")
+          .select("id")
+          .eq("id", data.staffId)
+          .eq("business_id", data.businessId)
+          .maybeSingle();
+        if (!person) throw new Error("NOT_AUTHORIZED");
+
         const { data: business } = await supabaseAdmin
           .from("businesses")
           .select("currency")
@@ -82,6 +91,7 @@ export const createStaffPayout = createServerFn({ method: "POST" })
           .select("id, amount")
           .eq("account_type", "staff_payable")
           .eq("account_ref", data.staffId)
+          .eq("business_id", data.businessId)
           .eq("direction", "credit")
           .eq("type", "staff_earning");
         if (earningsErr) throw new Error(sanitizeDbError(earningsErr));

@@ -121,6 +121,37 @@ ALTER TABLE public.salon_payouts ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.payout_runs, public.salon_payouts FROM PUBLIC, anon, authenticated;
 GRANT ALL ON public.payout_runs, public.salon_payouts TO service_role;
 
+-- When the appointment was to end, as the client paid for it. Salons can move an appointment
+-- themselves, and moving it earlier must not bring the money forward.
+ALTER TABLE public.payments ADD COLUMN IF NOT EXISTS service_ends_at timestamptz;
+CREATE OR REPLACE FUNCTION public.remember_service_end() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  SELECT ends_at INTO NEW.service_ends_at FROM bookings WHERE id = NEW.booking_id;
+  RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.remember_service_end() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS payments_remember_service_end ON public.payments;
+CREATE TRIGGER payments_remember_service_end BEFORE INSERT ON public.payments
+FOR EACH ROW EXECUTE FUNCTION public.remember_service_end();
+
+-- A paid appointment that was cancelled is owed back to the client: nobody brings it back from a
+-- browser to be paid for it.
+CREATE OR REPLACE FUNCTION public.keep_paid_booking_cancelled() RETURNS trigger
+LANGUAGE plpgsql SET search_path = public AS $$
+BEGIN
+  RAISE EXCEPTION 'PAID_BOOKING_IS_CANCELLED';
+END;
+$$;
+REVOKE ALL ON FUNCTION public.keep_paid_booking_cancelled() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS bookings_keep_paid_cancelled ON public.bookings;
+CREATE TRIGGER bookings_keep_paid_cancelled BEFORE UPDATE OF status ON public.bookings
+FOR EACH ROW
+WHEN (OLD.status IN ('cancelled', 'expired') AND NEW.status IS DISTINCT FROM OLD.status
+  AND OLD.payment_status IS DISTINCT FROM 'unpaid' AND auth.uid() IS NOT NULL)
+EXECUTE FUNCTION public.keep_paid_booking_cancelled();
+
 -- `ready` can be sent or spent on the plan: online payments for appointments that are over, less
 -- Dallty's share and what already left. `coming` is paid too, but the appointment is ahead, and
 -- the client may still have to get it back. Cash never passes through Dallty, so it is not here.
@@ -128,9 +159,10 @@ CREATE OR REPLACE FUNCTION public.salon_money(_business_id uuid)
 RETURNS TABLE (ready numeric, coming numeric)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   WITH online AS (
-    SELECT l.amount, b.ends_at <= now() AS over
+    SELECT l.amount, greatest(b.ends_at, p.service_ends_at) <= now() AS over
     FROM ledger_transactions l
     JOIN bookings b ON b.id = l.booking_id
+    LEFT JOIN payments p ON p.id = l.payment_id
     WHERE l.business_id = _business_id
       AND l.account_type = 'business_balance' AND l.direction = 'credit' AND l.type = 'service_revenue'
       AND b.status::text IN ('confirmed', 'completed', 'no_show')

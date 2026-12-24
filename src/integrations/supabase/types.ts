@@ -2724,6 +2724,7 @@ export type Database = {
           provider: string | null;
           provider_reference: string | null;
           received_amount: number | null;
+          service_ends_at: string | null;
           status: Database["public"]["Enums"]["payment_status"];
         };
         Insert: {
@@ -2743,6 +2744,7 @@ export type Database = {
           provider?: string | null;
           provider_reference?: string | null;
           received_amount?: number | null;
+          service_ends_at?: string | null;
           status?: Database["public"]["Enums"]["payment_status"];
         };
         Update: {
@@ -2762,6 +2764,7 @@ export type Database = {
           provider?: string | null;
           provider_reference?: string | null;
           received_amount?: number | null;
+          service_ends_at?: string | null;
           status?: Database["public"]["Enums"]["payment_status"];
         };
         Relationships: [
