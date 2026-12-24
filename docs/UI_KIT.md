@@ -134,7 +134,7 @@ rules, not ours: do not recolour, reword or shrink them.
 
 - `ResponsiveSheet` is the only window: from the bottom on phones, centred on a computer.
 - Photos are the one exception: `PhotoViewer` (`features/business/components/photo-viewer.tsx`)
-  opens them full screen, with swipe, pinch zoom and the phone's Back button to close.
+  opens them full screen, with swipe, pinch zoom and, on Android, the Back button to close.
 - Ask before deleting with `DeleteButton`, never the browser's pop-up.
 - Corners: 14 px fields, 24 px cards (`rounded-3xl`), 32 px windows (`rounded-4xl`).
 - Cards are white with a thin border. Glass only for the floating bar at the top.

@@ -271,6 +271,9 @@ export async function holdCore(supabaseAdmin: Db, params: HoldParams) {
     candidates = [params.staffId];
   } else {
     if (!eligible.length) throw new Error("NO_ELIGIBLE_SPECIALIST");
+    // Free times are known for one service. Several in a row could run past someone's working
+    // hours, so then the person has to be chosen. The booking page only ever sends one.
+    if (params.serviceIds.length > 1) throw new Error("SPECIALIST_UNAVAILABLE");
     // Only people who work and are free at that time, the least busy first. The overlap
     // constraint alone would hand the appointment to someone on their day off.
     const day = new Intl.DateTimeFormat("en-CA", {

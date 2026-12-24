@@ -96,7 +96,8 @@ export function PhotoViewer({
         });
       });
 
-      // The phone's Back button closes the photo and stays on the page.
+      // Android's Back button closes the photo and stays on the page. An iPhone has no such
+      // button: there the cross or a drag down closes it.
       const Watcher = (
         window as { CloseWatcher?: new () => { onclose: (() => void) | null; destroy(): void } }
       ).CloseWatcher;

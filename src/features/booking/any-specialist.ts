@@ -44,6 +44,10 @@ export function mergeSlots<T extends Slot>(people: T[][]): T[] {
   return [...slots.values()].sort((a, b) => Date.parse(a.slot) - Date.parse(b.slot));
 }
 
+/** Lookups allowed per visitor in ten minutes: fewer when one lookup covers a whole team. */
+export const lookupLimit = (people: number) =>
+  Math.min(120, Math.max(20, Math.floor(600 / Math.max(people, 1))));
+
 /** Who can take this time, the person with the most free time that day first. */
 export function freeAt(people: { staffId: string; slots: Slot[] }[], startsAt: Date): string[] {
   return people

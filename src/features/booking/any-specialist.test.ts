@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 
-import { freeAt, mergeDays, mergeSlots } from "./any-specialist";
+import { freeAt, lookupLimit, mergeDays, mergeSlots } from "./any-specialist";
 
 const at = (h: string, available = true) => ({ slot: `2026-12-28T${h}:00+00:00`, available });
 
@@ -34,4 +34,8 @@ it("only gives an appointment to someone working and free, least busy first", ()
   ];
   expect(freeAt(people, new Date("2026-12-28T10:00:00Z"))).toEqual(["calm", "busy"]);
   expect(freeAt(people, new Date("2026-12-28T12:00:00Z"))).toEqual([]);
+});
+
+it("allows fewer lookups when each covers a whole team", () => {
+  expect([1, 5, 10, 40].map(lookupLimit)).toEqual([120, 120, 60, 20]);
 });

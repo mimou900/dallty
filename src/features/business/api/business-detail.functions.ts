@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
-import { mergeDays, mergeSlots } from "@/features/booking/any-specialist";
+import { lookupLimit, mergeDays, mergeSlots } from "@/features/booking/any-specialist";
 
 /**
  * Rate-limited server-side wrappers for the public business-detail page's read RPCs.
@@ -71,7 +71,7 @@ export const getBusinessAvailabilityOverview = createServerFn({ method: "POST" }
 /** One person, or everyone who can do it ("any professional"). */
 const staffIdsInput = z
   .union([z.string().uuid(), z.array(z.string().uuid()).min(1).max(40)])
-  .transform((ids) => (Array.isArray(ids) ? ids : [ids]));
+  .transform((ids) => [...new Set(Array.isArray(ids) ? ids : [ids])]);
 
 const staffDayInput = z.object({
   staffId: staffIdsInput,
@@ -88,7 +88,12 @@ export const getStaffDayAvailability = createServerFn({ method: "POST" })
     const { getRequest } = await import("@tanstack/react-start/server");
 
     const ip = clientIpFromHeaders(getRequest()?.headers ?? new Headers());
-    await assertRateLimit(supabaseAdmin, `staff_day_availability:${ip}`, 120, 10);
+    await assertRateLimit(
+      supabaseAdmin,
+      `staff_day_availability:${ip}`,
+      lookupLimit(data.staffId.length),
+      10,
+    );
 
     const people = await Promise.all(
       data.staffId.map(async (id) => {
@@ -120,7 +125,12 @@ export const getAvailableSlots = createServerFn({ method: "POST" })
     const { getRequest } = await import("@tanstack/react-start/server");
 
     const ip = clientIpFromHeaders(getRequest()?.headers ?? new Headers());
-    await assertRateLimit(supabaseAdmin, `available_slots:${ip}`, 120, 10);
+    await assertRateLimit(
+      supabaseAdmin,
+      `available_slots:${ip}`,
+      lookupLimit(data.staffId.length),
+      10,
+    );
 
     const people = await Promise.all(
       data.staffId.map(async (id) => {
