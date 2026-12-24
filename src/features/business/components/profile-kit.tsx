@@ -330,7 +330,7 @@ export function StickyBook({ children, aboveNav }: { children: ReactNode; aboveN
       className={cn(
         "pointer-events-none fixed inset-x-0 z-40 px-3 lg:hidden [&>*]:pointer-events-auto [&>*]:mx-auto [&>*]:flex [&>*]:w-full [&>*]:max-w-md [&>*]:rounded-full [&>*]:shadow-elevation-medium",
         aboveNav
-          ? "bottom-[calc(5.25rem+env(safe-area-inset-bottom))]"
+          ? "above-nav bottom-[calc(5.25rem+env(safe-area-inset-bottom))]"
           : "bottom-[max(1rem,env(safe-area-inset-bottom))]",
       )}
     >

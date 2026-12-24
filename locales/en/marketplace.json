@@ -1,6 +1,6 @@
 {
   "hero_title": "Your salon, booked.",
-  "hero_sub": "Hair salons for women, barbers for men and spas near you. See free times and book online.",
+  "hero_sub": "Find a salon, barber or spa near you, see free times and book online.",
   "search_btn": "Search",
   "search_service_placeholder": "Search by service or business",
   "search_location_placeholder": "Choose your location",
@@ -80,7 +80,7 @@
   "clear_all": "Clear all",
   "nearby_salons_btn": "Nearby salons",
   "near_me_btn": "Near me",
-  "location_blocked": "Location is blocked in your browser — showing the normal marketplace.",
+  "location_blocked": "Location is blocked. Allow it for dallty.com in your browser's settings.",
   "calculating_travel_times": "Calculating travel times…",
   "no_shops_match": "No shops match your search.",
   "try_different_filters": "Try a different city, shop type, or clear the filters.",
@@ -211,5 +211,6 @@
   "price_high": "Any budget",
   "who_women": "Women",
   "who_men": "Men",
-  "who_both": "Women and men"
+  "who_both": "Women and men",
+  "distance_ask": "How far is it?"
 }

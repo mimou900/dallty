@@ -8,8 +8,6 @@ import { useAuth } from "@/features/auth/use-auth";
 import { FavoriteButton, useFavorites } from "@/features/business/components/favorite-button";
 import { ClientShell } from "@/components/shared/client-shell";
 import { useBusinessGalleries } from "@/features/business/use-business-galleries";
-import { audienceOf } from "@/features/business/audience";
-import { AudienceBadge } from "@/features/business/components/audience-badge";
 import { coverFor } from "@/features/business/stock-photo";
 import { EmptyState } from "@/components/shared/empty-state";
 import { LoggedOutCard } from "@/features/auth/components/logged-out-card";
@@ -242,7 +240,6 @@ function FavoritesPage() {
                       />{" "}
                       {Number(business.rating).toFixed(1)}
                     </span>
-                    <AudienceBadge audience={audienceOf(business)} className="mt-1" />
                   </span>
                 </Link>
                 <FavoriteButton kind="business" targetId={business.id} label={business.name} />

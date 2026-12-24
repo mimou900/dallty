@@ -1,6 +1,6 @@
 {
   "hero_title": "Votre salon, réservé.",
-  "hero_sub": "Coiffure pour femmes, barbiers pour hommes et spas près de chez vous. Voyez les créneaux libres et réservez en ligne.",
+  "hero_sub": "Trouvez un salon, un barbier ou un spa près de chez vous, voyez les créneaux libres et réservez en ligne.",
   "search_btn": "Rechercher",
   "search_service_placeholder": "Rechercher un service ou un établissement",
   "search_location_placeholder": "Choisissez votre emplacement",
@@ -80,7 +80,7 @@
   "clear_all": "Tout effacer",
   "nearby_salons_btn": "Salons à proximité",
   "near_me_btn": "Près de moi",
-  "location_blocked": "La localisation est bloquée dans votre navigateur — affichage de la marketplace normale.",
+  "location_blocked": "La localisation est bloquée. Autorisez-la pour dallty.com dans les réglages du navigateur.",
   "calculating_travel_times": "Calcul des temps de trajet…",
   "no_shops_match": "Aucun établissement ne correspond à votre recherche.",
   "try_different_filters": "Essayez une autre ville, un autre type d'établissement, ou effacez les filtres.",
@@ -211,5 +211,6 @@
   "price_high": "Tous budgets",
   "who_women": "Femmes",
   "who_men": "Hommes",
-  "who_both": "Femmes et hommes"
+  "who_both": "Femmes et hommes",
+  "distance_ask": "C'est loin ?"
 }

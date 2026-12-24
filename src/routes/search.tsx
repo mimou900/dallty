@@ -32,12 +32,11 @@ import { SiteHeader } from "@/components/shared/site-nav";
 import { Button } from "@/components/ui/button";
 import { useBusinessFilterExtras } from "@/features/search/use-business-filter-extras";
 import { categorySuits, receives } from "@/features/business/audience";
-import { rememberedWho, rememberWho } from "@/features/search/use-who";
 import { useBusinessGalleries } from "@/features/business/use-business-galleries";
 import { useBreakpoint } from "@/hooks/use-breakpoint";
 import { useSearchResults, type ViewportBounds } from "@/features/search/use-search-results";
 import { haversineKm, useUserLocation } from "@/features/search/use-user-location";
-import { provincesFor } from "@/features/search/arab-cities";
+import { inCommune, provincesFor } from "@/features/search/arab-cities";
 import { getTravelTimes } from "@/features/search/api/geo.functions";
 import { dirFor, useLocale } from "@/lib/i18n";
 import { useTranslation } from "@/lib/i18n/hooks";
@@ -45,7 +44,6 @@ import { searchBusinesses } from "@/features/search/api/marketplace-search.funct
 import { searchProfessionals } from "@/features/search/api/professional-search.functions";
 import { categoryName, getDefaultCountry, useCategories } from "@/lib/reference-data";
 import { DEFAULT_SEARCH, locationPatch, servicePatch } from "@/features/search/search-params";
-import { approximateLocationFor } from "@/features/search/wilaya-coords";
 
 const ResultsMap = lazy(() => import("@/features/search/components/results-map"));
 
@@ -115,7 +113,6 @@ export const Route = createFileRoute("/search")({
           countryCode: getDefaultCountry().iso_code,
           query: deps.service || undefined,
           category: deps.category || undefined,
-          city: deps.city || undefined,
           sort: SORT_TO_RPC[deps.sort],
           limit: 16,
         },
@@ -176,7 +173,6 @@ function SearchPage() {
   }, [params.city, params.state, params.service, params.category, params.sort, params.mode]);
 
   function update(patch: Partial<SearchParams>) {
-    if (patch.gender) rememberWho(patch.gender);
     void navigate({ search: (prev: SearchParams) => ({ ...prev, ...patch }), replace: true });
   }
 
@@ -184,15 +180,6 @@ function SearchPage() {
   function chooseWho(gender: SearchParams["gender"]) {
     update({ gender, category: categorySuits(params.category, gender) ? params.category : "" });
   }
-
-  // Chosen before, on the homepage or here: a plain link to this page keeps to it. An address
-  // that says women or men always wins.
-  useEffect(() => {
-    const who = rememberedWho();
-    if (params.gender === "all" && who !== "all" && categorySuits(params.category, who))
-      update({ gender: who });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   // The URL is the source of truth; the search bar just shows it.
   const selection = useMemo<SearchSelection>(() => {
@@ -276,7 +263,6 @@ function SearchPage() {
     countryCode: country,
     query: params.service || undefined,
     category: params.category || undefined,
-    city: params.city || undefined,
     lat: geo.coords?.lat,
     lng: geo.coords?.lng,
     sort: SORT_TO_RPC[params.sort],
@@ -287,14 +273,13 @@ function SearchPage() {
   });
 
   const professionalsQuery = useQuery({
-    queryKey: ["professionals-search", country, params.service, params.city, params.sort],
+    queryKey: ["professionals-search", country, params.service, params.sort],
     enabled: params.mode === "professionals",
     queryFn: () =>
       searchProfessionalsFn({
         data: {
           countryCode: country,
           query: params.service || undefined,
-          city: params.city || undefined,
           sort: SORT_TO_RPC[params.sort],
           limit: 30,
         },
@@ -308,7 +293,9 @@ function SearchPage() {
   // redesign for type/instant/open.
   const filteredBusinesses = useMemo(() => {
     let list = results.businesses.filter((b) => receives(b.audience, params.gender));
-    if (params.state) list = list.filter((b) => b.state === params.state);
+    if (params.city)
+      list = list.filter((b) => inCommune({ area: b.en.area, city: b.city }, params.city));
+    else if (params.state) list = list.filter((b) => b.state === params.state);
     if (params.type) {
       const kw = params.type.toLowerCase();
       list = list.filter((b) => b.businessType.toLowerCase().includes(kw));
@@ -319,7 +306,15 @@ function SearchPage() {
       list = list.filter((b) => (PRICE_RANK[b.price] ?? 2) <= max);
     }
     return list;
-  }, [results.businesses, params.gender, params.state, params.type, params.price, wantsOpenNow]);
+  }, [
+    results.businesses,
+    params.gender,
+    params.city,
+    params.state,
+    params.type,
+    params.price,
+    wantsOpenNow,
+  ]);
 
   const visibleIds = useMemo(() => filteredBusinesses.map((b) => b.id), [filteredBusinesses]);
   const galleries = useBusinessGalleries(visibleIds);
@@ -415,33 +410,21 @@ function SearchPage() {
     amenitiesList.length +
     (params.offers ? 1 : 0);
 
-  // Real geocodes are used as-is (every live business now has one — see
-  // the country-scoping migration's backfill); a business with none still
-  // gets a stable approximate point within its own wilaya rather than being
-  // dropped from the map entirely, so a future business created before
-  // being geocoded doesn't just vanish from map mode. This fallback is
-  // map-display-only: it never feeds back into `b.lat/lng`, sorting, or the
-  // "X km away" text elsewhere on this page, which still require a real
-  // coordinate (brief §23 — never invent a business's real location, only
-  // its map pin's display position).
-  const mapPins = finalBusinesses.map((b) => {
-    const real = b.lat != null && b.lng != null ? { lat: b.lat, lng: b.lng } : null;
-    const approx = real ?? approximateLocationFor(b.state, b.id);
-    return {
-      id: b.id,
-      slug: b.slug,
-      lat: approx?.lat ?? null,
-      lng: approx?.lng ?? null,
-      en: b.en,
-      ar: b.ar,
-      image: galleries.photoOf(b.id, b.image),
-      rating: b.rating,
-      reviews: b.reviews,
-      category: b.category,
-      open: b.open,
-      distanceKm: travelMap.get(b.id)?.km ?? null,
-    };
-  });
+  // Only salons whose exact place is known get a pin: a guessed one would send people away.
+  const mapPins = finalBusinesses.map((b) => ({
+    id: b.id,
+    slug: b.slug,
+    lat: b.lat,
+    lng: b.lng,
+    en: b.en,
+    ar: b.ar,
+    image: galleries.photoOf(b.id, b.image),
+    rating: b.rating,
+    reviews: b.reviews,
+    category: b.category,
+    open: b.open,
+    distanceKm: travelMap.get(b.id)?.km ?? null,
+  }));
 
   const shownCategories = categories.data?.filter((c) =>
     categorySuits(c.default_name, params.gender),
@@ -467,8 +450,8 @@ function SearchPage() {
   const failed = places
     ? results.isError && finalBusinesses.length === 0
     : professionalsQuery.isError;
-  const professionals = (professionalsQuery.data?.results ?? []).filter((p) =>
-    receives(p.audience, params.gender),
+  const professionals = (professionalsQuery.data?.results ?? []).filter(
+    (p) => receives(p.audience, params.gender) && (!params.city || inCommune(p, params.city)),
   );
   const isEmpty = !loading && !failed && (places ? finalBusinesses : professionals).length === 0;
 
@@ -599,12 +582,36 @@ function SearchPage() {
 
       <main className={`mx-auto max-w-7xl px-4 sm:px-6 ${phoneMap ? "" : "pb-nav-safe lg:pb-12"}`}>
         <h1 className="sr-only">{t("search_prompt")}</h1>
-        {/* Two slim rows, so the salons start right away: for whom and how, then what. */}
+        {/* Two slim rows, so the salons start right away: where and how, then what. */}
         <div
           className={`scrollbar-hide relative -mx-4 flex items-center gap-1.5 overflow-x-auto px-4 pb-1 pt-1.5 sm:-mx-6 sm:px-6 ${
             phoneMap ? "w-fit max-w-dvw" : ""
           }`}
         >
+          {places && (
+            <>
+              <Chip
+                active={params.sort === "nearest"}
+                onClick={() =>
+                  update({ sort: params.sort === "nearest" ? "best-match" : "nearest" })
+                }
+              >
+                {locating ? (
+                  <Loader aria-hidden className="size-4 animate-spin" />
+                ) : (
+                  <MapPin aria-hidden className="size-4" />
+                )}
+                {t("sort_nearest")}
+              </Chip>
+              <Chip
+                active={wantsOpenNow}
+                onClick={() => update({ date: wantsOpenNow ? "" : todayISO(), period: "" })}
+              >
+                <Clock aria-hidden className="size-4" />
+                {t("open")}
+              </Chip>
+            </>
+          )}
           {(
             [
               ["women", Woman],
@@ -620,29 +627,8 @@ function SearchPage() {
               {t(`who_${side}`)}
             </Chip>
           ))}
-          <span aria-hidden className="mx-1 h-6 w-px shrink-0 bg-border" />
           {places && (
             <>
-              <Chip
-                active={wantsOpenNow}
-                onClick={() => update({ date: wantsOpenNow ? "" : todayISO(), period: "" })}
-              >
-                <Clock aria-hidden className="size-4" />
-                {t("open")}
-              </Chip>
-              <Chip
-                active={params.sort === "nearest"}
-                onClick={() =>
-                  update({ sort: params.sort === "nearest" ? "best-match" : "nearest" })
-                }
-              >
-                {locating ? (
-                  <Loader aria-hidden className="size-4 animate-spin" />
-                ) : (
-                  <MapPin aria-hidden className="size-4" />
-                )}
-                {t("sort_nearest")}
-              </Chip>
               <Chip
                 active={params.sort === "top-rated"}
                 onClick={() =>
@@ -758,7 +744,7 @@ function SearchPage() {
           className={`fixed z-20 flex min-h-12 items-center gap-2 rounded-full bg-primary px-5 font-semibold text-primary-foreground shadow-elevation-medium lg:hidden ${
             phoneMap
               ? "end-3 top-[calc(9.125rem+env(safe-area-inset-top))] me-14"
-              : "bottom-[calc(5.75rem+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 lg:bottom-6"
+              : "above-nav bottom-[calc(5.75rem+env(safe-area-inset-bottom))] left-1/2 [--above-nav-x:-50%]"
           }`}
         >
           {params.map ? <List className="size-5" /> : <MapIcon className="size-5" />}

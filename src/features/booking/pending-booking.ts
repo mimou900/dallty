@@ -14,8 +14,8 @@ export type PendingBooking = {
   day: string;
   slot: string | null;
   step: number;
-  /** Slot was already chosen: confirm it automatically once signed in. */
-  autoConfirm?: boolean;
+  /** A time was chosen and the client is signing in: come back to exactly this booking. */
+  signingIn?: boolean;
   /** Epoch ms, used to expire abandoned intents. */
   savedAt?: number;
 };
@@ -57,13 +57,6 @@ export function readPendingBooking(businessId: string): PendingBooking | null {
   } catch {
     return null;
   }
-}
-
-/** Reads and consumes the intent in one go. */
-export function takePendingBooking(businessId: string): PendingBooking | null {
-  const parsed = readPendingBooking(businessId);
-  if (parsed) clearPendingBooking();
-  return parsed;
 }
 
 export function clearPendingBooking() {

@@ -1,3 +1,5 @@
+import { foldText } from "@/features/search/fold-text";
+
 /**
  * Arab markets for Dallty — country → province/state → city.
  * Generated from the official 2026 administrative dataset (22 countries).
@@ -46,13 +48,63 @@ export const PROVINCES_BY_COUNTRY: Record<string, Province[]> = {
       en: "Algiers",
       ar: "الجزائر",
       cities: [
-        { en: "Aïn Taya", ar: "Aïn Taya" },
-        { en: "Algiers", ar: "Algiers" },
-        { en: "Bab Ezzouar", ar: "Bab Ezzouar" },
-        { en: "Birkhadem", ar: "Birkhadem" },
-        { en: "Bordj el Kiffan", ar: "Bordj el Kiffan" },
-        { en: "Dar el Beïda", ar: "Dar el Beïda" },
-        { en: "Rouiba", ar: "Rouiba" },
+        { en: "Aïn Benian", ar: "عين البنيان" },
+        { en: "Aïn Taya", ar: "عين طاية" },
+        { en: "Alger Centre", ar: "الجزائر الوسطى" },
+        { en: "Bab El Oued", ar: "باب الوادي" },
+        { en: "Bab Ezzouar", ar: "باب الزوار" },
+        { en: "Baba Hassen", ar: "بابا حسن" },
+        { en: "Bachdjerrah", ar: "باش جراح" },
+        { en: "Baraki", ar: "براقي" },
+        { en: "Belouizdad", ar: "بلوزداد" },
+        { en: "Ben Aknoun", ar: "بن عكنون" },
+        { en: "Beni Messous", ar: "بني مسوس" },
+        { en: "Bir Mourad Raïs", ar: "بئر مراد رايس" },
+        { en: "Birkhadem", ar: "بئر خادم" },
+        { en: "Birtouta", ar: "بئر توتة" },
+        { en: "Bologhine", ar: "بولوغين" },
+        { en: "Bordj El Bahri", ar: "برج البحري" },
+        { en: "Bordj El Kiffan", ar: "برج الكيفان" },
+        { en: "Bourouba", ar: "بوروبة" },
+        { en: "Bouzaréah", ar: "بوزريعة" },
+        { en: "Casbah", ar: "القصبة" },
+        { en: "Chéraga", ar: "الشراقة" },
+        { en: "Dar El Beïda", ar: "الدار البيضاء" },
+        { en: "Dely Ibrahim", ar: "دالي ابراهيم" },
+        { en: "Djasr Kasentina", ar: "جسر قسنطينة" },
+        { en: "Douera", ar: "الدويرة" },
+        { en: "Draria", ar: "الدرارية" },
+        { en: "El Achour", ar: "العاشور" },
+        { en: "El Biar", ar: "الأبيار" },
+        { en: "El Hammamet", ar: "الحمامات" },
+        { en: "El Harrach", ar: "الحراش" },
+        { en: "El Madania", ar: "المدنية" },
+        { en: "El Magharia", ar: "المقرية" },
+        { en: "El Marsa", ar: "المرسى" },
+        { en: "El Mouradia", ar: "المرادية" },
+        { en: "H'raoua", ar: "هراوة" },
+        { en: "Hussein Dey", ar: "حسين داي" },
+        { en: "Hydra", ar: "حيدرة" },
+        { en: "Khraicia", ar: "الخرايسية" },
+        { en: "Kouba", ar: "القبة" },
+        { en: "Les Eucalyptus", ar: "الكاليتوس" },
+        { en: "Mahelma", ar: "المعالمة" },
+        { en: "Mohammadia", ar: "المحمدية" },
+        { en: "Oued Koriche", ar: "وادي قريش" },
+        { en: "Oued Smar", ar: "وادي السمار" },
+        { en: "Ouled Chebel", ar: "أولاد الشبل" },
+        { en: "Ouled Fayet", ar: "أولاد فايت" },
+        { en: "Rahmania", ar: "الرحمانية" },
+        { en: "Raïs Hamidou", ar: "الرايس حميدو" },
+        { en: "Reghaïa", ar: "الرغاية" },
+        { en: "Rouïba", ar: "الرويبة" },
+        { en: "Saoula", ar: "السحاولة" },
+        { en: "Sidi M'Hamed", ar: "سيدي امحمد" },
+        { en: "Sidi Moussa", ar: "سيدي موسى" },
+        { en: "Souidania", ar: "السويدانية" },
+        { en: "Staouéli", ar: "سطاوالي" },
+        { en: "Tessala El Merdja", ar: "تسالة المرجة" },
+        { en: "Zéralda", ar: "زرالدة" },
       ],
     },
     {
@@ -120,7 +172,9 @@ export const PROVINCES_BY_COUNTRY: Record<string, Province[]> = {
         { en: "Chiffa", ar: "Chiffa" },
         { en: "Larbaâ", ar: "Larbaâ" },
         { en: "Meftah", ar: "Meftah" },
-        { en: "Sidi Moussa", ar: "Sidi Moussa" },
+        { en: "El Affroun", ar: "العفرون" },
+        { en: "Mouzaïa", ar: "موزاية" },
+        { en: "Oued el Alleug", ar: "وادي العلايق" },
         { en: "Souma", ar: "Souma" },
       ],
     },
@@ -486,19 +540,10 @@ export const PROVINCES_BY_COUNTRY: Record<string, Province[]> = {
       en: "Tipasa",
       ar: "تيبازة",
       cities: [
-        { en: "’Aïn Benian", ar: "’Aïn Benian" },
-        { en: "Baraki", ar: "Baraki" },
         { en: "Bou Ismaïl", ar: "Bou Ismaïl" },
-        { en: "Cheraga", ar: "Cheraga" },
-        { en: "Douera", ar: "Douera" },
-        { en: "El Affroun", ar: "El Affroun" },
         { en: "Hadjout", ar: "Hadjout" },
         { en: "Kolea", ar: "Kolea" },
-        { en: "Mouzaïa", ar: "Mouzaïa" },
-        { en: "Oued el Alleug", ar: "Oued el Alleug" },
-        { en: "Saoula", ar: "Saoula" },
         { en: "Tipasa", ar: "Tipasa" },
-        { en: "Zeralda", ar: "Zeralda" },
       ],
     },
     {
@@ -4444,7 +4489,25 @@ export function citiesFor(countryCode: string, province?: string): City[] {
   return [...seen.values()].sort((a, b) => a.en.localeCompare(b.en));
 }
 
-/** Province that contains a given city (first match). */
+/** Province that contains a city. Written by people, so "Alger", "alger" and "Cheraga" all count. */
 export function provinceOfCity(countryCode: string, city: string): string {
-  return provincesFor(countryCode).find((p) => p.cities.some((c) => c.en === city))?.en ?? "";
+  const name = foldText(city);
+  if (!name) return "";
+  if (countryCode === "DZ" && name === "alger") return "Algiers";
+  const provinces = provincesFor(countryCode);
+  return (
+    (
+      provinces.find((p) => p.cities.some((c) => foldText(c.en) === name || c.ar === city)) ??
+      provinces.find((p) => foldText(p.en) === name || p.ar === city)
+    )?.en ?? ""
+  );
+}
+
+/** Whether a salon is in a commune: salons write it as their area, or as their city. */
+export function inCommune(
+  salon: { area?: string | null; city?: string | null },
+  commune: string,
+): boolean {
+  const name = foldText(commune);
+  return [salon.area, salon.city].some((place) => foldText(place ?? "") === name);
 }

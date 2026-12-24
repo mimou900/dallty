@@ -20,6 +20,19 @@ function readStored(): Coords | null {
 }
 
 /**
+ * Said no before? The browser knows best: once the visitor allows it again in its settings, the
+ * old answer no longer counts. Ours is only for browsers that cannot tell.
+ */
+async function isBlocked(): Promise<boolean> {
+  try {
+    const { state } = await navigator.permissions.query({ name: "geolocation" });
+    return state === "denied";
+  } catch {
+    return window.localStorage.getItem(DENIED_KEY) === "1";
+  }
+}
+
+/**
  * Location access is never requested on page load. The browser prompt only
  * appears when the visitor explicitly asks for a distance-based feature, and a
  * previous denial is remembered so we never nag them again.
@@ -35,9 +48,14 @@ export function useUserLocation() {
       setStatus("granted");
       return;
     }
-    if (typeof window !== "undefined" && window.localStorage.getItem(DENIED_KEY) === "1") {
-      setStatus("denied");
-    }
+    let current = true;
+    void isBlocked().then((blocked) => {
+      // Not over an answer given in the meantime.
+      if (current && blocked) setStatus((now) => (now === "idle" ? "denied" : now));
+    });
+    return () => {
+      current = false;
+    };
   }, []);
 
   const request = useCallback(async (): Promise<Coords | null> => {
@@ -51,8 +69,7 @@ export function useUserLocation() {
       setStatus("granted");
       return stored;
     }
-    // Respect a previous denial — asking again would re-prompt on every click.
-    if (window.localStorage.getItem(DENIED_KEY) === "1") {
+    if (await isBlocked()) {
       setStatus("denied");
       return null;
     }

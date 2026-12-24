@@ -3,15 +3,14 @@ import { useBlocker, useNavigate } from "@tanstack/react-router";
 import { useQueryClient, useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { clearPendingBooking } from "@/features/booking/pending-booking";
-import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/features/auth/use-auth";
 import { useTranslation } from "@/lib/i18n/hooks";
-import { isValidE164 } from "@/lib/phone";
 import {
   createBookingHold,
   confirmBookingHold,
   cancelBookingHold,
 } from "@/features/booking/api/booking-engine.functions";
+import { INFO_STEP, PAYMENT_STEP } from "@/features/booking/booking-steps";
 import { type BookingPhase } from "@/features/booking/booking-phase";
 import { type HoldState } from "@/features/booking/booking-phase";
 import { extractBookingErrorCode } from "@/features/booking/booking-errors";
@@ -33,37 +32,16 @@ export function useBookingHold({
   setStep,
   tab,
   staffId,
-  autoConfirm,
   slot,
-  setAutoConfirm,
   identityLoading,
   identityComplete,
-  needsPhone,
-  phoneE164,
-  needsInlineName,
-  customerDraft,
-  phone,
-  profileQuery,
   service,
   branchId,
   business,
   promo,
   coupon,
-}: Pick<
-  BookingSelection,
-  "step" | "setStep" | "tab" | "staffId" | "autoConfirm" | "slot" | "setAutoConfirm"
-> &
-  Pick<
-    BookingCustomer,
-    | "identityLoading"
-    | "identityComplete"
-    | "needsPhone"
-    | "phoneE164"
-    | "needsInlineName"
-    | "customerDraft"
-    | "phone"
-    | "profileQuery"
-  > &
+}: Pick<BookingSelection, "step" | "setStep" | "tab" | "staffId" | "slot"> &
+  Pick<BookingCustomer, "identityLoading" | "identityComplete"> &
   Pick<BookingCatalogue, "service"> &
   Pick<BusinessProfile, "branchId" | "business"> &
   Pick<BookingCoupon, "promo" | "coupon">) {
@@ -71,7 +49,6 @@ export function useBookingHold({
   const queryClient = useQueryClient();
   const { t: tb } = useTranslation("booking");
   const navigate = useNavigate();
-  const { t: tc } = useTranslation("client");
 
   // Briefly holds the just-confirmed booking's reference before the full-screen success
   // takeover (every booking is a signed-in customer now, so that takeover always fires).
@@ -88,8 +65,8 @@ export function useBookingHold({
   const [bookingErrorCode, setBookingErrorCode] = useState<string | null>(null);
 
   useEffect(() => {
-    if (step !== 4 || identityLoading) return;
-    if (identityComplete) setStep(5);
+    if (step !== INFO_STEP || identityLoading) return;
+    if (identityComplete) setStep(PAYMENT_STEP);
   }, [step, identityLoading, identityComplete]);
 
   // Generated once per hold, reused across every confirm retry for that hold so a flaky
@@ -184,7 +161,7 @@ export function useBookingHold({
       setHold(result as HoldState);
       idempotencyKeyRef.current = crypto.randomUUID();
       setBookingPhase("held");
-      setStep(4);
+      setStep((now) => Math.max(now, INFO_STEP));
     },
     onError: (error) => {
       const code = extractBookingErrorCode(error);
@@ -196,6 +173,8 @@ export function useBookingHold({
             ? "account_blocked"
             : "error",
       );
+      // Signing in took a while and the time is gone, or it could not be held: choose again.
+      setStep(3);
       queryClient.invalidateQueries({ queryKey: ["slots"] });
       if (code !== "SLOT_UNAVAILABLE" && code !== "CUSTOMER_ACCOUNT_REQUIRED") {
         toast.error(bookingErrorMessage(code, tb));
@@ -203,50 +182,26 @@ export function useBookingHold({
     },
   });
 
-  // A time slot picked while signed out (see the Time step's onClick above) advances straight
-  // to step 4 without creating a hold. The moment inline sign-in succeeds and `user` lands,
-  // create the hold now, through the same authenticated path a returning customer uses — then
-  // let the normal step-by-step flow continue (profile completion, payment, explicit confirm)
-  // rather than skipping ahead. Distinct from the `autoConfirm` effect below, which is only
-  // for the OAuth-redirect-and-fully-resume case and deliberately also auto-confirms.
+  // A time picked while signed out is held as soon as the client is signed in, while they fill
+  // in what is missing.
   useEffect(() => {
     // A salon that has not joined has nobody to keep a time for.
-    if (autoConfirm || !joined) return;
+    if (!joined) return;
     if (!user || !service || !slot || hold) return;
     if (bookingPhase !== "idle" || createHold.isPending) return;
     createHold.mutate({ staffId, startsAt: slot });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, service, staffId, slot, hold, bookingPhase, autoConfirm, joined]);
+  }, [user, service, staffId, slot, hold, bookingPhase, joined]);
 
   const confirmBooking = useMutation({
     mutationFn: async () => {
       if (!hold) throw new Error("BOOKING_NOT_FOUND");
       if (!idempotencyKeyRef.current) idempotencyKeyRef.current = crypto.randomUUID();
       const couponCode = promo ? coupon.trim() : undefined;
-      if (needsPhone && !isValidE164(phoneE164)) {
-        throw new Error("Add a valid phone number to confirm");
-      }
-      if (needsInlineName && !customerDraft.name.trim()) {
-        throw new Error("Add your name to confirm");
-      }
-      if (needsPhone || needsInlineName) {
-        const profileUpdates: { phone?: string; country_code?: string; full_name?: string } = {};
-        if (needsPhone) {
-          profileUpdates.phone = phoneE164;
-          profileUpdates.country_code = phone.countryCode;
-        }
-        if (needsInlineName) profileUpdates.full_name = customerDraft.name.trim();
-        const { error: profileError } = await supabase
-          .from("profiles")
-          .update(profileUpdates)
-          .eq("id", user!.id);
-        if (profileError) throw profileError;
-      }
       return await confirmBookingHold({
         data: {
           holdId: hold.holdId,
           idempotencyKey: idempotencyKeyRef.current,
-          customerPhone: needsPhone ? phoneE164 : undefined,
           couponCode,
         },
       });
@@ -260,7 +215,6 @@ export function useBookingHold({
       queryClient.invalidateQueries({ queryKey: ["availability-summary"] });
       queryClient.invalidateQueries({ queryKey: ["day-availability"] });
       clearPendingBooking();
-      setAutoConfirm(false);
       setBookingPhase("success");
       setBookingResult({ id: data.id, reference: data.reference, status: data.status });
       queryClient.invalidateQueries({ queryKey: ["my-bookings"] });
@@ -269,7 +223,6 @@ export function useBookingHold({
     onError: (error) => {
       const code = extractBookingErrorCode(error);
       setBookingErrorCode(code);
-      setAutoConfirm(false);
       if (code === "HOLD_EXPIRED") {
         setBookingPhase("hold_expired");
         setHold(null);
@@ -293,29 +246,6 @@ export function useBookingHold({
       toast.error(bookingErrorMessage(code, tb));
     },
   });
-
-  // Finish the booking the customer started before the sign-in detour: create the hold now
-  // that they're authenticated, then confirm it, same two-step flow as a live customer.
-  useEffect(() => {
-    if (!autoConfirm || !joined || !user || !service || !slot) return;
-    if (!profileQuery.isSuccess) return;
-    if (needsPhone) {
-      setAutoConfirm(false);
-      clearPendingBooking();
-      setStep(4);
-      toast.info(tc("add_your_phone_number_to_finish"));
-      return;
-    }
-    if (bookingPhase === "idle" && !createHold.isPending) {
-      createHold.mutate({ staffId, startsAt: slot });
-      return;
-    }
-    if (bookingPhase === "held" && !confirmBooking.isPending && !confirmBooking.isSuccess) {
-      setAutoConfirm(false);
-      confirmBooking.mutate();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autoConfirm, user, service, staffId, slot, needsPhone, profileQuery.isSuccess, bookingPhase]);
 
   return {
     /** Who has the appointment, once "any professional" has been given to someone. */

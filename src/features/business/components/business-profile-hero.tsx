@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { haversineKm, useUserLocation, type Coords } from "@/features/search/use-user-location";
 import { Clock, Globe, Images, MapPin } from "@/components/icons";
 
 import { FacebookLogo, InstagramLogo, TikTokLogo } from "@/components/shared/brand-icons";
@@ -52,7 +53,10 @@ export type BusinessProfile = {
   website_url: string | null;
 };
 
-export function directionsUrl(b: BusinessProfile) {
+/** The salon's own link, else the way to its exact point, else a search for its address. */
+export function directionsUrl(b: BusinessProfile, at?: Coords | null) {
+  if (!safeUrl(b.maps_url) && at)
+    return `https://www.google.com/maps/dir/?api=1&destination=${at.lat},${at.lng}`;
   return (
     safeUrl(b.maps_url) ??
     `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
@@ -190,12 +194,15 @@ export function BusinessIdentity({
   categories,
   hours,
   notJoined,
+  at,
 }: {
   business: BusinessProfile;
   categories: Category[];
   hours: BranchHoursRow[] | undefined;
   /** A real salon we list that has not joined: nobody could review it yet. */
   notJoined?: boolean;
+  /** Its exact place, when known. */
+  at?: Coords | null;
 }) {
   const { t } = useTranslation("marketplace");
   const { lang } = useLocale();
@@ -231,8 +238,35 @@ export function BusinessIdentity({
           </a>
         )}
         <OpenNow hours={hours} timezone={business.timezone} />
+        {at && <DistanceTo at={at} />}
       </p>
     </div>
+  );
+}
+
+/** How far the salon is. Asks for the position only when tapped. */
+export function DistanceTo({ at }: { at: Coords }) {
+  const { t: tc } = useTranslation("client");
+  const { t } = useTranslation("marketplace");
+  const geo = useUserLocation();
+  if (geo.coords)
+    return (
+      <a href="#info" className="inline-flex min-h-6 items-center gap-1.5">
+        <MapPin aria-hidden className="size-4 shrink-0" />
+        {tc("km_from_you", { v1: haversineKm(geo.coords, at).toFixed(1) })}
+      </a>
+    );
+  if (geo.status === "denied" || geo.status === "unsupported") return null;
+  return (
+    <button
+      type="button"
+      disabled={geo.status === "prompting"}
+      onClick={() => void geo.request()}
+      className="-my-2 inline-flex min-h-11 items-center gap-1.5 underline underline-offset-4"
+    >
+      <MapPin aria-hidden className="size-4 shrink-0" />
+      {t("distance_ask")}
+    </button>
   );
 }
 

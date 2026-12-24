@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef } from "react";
 
 import { AppleLogo, GoogleLogo } from "@/components/shared/brand-icons";
 import { Button } from "@/components/ui/button";
@@ -16,7 +16,7 @@ type Props = {
   onError: (error: unknown) => void;
 };
 
-/** Google and Apple, the same shape as the email button. If Apple cannot load, it is not shown. */
+/** Google and Apple, the same shape as the email button. */
 export function SocialButtons(props: Props) {
   return (
     <>
@@ -44,22 +44,26 @@ function GoogleButton({ busy, onStart, onError }: Props) {
   );
 }
 
+type Start = () => Promise<void>;
+
 function AppleButton({ busy, onStart, onError }: Props) {
   const { t } = useTranslation("auth");
-  const [signIn, setSignIn] = useState<(() => Promise<void>) | null>(null);
-  const [failed, setFailed] = useState(false);
+  // Got ready before the tap, so that Apple's window opens at once. On a slow connection the tap
+  // comes first: then it waits for Apple, and a load that failed is tried again.
+  const ready = useRef<Start | null>(null);
 
   useEffect(() => {
     let current = true;
     prepareApple()
-      .then((start) => current && setSignIn(() => start))
-      .catch(() => current && setFailed(true));
+      .then((start) => {
+        if (current) ready.current = start;
+      })
+      .catch(() => undefined);
     return () => {
       current = false;
     };
   }, []);
 
-  if (failed) return null;
   return (
     // Apple's rules: black on white with an outline, their logo, their words, and never smaller
     // than the other sign-in buttons.
@@ -67,12 +71,17 @@ function AppleButton({ busy, onStart, onError }: Props) {
       variant="outline"
       size="lg"
       className={SOCIAL_BUTTON}
-      disabled={busy || !signIn}
+      disabled={busy}
       onClick={() => {
         // First, before any wait: see prepareApple.
-        const result = signIn?.();
+        const result = ready.current
+          ? ready.current()
+          : prepareApple().then((start) => {
+              ready.current = start;
+              return start();
+            });
         onStart();
-        result?.catch((error: unknown) => onError(isAppleCancel(error) ? null : error));
+        result.catch((error: unknown) => onError(isAppleCancel(error) ? null : error));
       }}
     >
       <AppleLogo />

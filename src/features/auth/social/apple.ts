@@ -58,6 +58,11 @@ export function appleName(): string {
   }
 }
 
+/** The browser did not let the window open. */
+export function isPopupBlocked(error: unknown): boolean {
+  return (error as { error?: unknown } | null)?.error === "popup_blocked_by_browser";
+}
+
 /** Closing Apple's window is a choice, not a problem to report. */
 export function isAppleCancel(error: unknown): boolean {
   const code = (error as { error?: unknown } | null)?.error;

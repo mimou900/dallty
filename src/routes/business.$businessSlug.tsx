@@ -13,12 +13,12 @@ import { useLocale } from "@/lib/i18n";
 import { fetchBusiness } from "@/features/business/fetch-business";
 import { BusinessProblem } from "@/features/business/components/business-problem";
 import type { BusinessPageSearch } from "@/features/booking/booking-steps";
+import { CONFIRM_STEP, INFO_STEP, PAYMENT_STEP } from "@/features/booking/booking-steps";
 import { useBookingFlow } from "@/features/booking/use-booking-flow";
 import { LeaveBookingDialog } from "@/features/booking/components/leave-booking-dialog";
 import { NotAccepting } from "@/features/booking/components/not-accepting";
 import { BusinessPageHeader } from "@/features/business/components/business-page-header";
 import { BusinessOverview } from "@/features/business/components/business-overview";
-import { BookingGate } from "@/features/booking/components/booking-gate";
 import { BranchStep } from "@/features/booking/components/branch-step";
 import { BookingProgress } from "@/features/booking/components/booking-progress";
 import { ServiceStep } from "@/features/booking/components/service-step";
@@ -26,6 +26,7 @@ import { SpecialistStep } from "@/features/booking/components/specialist-step";
 import { DateStep } from "@/features/booking/components/date-step";
 import { TimeStep } from "@/features/booking/components/time-step";
 import { CustomerStep } from "@/features/booking/components/customer-step";
+import { PaymentStep } from "@/features/booking/components/payment-step";
 import { ConfirmStep } from "@/features/booking/components/confirm-step";
 import { BookingActionBar } from "@/features/booking/components/booking-action-bar";
 
@@ -140,7 +141,6 @@ function BusinessPage() {
     bookingResult,
     bookingPhase,
     startBooking,
-    gate,
     currency,
     businessTz,
     canBook,
@@ -204,13 +204,9 @@ function BusinessPage() {
         )}
         {tab !== "book" && business && <BusinessOverview flow={flow} />}
 
-        {gate && <BookingGate flow={flow} />}
+        {tab === "book" && needsBranchChoice && !selectedBranchId && <BranchStep flow={flow} />}
 
-        {tab === "book" && !gate && needsBranchChoice && !selectedBranchId && (
-          <BranchStep flow={flow} />
-        )}
-
-        {tab === "book" && !gate && (branchId || !needsBranchChoice) && (
+        {tab === "book" && (branchId || !needsBranchChoice) && (
           <>
             <BookingProgress flow={flow} />
 
@@ -226,21 +222,23 @@ function BusinessPage() {
             {/* Step 4 — time */}
             {step === 3 && <TimeStep flow={flow} />}
 
-            {/* Step 5 — customer information */}
-            {step === 4 && <CustomerStep flow={flow} />}
+            {/* Step 5 — sign in or sign up, then name and number: only what is missing */}
+            {step === INFO_STEP && <CustomerStep flow={flow} />}
 
-            {/* Step 6 — check and confirm. Paying happens at the salon, so it is a line
-                here and not a step of its own. A deposit is information only: the amount is
-                always resolved server-side at confirm time. */}
-            {step === 5 && <ConfirmStep flow={flow} />}
+            {/* Step 6 — how to pay, and the coupon */}
+            {step === PAYMENT_STEP && <PaymentStep flow={flow} />}
+
+            {/* Step 7 — check and confirm */}
+            {step === CONFIRM_STEP && <ConfirmStep flow={flow} />}
           </>
         )}
       </main>
 
       {/* Sticky action bar — hidden once the full-screen success takeover fires */}
-      {tab === "book" && !gate && !bookingResult && (branchId || !needsBranchChoice) && (
-        <BookingActionBar flow={flow} />
-      )}
+      {tab === "book" &&
+        step !== INFO_STEP &&
+        !bookingResult &&
+        (branchId || !needsBranchChoice) && <BookingActionBar flow={flow} />}
 
       {/* Phones and tablets: the one main action, always in reach above the nav. */}
       {tab !== "book" && canBook && (

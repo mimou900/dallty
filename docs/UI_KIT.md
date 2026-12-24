@@ -136,11 +136,19 @@ rules, not ours: do not recolour, reword or shrink them.
 - Salons (everything under `/admin`): no window and no drawer. Adding, changing or opening something
   is a `FullPage`: arrow and title at the top, and the phone's Back button closes it. A yes or no
   question is an `AlertDialog`.
-- Women or men comes first, everywhere (`features/business/audience.ts`): the first choice on the
-  homepage and in search, kept on the device (`useWho`), a badge on every card and salon page
-  (`AudienceBadge`), and a question when a salon opens. The words are Femmes / Hommes / Femmes et
-  hommes, نساء / رجال. In lists, hair is "Coiffure femmes" and "Barbier hommes" (`categoryName`).
-  A salon that has not said it and whose type does not tell (a spa) has no badge and stays in both.
+- Women or men (`features/business/audience.ts`) shows only where it helps to choose: chips and the
+  filter in search, the badge on the salon's own page, the names "Coiffure femmes" and "Barbier
+  hommes" (`categoryName`), and a question when a salon opens. Not on the homepage or on cards. A
+  salon that has not said it and whose type does not tell (a spa) has no badge and stays in both.
+- Booking, in this order (`booking-steps.ts`): service, person, date, time, sign in (or create an
+  account, on the same page), full name and phone if missing, payment, confirmation. A client who
+  is signed in and complete goes from the time straight to payment. Only "at the salon" can be
+  chosen for now; the others say "Soon". The coupon is a small button on the payment step.
+- Places: a pin or a distance only from the salon's real `latitude` and `longitude`, never guessed
+  from its town. The visitor's position is asked only when they tap. Towns live in
+  `features/search/arab-cities.ts`; a commune also finds the salons whose `area` is that commune.
+- The clients' bottom bar (`bottom-nav.tsx`) shrinks to its icons when scrolling down and grows
+  back when scrolling up. Anything floating above it uses `above-nav`, so it follows.
 - Search: categories and filters are two slim rows of small chips, never big buttons. The first
   salon must be in sight right away.
 - A salon's picture comes from `useBusinessGalleries`, everywhere. The drawn object (`coverFor`) is
@@ -171,7 +179,7 @@ rules, not ours: do not recolour, reword or shrink them.
 
 Short, plain, in French, Arabic and English together (`locales/`). Say what happens next. No
 technical words, no exclamation marks. After adding keys run
-`npx tsx -e "import('./src/lib/i18n/generate-keys.ts').then(m=>m.generateKeysFile())"`.
+`node -e "import('./src/lib/i18n/generate-keys.ts').then(m=>m.generateKeysFile())"`.
 
 ## 8. Emails
 

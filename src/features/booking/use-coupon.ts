@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { toast } from "sonner";
 import { useTranslation } from "@/lib/i18n/hooks";
 import { checkPromoCode } from "@/features/business/api/business-detail.functions";
 import type { BookingCatalogue } from "@/features/booking/use-booking-catalogue";
@@ -61,7 +60,6 @@ export function useCoupon({
     onSuccess: (value) => {
       setPromo(value);
       setCouponError(null);
-      toast.success(tc("coupon_applied"));
     },
     onError: (error) => {
       setPromo(null);

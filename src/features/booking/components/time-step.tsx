@@ -7,6 +7,7 @@ import { useTranslation } from "@/lib/i18n/hooks";
 import { useLocale } from "@/lib/i18n";
 import { useDateFormat } from "@/hooks/use-date-format";
 import { bookingErrorMessage } from "@/features/booking/booking-errors";
+import { INFO_STEP } from "@/features/booking/booking-steps";
 import type { BookingFlow } from "@/features/booking/use-booking-flow";
 
 export function TimeStep({ flow }: { flow: BookingFlow }) {
@@ -162,18 +163,12 @@ export function TimeStep({ flow }: { flow: BookingFlow }) {
                 onClick={() => {
                   resetHold();
                   setSlot(s.slot);
-                  // Every booking needs a signed-in customer account -- if the
-                  // visitor isn't authenticated yet, go straight to the inline
-                  // sign-in step instead of creating a hold. The hold is created
-                  // automatically the moment `user` lands (see the effect near
-                  // createHold's declaration), through the same authenticated path
-                  // a returning customer uses.
-                  if (notJoined) {
-                    setStep(5);
-                  } else if (user) {
+                  // Signed out: sign in first, and the time is held right after. A salon that
+                  // has not joined has nobody to hold it.
+                  if (user && !notJoined) {
                     createHold.mutate({ staffId, startsAt: s.slot });
                   } else {
-                    setStep(4);
+                    setStep(INFO_STEP);
                   }
                 }}
                 aria-pressed={active}

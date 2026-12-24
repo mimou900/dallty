@@ -1,10 +1,8 @@
+import { useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 
 import { BottomNav } from "@/components/shared/bottom-nav";
-import { Man, Woman } from "@/components/icons";
-import { categorySuits, receives, sureFirst } from "@/features/business/audience";
-import { rememberWho, useWho } from "@/features/search/use-who";
-import { cn } from "@/lib/utils";
+import { Loader, MapPin } from "@/components/icons";
 import { BusinessCard, BusinessCardSkeleton } from "@/features/business/components/business-card";
 import { Footer } from "@/components/shared/footer/footer";
 import { PropImage, type PropName } from "@/components/shared/prop-image";
@@ -22,7 +20,7 @@ import {
   useBusinessGalleries,
   type GalleryImage,
 } from "@/features/business/use-business-galleries";
-import { useUserLocation } from "@/features/search/use-user-location";
+import { haversineKm, useUserLocation } from "@/features/search/use-user-location";
 import { dirFor, useLocale } from "@/lib/i18n";
 import { useTranslation } from "@/lib/i18n/hooks";
 import type { NamespaceKeyMap } from "@/lib/i18n/keys.gen";
@@ -32,7 +30,7 @@ import { DEFAULT_SEARCH, locationPatch, servicePatch } from "@/features/search/s
 
 /** Salons on the homepage. */
 const SHOWN = 8;
-/** Fetched, so that enough are left when only women's or only men's salons show. */
+/** Fetched, so that the nearest ones can be picked from all of them. */
 const FETCHED = 40;
 
 export const Route = createFileRoute("/")({
@@ -105,11 +103,16 @@ function Index() {
     FETCHED,
     seed?.map(mapSearchRowToLiveBusiness),
   );
-  const who = useWho();
-  const recommended = sureFirst(
-    (businesses ?? []).filter((b) => receives(b.audience, who)),
-    who,
-  ).slice(0, SHOWN);
+  // Once the visitor has shared their position: the nearest first, with the distance.
+  const near = geo.coords;
+  const [asked, setAsked] = useState(false);
+  const salons = (businesses ?? []).map((b) => ({
+    ...b,
+    km:
+      near && b.lat != null && b.lng != null ? haversineKm(near, { lat: b.lat, lng: b.lng }) : null,
+  }));
+  if (near) salons.sort((a, b) => (a.km ?? Infinity) - (b.km ?? Infinity));
+  const recommended = salons.slice(0, SHOWN);
   const galleries = useBusinessGalleries(
     recommended.map((b) => b.id),
     // Only when it covers the salons on screen: the list may have been refreshed since.
@@ -157,31 +160,6 @@ function Index() {
             </h1>
             <p className="mt-4 max-w-md text-pretty text-lg text-white/85">{t("hero_sub")}</p>
             <div className="mt-7 max-w-2xl xl:mt-10 xl:max-w-[38rem]">
-              {/* First question of all: a barber's shop and a women's salon are two places. */}
-              <div role="group" aria-label={t("filter_gender_label")} className="mb-3 flex gap-2">
-                {(
-                  [
-                    ["women", Woman],
-                    ["men", Man],
-                  ] as const
-                ).map(([side, Sign]) => (
-                  <button
-                    key={side}
-                    type="button"
-                    aria-pressed={who === side}
-                    onClick={() => rememberWho(who === side ? "all" : side)}
-                    className={cn(
-                      "press flex min-h-11 items-center gap-1.5 rounded-full border px-4 font-semibold transition-colors",
-                      who === side
-                        ? "border-white bg-white text-(--hero)"
-                        : "border-white/50 text-white hover:border-white",
-                    )}
-                  >
-                    <Sign aria-hidden className="size-5" />
-                    {t(`who_${side}`)}
-                  </button>
-                ))}
-              </div>
               <SearchBar
                 value={EMPTY_SELECTION}
                 geo={geo}
@@ -192,7 +170,6 @@ function Index() {
                       ...DEFAULT_SEARCH,
                       ...servicePatch(selection.service),
                       ...locationPatch(selection.location),
-                      gender: who,
                       sort: selection.location?.kind === "current" ? "nearest" : "best-match",
                     },
                   })
@@ -205,11 +182,11 @@ function Index() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <nav aria-label={t("explore_title")} className="pt-6 sm:pt-10">
             <ul className="grid grid-cols-4 gap-x-1 gap-y-3 md:grid-cols-8">
-              {CATEGORIES.filter((c) => categorySuits(c.category, who)).map((c) => (
+              {CATEGORIES.map((c) => (
                 <li key={c.key}>
                   <Link
                     to="/search"
-                    search={{ ...DEFAULT_SEARCH, category: c.category, gender: who }}
+                    search={{ ...DEFAULT_SEARCH, category: c.category }}
                     className="group flex h-full flex-col items-center gap-1 rounded-3xl px-0.5 py-2 text-center"
                   >
                     <PropImage
@@ -229,9 +206,28 @@ function Index() {
           {(isLoading || isError || recommended.length > 0) && (
             <section className="pt-12 sm:pt-16">
               <SectionHeader
-                title={t("recommended_title")}
+                title={t(near ? "nearby_title" : "recommended_title")}
                 seeAllLabel={recommended.length > 0 ? t("see_all") : undefined}
               />
+              {!near && recommended.length > 0 && geo.status !== "unsupported" && (
+                <Button
+                  variant="outline"
+                  className="mt-3 rounded-full"
+                  disabled={geo.status === "prompting"}
+                  onClick={() => {
+                    setAsked(true);
+                    void geo.request();
+                  }}
+                >
+                  {geo.status === "prompting" ? <Loader className="animate-spin" /> : <MapPin />}
+                  {t("near_me_btn")}
+                </Button>
+              )}
+              {asked && geo.status === "denied" && (
+                <p role="status" className="mt-2 text-sm text-muted-foreground">
+                  {t("location_blocked")}
+                </p>
+              )}
               {isError && recommended.length === 0 ? (
                 <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2" role="status">
                   <p className="text-muted-foreground">{t("recommended_unavailable")}</p>
@@ -253,6 +249,7 @@ function Index() {
                             business={b}
                             lang={lang}
                             images={galleries.imagesOf(b.id)}
+                            travel={{ km: b.km, drivingMinutes: null, walkingMinutes: null }}
                           />
                         </div>
                       ))}
@@ -270,7 +267,7 @@ function Index() {
               <h2 className="text-h2 max-w-[14ch] text-balance">{t("map_panel_title")}</h2>
               <p className="mt-2 max-w-xs text-pretty text-foreground/80">{t("map_panel_sub")}</p>
               <Button asChild size="lg" className="mt-5">
-                <Link to="/search" search={{ ...DEFAULT_SEARCH, map: true, gender: who }}>
+                <Link to="/search" search={{ ...DEFAULT_SEARCH, map: true }}>
                   {t("map_panel_cta")}
                 </Link>
               </Button>

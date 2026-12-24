@@ -1,36 +1,27 @@
 import { Check, Loader } from "@/components/icons";
-import { useTranslation } from "@/lib/i18n/hooks";
+import { CONFIRM_STEP } from "@/features/booking/booking-steps";
 import type { BookingFlow } from "@/features/booking/use-booking-flow";
+import { useTranslation } from "@/lib/i18n/hooks";
 
 export function BookingActionBar({ flow }: { flow: BookingFlow }) {
   const { t: tc } = useTranslation("client");
-  const {
-    step,
-    setStep,
-    canContinue,
-    next,
-    confirmBooking,
-    bookingPhase,
-    phoneReady,
-    nameReady,
-    instant,
-    notJoined,
-    setRefused,
-  } = flow;
+  const { step, canContinue, next, back, confirmBooking, bookingPhase } = flow;
+  const { instant, notJoined, refuse } = flow;
 
   return (
     <div className="fixed inset-x-0 bottom-0 z-50 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
       <div className="mx-auto flex max-w-3xl items-center gap-3 rounded-3xl glass p-3">
-        {step > 0 && step < 4 && (
+        {step > 0 && (
           <button
             type="button"
-            onClick={() => setStep(step - 1)}
+            onClick={back}
+            disabled={confirmBooking.isPending}
             className="min-h-12 shrink-0 rounded-2xl glass-soft px-5 text-sm font-semibold"
           >
             {tc("back")}
           </button>
         )}
-        {step < 5 ? (
+        {step < CONFIRM_STEP ? (
           <button
             type="button"
             disabled={!canContinue}
@@ -42,11 +33,8 @@ export function BookingActionBar({ flow }: { flow: BookingFlow }) {
         ) : (
           <button
             type="button"
-            disabled={
-              !notJoined &&
-              (confirmBooking.isPending || bookingPhase !== "held" || !phoneReady || !nameReady)
-            }
-            onClick={() => (notJoined ? setRefused(true) : confirmBooking.mutate())}
+            disabled={!notJoined && (confirmBooking.isPending || bookingPhase !== "held")}
+            onClick={() => (notJoined ? refuse() : confirmBooking.mutate())}
             className="press flex min-h-12 flex-1 items-center justify-center gap-2 rounded-2xl bg-lime text-base font-bold text-lime-foreground disabled:opacity-60"
           >
             {confirmBooking.isPending ? (

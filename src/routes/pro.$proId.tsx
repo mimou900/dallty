@@ -83,8 +83,6 @@ function average(reviews: { rating: number }[]) {
   return reviews.length ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length : 0;
 }
 
-import { audienceOf } from "@/features/business/audience";
-import { AudienceBadge } from "@/features/business/components/audience-badge";
 import { coverFor } from "@/features/business/stock-photo";
 
 export const Route = createFileRoute("/pro/$proId")({
@@ -285,7 +283,6 @@ function ProPage() {
                 {salonName}
               </Link>
             </p>
-            <AudienceBadge audience={audienceOf(salon)} className="mt-3" />
           </div>
 
           <div className="mt-6 lg:[grid-area:3/2]">

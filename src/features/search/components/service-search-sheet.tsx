@@ -1,8 +1,6 @@
 import { useMemo } from "react";
 import { History, Search } from "@/components/icons";
 
-import { categorySuits } from "@/features/business/audience";
-import { useWho } from "@/features/search/use-who";
 import { categoryName, useCategories } from "@/lib/reference-data";
 import { useBusinessGalleries } from "@/features/business/use-business-galleries";
 import { useLiveBusinesses } from "@/features/business/use-live-businesses";
@@ -39,19 +37,17 @@ export function ServiceSearchPanel({
   const categories = useCategories();
   const { data: liveBusinesses } = useLiveBusinesses();
   const term = query.trim();
-  const who = useWho();
 
   const matchingCategories = useMemo(() => {
     const all = categories.data ?? [];
     const q = foldText(term);
-    // Typing finds everything; the pictures keep to the side they chose.
-    if (!q) return all.filter((c) => categorySuits(c.default_name, who));
+    if (!q) return all;
     return all.filter((c) =>
       [c.default_name, categoryName(c, lang), ...Object.values(c.translations)].some((n) =>
         foldText(n).includes(q),
       ),
     );
-  }, [categories.data, term, who, lang]);
+  }, [categories.data, term, lang]);
 
   const matchingBusinesses = useMemo(() => {
     const q = foldText(term);

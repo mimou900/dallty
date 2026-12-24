@@ -48,6 +48,10 @@ export function BusinessOverview({ flow }: { flow: BookingFlow }) {
 
   if (!business) return null;
 
+  const at =
+    activeBranch?.latitude != null && activeBranch.longitude != null
+      ? { lat: Number(activeBranch.latitude), lng: Number(activeBranch.longitude) }
+      : null;
   const team = (staffQuery.data ?? []).filter((m) => !isSalonCalendar(m, business.name));
 
   return (
@@ -60,6 +64,7 @@ export function BusinessOverview({ flow }: { flow: BookingFlow }) {
             categories={categories ?? []}
             hours={branchHoursQuery.data}
             notJoined={notJoined}
+            at={at}
           />
           {/* Two sections need no menu: the services are right here. */}
           <div className="mb-3 mt-4">

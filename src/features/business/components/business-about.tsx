@@ -132,7 +132,14 @@ export function BusinessInfo({
           )}
           <AddressLine business={business} />
           <Button asChild variant="outline" className="mt-auto">
-            <a href={directionsUrl(business)} target="_blank" rel="noreferrer noopener">
+            <a
+              href={directionsUrl(
+                business,
+                branchLat != null && branchLng != null ? { lat: branchLat, lng: branchLng } : null,
+              )}
+              target="_blank"
+              rel="noreferrer noopener"
+            >
               <Navigation />
               {tc("get_directions")}
             </a>

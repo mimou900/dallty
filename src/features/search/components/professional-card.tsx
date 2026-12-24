@@ -3,7 +3,6 @@ import { MapPin, Star, User } from "@/components/icons";
 
 import type { Lang } from "@/lib/dallty-content";
 import type { Audience } from "@/features/business/audience";
-import { AudienceBadge } from "@/features/business/components/audience-badge";
 import { useTranslation } from "@/lib/i18n/hooks";
 import { proParam } from "@/features/business/public-profile";
 import { formatMoney } from "@/lib/countries";
@@ -95,7 +94,6 @@ export function ProfessionalCard({
             <MapPin className="size-3 shrink-0" />
             <span className="truncate">{area}</span>
           </p>
-          <AudienceBadge audience={professional.audience} className="mt-1.5" />
         </div>
       </div>
 

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/features/auth/use-auth";
 import { useTranslation } from "@/lib/i18n/hooks";
-import { STEP_KEYS } from "@/features/booking/booking-steps";
+import { CONFIRM_STEP, PAYMENT_STEP, STEP_KEYS } from "@/features/booking/booking-steps";
 import { useBookingSelection } from "@/features/booking/use-booking-selection";
 import { useBusinessProfile } from "@/features/business/use-business-profile";
 import { useBookingCatalogue } from "@/features/booking/use-booking-catalogue";
@@ -41,9 +41,7 @@ export function useBookingFlow(
     setStep,
     tab,
     setStaffId,
-    autoConfirm,
     slot,
-    setAutoConfirm,
     setTab,
     setServiceId,
     stashBooking,
@@ -181,20 +179,14 @@ export function useBookingFlow(
       .then(() => undefined);
   }, [user, business?.id]);
 
-  const {
-    identityLoading,
-    identityComplete,
-    needsPhone,
-    phoneE164,
-    needsInlineName,
-    customerDraft,
-    phone,
-    profileQuery,
-    phoneReady,
-    nameReady,
-    setCustomerDraft,
-    setPhone,
-  } = useBookingCustomer();
+  const { identityLoading, identityComplete, needsPhone, profileQuery } = useBookingCustomer();
+
+  // Signing in and "your details" are steps only for someone who still has to do them. Decided
+  // once, so the number of steps does not change under them when they are done.
+  const [asksInfo, setAsksInfo] = useState(false);
+  useEffect(() => {
+    if (tab === "book" && !identityLoading && !identityComplete) setAsksInfo(true);
+  }, [tab, identityLoading, identityComplete]);
 
   const {
     promo,
@@ -224,17 +216,9 @@ export function useBookingFlow(
     setStep,
     tab,
     staffId,
-    autoConfirm,
     slot,
-    setAutoConfirm,
     identityLoading,
     identityComplete,
-    needsPhone,
-    phoneE164,
-    needsInlineName,
-    customerDraft,
-    phone,
-    profileQuery,
     service,
     branchId,
     business,
@@ -258,40 +242,28 @@ export function useBookingFlow(
     Boolean(serviceId),
     Boolean(staffId),
     Boolean(day) && dayBookable,
-    // The time step advances automatically once its hold succeeds (createHold.onSuccess) —
-    // "held" here just guards the sticky-footer Continue button from double-advancing while
-    // the hold request for the just-tapped slot is still in flight or already failed.
-    Boolean(slot) && (notJoined || bookingPhase === "held"),
-    // Signed out: the inline-auth UI has its own send/verify buttons, not this footer, so
-    // there's nothing for Continue to gate here until `user` exists.
-    Boolean(user) && phoneReady && nameReady,
+    // At a real salon a signed-in client's time is held first; see createHold.
+    Boolean(slot) && (notJoined || !user || bookingPhase === "held"),
+    // This step has its own buttons.
+    false,
+    true,
     true,
   ][step];
 
-  // Booking starts by saying who you are, before any choice is made. Everything after
-  // this can count on a signed-in customer with a name and a number.
-  const gate =
-    tab !== "book" || notJoined
-      ? null
-      : identityLoading
-        ? "loading"
-        : !user
-          ? "signin"
-          : profileQuery.isSuccess && (needsPhone || needsInlineName)
-            ? "profile"
-            : null;
-
   function next() {
-    if (step < 5) setStep(notJoined && step === 3 ? 5 : step + 1);
+    if (step < CONFIRM_STEP) setStep(step + 1);
   }
 
-  // Nothing is booked at a salon that has not joined, so nobody has to say who they are, and
-  // the choices are not kept for later.
-  useEffect(() => {
-    if (!notJoined || step < 4) return;
+  /** One step back. The client's own step passes by itself, so it is not a place to go back to. */
+  function back() {
+    setStep(step === PAYMENT_STEP ? 3 : step - 1);
+  }
+
+  /** "Confirm" at a salon that has not joined: it says so, and nothing is kept for later. */
+  function refuse() {
     clearPendingBooking();
-    if (step === 4) setStep(slot ? 5 : 3);
-  }, [notJoined, step, slot, setStep]);
+    setRefused(true);
+  }
 
   // Prices and times always follow the business's own country settings.
   const currency = business?.currency ?? "AED";
@@ -342,7 +314,6 @@ export function useBookingFlow(
     activeBranch,
     fromPrice,
     startBooking,
-    gate,
     stashBooking,
     profileQuery,
     needsPhone,
@@ -388,11 +359,7 @@ export function useBookingFlow(
     businessTz,
     holdSecondsLeft,
     identityLoading,
-    needsInlineName,
-    customerDraft,
-    setCustomerDraft,
-    phone,
-    setPhone,
+    identityComplete,
     bookingResult,
     bookingErrorCode,
     confirmBooking,
@@ -406,8 +373,9 @@ export function useBookingFlow(
     couponError,
     canContinue,
     next,
-    phoneReady,
-    nameReady,
+    back,
+    refuse,
+    asksInfo,
     instant,
     businessQuery,
     selectedBranchId,

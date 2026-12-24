@@ -4,7 +4,7 @@ import { ArrowLeft, Loader, Mail } from "@/components/icons";
 
 import { SocialButtons } from "@/features/auth/components/social-buttons";
 import { PHONE_SIGN_IN } from "@/features/auth/phone-sign-in";
-import { appleName } from "@/features/auth/social/apple";
+import { appleName, isPopupBlocked } from "@/features/auth/social/apple";
 import { OtpCodeInput } from "@/features/auth/components/otp-code-input";
 import { PhoneField, type PhoneFieldValue } from "@/components/shared/phone-field";
 import { Button } from "@/components/ui/button";
@@ -28,6 +28,7 @@ const dialOf = (v: PhoneFieldValue) =>
   (getCountryByCode(v.countryCode) ?? getDefaultCountry()).calling_code;
 
 function errorKey(err: unknown, fallback: AuthKey): AuthKey {
+  if (isPopupBlocked(err)) return "err_popup";
   const text = (err instanceof Error ? err.message : String(err)).toLowerCase();
   if (/rate limit|too many|security purposes/.test(text)) return "err_too_many";
   if (/fetch|network/.test(text)) return "err_offline";

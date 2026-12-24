@@ -767,6 +767,70 @@
  * its own). Every page that renders the nav needs its outermost wrapper to
  * reserve at least this much space so content never ends up underneath it —
  * pair with `lg:pb-12` (plain Tailwind) since the nav itself is `lg:hidden`. */
+/* The bottom bar, whole and small (`data-nav` is set by BottomNav while scrolling down). One
+ * curve for every part, so it moves as one thing. */
+:root {
+  --nav-drop: 0rem;
+  --nav-move: 320ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+:root[data-nav="small"] {
+  --nav-drop: 1rem;
+}
+.nav-bar {
+  max-width: 28rem;
+  padding: 0.25rem;
+  contain: layout;
+  transition:
+    max-width var(--nav-move),
+    padding var(--nav-move);
+}
+.nav-item {
+  height: 3.25rem;
+  transition: height var(--nav-move);
+}
+.nav-icon {
+  transition: scale var(--nav-move);
+}
+.nav-label {
+  height: 1rem;
+  margin-top: 0.125rem;
+  transition:
+    height var(--nav-move),
+    margin var(--nav-move),
+    opacity 160ms ease-out;
+}
+:root[data-nav="small"] {
+  .nav-bar {
+    max-width: 17rem;
+    padding: 0;
+  }
+  .nav-item {
+    height: 2.75rem;
+  }
+  .nav-icon {
+    scale: 0.88;
+  }
+  .nav-label {
+    height: 0;
+    margin-top: 0;
+    opacity: 0;
+  }
+}
+/* What floats right above the bar goes down with it. */
+.above-nav {
+  translate: var(--above-nav-x, 0) var(--nav-drop);
+  transition: translate var(--nav-move);
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-bar,
+  .nav-item,
+  .nav-icon,
+  .nav-label,
+  .above-nav {
+    transition: none;
+  }
+}
+
 @utility pb-nav-safe {
   padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
 }
