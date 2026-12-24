@@ -11,6 +11,18 @@ const SHOP_TYPE_KEY: Record<string, NamespaceKeyMap["client"]> = {
   "Skin clinic": "shop_type.skin_clinic",
   "Makeup studio": "shop_type.makeup_studio",
   "Hair studio": "shop_type.hair_studio",
+  "Hair Salon": "shop_type.hair_studio",
+  "Beauty Salon": "shop_type.beauty_salon",
+  "Nail Salon": "shop_type.nail_studio",
+  "Makeup Studio": "shop_type.makeup_studio",
+  Spa: "service_category.spa",
+  Massage: "service_category.massage",
+  Waxing: "service_category.waxing",
+  Skincare: "service_category.facial",
+  "Laser Hair Removal": "service_category.laser",
+  "Eyebrows & Lashes": "shop_type.lashes",
+  "Permanent Makeup": "shop_type.permanent_makeup",
+  "Wellness Center": "shop_type.spa",
   Other: "shop_type.other",
 };
 

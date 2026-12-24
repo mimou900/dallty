@@ -33,6 +33,7 @@ import { Route as AuthSalonRequestRouteImport } from './routes/auth/salon-reques
 import { Route as AuthSmsHookRouteImport } from './routes/auth/sms-hook'
 import { Route as AuthWhatsappWebhookRouteImport } from './routes/auth/whatsapp-webhook'
 import { Route as BusinessIdBusinessIdRouteImport } from './routes/business-id.$businessId'
+import { Route as BusinessIndexRouteImport } from './routes/business/index'
 import { Route as BusinessBusinessSlugRouteImport } from './routes/business.$businessSlug'
 import { Route as BusinessLoginRouteImport } from './routes/business/login'
 import { Route as BusinessSignupRouteImport } from './routes/business/signup'
@@ -188,6 +189,11 @@ const AuthWhatsappWebhookRoute = AuthWhatsappWebhookRouteImport.update({
 const BusinessIdBusinessIdRoute = BusinessIdBusinessIdRouteImport.update({
   id: '/business-id/$businessId',
   path: '/business-id/$businessId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BusinessIndexRoute = BusinessIndexRouteImport.update({
+  id: '/business/',
+  path: '/business/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BusinessBusinessSlugRoute = BusinessBusinessSlugRouteImport.update({
@@ -429,6 +435,7 @@ export interface FileRoutesByFullPath {
   '/pro/$proId': typeof ProProIdRoute
   '/salon/$salonId': typeof SalonSalonIdRoute
   '/staff/signup': typeof StaffSignupRoute
+  '/business/': typeof BusinessIndexRoute
   '/admin/appointments': typeof AuthenticatedAdminAppointmentsRoute
   '/admin/availability': typeof AuthenticatedAdminAvailabilityRoute
   '/admin/billing': typeof AuthenticatedAdminBillingRoute
@@ -489,6 +496,7 @@ export interface FileRoutesByTo {
   '/pro/$proId': typeof ProProIdRoute
   '/salon/$salonId': typeof SalonSalonIdRoute
   '/staff/signup': typeof StaffSignupRoute
+  '/business': typeof BusinessIndexRoute
   '/admin/appointments': typeof AuthenticatedAdminAppointmentsRoute
   '/admin/availability': typeof AuthenticatedAdminAvailabilityRoute
   '/admin/billing': typeof AuthenticatedAdminBillingRoute
@@ -552,6 +560,7 @@ export interface FileRoutesById {
   '/pro/$proId': typeof ProProIdRoute
   '/salon/$salonId': typeof SalonSalonIdRoute
   '/staff/signup': typeof StaffSignupRoute
+  '/business/': typeof BusinessIndexRoute
   '/_authenticated/admin/appointments': typeof AuthenticatedAdminAppointmentsRoute
   '/_authenticated/admin/availability': typeof AuthenticatedAdminAvailabilityRoute
   '/_authenticated/admin/billing': typeof AuthenticatedAdminBillingRoute
@@ -615,6 +624,7 @@ export interface FileRouteTypes {
     | '/pro/$proId'
     | '/salon/$salonId'
     | '/staff/signup'
+    | '/business/'
     | '/admin/appointments'
     | '/admin/availability'
     | '/admin/billing'
@@ -675,6 +685,7 @@ export interface FileRouteTypes {
     | '/pro/$proId'
     | '/salon/$salonId'
     | '/staff/signup'
+    | '/business'
     | '/admin/appointments'
     | '/admin/availability'
     | '/admin/billing'
@@ -737,6 +748,7 @@ export interface FileRouteTypes {
     | '/pro/$proId'
     | '/salon/$salonId'
     | '/staff/signup'
+    | '/business/'
     | '/_authenticated/admin/appointments'
     | '/_authenticated/admin/availability'
     | '/_authenticated/admin/billing'
@@ -789,6 +801,7 @@ export interface RootRouteChildren {
   ProProIdRoute: typeof ProProIdRoute
   SalonSalonIdRoute: typeof SalonSalonIdRoute
   StaffSignupRoute: typeof StaffSignupRoute
+  BusinessIndexRoute: typeof BusinessIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -959,6 +972,13 @@ declare module '@tanstack/react-router' {
       path: '/business-id/$businessId'
       fullPath: '/business-id/$businessId'
       preLoaderRoute: typeof BusinessIdBusinessIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/business/': {
+      id: '/business/'
+      path: '/business'
+      fullPath: '/business/'
+      preLoaderRoute: typeof BusinessIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/business/$businessSlug': {
@@ -1359,6 +1379,7 @@ const rootRouteChildren: RootRouteChildren = {
   ProProIdRoute: ProProIdRoute,
   SalonSalonIdRoute: SalonSalonIdRoute,
   StaffSignupRoute: StaffSignupRoute,
+  BusinessIndexRoute: BusinessIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

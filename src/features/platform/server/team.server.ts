@@ -14,23 +14,31 @@ import { getEmailProvider } from "@/features/notifications/server/email-provider
 const TEAM_INBOX = "developer@dallty.com";
 const SITE = "https://www.dallty.com";
 
-/** `purpose` keeps the key of one page from opening another. */
-export function teamKey(purpose: string, id: string): string {
+const LINK_DAYS = 14;
+
+/** `purpose` keeps the key of one page from opening another; `until` ends it, in seconds. */
+export function teamKey(purpose: string, id: string, until: number): string {
   const secret = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!secret) throw new Error("TEAM_LINK_OFF");
-  return createHmac("sha256", secret).update(`${purpose}:${id}`).digest("base64url");
+  return createHmac("sha256", secret).update(`${purpose}:${id}:${until}`).digest("base64url");
 }
 
-export function assertTeamKey(purpose: string, id: string, key: string) {
-  const expected = Buffer.from(teamKey(purpose, id));
+export function assertTeamKey(purpose: string, id: string, until: number, key: string) {
+  const expected = Buffer.from(teamKey(purpose, id, until));
   const given = Buffer.from(key);
-  if (given.length !== expected.length || !timingSafeEqual(given, expected)) {
+  if (
+    given.length !== expected.length ||
+    !timingSafeEqual(given, expected) ||
+    !(until * 1000 > Date.now())
+  ) {
     throw new Error("TEAM_LINK_WRONG");
   }
 }
 
-export const teamLink = (purpose: string, id: string) =>
-  `${SITE}/auth/${purpose}?id=${id}&key=${teamKey(purpose, id)}`;
+export function teamLink(purpose: string, id: string) {
+  const until = Math.floor(Date.now() / 1000) + LINK_DAYS * 24 * 60 * 60;
+  return `${SITE}/auth/${purpose}?id=${id}&until=${until}&key=${teamKey(purpose, id, until)}`;
+}
 
 /** Never throws: what happened must not fail because of an email. */
 export async function emailTeam(p: {
@@ -125,14 +133,14 @@ export async function serveTeamPage(
   const id = query.get("id") ?? "";
   try {
     if (!/^[0-9a-f-]{36}$/i.test(id)) throw new Error("TEAM_LINK_WRONG");
-    assertTeamKey(purpose, id, query.get("key") ?? "");
+    assertTeamKey(purpose, id, Number(query.get("until")), query.get("key") ?? "");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { assertRateLimit } = await import("@/lib/server/rate-limit.server");
     await assertRateLimit(supabaseAdmin, `${purpose}:${id}`, 60, 10);
     return await show(id, request.method === "POST" ? await request.formData() : null);
   } catch (error) {
     if (error instanceof Error && error.message === "TEAM_LINK_WRONG") {
-      return teamPage({ title: "This link does not work.", status: 404 });
+      return teamPage({ title: "This link does not work, or is too old.", status: 404 });
     }
     console.error(`[${purpose}]`, id, error);
     return teamPage({ title: "Something went wrong. Try again in a minute.", status: 500 });

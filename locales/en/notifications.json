@@ -1,1 +1,7 @@
-{ "title": "Notifications", "mark_all_read": "Mark all read", "loading": "Loading…", "empty": "You're all caught up.", "unread": "unread" }
+{
+  "title": "Notifications",
+  "mark_all_read": "Mark all read",
+  "loading": "Loading…",
+  "empty": "You're all caught up.",
+  "unread": "unread"
+}

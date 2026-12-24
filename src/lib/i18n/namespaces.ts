@@ -5,6 +5,7 @@ export const NAMESPACES = {
   validation: { status: "active" },
   errors: { status: "active" },
   marketplace: { status: "active" },
+  landing: { status: "active" },
   booking: { status: "active" },
   desk: { status: "active" },
   business: { status: "active" },

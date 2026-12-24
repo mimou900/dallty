@@ -22,7 +22,7 @@ export function Footer() {
     {
       title: t("footer_professionals_title"),
       links: [
-        { to: "/business/signup", label: t("menu.list_business") },
+        { to: "/business", label: t("menu.list_business") },
         { to: "/business/login", label: t("menu.business_sign_in") },
         { to: "/staff/signup", label: t("menu.staff_sign_in") },
       ],

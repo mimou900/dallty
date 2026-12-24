@@ -16,6 +16,8 @@ async function handle(request: Request) {
     const { answerSalon, readSalon } =
       await import("@/features/platform/server/salon-approval.server");
 
+    const { clientIpFromHeaders } = await import("@/lib/server/rate-limit.server");
+
     const answer = form?.get("answer");
     const note = String(form?.get("note") ?? "")
       .trim()
@@ -23,7 +25,13 @@ async function handle(request: Request) {
     let notice = "";
     if (answer === "no" && !note) notice = "Write what the salon has to correct.";
     else if (answer === "yes" || answer === "no") {
-      notice = (await answerSalon(supabaseAdmin, id, answer === "yes", note))
+      notice = (await answerSalon(
+        supabaseAdmin,
+        id,
+        answer === "yes",
+        note,
+        clientIpFromHeaders(request.headers),
+      ))
         ? "Done. The salon got an email."
         : "This salon was already answered.";
     }

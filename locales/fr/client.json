@@ -389,7 +389,9 @@
     "skin_clinic": "Clinique de peau",
     "makeup_studio": "Studio de maquillage",
     "hair_studio": "Salon de coiffure",
-    "other": "Autre"
+    "other": "Autre",
+    "lashes": "Cils et sourcils",
+    "permanent_makeup": "Maquillage permanent"
   },
   "service_category": {
     "hair": "Coiffure",

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { assertTeamKey, safe, serveTeamPage, teamKey, teamPage } from "./team.server";
 
 const ID = "00000001-1111-4111-8111-111111111111";
+const SOON = Math.floor(Date.now() / 1000) + 60;
 const open = (query: string) => {
   const show = vi.fn(async () => teamPage({ title: "Shown" }));
   const url = `https://www.dallty.com/auth/salon-request?${query}`;
@@ -16,10 +17,17 @@ beforeEach(() => void vi.stubEnv("SUPABASE_SECRET_KEY", "a secret"));
 afterEach(() => void vi.unstubAllEnvs());
 
 it("knows only its own key", () => {
-  expect(() => assertTeamKey("a", ID, teamKey("a", ID))).not.toThrow();
-  expect(() => assertTeamKey("b", ID, teamKey("a", ID))).toThrow("TEAM_LINK_WRONG");
-  expect(() => assertTeamKey("a", ID.replace("1", "2"), teamKey("a", ID))).toThrow();
-  expect(() => assertTeamKey("a", ID, "short")).toThrow("TEAM_LINK_WRONG");
+  expect(() => assertTeamKey("a", ID, SOON, teamKey("a", ID, SOON))).not.toThrow();
+  expect(() => assertTeamKey("b", ID, SOON, teamKey("a", ID, SOON))).toThrow("TEAM_LINK_WRONG");
+  expect(() => assertTeamKey("a", ID.replace("1", "2"), SOON, teamKey("a", ID, SOON))).toThrow();
+  expect(() => assertTeamKey("a", ID, SOON, "short")).toThrow("TEAM_LINK_WRONG");
+});
+
+it("stops working after its last day, and nobody can move that day", () => {
+  const past = SOON - 3600;
+  expect(() => assertTeamKey("a", ID, past, teamKey("a", ID, past))).toThrow("TEAM_LINK_WRONG");
+  expect(() => assertTeamKey("a", ID, SOON + 1, teamKey("a", ID, SOON))).toThrow();
+  expect(() => assertTeamKey("a", ID, NaN, teamKey("a", ID, NaN))).toThrow("TEAM_LINK_WRONG");
 });
 
 it("shows nothing behind a wrong link", async () => {
@@ -33,7 +41,7 @@ it("shows nothing behind a wrong link", async () => {
 it("makes no key without a secret", () => {
   vi.stubEnv("SUPABASE_SECRET_KEY", "");
   vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "");
-  expect(() => teamKey("a", ID)).toThrow("TEAM_LINK_OFF");
+  expect(() => teamKey("a", ID, SOON)).toThrow("TEAM_LINK_OFF");
 });
 
 it("prints what people typed as text", () => {

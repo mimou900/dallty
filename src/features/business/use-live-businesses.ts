@@ -13,6 +13,8 @@ export type LiveBusiness = Business & {
   state: string;
   city: string;
   businessType: string;
+  /** Its own photo, or null. `image` falls back to a drawing. */
+  cover: string | null;
   /** Null when neither the salon nor its type says it. */
   audience: Audience | null;
   lat: number | null;
@@ -50,6 +52,7 @@ export function mapSearchRowToLiveBusiness(b: SearchRow): LiveBusiness {
     state: provinceOfCity((b.country_code ?? "").toUpperCase(), b.district || b.city || ""),
     city: b.city ?? "",
     businessType: b.business_type ?? "",
+    cover: b.image_url,
     audience: b.audience,
     lat: b.latitude === null || b.latitude === undefined ? null : Number(b.latitude),
     lng: b.longitude === null || b.longitude === undefined ? null : Number(b.longitude),

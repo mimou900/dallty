@@ -389,7 +389,9 @@
     "skin_clinic": "Skin clinic",
     "makeup_studio": "Makeup studio",
     "hair_studio": "Hair studio",
-    "other": "Other"
+    "other": "Other",
+    "lashes": "Brows & lashes",
+    "permanent_makeup": "Permanent makeup"
   },
   "service_category": {
     "hair": "Hair",

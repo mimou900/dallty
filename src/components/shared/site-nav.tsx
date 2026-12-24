@@ -85,7 +85,7 @@ function useNavLinks() {
   const business = isManager
     ? [{ to: home, label: m.businessDashboard, icon: Dashboard }]
     : [
-        { to: "/business/signup" as const, label: m.listBusiness, icon: Store },
+        { to: "/business" as const, label: m.listBusiness, icon: Store },
         { to: "/business/login" as const, label: m.businessSignIn, icon: Briefcase },
         { to: "/staff/signup" as const, label: m.staffSignIn, icon: Users },
       ];

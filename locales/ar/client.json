@@ -389,7 +389,9 @@
     "skin_clinic": "عيادة بشرة",
     "makeup_studio": "استوديو مكياج",
     "hair_studio": "صالون شعر",
-    "other": "أخرى"
+    "other": "أخرى",
+    "lashes": "رموش وحواجب",
+    "permanent_makeup": "مكياج دائم"
   },
   "service_category": {
     "hair": "شعر",

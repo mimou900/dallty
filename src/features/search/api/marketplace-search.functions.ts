@@ -141,7 +141,7 @@ export const searchBusinesses = createServerFn({ method: "POST" })
       district: r.district,
       area: r.area,
       area_ar: r.area_ar,
-      image_url: r.image_url,
+      image_url: r.image_url ?? r.cover_url,
       rating: r.rating,
       review_count: r.review_count,
       price_range: r.price_range,

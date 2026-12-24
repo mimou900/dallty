@@ -7,12 +7,15 @@ import { BusinessCard, BusinessCardSkeleton } from "@/features/business/componen
 import { Footer } from "@/components/shared/footer/footer";
 import { PropImage, type PropName } from "@/components/shared/prop-image";
 import { EMPTY_SELECTION, SearchBar } from "@/features/search/components/search-bar";
+import { Questions } from "@/components/shared/questions";
 import { SectionHeader } from "@/components/shared/section-header";
+import { ThreeSteps } from "@/components/shared/three-steps";
 import { SiteHeader } from "@/components/shared/site-nav";
 import { Button } from "@/components/ui/button";
 import {
   mapSearchRowToLiveBusiness,
   useLiveBusinesses,
+  type LiveBusiness,
   type SearchRow,
 } from "@/features/business/use-live-businesses";
 import {
@@ -87,6 +90,24 @@ const CATEGORIES: { key: string; category: string; prop: PropName }[] = [
   { key: "waxing", category: "Waxing", prop: "waxing" },
 ];
 
+/** Where the most salons are, each with the photo of one of them. */
+function busiestAreas(salons: LiveBusiness[]) {
+  const areas = new Map<
+    string,
+    { name: string; nameAr: string; state: string; image: string; count: number }
+  >();
+  for (const b of salons) {
+    const name = b.en.area;
+    if (!name || !b.cover) continue;
+    const known = areas.get(name);
+    if (known) known.count += 1;
+    else {
+      areas.set(name, { name, nameAr: b.ar.area, state: b.state, image: b.cover, count: 1 });
+    }
+  }
+  return [...areas.values()].sort((a, b) => b.count - a.count).slice(0, 6);
+}
+
 function Index() {
   const { lang } = useLocale();
   const { t } = useTranslation(["marketplace", "common"]);
@@ -112,7 +133,11 @@ function Index() {
       near && b.lat != null && b.lng != null ? haversineKm(near, { lat: b.lat, lng: b.lng }) : null,
   }));
   if (near) salons.sort((a, b) => (a.km ?? Infinity) - (b.km ?? Infinity));
-  const recommended = salons.slice(0, SHOWN);
+  // Only the kinds that some salon here offers, so a choice is never empty.
+  const kinds = CATEGORIES.filter((c) => salons.some((b) => b.businessType === c.category));
+  const [kind, setKind] = useState<string | null>(null);
+  const recommended = salons.filter((b) => !kind || b.businessType === kind).slice(0, SHOWN);
+  const areas = busiestAreas(salons);
   const galleries = useBusinessGalleries(
     recommended.map((b) => b.id),
     // Only when it covers the salons on screen: the list may have been refreshed since.
@@ -228,6 +253,27 @@ function Index() {
                   {t("location_blocked")}
                 </p>
               )}
+              {kinds.length > 1 && (
+                <div
+                  role="group"
+                  aria-label={t("explore_title")}
+                  className="scrollbar-hide -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0"
+                >
+                  {[null, ...kinds].map((c) => (
+                    <button
+                      key={c?.key ?? "all"}
+                      type="button"
+                      aria-pressed={kind === (c?.category ?? null)}
+                      onClick={() => setKind(c?.category ?? null)}
+                      className="min-h-11 shrink-0 rounded-full border px-4 font-semibold aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+                    >
+                      {c
+                        ? t(`categories.${c.key}` as NamespaceKeyMap["marketplace"])
+                        : t("kind_all")}
+                    </button>
+                  ))}
+                </div>
+              )}
               {isError && recommended.length === 0 ? (
                 <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2" role="status">
                   <p className="text-muted-foreground">{t("recommended_unavailable")}</p>
@@ -258,6 +304,52 @@ function Index() {
             </section>
           )}
 
+          {areas.length > 2 && (
+            <section className="pt-12 sm:pt-16">
+              <h2 className="text-h2 text-balance">{t("areas_title")}</h2>
+              <ul className="scrollbar-hide -mx-4 mt-5 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-0 lg:grid-cols-6">
+                {areas.map((area) => (
+                  <li key={area.name} className="w-40 shrink-0 snap-start sm:w-auto">
+                    <Link
+                      to="/search"
+                      search={{ ...DEFAULT_SEARCH, state: area.state, city: area.name }}
+                      className="group relative flex aspect-[4/5] flex-col justify-end overflow-hidden rounded-3xl bg-(--hero) p-4 text-white"
+                    >
+                      <img
+                        src={area.image}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        className="absolute inset-0 size-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      />
+                      <span
+                        aria-hidden
+                        className="absolute inset-0 bg-linear-to-t from-black/80 via-black/20 to-transparent"
+                      />
+                      <span className="relative text-lg font-semibold leading-tight">
+                        {lang === "ar" ? area.nameAr : area.name}
+                      </span>
+                      <span className="relative text-sm text-white/90">
+                        {area.count === 1 ? t("areas_one") : t("areas_many", { v1: area.count })}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          <div className="pt-14 sm:pt-20">
+            <ThreeSteps
+              title={t("how_title")}
+              steps={[
+                { prop: "chair", title: t("how_1"), text: t("how_1_sub") },
+                { prop: "calendar", title: t("how_2"), text: t("how_2_sub") },
+                { prop: "celebrate", title: t("how_3"), text: t("how_3_sub") },
+              ]}
+            />
+          </div>
+
           <div className="grid grid-cols-1 gap-4 pb-14 pt-12 sm:pt-16 md:grid-cols-5 md:gap-5 lg:pb-20">
             <section className="relative flex flex-col items-start justify-end overflow-hidden rounded-4xl bg-pink-soft p-6 pt-40 sm:p-8 sm:pt-48 md:col-span-3 lg:min-h-80 lg:pt-8">
               <PropImage
@@ -280,9 +372,19 @@ function Index() {
               <h2 className="text-h2 max-w-[12ch] text-balance">{t("professional_title")}</h2>
               <p className="mt-2 max-w-xs text-pretty">{t("professional_sub")}</p>
               <Button asChild variant="lime" size="lg" className="mt-5">
-                <Link to="/business/signup">{t("professional_cta")}</Link>
+                <Link to="/business">{t("professional_cta")}</Link>
               </Button>
             </section>
+          </div>
+
+          <div className="pb-16 lg:pb-24">
+            <Questions
+              title={t("faq_title")}
+              items={(["free", "pay", "cancel", "sure"] as const).map((q) => [
+                t(`faq_${q}`),
+                t(`faq_${q}_a`),
+              ])}
+            />
           </div>
         </div>
       </main>

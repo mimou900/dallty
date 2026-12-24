@@ -1,1 +1,5 @@
-{ "nav_services": "Services", "quick_add_service": "Ajouter un service", "palette_heading": "Services" }
+{
+  "nav_services": "Services",
+  "quick_add_service": "Ajouter un service",
+  "palette_heading": "Services"
+}
