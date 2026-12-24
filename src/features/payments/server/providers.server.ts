@@ -176,6 +176,43 @@ export function stripe(key: string): PaymentProvider {
   };
 }
 
+const accepted = new Map<OnlineMethod, boolean>();
+
+/**
+ * Whether the company takes our key, asked once per server by reading a bill that does not exist.
+ * A wrong key then says "Soon", instead of failing when someone wants to pay. When the company
+ * does not answer, the method stays on and is asked about again next time.
+ */
+export async function isReady(method: OnlineMethod): Promise<boolean> {
+  const known = accepted.get(method);
+  if (known !== undefined) return known;
+  const [url, key] =
+    method === "card"
+      ? ["https://api.stripe.com/v1/checkout/sessions/none", process.env["STRIPE_SECRET_KEY"]]
+      : [`${slickPayBase()}/users/invoices/0`, process.env["SLICKPAY_PUBLIC_KEY"]];
+  if (!key) return false;
+  try {
+    const { status } = await fetch(url, {
+      headers: { Authorization: `Bearer ${key}`, Accept: "application/json" },
+      redirect: "manual",
+      signal: AbortSignal.timeout(4_000),
+    });
+    const ready = status !== 401 && status !== 403;
+    const log = ready ? console.info : console.error;
+    log(`[payments] ${method}: key ${ready ? "accepted" : "refused"} (${status})`);
+    if (status < 500) accepted.set(method, ready);
+    return ready;
+  } catch {
+    // A key with a stray line break or accent cannot even be sent: that is ours to fix.
+    return /^[\x21-\x7e]+$/.test(key);
+  }
+}
+
+function slickPayBase(): string {
+  const host = process.env["SLICKPAY_SANDBOX"] === "true" ? "devapi" : "prodapi";
+  return `https://${host}.slick-pay.com/api/v2`;
+}
+
 /** Null until its key is set in Vercel: the choice then says "Soon". */
 export function providerFor(method: OnlineMethod): PaymentProvider | null {
   if (method === "card") {
@@ -183,7 +220,5 @@ export function providerFor(method: OnlineMethod): PaymentProvider | null {
     return key ? stripe(key) : null;
   }
   const key = process.env["SLICKPAY_PUBLIC_KEY"];
-  if (!key) return null;
-  const host = process.env["SLICKPAY_SANDBOX"] === "true" ? "devapi" : "prodapi";
-  return slickPay(key, `https://${host}.slick-pay.com/api/v2`);
+  return key ? slickPay(key, slickPayBase()) : null;
 }

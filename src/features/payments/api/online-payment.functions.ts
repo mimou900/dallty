@@ -4,10 +4,11 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { sanitizeDbError } from "@/lib/server/db-error.server";
 import { ONLINE_METHODS } from "@/features/payments/online-methods";
 
-/** Which ways to pay online are switched on, by their keys being there. */
+/** Which ways to pay online are switched on, by their keys being there and accepted. */
 export const onlinePaymentMethods = createServerFn({ method: "GET" }).handler(async () => {
-  const { providerFor } = await import("@/features/payments/server/providers.server");
-  return ONLINE_METHODS.filter((method) => providerFor(method));
+  const { isReady } = await import("@/features/payments/server/providers.server");
+  const ready = await Promise.all(ONLINE_METHODS.map(isReady));
+  return ONLINE_METHODS.filter((_, i) => ready[i]);
 });
 
 /** Returns the page to pay on, or null when the booking is already paid. */
