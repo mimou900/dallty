@@ -198,6 +198,7 @@ export function PersonForm({
           file={photo}
           onChange={setPhoto}
           currentUrl={start.avatarUrl}
+          shape="round"
           className="size-28"
         />
         <TextInput

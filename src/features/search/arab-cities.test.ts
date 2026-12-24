@@ -8,10 +8,24 @@ describe("places", () => {
     expect(algiers?.cities).toHaveLength(57);
   });
 
+  it("has the 69 wilayas and 1,541 communes of the 2026 law", () => {
+    const wilayas = provincesFor("DZ");
+    expect(wilayas).toHaveLength(69);
+    expect(wilayas.flatMap((w) => w.cities)).toHaveLength(1541);
+    for (const w of wilayas) {
+      expect(new Set(w.cities.map((c) => c.en)).size, w.en).toBe(w.cities.length);
+      for (const c of [w, ...w.cities]) {
+        expect(c.en).toMatch(/^[A-ZÀ-Ý][\p{L}' ]+$/u);
+        expect(c.ar).toMatch(/^[\u0621-\u064a ]+$/);
+      }
+    }
+  });
+
   it("finds the wilaya however the city is written", () => {
     for (const city of ["Alger", "Algiers", "Hydra", "Cheraga", "Chéraga", "الشراقة"])
       expect(provinceOfCity("DZ", city)).toBe("Algiers");
-    expect(provinceOfCity("DZ", "Tipasa")).toBe("Tipasa");
+    expect(provinceOfCity("DZ", "Tipasa")).toBe("Tipaza");
+    expect(provinceOfCity("DZ", "Bou Saada")).toBe("Bou Saâda");
     expect(provinceOfCity("DZ", "")).toBe("");
   });
 

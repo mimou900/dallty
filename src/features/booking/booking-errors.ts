@@ -63,6 +63,12 @@ export function bookingErrorMessage(
       return tb("hold.error_minimum_notice");
     case "BOOKING_LIMIT_REACHED":
       return tb("hold.error_limit_reached");
+    case "BOOKING_LIMIT_SALON":
+      return tb("hold.error_limit_salon");
+    case "BOOKING_LIMIT_HOUR":
+      return tb("hold.error_limit_hour");
+    case "BOOKING_LIMIT_DAY":
+      return tb("hold.error_limit_day");
     case "INVALID_BOOKING_CONTEXT":
       return tb("hold.error_invalid_context");
     case "CUSTOMER_ACCOUNT_REQUIRED":

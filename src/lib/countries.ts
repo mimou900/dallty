@@ -36,7 +36,8 @@ export function formatInTimezone(
 ) {
   const d = typeof date === "string" ? new Date(date) : date;
   try {
-    return new Intl.DateTimeFormat(lang, {
+    // Algerian Arabic: the month names people use here (جانفي, not يناير), and usual digits.
+    return new Intl.DateTimeFormat(lang === "ar" ? "ar-DZ" : lang, {
       ...options,
       timeZone: timezone || undefined,
     }).format(d);

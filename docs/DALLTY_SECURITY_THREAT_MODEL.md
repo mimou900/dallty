@@ -37,7 +37,8 @@ this project, not assumed:
 ## Attacker goals and defenses
 
 ### Create fake/disposable accounts
-- **Defense:** `email_domain_rules` classification + `handle_new_user()` hard block
+
+- **Defense:** `email_domain_rules` classification + a hard block on `auth.users`
   (Project 02 addendum). Disposable/blocked domains cannot complete signup at all — verified
   by direct test (`mailinator.com` signup fails with zero rows created).
 - **Residual gap:** no CAPTCHA (none configured in this Supabase project), so a script can
@@ -45,6 +46,7 @@ this project, not assumed:
   limits allow. See "Deferred" below.
 
 ### Brute-force authentication / OTP abuse
+
 - **Defense:** `check_login_throttle`/`record_login_attempt` (5 attempts/15min per email,
   Project 00), OTP resend cooldown + max-attempts (Project 00), server-side OTP step-up
   enforcement for privileged roles (Project 02, `auth_step_up_sessions`).
@@ -57,6 +59,7 @@ this project, not assumed:
   highest-priority open security item across Projects 00-03.
 
 ### Enumerate accounts (email/phone existence)
+
 - **Defense:** password-reset (`resetPasswordForEmail`) returns success regardless of
   existence, by Supabase's own design. `checkEmailHasAccount`/`checkPhoneHasAccount` are
   intentionally allowed to reveal existence (normal signup-duplicate-check UX, not the
@@ -64,10 +67,11 @@ this project, not assumed:
   stop volume-based scanning.
 
 ### Scrape businesses/phone numbers/emails
+
 - **Defense, verified by direct audit (not assumed):** every anonymous-reachable query and
   server function was traced in this project — none returns customer/staff PII or private
   business contact fields. Column-level Postgres GRANTs exclude PII from the public role
-  entirely, and every function that *does* read PII via the service-role client is gated by
+  entirely, and every function that _does_ read PII via the service-role client is gated by
   `requireSupabaseAuth` + an ownership/role assertion. No fix was needed here; the existing
   architecture already holds.
 - **Residual gap:** public `/search` had no row-count bound at all (fetched the entire
@@ -75,12 +79,14 @@ this project, not assumed:
   paginated/rate-limited search endpoint is the correct long-term fix (see Deferred).
 
 ### Spam bookings / reserve slots repeatedly
+
 - **Current state (unchanged by this project, Booking Engine not in scope):** no hold/lock
   concept exists; only exact-timestamp double-booking is prevented at the DB level (Project
   00/01 findings, still true). `createGuestBooking` now has a per-IP rate limit (Project 03).
   Full concurrency-safe booking-hold infrastructure is Booking Engine project scope.
 
 ### Bypass frontend restrictions / access another business's data (IDOR/BOLA)
+
 - **Defense, verified by direct attack simulation in this project:** created two unrelated
   businesses, signed in as one owner, attempted to read and update the other's private
   columns directly via PostgREST — both attempts failed completely (`permission denied`).
@@ -89,7 +95,7 @@ this project, not assumed:
   `security.permission_denied` security event on denial.
 - **Found and fixed in this project — the most serious issue in the whole audit:** the
   `bookings` table's UPDATE RLS policy checked only row ownership (`customer_id =
-  auth.uid()`), not which columns changed. A signed-in customer could PATCH their own
+auth.uid()`), not which columns changed. A signed-in customer could PATCH their own
   booking's `payment_status`, `total_price`, `staff_id`, `service_id`, or `business_id`
   directly via PostgREST — completely bypassing the app's own payment/reassignment UI, which
   only ever sent safe fields but provided no actual protection since the underlying grant was
@@ -99,6 +105,7 @@ this project, not assumed:
   customer cancellation and owner payment-marking both still succeed.
 
 ### Mass assignment (submit `role: SUPER_ADMIN`, `payment_status: PAID`, etc.)
+
 - **Defense:** every server function reviewed uses explicit field allowlists or
   strict-mode Zod schemas (which strip unknown keys by default) for anything touching a
   sensitive column. `guard_business_marketplace()` (pre-existing) blocks non-admin changes to
@@ -110,6 +117,7 @@ this project, not assumed:
   cross-business version of this attack.
 
 ### Upload malicious files
+
 - **Found and fixed in this project:** upload validation (size, MIME type) existed only in
   client-side JavaScript across all 5 upload call sites, trivially bypassed by calling
   Supabase Storage's REST API directly with a valid session token — and 2 of the 5 paths
@@ -126,6 +134,7 @@ this project, not assumed:
   project — see Deferred.
 
 ### Overload APIs / consume excessive database resources
+
 - **Defense:** all list/search endpoints reviewed either had pre-existing hardcoded row caps
   (5-5000 rows depending on endpoint, all server-controlled, never client-adjustable) or
   Zod-enforced page-size maximums (Super Admin directory, capped at 100/page). The one
@@ -134,6 +143,7 @@ this project, not assumed:
   confirmed by direct grep of every call site.
 
 ### XSS
+
 - **Verified, no fix needed:** exactly one `dangerouslySetInnerHTML` exists in the entire
   codebase (a shadcn chart-theming component injecting developer-supplied CSS custom
   properties, never user content). No markdown-to-HTML rendering path exists. Business
@@ -142,11 +152,12 @@ this project, not assumed:
   (PDF export), unrelated to and not applied to any user-content rendering path.
 
 ### Information disclosure via error messages
+
 - **Found and partially fixed in this project:** the dominant server-function error pattern
   (`throw new Error(error.message)`, ~50+ call sites) lets raw Postgres error text — which
   can reveal table/column/constraint names — reach the browser, since TanStack Start's RPC
   layer serializes thrown errors back to the client by design (confirmed: this happens
-  *before* `errorMiddleware` ever sees it, which only catches genuinely unhandled crashes).
+  _before_ `errorMiddleware` ever sees it, which only catches genuinely unhandled crashes).
   Fixed for the 4 customer/anonymous-facing files (`account.functions.ts`,
   `email-trust.functions.ts`, `business-slug.functions.ts`, `business-settings.functions.ts`
   — 24 call sites) via a new `sanitizeDbError()` helper that logs the real error server-side
@@ -159,6 +170,7 @@ this project, not assumed:
   follow-up, not silently left broken.
 
 ### Bot/automated abuse generally
+
 - **Defense:** a provider-agnostic `BotChallengeLevel` abstraction (`NO_CHALLENGE`/
   `RISK_CHALLENGE`/`REQUIRED_CHALLENGE`) exists (`src/features/auth/server/bot-challenge.server.ts`), using a
   real signal (rate-limit-bucket consumption percentage) rather than a fabricated score, per
@@ -168,8 +180,10 @@ this project, not assumed:
   provider is enabled.
 
 ### Future systems (payments, coupons, affiliates, reviews) — foundation only
+
 Per the brief's own explicit instruction, none of these systems exist yet and none were
-built in this project. What *was* built as reusable foundation for them:
+built in this project. What _was_ built as reusable foundation for them:
+
 - **Idempotency** (`idempotency_keys` table + `withIdempotency()` helper) — scoped to
   actor+operation+key, never a timestamp, caches the original response so a legitimate retry
   doesn't re-execute a future booking/payment/refund.

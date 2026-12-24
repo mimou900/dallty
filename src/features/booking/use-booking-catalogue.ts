@@ -1,3 +1,4 @@
+import { byPopularity, popularServices } from "@/features/business/popular-services";
 import { useMemo } from "react";
 import { useQuery, useQueries } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -29,6 +30,7 @@ export function useBookingCatalogue({
     queryKey: ["services", business?.id],
     enabled: Boolean(business?.id),
     queryFn: async () => {
+      const popular = popularServices(business!.id);
       const { data, error } = await supabase
         .from("services")
         .select("*")
@@ -36,7 +38,7 @@ export function useBookingCatalogue({
         .eq("is_active", true)
         .order("price");
       if (error) throw error;
-      return data;
+      return byPopularity(data, await popular);
     },
   });
 

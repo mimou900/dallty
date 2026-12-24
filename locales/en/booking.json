@@ -84,7 +84,6 @@
     "sort_newest": "Newest first"
   },
   "hold": {
-    "countdown": "Held {{mm}}:{{ss}}",
     "expired_message": "Your held time has expired. Pick a new time to continue.",
     "pick_new_time": "Pick a new time",
     "try_again": "Try again",
@@ -103,7 +102,13 @@
     "error_network": "Connection problem — please check your internet and try again.",
     "error_generic": "Something went wrong confirming your booking. Please try again.",
     "error_customer_account_required": "You're signed in with a business or admin account. Customer bookings require a customer account.",
-    "sign_out_continue_as_customer": "Sign out and continue as customer"
+    "sign_out_continue_as_customer": "Sign out and continue as customer",
+    "keeping": "We're keeping this time for you",
+    "keeping_sub": "Finish before the end, or it goes back to everyone.",
+    "almost_over": "Almost over: finish now",
+    "error_limit_salon": "You already have an upcoming appointment here. Move or cancel it to book another.",
+    "error_limit_hour": "Two bookings an hour at most. Try again a little later.",
+    "error_limit_day": "Five bookings a day at most. Try again tomorrow."
   },
   "customer_status": {
     "confirmed": "Confirmed",

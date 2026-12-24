@@ -75,5 +75,14 @@
   "footer_app_soon": "Android and iPhone apps are on the way.",
   "not_found_title": "This page doesn't exist",
   "not_found_sub": "The link may be old or mistyped.",
-  "go_home": "Back to home"
+  "go_home": "Back to home",
+  "photo_adjust": "Adjust the photo",
+  "photo_move": "Drag to move, pinch to zoom",
+  "photo_zoom": "Zoom",
+  "photo_smaller": "Zoom out",
+  "photo_larger": "Zoom in",
+  "photo_turn": "Turn the photo",
+  "photo_use": "Use this photo",
+  "photo_unreadable": "This file can't be opened. Choose another photo.",
+  "photo_not_saved": "The photo wasn't saved. Try again."
 }

@@ -196,9 +196,6 @@
   "add_another_eg_a_specific_dye": "Autre, par ex. un colorant précis",
   "add_another_allergy": "Ajouter une autre allergie",
   "add": "Ajouter",
-  "profile_saved": "Profil enregistré",
-  "please_choose_a_photo": "Choisissez une photo",
-  "that_photo_is_too_large_try": "Photo trop lourde, choisissez-en une de moins de 30 Mo",
   "photo_updated": "Photo mise à jour",
   "upload_failed": "Échec de l'envoi",
   "your_profile": "Votre profil",
@@ -220,7 +217,6 @@
   "beauty_notes": "Notes beauté",
   "anything_a_specialist_should_know_before": "Ce qu'un spécialiste doit savoir avant votre visite",
   "im_usually_looking_for": "Je recherche en général",
-  "save_profile": "Enregistrer le profil",
   "appointment_moved": "Rendez-vous déplacé",
   "could_not_reschedule": "Impossible de déplacer le rendez-vous",
   "back_to_bookings": "Retour aux réservations",
@@ -500,5 +496,14 @@
   "pay_see_booking": "Voir mon rendez-vous",
   "coupon_add": "Ajouter un code promo",
   "coupon_remove": "Retirer le code promo",
-  "km_from_you": "À {{v1}} km de vous"
+  "km_from_you": "À {{v1}} km de vous",
+  "autosave": "Tout s'enregistre tout seul",
+  "saving": "Enregistrement…",
+  "saved_now": "Enregistré",
+  "not_saved": "Pas enregistré. Touchez pour réessayer",
+  "about_pro": "À propos de {{v1}}",
+  "specialties": "Spécialités",
+  "salon_photos": "Photos du salon",
+  "salon_services": "Prestations du salon",
+  "same_salon": "Dans le même salon"
 }

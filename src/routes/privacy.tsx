@@ -14,7 +14,7 @@ export const Route = createFileRoute("/privacy")({
   component: PrivacyPage,
 });
 
-const LAST_UPDATED = "December 23, 2026";
+const LAST_UPDATED = "December 24, 2026";
 
 function PrivacyPage() {
   return (
@@ -62,7 +62,9 @@ function PrivacyPage() {
             <li>
               <strong>Device and usage information:</strong> standard technical data such as IP
               address, browser type, and pages visited, collected automatically to keep the service
-              secure and working correctly.
+              secure and working correctly. When you book, a cookie and a scrambled copy of your IP
+              address are used to limit how many bookings one device can make. The scrambled copies
+              are deleted after 30 days.
             </li>
           </ul>
         </section>

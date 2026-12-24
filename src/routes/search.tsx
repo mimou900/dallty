@@ -37,7 +37,7 @@ import { useBusinessGalleries } from "@/features/business/use-business-galleries
 import { useBreakpoint } from "@/hooks/use-breakpoint";
 import { useSearchResults, type ViewportBounds } from "@/features/search/use-search-results";
 import { haversineKm, useUserLocation } from "@/features/search/use-user-location";
-import { inCommune, provincesFor } from "@/features/search/arab-cities";
+import { inCommune, provinceOfCity, provincesFor } from "@/features/search/arab-cities";
 import { getTravelTimes } from "@/features/search/api/geo.functions";
 import { dirFor, useLocale } from "@/lib/i18n";
 import { useTranslation } from "@/lib/i18n/hooks";
@@ -185,7 +185,7 @@ function SearchPage() {
   // The URL is the source of truth; the search bar just shows it.
   const selection = useMemo<SearchSelection>(() => {
     const category = categories.data?.find((c) => c.default_name === params.category);
-    const wilaya = provincesFor("DZ").find((w) => w.en === params.state);
+    const wilaya = provincesFor("DZ").find((w) => w.en === provinceOfCity("DZ", params.state));
     const commune = wilaya?.cities.find((c) => c.en === params.city);
     return {
       service: params.service
@@ -201,7 +201,7 @@ function SearchPage() {
         params.state || params.city
           ? {
               kind: "place",
-              wilaya: params.state,
+              wilaya: wilaya?.en ?? params.state,
               wilayaAr: wilaya?.ar ?? params.state,
               commune: params.city,
               communeAr: commune?.ar ?? params.city,
@@ -296,7 +296,10 @@ function SearchPage() {
     let list = results.businesses.filter((b) => receives(b.audience, params.gender));
     if (params.city)
       list = list.filter((b) => inCommune({ area: b.en.area, city: b.city }, params.city));
-    else if (params.state) list = list.filter((b) => b.state === params.state);
+    else if (params.state) {
+      const wilaya = provinceOfCity("DZ", params.state) || params.state;
+      list = list.filter((b) => b.state === wilaya);
+    }
     if (params.type) {
       const kw = params.type.toLowerCase();
       list = list.filter((b) => b.businessType.toLowerCase().includes(kw));
@@ -761,7 +764,8 @@ function SearchPage() {
           onClick={() => update({ map: !params.map })}
           className={`fixed z-20 flex min-h-12 items-center gap-2 rounded-full bg-primary px-5 font-semibold text-primary-foreground shadow-elevation-medium lg:hidden ${
             phoneMap
-              ? "end-3 top-[calc(9.125rem+env(safe-area-inset-top))] me-14"
+              ? // Same place as the button that opened the map; the row of salons sits under it.
+                `left-1/2 -translate-x-1/2 ${mapPins.some((p) => p.lat != null) ? "bottom-[calc(13.75rem+env(safe-area-inset-bottom))]" : "bottom-[calc(5.75rem+env(safe-area-inset-bottom))]"}`
               : "above-nav bottom-[calc(5.75rem+env(safe-area-inset-bottom))] left-1/2 [--above-nav-x:-50%]"
           }`}
         >

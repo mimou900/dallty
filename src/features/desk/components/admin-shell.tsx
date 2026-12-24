@@ -10,7 +10,7 @@ import { AddBookingProvider, useAddBooking } from "@/features/desk/components/ad
 import { Button } from "@/components/ui/button";
 import { FullPage } from "@/components/ui/full-page";
 import { Switch } from "@/components/ui/switch";
-import { IconTile } from "@/components/shared/tiles";
+import { ROW, RowBody, RowGroup } from "@/components/shared/row-list";
 import { NotificationCenter } from "@/features/notifications/components/notification-center";
 import wordmarkUrl from "@/assets/dallty-wordmark.webp";
 import { LANGUAGES, useLocale } from "@/lib/i18n";
@@ -31,6 +31,15 @@ import {
 } from "@/features/desk/navigation";
 import { GlobalCommand } from "@/features/desk/components/command-palette";
 import { useTheme } from "@/features/desk/use-theme";
+
+const MENU_TITLES: Record<string, NamespaceKeyMap["desk"]> = {
+  section_today: "menu_day",
+  section_my_work: "menu_day",
+  section_business: "menu_salon",
+  section_feedback: "menu_salon",
+  section_finance: "menu_money",
+  section_account: "menu_other",
+};
 
 /* --------------------------------- shell ---------------------------------- */
 
@@ -148,19 +157,18 @@ export function AdminShell({ children }: { children: ReactNode }) {
     navigate({ to: "/business/login", replace: true });
   }
 
-  const renderTile = (item: NavItem) => (
-    <Link
-      key={item.to}
-      to={item.to}
-      // The menu itself is a step in the history: take its place, so Back skips it.
-      replace
-      className={`press flex min-h-28 flex-col items-center justify-center gap-2 rounded-3xl border bg-card p-2 text-center text-sm font-semibold leading-tight ${
-        pathname === item.to ? "border-2 border-primary" : ""
-      }`}
-    >
-      <IconTile icon={item.icon} className="size-12" />
-      {label(item)}
-    </Link>
+  const renderRow = (item: NavItem) => (
+    <li key={item.to}>
+      <Link
+        to={item.to}
+        // The menu itself is a step in the history: take its place, so Back skips it.
+        replace
+        aria-current={pathname === item.to ? "page" : undefined}
+        className={`${ROW} aria-[current]:bg-secondary`}
+      >
+        <RowBody icon={item.icon} label={label(item)} about={item.about ? tDesk(item.about) : ""} />
+      </Link>
+    </li>
   );
 
   const renderLink = (item: NavItem) => {
@@ -353,8 +361,12 @@ export function AdminShell({ children }: { children: ReactNode }) {
             {isPlatformAdmin ? (
               nav
             ) : (
-              <nav className="grid grid-cols-3 gap-2">
-                {businessSections.flatMap((section) => section.items).map(renderTile)}
+              <nav className="space-y-5">
+                {businessSections.map((section) => (
+                  <RowGroup key={section.labelKey} title={tDesk(MENU_TITLES[section.labelKey])}>
+                    {section.items.map(renderRow)}
+                  </RowGroup>
+                ))}
               </nav>
             )}
             {preferences}

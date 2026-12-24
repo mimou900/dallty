@@ -1,21 +1,21 @@
 import { useEffect, useRef, useState } from "react";
-import { Camera, Trash } from "@/components/icons";
+import { Camera, Crop, Trash } from "@/components/icons";
 import { toast } from "sonner";
 
 import { useTranslation } from "@/lib/i18n/hooks";
-import { shrinkPhoto } from "@/lib/shrink-photo";
+import { PhotoEditor, type PhotoShape } from "@/components/shared/photo-editor";
 import { cn } from "@/lib/utils";
 
 /**
- * One photo: tap to choose, tap again to change. The file stays in memory so
- * it can be uploaded when the form is saved.
+ * One photo: tap to choose, place it in its frame, tap again to change. The file stays in memory
+ * so it can be uploaded when the form is saved.
  */
 export function ImageDrop({
   label,
   file,
   onChange,
   currentUrl,
-  aspect = "square",
+  shape = "square",
   className,
 }: {
   label: string;
@@ -23,10 +23,11 @@ export function ImageDrop({
   onChange: (file: File | null) => void;
   /** Already saved photo, shown until a new one is chosen. */
   currentUrl?: string | null;
-  aspect?: "square" | "wide";
+  shape?: PhotoShape;
   className?: string;
 }) {
   const { t } = useTranslation("desk");
+  const { t: tc } = useTranslation("common");
   const inputRef = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<string | null>(null);
 
@@ -37,11 +38,23 @@ export function ImageDrop({
     return () => URL.revokeObjectURL(url);
   }, [file]);
 
-  async function pick(next: File | null | undefined) {
+  // The photo as it was chosen, so it can be placed again without losing its edges.
+  const [chosen, setChosen] = useState<Blob | null>(null);
+  const [editing, setEditing] = useState<Blob | null>(null);
+
+  function pick(next: File | null | undefined) {
     if (!next) return;
-    const small = await shrinkPhoto(next);
-    if (small) onChange(small);
-    else toast.error(t("photo_bad"));
+    setChosen(next);
+    setEditing(next);
+  }
+
+  async function adjust() {
+    try {
+      const original = file && chosen;
+      setEditing(original || (await (await fetch(currentUrl!)).blob()));
+    } catch {
+      toast.error(t("photo_bad"));
+    }
   }
 
   const shown = preview ?? currentUrl;
@@ -53,11 +66,11 @@ export function ImageDrop({
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => {
           e.preventDefault();
-          void pick(e.dataTransfer.files?.[0]);
+          pick(e.dataTransfer.files?.[0]);
         }}
         className={cn(
           "relative overflow-hidden rounded-3xl bg-secondary",
-          aspect === "wide" ? "aspect-[16/8]" : "size-36",
+          shape === "wide" ? "aspect-[16/8]" : "size-36",
           className,
         )}
       >
@@ -75,6 +88,16 @@ export function ImageDrop({
             </span>
           )}
         </button>
+        {shown && (
+          <button
+            type="button"
+            onClick={() => void adjust()}
+            aria-label={tc("photo_adjust")}
+            className="press absolute bottom-2 start-2 grid size-11 place-items-center rounded-full bg-background"
+          >
+            <Crop className="size-5" />
+          </button>
+        )}
         {file && (
           <button
             type="button"
@@ -93,9 +116,15 @@ export function ImageDrop({
         aria-label={label}
         className="hidden"
         onChange={(e) => {
-          void pick(e.target.files?.[0]);
+          pick(e.target.files?.[0]);
           e.target.value = "";
         }}
+      />
+      <PhotoEditor
+        photo={editing}
+        shape={shape}
+        onDone={onChange}
+        onClose={() => setEditing(null)}
       />
     </div>
   );

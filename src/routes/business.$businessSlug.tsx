@@ -21,6 +21,7 @@ import { BusinessPageHeader } from "@/features/business/components/business-page
 import { BusinessOverview } from "@/features/business/components/business-overview";
 import { BranchStep } from "@/features/booking/components/branch-step";
 import { BookingProgress } from "@/features/booking/components/booking-progress";
+import { HoldCountdown } from "@/features/booking/components/hold-countdown";
 import { ServiceStep } from "@/features/booking/components/service-step";
 import { SpecialistStep } from "@/features/booking/components/specialist-step";
 import { DateStep } from "@/features/booking/components/date-step";
@@ -209,6 +210,7 @@ function BusinessPage() {
         {tab === "book" && (branchId || !needsBranchChoice) && (
           <>
             <BookingProgress flow={flow} />
+            {step >= INFO_STEP && <HoldCountdown flow={flow} />}
 
             {/* Step 1 — service */}
             {step === 0 && <ServiceStep flow={flow} />}

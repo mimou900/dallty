@@ -1,6 +1,5 @@
 import { ShieldAlert } from "@/components/icons";
 import { CouponBox } from "@/features/booking/components/coupon-box";
-import { HoldCountdown } from "@/features/booking/components/hold-countdown";
 import { HoldExpired } from "@/features/booking/components/hold-expired";
 import { PriceLines } from "@/features/booking/components/price-lines";
 import type { BookingFlow } from "@/features/booking/use-booking-flow";
@@ -11,19 +10,15 @@ import { useTranslation } from "@/lib/i18n/hooks";
 
 export function PaymentStep({ flow }: { flow: BookingFlow }) {
   const { t: tc } = useTranslation("client");
-  const { t: tb } = useTranslation("booking");
   const { lang } = useLocale();
-  const { bookingPhase, holdSecondsLeft, business, promo, basePrice, currency } = flow;
+  const { business, promo, basePrice, currency } = flow;
   const { payWith, setPayWith, instant, notJoined } = flow;
 
   return (
     <section className="mt-7 animate-fade-up">
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
-        <h2 id="pay-title" className="text-h2">
-          {tc("pay_title")}
-        </h2>
-        <HoldCountdown phase={bookingPhase} secondsLeft={holdSecondsLeft} tb={tb} />
-      </div>
+      <h2 id="pay-title" className="text-h2">
+        {tc("pay_title")}
+      </h2>
       <HoldExpired flow={flow} />
 
       <PaymentOptions

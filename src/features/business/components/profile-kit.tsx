@@ -140,15 +140,24 @@ export type ProfileService = {
   duration_minutes: number;
   price: number | string;
   discount_price: number | string | null;
+  /** 0 for the most booked, then 1, 2... Nothing when it has no bookings. */
+  popularity?: number;
 };
 
-/** Types with the most services first; services without a price after the ones with one. */
+/**
+ * Types of service, with the type of the most booked service first. Until a salon has bookings:
+ * the types with the most services first. Services without a price always come last in theirs.
+ */
 export function groupServices(services: ProfileService[]): [string, ProfileService[]][] {
   const groups = new Map<string, ProfileService[]>();
-  for (const s of services) groups.set(s.category, [...(groups.get(s.category) ?? []), s]);
-  for (const list of groups.values())
-    list.sort((a, b) => Number(Number(a.price) === 0) - Number(Number(b.price) === 0));
-  return [...groups].sort((a, b) => b[1].length - a[1].length);
+  for (const s of [...services].sort(
+    (a, b) => Number(Number(a.price) === 0) - Number(Number(b.price) === 0),
+  )) {
+    groups.set(s.category, [...(groups.get(s.category) ?? []), s]);
+  }
+  const best = (list: ProfileService[]) =>
+    Math.min(...list.map((s) => s.popularity ?? Number.MAX_SAFE_INTEGER));
+  return [...groups].sort((a, b) => best(a[1]) - best(b[1]) || b[1].length - a[1].length);
 }
 
 export function ServiceList({

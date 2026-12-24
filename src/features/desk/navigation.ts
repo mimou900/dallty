@@ -25,6 +25,8 @@ import {
   Wallet,
 } from "@/components/icons";
 
+import type { NamespaceKeyMap } from "@/lib/i18n/keys.gen";
+
 export type ShellNamespace =
   | "common"
   | "booking"
@@ -44,6 +46,8 @@ export type NavItem = {
   labelKey: string;
   icon: typeof Dashboard;
   exact?: boolean;
+  /** What the page is for, in a few words. */
+  about?: Extract<NamespaceKeyMap["desk"], `about_${string}`>;
   /** Rendered as a disabled "Coming soon" row. */
   soon?: boolean;
 };
@@ -57,20 +61,29 @@ export const ADMIN_SECTIONS: NavSection[] = [
     items: [
       {
         to: "/admin",
+        about: "about_today",
         namespace: "desk",
         labelKey: "today",
         icon: Sun,
         exact: true,
       },
-      { to: "/admin/calendar", namespace: "booking", labelKey: "nav_calendar", icon: CalendarDays },
+      {
+        to: "/admin/calendar",
+        about: "about_calendar",
+        namespace: "booking",
+        labelKey: "nav_calendar",
+        icon: CalendarDays,
+      },
       {
         to: "/admin/appointments",
+        about: "about_bookings",
         namespace: "desk",
         labelKey: "nav_bookings",
         icon: Clipboard,
       },
       {
         to: "/admin/confirmations",
+        about: "about_calls",
         namespace: "desk",
         labelKey: "nav_calls",
         icon: Phone,
@@ -80,20 +93,63 @@ export const ADMIN_SECTIONS: NavSection[] = [
   {
     labelKey: "section_business",
     items: [
-      { to: "/admin/customers", namespace: "desk", labelKey: "nav_clients", icon: Users },
-      { to: "/admin/services", namespace: "desk", labelKey: "nav_services", icon: Scissors },
-      { to: "/admin/staff", namespace: "desk", labelKey: "nav_team", icon: UserCog },
-      { to: "/admin/availability", namespace: "desk", labelKey: "nav_hours", icon: Clock },
-      { to: "/admin/reviews", namespace: "reviews", labelKey: "nav_reviews", icon: Star },
+      {
+        to: "/admin/customers",
+        about: "about_clients",
+        namespace: "desk",
+        labelKey: "nav_clients",
+        icon: Users,
+      },
+      {
+        to: "/admin/services",
+        about: "about_services",
+        namespace: "desk",
+        labelKey: "nav_services",
+        icon: Scissors,
+      },
+      {
+        to: "/admin/staff",
+        about: "about_team",
+        namespace: "desk",
+        labelKey: "nav_team",
+        icon: UserCog,
+      },
+      {
+        to: "/admin/availability",
+        about: "about_hours",
+        namespace: "desk",
+        labelKey: "nav_hours",
+        icon: Clock,
+      },
+      {
+        to: "/admin/reviews",
+        about: "about_reviews",
+        namespace: "reviews",
+        labelKey: "nav_reviews",
+        icon: Star,
+      },
     ],
   },
   {
     labelKey: "section_finance",
     items: [
-      { to: "/admin/payments", namespace: "payments", labelKey: "nav_payments", icon: Wallet },
-      { to: "/admin/reports", namespace: "desk", labelKey: "nav_money", icon: ChartBar },
+      {
+        to: "/admin/payments",
+        about: "about_payments",
+        namespace: "payments",
+        labelKey: "nav_payments",
+        icon: Wallet,
+      },
+      {
+        to: "/admin/reports",
+        about: "about_money",
+        namespace: "desk",
+        labelKey: "nav_money",
+        icon: ChartBar,
+      },
       {
         to: "/admin/billing",
+        about: "about_plan",
         namespace: "desk",
         labelKey: "nav_plan",
         icon: CreditCard,
@@ -105,18 +161,21 @@ export const ADMIN_SECTIONS: NavSection[] = [
     items: [
       {
         to: "/admin/notifications",
+        about: "about_notifications",
         namespace: "common",
         labelKey: "menu.notifications",
         icon: Bell,
       },
       {
         to: "/admin/settings",
+        about: "about_settings",
         namespace: "desk",
         labelKey: "nav_settings",
         icon: Settings,
       },
       {
         to: "/admin/marketplace",
+        about: "about_page",
         namespace: "desk",
         labelKey: "nav_page",
         icon: Store,
@@ -134,22 +193,38 @@ export const STAFF_SECTIONS: NavSection[] = [
     items: [
       {
         to: "/admin/my-appointments",
+        about: "about_today",
         namespace: "desk",
         labelKey: "today",
         icon: Sun,
       },
       {
         to: "/admin/calendar",
+        about: "about_calendar",
         namespace: "booking",
         labelKey: "nav_my_calendar",
         icon: CalendarDays,
       },
-      { to: "/admin/availability", namespace: "desk", labelKey: "nav_my_hours", icon: Clock },
+      {
+        to: "/admin/availability",
+        about: "about_hours",
+        namespace: "desk",
+        labelKey: "nav_my_hours",
+        icon: Clock,
+      },
     ],
   },
   {
     labelKey: "section_feedback",
-    items: [{ to: "/admin/reviews", namespace: "reviews", labelKey: "nav_reviews", icon: Star }],
+    items: [
+      {
+        to: "/admin/reviews",
+        about: "about_reviews",
+        namespace: "reviews",
+        labelKey: "nav_reviews",
+        icon: Star,
+      },
+    ],
   },
 ];
 

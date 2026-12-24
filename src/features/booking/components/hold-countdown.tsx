@@ -1,43 +1,61 @@
+import { useEffect, useState } from "react";
+
 import { Clock } from "@/components/icons";
-import type { NamespaceKeyMap } from "@/lib/i18n/keys.gen";
+import type { BookingFlow } from "@/features/booking/use-booking-flow";
+import { useTranslation } from "@/lib/i18n/hooks";
+import { cn } from "@/lib/utils";
+
+/** From here on the time is short enough to say so. */
+const SHORT = 120;
 
 /**
- * Visible countdown of the server-issued hold's remaining time. Purely informational — the
- * server re-checks hold_expires_at itself at confirm time regardless of what this shows, so a
- * clock skew or a paused tab never lets a customer confirm past the real deadline.
+ * The time kept for the client, counting down at the top of the last steps. It only shows: the
+ * server checks the deadline itself when the booking is confirmed, whatever this says.
  */
-export function HoldCountdown({
-  phase,
-  secondsLeft,
-  tb,
-}: {
-  phase:
-    | "idle"
-    | "holding"
-    | "held"
-    | "confirming"
-    | "success"
-    | "hold_expired"
-    | "slot_unavailable"
-    | "account_blocked"
-    | "error";
-  secondsLeft: number;
-  tb: (key: NamespaceKeyMap["booking"], vars?: Record<string, string | number>) => string;
-}) {
-  if (phase !== "held" && phase !== "confirming") return null;
-  const urgent = secondsLeft <= 60;
-  const mm = String(Math.floor(secondsLeft / 60)).padStart(2, "0");
-  const ss = String(secondsLeft % 60).padStart(2, "0");
+export function HoldCountdown({ flow }: { flow: BookingFlow }) {
+  const { t } = useTranslation("booking");
+  const { bookingPhase, holdSecondsLeft: left } = flow;
+  const on = bookingPhase === "held" || bookingPhase === "confirming";
+  // How long was given, for the bar: salons can choose more or less than ten minutes.
+  const [given, setGiven] = useState(0);
+  useEffect(() => setGiven((now) => (on ? Math.max(now, left) : 0)), [on, left]);
+  if (!on) return null;
+
+  const short = left <= SHORT;
+  const clock = `${String(Math.floor(left / 60)).padStart(2, "0")}:${String(left % 60).padStart(2, "0")}`;
   return (
-    <span
-      className={`flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold tabular-nums ${
-        urgent ? "bg-destructive/15 text-destructive" : "glass-soft"
-      }`}
-      role="timer"
-      aria-live="polite"
+    <div
+      className={cn(
+        "sticky top-20 z-20 mt-3 overflow-hidden rounded-2xl border bg-card",
+        short && "border-destructive",
+      )}
     >
-      <Clock className="size-3.5" />
-      {tb("hold.countdown", { mm, ss })}
-    </span>
+      <div className="flex items-center gap-3 px-4 py-2.5">
+        <Clock aria-hidden className={cn("size-6 shrink-0", short && "text-destructive")} />
+        <p className="min-w-0 flex-1 leading-snug">
+          {/* Read aloud when it changes, not every second. */}
+          <span role="status" className="block font-semibold">
+            {t(short ? "hold.almost_over" : "hold.keeping")}
+          </span>
+          <span className="block text-sm text-muted-foreground">{t("hold.keeping_sub")}</span>
+        </p>
+        <span
+          role="timer"
+          dir="ltr"
+          className={cn("text-2xl font-semibold tabular-nums", short && "text-destructive")}
+        >
+          {clock}
+        </span>
+      </div>
+      <div aria-hidden className="h-1 bg-muted">
+        <div
+          className={cn(
+            "h-full transition-[width] duration-1000 ease-linear motion-reduce:transition-none",
+            short ? "bg-destructive" : "bg-primary",
+          )}
+          style={{ width: `${given ? (left / given) * 100 : 100}%` }}
+        />
+      </div>
+    </div>
   );
 }

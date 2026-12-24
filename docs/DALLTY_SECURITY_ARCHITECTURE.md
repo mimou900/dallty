@@ -22,7 +22,7 @@ businesses, cross-owner read/update attempts, both rejected outright by RLS/colu
 
 **One critical fix**: `guard_bookings_customer_update()` (new `BEFORE UPDATE` trigger on
 `bookings`, migration `20260817230000`). Privileged callers (owner/staff of the booking's
-*original* business — checked against `OLD.business_id`/`OLD.staff_id`, never `NEW`, so an
+_original_ business — checked against `OLD.business_id`/`OLD.staff_id`, never `NEW`, so an
 attacker can't launder privilege by simultaneously reassigning those columns) may change
 anything, matching prior behavior exactly. Everyone else (a customer on their own booking)
 may only change `starts_at`/`ends_at` (reschedule) and move `status` to `cancelled` — every
@@ -46,14 +46,17 @@ Generic, reusable limiter (Project 02): `check_rate_limit(bucket, max_hits, wind
 RPC + `rate_limit_hits` table, `src/lib/server/rate-limit.server.ts`. Different operations use
 different policies (bucket key + limits), not one global limit:
 
-| Bucket | Limit | Key |
-|---|---|---|
-| `check_email:*` / `check_phone:*` / `check_email_domain:*` | 20/10min | IP |
-| `check_signup_password:*` | 60/10min | IP |
-| `guest_booking:*` | 5/10min | IP |
-| login (pre-existing) | 5/15min | email |
-| OTP resend (pre-existing) | 1/60s + 5 max attempts | user |
-| business-slug change (pre-existing) | 3/30 days | business |
+| Bucket                                                     | Limit                  | Key                   |
+| ---------------------------------------------------------- | ---------------------- | --------------------- |
+| `check_email:*` / `check_phone:*` / `check_email_domain:*` | 20/10min               | IP                    |
+| `check_signup_password:*`                                  | 60/10min               | IP                    |
+| `guest_booking:*`                                          | 5/10min                | IP                    |
+| `create_hold:*` / `create_hold_day:*`                      | 12/10min, 40/day       | user                  |
+| `create_hold_device:*`                                     | 12/10min               | device cookie, hashed |
+| `create_hold_ip:*`                                         | 40/10min               | IP, hashed            |
+| login (pre-existing)                                       | 5/15min                | email                 |
+| OTP resend (pre-existing)                                  | 1/60s + 5 max attempts | user                  |
+| business-slug change (pre-existing)                        | 3/30 days              | business              |
 
 A throttled request now logs `security.rate_limit_triggered` (`risk_level: medium`) —
 new in this project, via `logSecurityEvent()`.
@@ -95,7 +98,7 @@ nullable in Project 02 for the disposable-email-rejection case).
 
 Never logged, anywhere in this codebase (verified, not assumed): passwords, OTP codes,
 access/refresh tokens, verification tokens. OTP codes are HMAC-hashed before storage;
-`console.error` calls in `sanitizeDbError()`/security-event paths log error *messages*, never
+`console.error` calls in `sanitizeDbError()`/security-event paths log error _messages_, never
 credential values.
 
 ## Upload security

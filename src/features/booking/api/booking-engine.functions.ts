@@ -32,6 +32,9 @@ export const BOOKING_ERROR_CODES = [
   "BOOKING_NOT_MODIFIABLE",
   "NO_ELIGIBLE_SPECIALIST",
   "BOOKING_LIMIT_REACHED",
+  "BOOKING_LIMIT_SALON",
+  "BOOKING_LIMIT_HOUR",
+  "BOOKING_LIMIT_DAY",
   "BOOKING_CONFIRMATION_FAILED",
   "CUSTOMER_ACCOUNT_REQUIRED",
 ] as const;
@@ -57,16 +60,39 @@ export const createBookingHold = createServerFn({ method: "POST" })
   .validator((input: unknown) => createHoldInput.parse(input))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { assertRateLimit, clientIpFromHeaders } = await import("@/lib/server/rate-limit.server");
-    const { getRequest } = await import("@tanstack/react-start/server");
+    const { assertRateLimit } = await import("@/lib/server/rate-limit.server");
+    const { assertPerson, assertWithinLimits, bookingOrigin, rememberOrigin } =
+      await import("@/features/booking/server/booking-limits.server");
 
-    const ip = clientIpFromHeaders(getRequest()?.headers ?? new Headers());
-    // Repeated-hold abuse guard (§63) — generous enough for normal browsing/retries.
-    await assertRateLimit(supabaseAdmin, `create_hold:${context.userId}`, 20, 10);
-    await assertRateLimit(supabaseAdmin, `create_hold_ip:${ip}`, 40, 10);
+    assertPerson();
+    const origin = bookingOrigin();
+    // Trying several times is normal; keeping times from others all day long is not.
+    try {
+      await assertRateLimit(supabaseAdmin, `create_hold:${context.userId}`, 12, 10);
+      await assertRateLimit(supabaseAdmin, `create_hold_day:${context.userId}`, 40, 60 * 24);
+      await assertRateLimit(supabaseAdmin, `create_hold_device:${origin.device}`, 12, 10);
+      await assertRateLimit(supabaseAdmin, `create_hold_ip:${origin.ip}`, 40, 10);
+    } catch {
+      throw new Error("BOOKING_LIMIT_REACHED");
+    }
     await assertCustomerAccount(supabaseAdmin, context.userId);
+    // Said before they fill anything in. The database checks again when the booking is made.
+    await assertWithinLimits(supabaseAdmin, context.userId, data.businessId, origin);
 
-    return holdCore(supabaseAdmin, { ...data, actorUserId: context.userId, guestToken: null });
+    // One time kept per person: the one from before, or from another tab, goes back to everyone.
+    await supabaseAdmin
+      .from("bookings")
+      .update({ status: "expired" })
+      .eq("customer_id", context.userId)
+      .eq("status", "held");
+
+    const hold = await holdCore(supabaseAdmin, {
+      ...data,
+      actorUserId: context.userId,
+      guestToken: null,
+    });
+    await rememberOrigin(supabaseAdmin, hold.holdId, origin);
+    return hold;
   });
 
 const confirmHoldInput = z.object({
@@ -85,7 +111,9 @@ export const confirmBookingHold = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { withIdempotency } = await import("@/lib/server/idempotency.server");
+    const { assertPerson } = await import("@/features/booking/server/booking-limits.server");
 
+    assertPerson();
     await assertCustomerAccount(supabaseAdmin, context.userId);
 
     return withIdempotency(

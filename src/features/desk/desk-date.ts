@@ -12,11 +12,23 @@ export function dayFromKey(key: string) {
   return new Date(`${key}T00:00:00`);
 }
 
+/** Arabic has no usual short day or month names, so they are always written out. */
+function inFull(options: Intl.DateTimeFormatOptions, lang: Lang): Intl.DateTimeFormatOptions {
+  if (lang !== "ar") return options;
+  return {
+    ...options,
+    ...(options.weekday && { weekday: "long" }),
+    ...(options.month && { month: "long" }),
+  };
+}
+
 /** Dates in the reader's language, times always on 24 hours. */
 export function useDeskDate() {
   const { lang } = useLocale();
   const show = (d: Date | string, options: Intl.DateTimeFormatOptions) =>
-    new Intl.DateTimeFormat(TAG[lang], options).format(typeof d === "string" ? new Date(d) : d);
+    new Intl.DateTimeFormat(TAG[lang], inFull(options, lang)).format(
+      typeof d === "string" ? new Date(d) : d,
+    );
   return {
     time: (d: Date | string) =>
       show(d, { hour: "2-digit", minute: "2-digit", hourCycle: "h23", numberingSystem: "latn" }),

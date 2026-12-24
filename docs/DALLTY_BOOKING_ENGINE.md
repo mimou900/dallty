@@ -132,7 +132,15 @@ and Preview-verified before the next started:
    `20260818041000_booking_reference_column_default.sql` for why a trigger was tried first and
    reverted) so it applies to every insert path uniformly. Hold duration moved from a hardcoded
    15-minute constant to `countries.default_hold_minutes` → `businesses.hold_minutes`
-   (nullable override), defaulting to 15 everywhere until a Super Admin changes it.
+   (nullable override), 10 minutes everywhere since `20260906000000` until a Super Admin
+   changes it. A person keeps one time at a time: a new hold releases their previous one.
+
+   **Limits** (`20260906000000_booking_limits_and_lasting_emails.sql`): one upcoming booking per
+   salon and account, and 2 bookings an hour and 5 a day per account and per device; 15 an hour
+   per connection, looser because phones on one mobile network share an address. The trigger
+   `bookings_enforce_limits` decides, when `held` becomes `pending`/`confirmed`;
+   `booking-limits.server.ts` asks the same question earlier so nobody fills in a booking for
+   nothing. Bookings a salon makes itself are never limited.
 
 4. **Confirmation state machine.** The third state machine the original brief called for,
    alongside `booking_status` and `payment_status`: `bookings.confirmation_status`

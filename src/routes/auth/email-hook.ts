@@ -164,6 +164,14 @@ export const Route = createFileRoute("/auth/email-hook")({
           return Response.json({ error: "invalid JSON body" }, { status: 400 });
         }
 
+        // No code, no account: a throwaway address stops here even if the page was bypassed.
+        if (payload.email_data.email_action_type === "signup" && payload.user.email) {
+          const { isThrowawayDomain } = await import("@/features/auth/server/lasting-email.server");
+          if (isThrowawayDomain(payload.user.email.split("@").at(-1) ?? "")) {
+            return Response.json({ error: "throwaway address" }, { status: 422 });
+          }
+        }
+
         const emails = emailsFor(payload, await langOf(payload), supabaseUrl);
         const results = await Promise.all(emails.map(({ to, email }) => sendEmail(to, email)));
         const failed = results.find((r) => !r.sent);

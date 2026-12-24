@@ -99,6 +99,8 @@ export const businessDetailsSchema = z.object({
   countryCode: z.string().trim().length(2).default("DZ"),
   city: z.string().trim().min(2, "City is required").max(80),
   district: z.string().trim().max(80).optional().default(""),
+  area: z.string().trim().max(80).optional().default(""),
+  areaAr: z.string().trim().max(80).optional().default(""),
   address: z.string().trim().min(4, "Address is required").max(255),
   postalCode: z.string().trim().max(20).optional().default(""),
   mapsUrl: z.string().trim().max(500).optional().default(""),

@@ -12,23 +12,25 @@ export function useBusinessGallery(businessId: string | undefined) {
     queryKey: ["business-gallery", businessId],
     enabled: Boolean(businessId),
     staleTime: 30 * 60_000,
-    queryFn: async (): Promise<ProfilePhoto[]> => {
-      const { data, error } = await supabase
-        .from("business_gallery")
-        .select("id, url, caption, before_url")
-        .eq("business_id", businessId!)
-        .order("sort_order");
-      if (error) throw error;
-      return Promise.all(
-        data.map(async (row) => ({
-          id: row.id,
-          caption: row.caption,
-          src: (await signedUrl("review-photos", row.url)) ?? row.url,
-          before: row.before_url
-            ? ((await signedUrl("review-photos", row.before_url)) ?? undefined)
-            : undefined,
-        })),
-      );
-    },
+    queryFn: () => fetchGallery(businessId!),
   });
+}
+
+export async function fetchGallery(businessId: string): Promise<ProfilePhoto[]> {
+  const { data, error } = await supabase
+    .from("business_gallery")
+    .select("id, url, caption, before_url")
+    .eq("business_id", businessId)
+    .order("sort_order");
+  if (error) throw error;
+  return Promise.all(
+    data.map(async (row) => ({
+      id: row.id,
+      caption: row.caption,
+      src: (await signedUrl("review-photos", row.url)) ?? row.url,
+      before: row.before_url
+        ? ((await signedUrl("review-photos", row.before_url)) ?? undefined)
+        : undefined,
+    })),
+  );
 }

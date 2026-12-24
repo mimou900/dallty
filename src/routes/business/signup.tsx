@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/features/auth/use-auth";
 import { useHere } from "@/hooks/use-here";
 import { supabase } from "@/integrations/supabase/client";
-import { citiesFor } from "@/features/search/arab-cities";
+import { PlaceFields } from "@/features/business/components/place-fields";
 import { registerBusiness } from "@/features/business/api/business.functions";
 import { categorySuits, type Audience } from "@/features/business/audience";
 import { businessDetailsSchema, businessTypeFor } from "@/features/business/business-schema";
@@ -93,6 +93,8 @@ type Draft = {
     countryCode: string;
     city: string;
     district: string;
+    area: string;
+    area_ar: string;
     address: string;
     postalCode: string;
     mapsUrl: string;
@@ -134,6 +136,8 @@ function NewSalon({ user, profile }: { user: User; profile: AccountProfile }) {
     countryCode: getDefaultCountry().iso_code,
     city: "",
     district: "",
+    area: "",
+    area_ar: "",
     address: "",
     postalCode: "",
     mapsUrl: "",
@@ -178,7 +182,7 @@ function NewSalon({ user, profile }: { user: User; profile: AccountProfile }) {
       case "type":
         return types.length ? null : "new_need_type";
       case "where":
-        if (place.city.trim().length < 2) return "new_need_city";
+        if (place.city.trim().length < 2 || !place.area) return "new_need_city";
         if (place.address.trim().length < 4) return "new_need_address";
         if (!isValidNational(dial, phone.national)) return "need_phone";
         return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim()) ? null : "new_need_email";
@@ -229,6 +233,7 @@ function NewSalon({ user, profile }: { user: User; profile: AccountProfile }) {
           userId: user.id,
           business: businessDetailsSchema.parse({
             ...place,
+            areaAr: place.area_ar,
             name,
             businessType: businessTypeFor(types[0]),
             categories: types,
@@ -419,14 +424,10 @@ function NewSalon({ user, profile }: { user: User; profile: AccountProfile }) {
             </Button>
             <Problem message={lost ? "new_here_error" : null} />
           </div>
-          <SelectField
-            label={t("new_city")}
-            value={place.city}
-            onChange={(city) => setPlace((p) => ({ ...p, city }))}
-            options={asOptions(citiesFor(place.countryCode).map((c) => c.en))}
-            search
-            allowOther
-            className="h-14 text-lg"
+          <PlaceFields
+            countryCode={place.countryCode}
+            value={place}
+            onChange={(at) => setPlace((p) => ({ ...p, ...at }))}
           />
           <label className="block">
             <span className="mb-2 block text-lg font-semibold">{t("new_address")}</span>
@@ -446,7 +447,7 @@ function NewSalon({ user, profile }: { user: User; profile: AccountProfile }) {
                   : null
               }
               onChange={(at) => setPlace((p) => ({ ...p, latitude: at.lat, longitude: at.lng }))}
-              address={[place.address, place.city].filter(Boolean).join(", ")}
+              address={[place.address, place.area, place.city].filter(Boolean).join(", ")}
               countryCode={place.countryCode}
             />
           </Suspense>
@@ -474,7 +475,7 @@ function NewSalon({ user, profile }: { user: User; profile: AccountProfile }) {
       {current === "photo" && (
         <>
           <ImageDrop label={t("new_logo")} file={logo} onChange={setLogo} />
-          <ImageDrop label={t("new_cover")} file={cover} onChange={setCover} aspect="wide" />
+          <ImageDrop label={t("new_cover")} file={cover} onChange={setCover} shape="wide" />
         </>
       )}
 

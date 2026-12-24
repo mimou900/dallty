@@ -68,6 +68,7 @@ export { Map } from "./set/map";
 export { MapPin } from "./set/map-pin";
 export { Menu } from "./set/menu";
 export { Minus } from "./set/minus";
+export { Crop } from "./set/crop";
 export { Moon } from "./set/moon";
 export { Navigation } from "./set/navigation";
 export { Note } from "./set/note";

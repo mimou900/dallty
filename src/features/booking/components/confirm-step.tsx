@@ -3,7 +3,6 @@ import { formatInTimezone } from "@/lib/countries";
 import { supabase } from "@/integrations/supabase/client";
 import { useTranslation } from "@/lib/i18n/hooks";
 import { useLocale } from "@/lib/i18n";
-import { HoldCountdown } from "@/features/booking/components/hold-countdown";
 import { HoldExpired } from "@/features/booking/components/hold-expired";
 import { PriceLines } from "@/features/booking/components/price-lines";
 import { bookingErrorMessage } from "@/features/booking/booking-errors";
@@ -18,7 +17,6 @@ export function ConfirmStep({ flow }: { flow: BookingFlow }) {
   const {
     bookingResult,
     bookingPhase,
-    holdSecondsLeft,
     resetHold,
     setStep,
     bookingErrorCode,
@@ -41,10 +39,7 @@ export function ConfirmStep({ flow }: { flow: BookingFlow }) {
     <section className="mt-7 animate-fade-up">
       {!bookingResult ? (
         <>
-          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
-            <h2 className="text-h2">{tc("confirm_your_booking")}</h2>
-            <HoldCountdown phase={bookingPhase} secondsLeft={holdSecondsLeft} tb={tb} />
-          </div>
+          <h2 className="text-h2">{tc("confirm_your_booking")}</h2>
           <HoldExpired flow={flow} />
           {bookingPhase === "error" && (
             <div className="mt-4 space-y-3 rounded-3xl bg-destructive/10 p-5 text-center">
@@ -119,7 +114,7 @@ export function ConfirmStep({ flow }: { flow: BookingFlow }) {
                       {
                         weekday: "long",
                         day: "numeric",
-                        month: "short",
+                        month: "long",
                         hour: "2-digit",
                         minute: "2-digit",
                         hour12: false,

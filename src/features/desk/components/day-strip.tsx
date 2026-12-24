@@ -40,7 +40,7 @@ export function DayStrip({
             aria-label={show.day(d)}
             onClick={() => onChange(d)}
             className={cn(
-              "press flex h-18 w-15 shrink-0 flex-col items-center justify-center rounded-2xl border",
+              "press flex h-18 min-w-15 shrink-0 px-2 flex-col items-center justify-center rounded-2xl border",
               on ? "border-primary bg-primary text-primary-foreground" : "bg-card",
             )}
           >

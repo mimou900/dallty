@@ -1,6 +1,17 @@
 import { useMemo, type ComponentType } from "react";
 import { createFileRoute, Link, notFound, useRouter } from "@tanstack/react-router";
-import { ArrowLeft, Globe, MapPin, Star } from "@/components/icons";
+import {
+  ArrowLeft,
+  BadgeCheck,
+  Briefcase,
+  Globe,
+  Languages,
+  MapPin,
+  Scissors,
+  Sparkles,
+  Star,
+  type Icon,
+} from "@/components/icons";
 
 import { FacebookLogo, InstagramLogo, TikTokLogo } from "@/components/shared/brand-icons";
 import { BottomNav } from "@/components/shared/bottom-nav";
@@ -15,10 +26,13 @@ import {
   StickyBook,
   type ProfileService,
 } from "@/features/business/components/profile-kit";
-import { PropImage, propForConfirmed, propForService } from "@/components/shared/prop-image";
 import { VerifiedBadge } from "@/components/shared/verified-badge";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/features/auth/use-auth";
+import { byPopularity, popularServices } from "@/features/business/popular-services";
+import { fetchGallery } from "@/features/business/use-business-gallery";
+import { BusinessTeam } from "@/features/business/components/business-team";
+import { useCatalogLabels } from "@/features/business/catalog-labels";
 import { useDateFormat } from "@/hooks/use-date-format";
 import { supabase } from "@/integrations/supabase/client";
 import { useLocale } from "@/lib/i18n";
@@ -45,7 +59,8 @@ async function fetchPro(param: string) {
   const pro = data.find((p) => proParam(p.full_name, p.id) === param) ?? data[0];
   if (!pro?.businesses?.is_active) return null;
 
-  const [links, reviews, badge] = await Promise.all([
+  const salonId = pro.businesses.id;
+  const [links, reviews, badge, offered, popular, gallery, team] = await Promise.all([
     supabase.from("staff_services").select("service_id").eq("staff_id", pro.id),
     supabase
       .from("reviews")
@@ -56,25 +71,37 @@ async function fetchPro(param: string) {
       .limit(100),
     // On its own: if it fails the page simply shows no badge.
     supabase.from("staff").select("is_verified").eq("id", pro.id).maybeSingle(),
+    supabase
+      .from("services")
+      .select("id, name, name_ar, description, category, duration_minutes, price, discount_price")
+      .eq("business_id", salonId)
+      .eq("is_active", true)
+      .order("price"),
+    popularServices(salonId),
+    fetchGallery(salonId).catch(() => []),
+    supabase
+      .from("staff")
+      .select("id, full_name, full_name_ar, title, title_ar, avatar_url, is_verified")
+      .eq("business_id", salonId)
+      .eq("is_active", true)
+      .neq("id", pro.id)
+      .limit(12),
   ]);
   if (links.error) throw links.error;
   if (reviews.error) throw reviews.error;
-  const ids = links.data.map((l) => l.service_id);
-  const services = ids.length
-    ? await supabase
-        .from("services")
-        .select("id, name, name_ar, description, category, duration_minutes, price, discount_price")
-        .in("id", ids)
-        .eq("is_active", true)
-        .order("price")
-    : { data: [], error: null };
-  if (services.error) throw services.error;
+  if (offered.error) throw offered.error;
+  const own = new Set(links.data.map((l) => l.service_id));
+  const all: ProfileService[] = byPopularity(offered.data, popular);
 
   return {
     ...pro,
     salon: pro.businesses,
     verified: badge.data?.is_verified ?? false,
-    services: services.data as ProfileService[],
+    services: all.filter((service) => own.has(service.id)),
+    // What the salon shows, for someone who has not filled in their own page yet.
+    salonServices: all,
+    salonPhotos: gallery,
+    team: team.data ?? [],
     reviews: reviews.data,
   };
 }
@@ -144,6 +171,28 @@ const SOCIAL: Record<string, { icon: ComponentType; label: string }> = {
   tiktok: { icon: TikTokLogo, label: "TikTok" },
 };
 
+const NO_RATINGS = new Map<string, { avg: number; count: number }>();
+
+function Tags({ title, items, icon: TagIcon }: { title: string; items: string[]; icon: Icon }) {
+  if (!items.length) return null;
+  return (
+    <div>
+      <h3 className="mb-2 font-semibold">{title}</h3>
+      <ul className="flex flex-wrap gap-2">
+        {items.map((item) => (
+          <li
+            key={item}
+            className="flex min-h-10 items-center gap-2 rounded-full bg-secondary px-4 py-1.5"
+          >
+            <TagIcon aria-hidden className="size-4.5 shrink-0" />
+            {item}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 /** One person's page, made to be shared: who, their work, book with them. */
 function ProPage() {
   const pro = Route.useLoaderData();
@@ -156,43 +205,52 @@ function ProPage() {
   const formatDate = useDateFormat();
   const ar = lang === "ar";
 
-  const { salon, services, reviews } = pro;
+  const { salon, reviews, team } = pro;
+  const { serviceCategory } = useCatalogLabels();
+  const ownServices = pro.services.length > 0;
+  const services = ownServices ? pro.services : pro.salonServices;
+  const ownPhotos = Boolean(pro.portfolio?.length);
   const name = (ar && pro.full_name_ar) || pro.full_name;
   const firstName = name.split(" ")[0];
   const title = (ar && pro.title_ar) || pro.title;
   const salonName = (ar && salon.name_ar) || salon.name;
   const area = (ar && salon.area_ar) || salon.area;
+  const cover = salon.cover_url ?? salon.image_url ?? coverFor(salon.business_type);
   const path = `/pro/${proParam(pro.full_name, pro.id)}`;
   const photos = useMemo(
-    () => (pro.portfolio ?? []).map((src) => ({ id: src, src, caption: null })),
-    [pro.portfolio],
+    () =>
+      pro.portfolio?.length
+        ? pro.portfolio.map((src) => ({ id: src, src, caption: null }))
+        : pro.salonPhotos,
+    [pro.portfolio, pro.salonPhotos],
   );
   const socials = Object.entries((pro.social_links ?? {}) as Record<string, string>)
     .map(([key, url]) => ({ key, url: safeUrl(url) }))
     .filter((s) => s.url);
   const facts = [
     reviews.length > 0 && {
+      icon: Star,
       value: average(reviews).toFixed(1),
       label: reviews.length === 1 ? tc("reviews_one") : tc("reviews_count", { v1: reviews.length }),
-      star: true,
     },
     pro.experience_years != null &&
       pro.experience_years > 0 && {
+        icon: Briefcase,
         value: String(pro.experience_years),
         label: tc("years_experience"),
       },
-    services.length > 0 && { value: String(services.length), label: tc("services") },
+    services.length > 0 && {
+      icon: Scissors,
+      value: String(services.length),
+      label: ownServices ? tc("services") : tc("salon_services"),
+    },
   ].filter((f) => !!f);
-  const details = [
-    { label: tc("languages_spoken"), value: pro.languages?.join(", ") },
-    { label: tc("certifications"), value: pro.certificates?.join(", ") },
-  ].filter((d) => d.value);
-  const forMen =
-    propForConfirmed({
-      category: services[0]?.category,
-      salonType: salon.business_type,
-      amenities: salon.amenities,
-    }) === "chair";
+  // The kinds of work they do, as their own services say.
+  const specialties = [...new Set(pro.services.map((s) => s.category))].map(serviceCategory);
+  const languages = pro.languages ?? [];
+  const certificates = pro.certificates ?? [];
+  const hasAbout =
+    Boolean(pro.bio) || specialties.length > 0 || languages.length > 0 || certificates.length > 0;
 
   // Their salon has not joined Dallty yet: its page takes the choices and says so at the end.
   const notJoined = !salon.owner_id;
@@ -234,74 +292,69 @@ function ProPage() {
       <main className="mx-auto max-w-5xl px-4 pb-24 sm:px-6 lg:pb-0">
         {/* The poster: phones put the name on the photo, computers beside it. */}
         <div className="grid grid-cols-1 lg:mt-8 lg:grid-cols-[26rem_minmax(0,1fr)] lg:grid-rows-[1fr_auto_auto_1fr] lg:gap-x-14">
-          <div
-            className={cn(
-              "relative -mx-4 -mt-19 overflow-hidden [grid-area:1/1] sm:-mx-6 lg:m-0 lg:h-[36rem] lg:rounded-4xl lg:[grid-area:1/1/5/2]",
-              pro.avatar_url ? "h-[min(36rem,78svh)]" : "h-[31rem]",
-              forMen ? "bg-primary-surface" : "bg-pink-soft",
+          <div className="relative -mx-4 -mt-19 h-[min(34rem,70svh)] overflow-hidden bg-primary [grid-area:1/1] sm:-mx-6 lg:m-0 lg:h-[34rem] lg:rounded-4xl lg:[grid-area:1/1/5/2]">
+            <img
+              src={pro.avatar_url ?? cover}
+              alt={pro.avatar_url ? name : ""}
+              fetchPriority="high"
+              className={cn(
+                "size-full object-cover",
+                pro.avatar_url ? "object-[50%_25%]" : "opacity-70",
+              )}
+            />
+            {!pro.avatar_url && (
+              // No portrait yet: their initial over a photo of the place where they work.
+              <span
+                aria-hidden
+                className="absolute inset-x-0 top-28 mx-auto grid size-36 place-items-center rounded-full border-4 border-white bg-primary-surface text-6xl font-semibold text-primary-surface-foreground lg:top-1/2 lg:size-48 lg:-translate-y-1/2 lg:text-7xl"
+              >
+                {name.charAt(0).toUpperCase()}
+              </span>
             )}
-          >
-            {pro.avatar_url ? (
-              <>
-                <img
-                  src={pro.avatar_url}
-                  alt={name}
-                  fetchPriority="high"
-                  className="size-full object-cover object-[50%_25%]"
-                />
-                <div
-                  aria-hidden
-                  className="absolute inset-x-0 bottom-0 h-3/5 bg-linear-to-t from-black/85 via-black/45 to-transparent lg:hidden"
-                />
-              </>
-            ) : (
-              <PropImage
-                name={propForService(services[0]?.category)}
-                eager
-                className="absolute inset-x-0 top-20 mx-auto size-56 lg:top-1/2 lg:size-80 lg:-translate-y-1/2"
-              />
-            )}
+            <div
+              aria-hidden
+              className="absolute inset-x-0 bottom-0 h-3/5 bg-linear-to-t from-black/85 via-black/45 to-transparent lg:hidden"
+            />
           </div>
 
-          <div
-            className={cn(
-              "relative self-end pb-6 [grid-area:1/1] lg:pb-0 lg:[grid-area:2/2]",
-              pro.avatar_url && "text-white lg:text-foreground",
-            )}
-          >
+          <div className="relative self-end pb-6 text-white [grid-area:1/1] lg:pb-0 lg:text-foreground lg:[grid-area:2/2]">
             <h1 className="text-balance font-heading text-5xl font-semibold leading-none lg:text-7xl">
               {name}
               {pro.verified && <VerifiedBadge className="ms-3 size-8 align-baseline lg:size-11" />}
             </h1>
-            <p className="mt-3 text-lg lg:text-xl">
-              {title && <>{title} · </>}
-              <Link
-                to="/business/$businessSlug"
-                params={{ businessSlug: salon.slug }}
-                className="font-semibold underline underline-offset-4"
-              >
-                {salonName}
-              </Link>
+            {title && <p className="mt-3 text-xl font-semibold lg:text-2xl">{title}</p>}
+            <p className="mt-1.5 flex items-start gap-1.5 text-lg">
+              <MapPin aria-hidden className="mt-1 size-5 shrink-0" />
+              <span>
+                <Link
+                  to="/business/$businessSlug"
+                  params={{ businessSlug: salon.slug }}
+                  className="font-semibold underline underline-offset-4"
+                >
+                  {salonName}
+                </Link>
+                {area && <> · {area}</>}
+              </span>
             </p>
           </div>
 
           <div className="mt-6 lg:[grid-area:3/2]">
             {facts.length > 0 && (
-              <dl className="flex flex-wrap gap-x-8 gap-y-4">
-                {facts.map((f) => (
-                  <div key={f.label} className="flex flex-col-reverse justify-end">
-                    <dt className="text-muted-foreground">{f.label}</dt>
-                    <dd className="flex items-center gap-1.5 text-h2">
-                      {"star" in f && <Star weight="fill" className="size-6 text-gold" />}
-                      {f.value}
-                    </dd>
+              <dl className="grid max-w-xl auto-cols-fr grid-flow-col gap-2">
+                {facts.map(({ icon: FactIcon, value, label }) => (
+                  <div key={label} className="flex flex-col rounded-2xl bg-secondary p-4">
+                    <FactIcon
+                      aria-hidden
+                      weight={FactIcon === Star ? "fill" : "regular"}
+                      className={cn("size-6", FactIcon === Star && "text-gold")}
+                    />
+                    <dd className="mt-2 text-h2 leading-none">{value}</dd>
+                    <dt className="order-last mt-1 text-sm leading-tight text-muted-foreground">
+                      {label}
+                    </dt>
                   </div>
                 ))}
               </dl>
-            )}
-
-            {pro.bio && (
-              <p className="mt-5 max-w-xl whitespace-pre-line text-pretty text-lg">{pro.bio}</p>
             )}
 
             <div className="mt-6 flex flex-wrap items-center gap-2">
@@ -334,14 +387,30 @@ function ProPage() {
         </div>
 
         <div className="mt-10 space-y-14 pb-12 lg:mt-14">
+          {hasAbout && (
+            <ProfileSection id="about" title={tc("about_pro", { v1: firstName })}>
+              <div className="space-y-5 rounded-3xl border bg-card p-5 sm:p-6">
+                {pro.bio && (
+                  <p className="max-w-2xl whitespace-pre-line text-pretty text-lg">{pro.bio}</p>
+                )}
+                <Tags title={tc("specialties")} items={specialties} icon={Sparkles} />
+                <Tags title={tc("languages_spoken")} items={languages} icon={Languages} />
+                <Tags title={tc("certifications")} items={certificates} icon={BadgeCheck} />
+              </div>
+            </ProfileSection>
+          )}
+
           {photos.length > 0 && (
-            <ProfileSection id="work" title={tc("my_work")}>
+            <ProfileSection id="work" title={tc(ownPhotos ? "my_work" : "salon_photos")}>
               <PhotoGrid photos={photos} />
             </ProfileSection>
           )}
 
           {(!notJoined || services.length > 0) && (
-            <ProfileSection id="services" title={tc("services_prices")}>
+            <ProfileSection
+              id="services"
+              title={tc(ownServices || !services.length ? "services_prices" : "salon_services")}
+            >
               {services.length > 0 ? (
                 <ServiceList
                   services={services}
@@ -391,7 +460,7 @@ function ProPage() {
               className="flex items-center gap-4 rounded-3xl border bg-card p-4 transition-colors hover:border-primary/50"
             >
               <img
-                src={salon.cover_url ?? salon.image_url ?? coverFor(salon.business_type)}
+                src={cover}
                 alt=""
                 loading="lazy"
                 className="size-20 shrink-0 rounded-2xl object-cover"
@@ -406,17 +475,13 @@ function ProPage() {
                 </span>
               </span>
             </Link>
-            {details.length > 0 && (
-              <dl className="mt-6 space-y-3">
-                {details.map((d) => (
-                  <div key={d.label}>
-                    <dt className="font-semibold">{d.label}</dt>
-                    <dd className="text-muted-foreground">{d.value}</dd>
-                  </div>
-                ))}
-              </dl>
-            )}
           </ProfileSection>
+
+          {team.length > 0 && (
+            <ProfileSection id="team" title={tc("same_salon")}>
+              <BusinessTeam staff={team} ratings={NO_RATINGS} />
+            </ProfileSection>
+          )}
         </div>
         <MadeWithDallty />
       </main>

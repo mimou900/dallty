@@ -75,5 +75,14 @@
   "footer_app_soon": "Les applications Android et iPhone arrivent bientôt.",
   "not_found_title": "Cette page n'existe pas",
   "not_found_sub": "Le lien est peut-être ancien ou erroné.",
-  "go_home": "Retour à l'accueil"
+  "go_home": "Retour à l'accueil",
+  "photo_adjust": "Ajuster la photo",
+  "photo_move": "Glissez pour déplacer, pincez pour zoomer",
+  "photo_zoom": "Zoom",
+  "photo_smaller": "Dézoomer",
+  "photo_larger": "Zoomer",
+  "photo_turn": "Tourner la photo",
+  "photo_use": "Utiliser cette photo",
+  "photo_unreadable": "Ce fichier ne s'ouvre pas. Choisissez une autre photo.",
+  "photo_not_saved": "La photo n'est pas enregistrée. Réessayez."
 }

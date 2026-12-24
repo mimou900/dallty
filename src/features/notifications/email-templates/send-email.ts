@@ -8,7 +8,7 @@ import {
 import type { Lang } from "@/lib/i18n";
 import type { NamespaceKeyMap } from "@/lib/i18n/keys.gen";
 import { getEmailNamespace, tEmail } from "./i18n";
-import { MessageEmail } from "./message";
+import { CodeEmail, MessageEmail } from "./message";
 
 // Server-only: reads RESEND_API_KEY via getEmailProvider(). Never import from client components.
 
@@ -49,7 +49,7 @@ export async function renderEmail({ key, lang, vars, code, ctaUrl, quote }: Emai
   const say = (part: string) =>
     block?.[part] ? tEmail(dict, `${key}.${part}` as NamespaceKeyMap["emails"], all) : undefined;
 
-  const element = React.createElement(MessageEmail, {
+  const element = React.createElement(code ? CodeEmail : MessageEmail, {
     lang,
     tone: toneOf(key),
     heading: say("heading") ?? "Dallty",
@@ -79,7 +79,8 @@ export async function sendEmail(
 ): Promise<SendEmailResult> {
   return getEmailProvider().send({
     to,
-    from: "Dallty <hello@dallty.com>",
+    // Codes leave from their own address, so other emails can never drag them down.
+    from: email.code ? "Dallty <login@dallty.com>" : "Dallty <hello@dallty.com>",
     ...(await renderEmail(email)),
     tag: email.key,
     idempotencyKey,

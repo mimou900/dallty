@@ -9,6 +9,7 @@ import { OtpCodeInput } from "@/features/auth/components/otp-code-input";
 import { PhoneField, type PhoneFieldValue } from "@/components/shared/phone-field";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
+import { checkEmailDomainAllowed } from "@/features/auth/api/email-trust.functions";
 import { checkPhoneHasAccount } from "@/features/account/api/account.functions";
 import { useLocale } from "@/lib/i18n";
 import { useTranslation } from "@/lib/i18n/hooks";
@@ -26,6 +27,15 @@ const RESEND_SECONDS = 60;
 
 const dialOf = (v: PhoneFieldValue) =>
   (getCountryByCode(v.countryCode) ?? getDefaultCountry()).calling_code;
+
+/** The database refuses throwaway addresses too; asking first gives a clear message. */
+async function isLastingEmail(email: string) {
+  return checkEmailDomainAllowed({ data: { email } }).then(
+    (answer) => answer.allowed,
+    // An address it cannot read, or no answer: let sign-in itself decide.
+    () => true,
+  );
+}
 
 function errorKey(err: unknown, fallback: AuthKey): AuthKey {
   if (isPopupBlocked(err)) return "err_popup";
@@ -83,6 +93,10 @@ export function QuickSignIn({ title }: { title: string }) {
     setProblem(null);
     setBusy(true);
     try {
+      if (method === "email" && !(await isLastingEmail(email.trim()))) {
+        setProblem("err_email_kept");
+        return;
+      }
       const { error } = await supabase.auth.signInWithOtp(
         method === "phone"
           ? { phone: e164, options: { data: { locale: lang } } }

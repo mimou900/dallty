@@ -196,9 +196,6 @@
   "add_another_eg_a_specific_dye": "Add another, e.g. a specific dye",
   "add_another_allergy": "Add another allergy",
   "add": "Add",
-  "profile_saved": "Profile saved",
-  "please_choose_a_photo": "Please choose a photo",
-  "that_photo_is_too_large_try": "That photo is too large, try one under 30MB",
   "photo_updated": "Photo updated",
   "upload_failed": "Upload failed",
   "your_profile": "Your profile",
@@ -220,7 +217,6 @@
   "beauty_notes": "Beauty notes",
   "anything_a_specialist_should_know_before": "Anything a specialist should know before your visit",
   "im_usually_looking_for": "I'm usually looking for",
-  "save_profile": "Save profile",
   "appointment_moved": "Appointment moved",
   "could_not_reschedule": "Could not reschedule",
   "back_to_bookings": "Back to bookings",
@@ -500,5 +496,14 @@
   "pay_see_booking": "See my booking",
   "coupon_add": "Add a coupon",
   "coupon_remove": "Remove the coupon",
-  "km_from_you": "{{v1}} km from you"
+  "km_from_you": "{{v1}} km from you",
+  "autosave": "Saved by itself",
+  "saving": "Saving…",
+  "saved_now": "Saved",
+  "not_saved": "Not saved. Tap to try again",
+  "about_pro": "About {{v1}}",
+  "specialties": "Specialties",
+  "salon_photos": "Photos of the salon",
+  "salon_services": "Services of the salon",
+  "same_salon": "In the same salon"
 }

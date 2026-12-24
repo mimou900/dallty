@@ -2,7 +2,7 @@ import type { Db } from "@/integrations/supabase/db";
 import { sanitizeDbError } from "@/lib/server/db-error.server";
 import { freeAt } from "@/features/booking/any-specialist";
 
-const HOLD_DURATION_MINUTES = 15;
+const HOLD_DURATION_MINUTES = 10;
 
 /**
  * Public customer booking is customer-only (brief: privileged identities must never be
@@ -496,6 +496,9 @@ export async function confirmCore(supabaseAdmin: Db, params: ConfirmParams) {
     .gt("hold_expires_at", new Date().toISOString())
     .select("id, reference, starts_at, ends_at, status, total_price")
     .single();
+  // The database refuses a booking over the limits (see enforce_booking_limits).
+  const limit = updateErr?.message.match(/BOOKING_LIMIT_[A-Z]+/)?.[0];
+  if (limit) throw new Error(limit);
   if (updateErr || !updated) throw new Error("HOLD_EXPIRED");
 
   if (params.actorUserId) {

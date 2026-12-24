@@ -84,7 +84,6 @@
     "sort_newest": "Plus récent d'abord"
   },
   "hold": {
-    "countdown": "Réservé {{mm}}:{{ss}}",
     "expired_message": "Votre créneau réservé a expiré. Choisissez un nouveau créneau pour continuer.",
     "pick_new_time": "Choisir un nouveau créneau",
     "try_again": "Réessayer",
@@ -103,7 +102,13 @@
     "error_network": "Problème de connexion — vérifiez votre connexion internet et réessayez.",
     "error_generic": "Une erreur est survenue lors de la confirmation. Veuillez réessayer.",
     "error_customer_account_required": "Vous êtes connecté avec un compte professionnel ou administrateur. La réservation client nécessite un compte client.",
-    "sign_out_continue_as_customer": "Se déconnecter et continuer en tant que client"
+    "sign_out_continue_as_customer": "Se déconnecter et continuer en tant que client",
+    "keeping": "Ce créneau est gardé pour vous",
+    "keeping_sub": "Terminez avant la fin, sinon il redevient libre.",
+    "almost_over": "Bientôt fini : terminez maintenant",
+    "error_limit_salon": "Vous avez déjà un rendez-vous à venir ici. Déplacez-le ou annulez-le pour en prendre un autre.",
+    "error_limit_hour": "Deux réservations par heure au maximum. Réessayez un peu plus tard.",
+    "error_limit_day": "Cinq réservations par jour au maximum. Réessayez demain."
   },
   "customer_status": {
     "confirmed": "Confirmé",

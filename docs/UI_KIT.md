@@ -136,6 +136,10 @@ rules, not ours: do not recolour, reword or shrink them.
 - Salons (everything under `/admin`): no window and no drawer. Adding, changing or opening something
   is a `FullPage`: arrow and title at the top, and the phone's Back button closes it. A yes or no
   question is an `AlertDialog`.
+- A photo with a fixed frame (profile, logo, cover, professional) always goes through `PhotoEditor`:
+  move, zoom, turn, then use. `ImageDrop` does it by itself.
+- A list of pages (the salon menu, the settings) is `RowGroup` with `RowBody`: name, and a few plain
+  words on what it is for. A client's own profile has no save button: it saves with `useAutosave`.
 - Women or men (`features/business/audience.ts`) shows only where it helps to choose: chips and the
   filter in search, the badge on the salon's own page, the names "Coiffure femmes" and "Barbier
   hommes" (`categoryName`), and a question when a salon opens. Not on the homepage or on cards. A

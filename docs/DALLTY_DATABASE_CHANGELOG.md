@@ -7,6 +7,7 @@ convention.
 ## Project 01 — Database & Core Domain Foundation (2026-08-17)
 
 ### `20260817100000_fix_stale_business_rename_references.sql`
+
 **Purpose:** Bug fix, not new scope. Four functions were missed by the 2026-08-14
 salon→business rename's function-rewrite migration and still referenced the dropped
 `public.salons`/`*.salon_id`. Three are bound to live `AFTER UPDATE` triggers on
@@ -20,6 +21,7 @@ signature, grant, or trigger-binding changes).
 rollback would restore the broken references.
 
 ### `20260817110000_business_memberships.sql`
+
 **Purpose:** Multi-owner/management foundation. Adds `platform_roles` (8 seeded system
 roles) and `business_memberships` (business ↔ user ↔ role, with `is_primary_owner` and
 `status`). Extends `owns_business()` with an additive `OR` clause checking active
@@ -33,6 +35,7 @@ body change to `owns_business` only).
 only if no application code has started writing to them.
 
 ### `20260817120000_permissions_foundation.sql`
+
 **Purpose:** Role + Permission + Scope schema foundation. Adds `permissions` (24 seeded
 keys) and `role_permissions` (88 seeded default grants across the 8 system roles).
 **Affected tables:** New: `permissions`, `role_permissions`.
@@ -40,6 +43,7 @@ keys) and `role_permissions` (88 seeded default grants across the 8 system roles
 **Rollback considerations:** Safe to drop — nothing reads these tables yet.
 
 ### `20260817130000_business_categories.sql`
+
 **Purpose:** Many-to-many Business ↔ Category, replacing the target model for
 `businesses.categories text[]` (which is left in place, still read by existing code).
 Adds `categories.parent_id` for hierarchy.
@@ -51,6 +55,7 @@ case-insensitive match against `categories.default_name`; unmatched values logge
 the actual data source for existing application code until a follow-up project rewires it.
 
 ### `20260817140000_business_branches.sql`
+
 **Purpose:** Branch/multi-location entity foundation. Standalone table, not yet wired into
 services/staff/bookings/availability (that requires touching the booking engine —
 explicitly out of scope for this project).
@@ -60,6 +65,7 @@ current address/phone/lat/long/timezone. No-op today (0 businesses).
 **Rollback considerations:** Safe to drop — nothing reads it yet.
 
 ### `20260817150000_business_country_currency_fk.sql`
+
 **Purpose:** Closes a gap flagged in Project 00: `businesses.country_code`/`currency` were
 free text, not FKs into the reference-data tables built to be their source of truth.
 **Affected tables:** Modified: `businesses` (+2 FK constraints, default values changed from
@@ -70,6 +76,7 @@ default values resolve to real reference rows either way.
 reintroduce the Gulf-market leftover values — not recommended.
 
 ### `20260817160000_soft_deletion_foundation.sql`
+
 **Purpose:** Soft-deletion columns for Business/Service/Staff/Customer profile per the
 Master Architecture. Extends the three pre-existing public-read RLS policies
 (`businesses`, `services`, `staff`) to exclude `deleted_at IS NOT NULL` rows.
@@ -80,6 +87,7 @@ Master Architecture. Extends the three pre-existing public-read RLS policies
 no data.
 
 ### `20260817170000_audit_log_business_scope.sql`
+
 **Purpose:** Adds business-scoping to the existing `admin_audit_log` rather than creating a
 second audit table.
 **Affected tables:** Modified: `admin_audit_log` (+ `business_id`, +2 indexes).
@@ -118,6 +126,7 @@ Branch `project-12-financial-ledger`. **Not yet merged to `main`** as of this wr
 migrations are applied on that branch's environment only, not confirmed live in production.
 
 ### `20260821010000_project12_staff_payouts.sql`
+
 **Purpose:** Closes Project 06's own documented gap — `staff_payouts` existed schema-only
 with zero consumers. Realigns `staff_payouts.status`'s CHECK constraint to the brief's exact
 6-state machine (`pending`/`available`/`processing`/`paid`/`failed`/`cancelled` — the prior
@@ -136,6 +145,7 @@ status CHECK constraint to its pre-migration values would break any row already 
 `'available'`/`'processing'`.
 
 ### `20260821020000_project12_no_show_policy.sql`
+
 **Purpose:** No-show financial policy (brief §87-88) — business/country policy must
 determine no-show financial treatment, never hardcoded; genuinely new, no such config existed
 before this.
@@ -148,6 +158,7 @@ before this.
 fallback, so no code assumes the column exists unconditionally.
 
 ### `20260821030000_project12_affiliate_foundation.sql`
+
 **Purpose:** Adds the `affiliate_payable` value to the `ledger_account_type` enum, parallel
 to `staff_payable` — split into its own migration because Postgres requires a new enum value
 to commit in its own transaction before it can be used (the same constraint Project 06 hit
@@ -159,6 +170,7 @@ type — not meaningful to roll back once any row uses it; safe to leave unused 
 consuming code (`activateAffiliateReferral`) is never reached.
 
 ### `20260821040000_project12_affiliate_and_referral_tables.sql`
+
 **Purpose:** Affiliate and business-referral tables — both confirmed genuinely zero before
 this project (repo-wide grep found no table, enum, or referral/attribution code of any
 kind). Business referrals are deliberately kept a separate model from affiliates: one is a
@@ -183,6 +195,7 @@ them yet. Reverting `ledger_transactions_select` to its pre-migration body (drop
 Project 01/11 used extending `owns_business()`.
 
 ### `20260821050000_project12_country_payout_config.sql`
+
 **Purpose:** Country-specific payout field requirements (brief §45, §65) — confirmed missing
 before this project; the only prior country-scoping for money
 (`payment_methods.country_id`/`commission_rules.country_id`) scopes which methods/rates
@@ -205,6 +218,7 @@ Branch `project-13-subscriptions`. **Not yet merged to `main`** as of this writi
 migrations are applied on that branch's environment only, not confirmed live in production.
 
 ### `20260822010000_project13_has_permission_scope_fix.sql`
+
 **Purpose:** Security prerequisite, required before building the subscription permission
 system (Phase 0). Live audit found `has_permission()`'s SQL treated `scope='self'` identically
 to `'business'`/`'global'` (a complete no-op) — live and exploitable via
@@ -233,6 +247,7 @@ restore the `'self'`-scope no-op (a real, exploitable regression) — not recomm
 `assertBookingAction`/`rescheduleBooking` depend on the fixed semantics.
 
 ### `20260822020000_project13_subscription_schema.sql`
+
 **Purpose:** The core plan/pricing/subscription/billing schema (Phases 1-3). Confirmed
 genuinely missing before this project: `businesses.plan` was a bare, unconsumed
 `subscription_plan` enum column, only ever displayed as a read-only badge (Super Admin
@@ -255,6 +270,7 @@ rows seeded: starter/professional/enterprise); `business_subscriptions` (`UNIQUE
 `businesses.plan` remains in place as a denormalized display mirror, unaffected either way.
 
 ### `20260822030000_project13_subscription_lifecycle_sweep.sql`
+
 **Purpose:** Real recurring lifecycle transitions (trial expiry, renewal grace period,
 scheduled cancellation, final expiration) rather than something Super Admin has to remember to
 click. Scheduled the same real way as the existing `generate_due_booking_reminders()` job
@@ -272,7 +288,8 @@ before dropping the function, or the scheduled job will error on its next run. S
 — no other code calls this function directly.
 
 ### `20260822040000_project13_subscription_settings.sql`
-**Purpose:** The business-referral reward trigger needs a reward *amount* to post when it
+
+**Purpose:** The business-referral reward trigger needs a reward _amount_ to post when it
 fires automatically. Unlike the affiliate commission trigger (which already resolves a real,
 Super-Admin-configurable rule table — Project 12's `affiliate_commission_rules`),
 `business_referrals.reward_amount` was deliberately left as a Super-Admin-typed-in-manually
@@ -289,6 +306,7 @@ application code (`Number(settings?.business_referral_reward_percent ?? 10)`) if
 somehow missing.
 
 ### `20260822050000_project13_backfill_and_staff_limit.sql`
+
 **Purpose:** Backfill + real entitlement enforcement. 9 businesses existed at migration time,
 0 had a `business_subscriptions` row (confirmed live before writing this) — without the
 backfill, the staff-limit trigger below would have immediately locked every existing business
@@ -311,6 +329,7 @@ be deleted once real subscription activity (payments, plan changes) may have bee
 against them.
 
 ### `20260822060000_project13_subscription_rls_owner_only.sql`
+
 **Purpose:** Security follow-up. The three subscription-table SELECT policies from the main
 schema migration used `owns_business(auth.uid(), business_id)` in their OR-clause. Live audit
 (via the real Manager test account) found `owns_business()` deliberately treats `'manager'` as
@@ -330,6 +349,7 @@ subscription/billing data — not recommended; these tables have no INSERT/UPDAT
 `authenticated`, so this migration only tightens an existing SELECT policy.
 
 ### `20260822070000_project13_fix_service_role_grants.sql`
+
 **Purpose:** Real functional-test finding, not a theoretical one. `subscription_payments`/
 `subscription_events` had `UPDATE`/`DELETE` REVOKEd from both `authenticated` and
 `service_role` (copying `ledger_transactions`' stricter pattern) — but no other append-only
@@ -348,6 +368,7 @@ legitimate deletion path exists for financial/audit records.
 `UPDATE` succeeds as `service_role`).
 
 ### `20260822080000_project13_businesses_plan_to_text.sql`
+
 **Purpose:** Forward-compatibility bug caught by directly testing the scenario the
 reference-table design exists to support. `businesses.plan` was still typed as the fixed
 3-value `subscription_plan` enum, so assigning a business to a hypothetical 4th plan (created
@@ -366,3 +387,13 @@ new FK was satisfiable with no data changes needed.
 plan key added after the initial 3 — not recommended once `subscription_plans` is treated as
 genuinely open-ended. Live-verified: created a disposable 4th plan, assigned a real business
 to it successfully, reverted, deleted the test plan — all clean.
+
+### `20260906000000_booking_limits_and_lasting_emails.sql`
+
+**Purpose:** Most booked services first, 10-minute holds, booking limits, no throwaway emails.
+**Affected:** New: `popular_services()` (public, order only), `booking_devices` (service role
+only, hashed, 30 days), `booking_limit_reached()`, `enforce_booking_limits()` with the trigger
+`bookings_enforce_limits`, `refuse_throwaway_email()` with two triggers on `auth.users`.
+Modified: `classify_email_domain()`, `countries.default_hold_minutes` (default and saved values
+from 15 to 10).
+**Rollback considerations:** Drop the three triggers; the site works without the functions.

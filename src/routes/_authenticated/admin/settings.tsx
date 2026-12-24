@@ -29,14 +29,14 @@ import {
   TextInput,
 } from "@/features/desk/components/form-parts";
 import { ImageDrop } from "@/components/shared/image-drop";
-import { IconTile } from "@/components/shared/tiles";
+import { ROW, RowBody, RowGroup } from "@/components/shared/row-list";
 import { ActionBar } from "@/components/ui/action-bar";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/features/auth/use-auth";
 import { useHere } from "@/hooks/use-here";
 import { useActiveBusiness } from "@/features/desk/queries/businesses";
 import { invalidateCatalogue } from "@/features/desk/queries/services";
-import { citiesFor } from "@/features/search/arab-cities";
+import { PlaceFields } from "@/features/business/components/place-fields";
 import { audienceOf, withAudience } from "@/features/business/audience";
 import { businessTypeFor } from "@/features/business/business-schema";
 import {
@@ -49,25 +49,38 @@ import { useTranslation } from "@/lib/i18n/hooks";
 import type { NamespaceKeyMap } from "@/lib/i18n/keys.gen";
 import { categoryName, useCategories } from "@/lib/reference-data";
 import { uploadAndSign } from "@/lib/storage";
-import { asOptions, SelectField } from "@/components/shared/select-field";
 import { type Hours, Week } from "@/features/desk/components/opening-hours-editor";
 import { SalonLink } from "@/features/desk/components/salon-link";
 
 export type DeskKey = NamespaceKeyMap["desk"];
 
-const TABS = [
-  { key: "salon", label: "set_salon", icon: Store },
-  { key: "photos", label: "set_photos", icon: ImageIcon },
-  { key: "place", label: "set_place", icon: MapPin },
-  { key: "hours", label: "set_hours", icon: Clock },
-  { key: "booking", label: "set_booking", icon: CalendarCheck },
-  { key: "money", label: "set_money", icon: Wallet },
-  { key: "comfort", label: "set_comfort", icon: Armchair },
-  { key: "rules", label: "set_rules", icon: Scroll },
-  { key: "alerts", label: "set_alerts", icon: Bell },
-  { key: "link", label: "set_link", icon: Link2 },
-  { key: "pause", label: "set_pause", icon: Pause },
-] as const satisfies readonly { key: string; label: DeskKey; icon: Icon }[];
+const GROUPS = [
+  {
+    title: "set_group_page",
+    tabs: [
+      { key: "salon", label: "set_salon", about: "about_set_salon", icon: Store },
+      { key: "photos", label: "set_photos", about: "about_set_photos", icon: ImageIcon },
+      { key: "place", label: "set_place", about: "about_set_place", icon: MapPin },
+      { key: "hours", label: "set_hours", about: "about_set_hours", icon: Clock },
+      { key: "comfort", label: "set_comfort", about: "about_set_comfort", icon: Armchair },
+      { key: "link", label: "set_link", about: "about_set_link", icon: Link2 },
+    ],
+  },
+  {
+    title: "set_group_booking",
+    tabs: [
+      { key: "booking", label: "set_booking", about: "about_set_booking", icon: CalendarCheck },
+      { key: "money", label: "set_money", about: "about_set_money", icon: Wallet },
+      { key: "rules", label: "set_rules", about: "about_set_rules", icon: Scroll },
+      { key: "alerts", label: "set_alerts", about: "about_set_alerts", icon: Bell },
+      { key: "pause", label: "set_pause", about: "about_set_pause", icon: Pause },
+    ],
+  },
+] as const satisfies readonly {
+  title: DeskKey;
+  tabs: readonly { key: string; label: DeskKey; about: DeskKey; icon: Icon }[];
+}[];
+const TABS = GROUPS.flatMap((group) => [...group.tabs]);
 
 type TabKey = (typeof TABS)[number]["key"];
 
@@ -100,22 +113,19 @@ function SettingsPage() {
 
   if (!tab)
     return (
-      <div className="mx-auto max-w-2xl space-y-3">
+      <div className="mx-auto max-w-2xl space-y-5">
         <SalonSelect salons={businesses} value={businessId} onChange={setChosen} />
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {TABS.map(({ key, label, icon }) => (
-            <li key={key}>
-              <Link
-                to="/admin/settings"
-                search={{ tab: key }}
-                className="press flex h-full min-h-32 flex-col justify-between gap-3 rounded-3xl border bg-card p-4 text-lg font-semibold leading-tight"
-              >
-                <IconTile icon={icon} className="size-13" />
-                {t(label)}
-              </Link>
-            </li>
-          ))}
-        </ul>
+        {GROUPS.map((group) => (
+          <RowGroup key={group.title} title={t(group.title)}>
+            {group.tabs.map(({ key, label, about, icon }) => (
+              <li key={key}>
+                <Link to="/admin/settings" search={{ tab: key }} className={ROW}>
+                  <RowBody icon={icon} label={t(label)} about={t(about)} />
+                </Link>
+              </li>
+            ))}
+          </RowGroup>
+        ))}
       </div>
     );
 
@@ -394,7 +404,7 @@ function SettingsForm({
             file={cover}
             onChange={setCover}
             currentUrl={v.cover_url}
-            aspect="wide"
+            shape="wide"
           />
         </>
       )}
@@ -421,15 +431,7 @@ function SettingsForm({
             </Button>
             <Problem message={lost ? "new_here_error" : null} />
           </div>
-          <SelectField
-            label={t("new_city")}
-            value={v.city ?? ""}
-            onChange={(city) => set({ city })}
-            options={asOptions(citiesFor(v.country_code ?? "DZ").map((c) => c.en))}
-            search
-            allowOther
-            className="h-14 text-lg"
-          />
+          <PlaceFields countryCode={v.country_code ?? "DZ"} value={v} onChange={set} />
           <label className="block">
             <span className="mb-2 block text-lg font-semibold">{t("new_address")}</span>
             <input
@@ -448,7 +450,7 @@ function SettingsForm({
                   : null
               }
               onChange={(at) => set({ latitude: at.lat, longitude: at.lng })}
-              address={[v.address, v.city].filter(Boolean).join(", ")}
+              address={[v.address, v.area, v.city].filter(Boolean).join(", ")}
               countryCode={v.country_code ?? "DZ"}
             />
           </Suspense>

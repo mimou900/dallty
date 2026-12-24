@@ -493,6 +493,17 @@ export type Database = {
           },
         ];
       };
+      booking_devices: {
+        Row: { booking_id: string; device_hash: string; ip_hash: string; created_at: string };
+        Insert: { booking_id: string; device_hash: string; ip_hash: string; created_at?: string };
+        Update: {
+          booking_id?: string;
+          device_hash?: string;
+          ip_hash?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       booking_items: {
         Row: {
           added_by: string | null;
@@ -4424,6 +4435,17 @@ export type Database = {
         Args: { _bucket: string; _max_hits: number; _window_minutes: number };
         Returns: boolean;
       };
+      booking_limit_reached: {
+        Args: {
+          _customer_id: string;
+          _business_id: string;
+          _device_hash: string;
+          _ip_hash: string;
+          _except?: string;
+        };
+        Returns: string | null;
+      };
+      popular_services: { Args: { _business_id: string }; Returns: string[] };
       claim_notification_outbox_batch: {
         Args: { _batch_size?: number };
         Returns: {

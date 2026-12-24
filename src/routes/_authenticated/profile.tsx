@@ -1,13 +1,15 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, Camera, Check, Loader, Plus, Save, X } from "@/components/icons";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowRight, Camera, Check, Loader, Plus, X } from "@/components/icons";
 import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/features/auth/use-auth";
 import { signedUrl, uploadTo } from "@/lib/storage";
-import { prepareImageForUpload } from "@/lib/image-upload";
+import { PhotoEditor } from "@/components/shared/photo-editor";
+import { importSocialPhoto } from "@/features/account/api/social-photo.functions";
+import { useAutosave } from "@/lib/use-autosave";
 import { SERVICE_CATEGORIES } from "@/features/desk/queries/services";
 import { ClientShell } from "@/components/shared/client-shell";
 import { AccountSecurity } from "@/features/account/components/account-security";
@@ -47,6 +49,18 @@ type AllergenKey = Extract<NamespaceKeyMap["client"], `allergen_${string}`>;
 /** The saved value stays English; only the label is translated. */
 const allergenKey = (a: string) => `allergen_${a.toLowerCase().replace(" ", "_")}` as AllergenKey;
 const fieldInputClass = "field text-foreground";
+
+const EMPTY = {
+  full_name: "",
+  hair_type: "",
+  skin_type: "",
+  allergies: "",
+  beauty_notes: "",
+  birthday: "",
+  gender: "",
+  favorite_categories: [] as string[],
+};
+type ProfileForm = typeof EMPTY;
 
 export const Route = createFileRoute("/_authenticated/profile")({
   head: () => ({
@@ -235,17 +249,33 @@ function ProfilePage() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
-  const [uploading, setUploading] = useState(false);
-  const [form, setForm] = useState({
-    full_name: "",
-    hair_type: "",
-    skin_type: "",
-    allergies: "",
-    beauty_notes: "",
-    birthday: "",
-    gender: "",
-    favorite_categories: [] as string[],
+  const [newPhoto, setNewPhoto] = useState<File | null>(null);
+  const [form, setForm] = useState(EMPTY);
+
+  const {
+    state: saved,
+    queue,
+    retry,
+  } = useAutosave<Partial<ProfileForm>>(async (patch) => {
+    const { error } = await supabase
+      .from("profiles")
+      .update(
+        Object.fromEntries(
+          Object.entries(patch)
+            .map(([key, value]) => [key, typeof value === "string" ? value.trim() || null : value])
+            // A name being retyped is empty for a moment: keep the last one until then.
+            .filter(([key, value]) => key !== "full_name" || value),
+        ),
+      )
+      .eq("id", user!.id);
+    if (error) throw error;
+    void queryClient.invalidateQueries({ queryKey: ["booking-profile"] });
   });
+  /** Everything saves by itself, a moment after the last change. */
+  const change = (patch: Partial<ProfileForm>) => {
+    setForm((now) => ({ ...now, ...patch }));
+    queue(patch);
+  };
 
   const profileQuery = useQuery({
     queryKey: ["profile", user?.id],
@@ -263,8 +293,11 @@ function ProfilePage() {
 
   const profile = profileQuery.data;
 
+  // Filled in once: what is typed since then is newer than any answer from the server.
+  const filled = useRef(false);
   useEffect(() => {
-    if (!profile) return;
+    if (!profile || filled.current) return;
+    filled.current = true;
     setForm({
       full_name: profile.full_name ?? "",
       hair_type: profile.hair_type ?? "",
@@ -275,60 +308,22 @@ function ProfilePage() {
       gender: profile.gender ?? "",
       favorite_categories: profile.favorite_categories ?? [],
     });
-    signedUrl("avatars", profile.avatar_url).then(setAvatarUrl);
+    // No photo yet: take the one from the Google account, if there is one.
+    const photo = profile.avatar_url
+      ? Promise.resolve(profile.avatar_url)
+      : importSocialPhoto().then((r) => r.path);
+    photo.then((path) => signedUrl("avatars", path)).then(setAvatarUrl, () => {});
   }, [profile]);
 
-  const save = useMutation({
-    mutationFn: async () => {
-      const { error } = await supabase
-        .from("profiles")
-        .update({
-          full_name: form.full_name.trim(),
-          hair_type: form.hair_type || null,
-          skin_type: form.skin_type || null,
-          allergies: form.allergies.trim() || null,
-          beauty_notes: form.beauty_notes.trim() || null,
-          birthday: form.birthday || null,
-          gender: form.gender || null,
-          favorite_categories: form.favorite_categories,
-        })
-        .eq("id", user!.id);
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["profile"] });
-      toast.success(tc("profile_saved"));
-    },
-    onError: (error) => toast.error(error instanceof Error ? error.message : tc("could_not_save")),
-  });
-
-  async function handleAvatar(file: File) {
-    if (!user) return;
-    if (!file.type.startsWith("image/")) {
-      toast.error(tc("please_choose_a_photo"));
-      return;
-    }
-    if (file.size > 30 * 1024 * 1024) {
-      toast.error(tc("that_photo_is_too_large_try"));
-      return;
-    }
-    setUploading(true);
-    try {
-      const optimized = await prepareImageForUpload(file, { maxDimension: 1024 });
-      const path = await uploadTo("avatars", user.id, optimized);
-      const { error } = await supabase
-        .from("profiles")
-        .update({ avatar_url: path })
-        .eq("id", user.id);
-      if (error) throw error;
-      setAvatarUrl(await signedUrl("avatars", path));
-      queryClient.invalidateQueries({ queryKey: ["profile"] });
-      toast.success(tc("photo_updated"));
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : tc("upload_failed"));
-    } finally {
-      setUploading(false);
-    }
+  async function saveAvatar(file: File) {
+    const path = await uploadTo("avatars", user!.id, file);
+    const { error } = await supabase
+      .from("profiles")
+      .update({ avatar_url: path })
+      .eq("id", user!.id);
+    if (error) throw error;
+    setAvatarUrl(await signedUrl("avatars", path));
+    toast.success(tc("photo_updated"));
   }
 
   // "2 of 5 details completed" — the five core fields the redesign's profile-completion
@@ -364,19 +359,15 @@ function ProfilePage() {
                   className="size-18 text-3xl"
                 />
                 <label className="press absolute -bottom-1 -end-1 grid size-9 cursor-pointer place-items-center rounded-full border-2 border-card bg-primary text-primary-foreground shadow-elevation-low">
-                  {uploading ? (
-                    <Loader className="size-4 animate-spin" />
-                  ) : (
-                    <Camera className="size-4" />
-                  )}
+                  <Camera className="size-4" />
                   <span className="sr-only">{tc("upload_a_profile_photo")}</span>
                   <input
                     type="file"
                     accept="image/*"
                     className="sr-only"
                     onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) handleAvatar(file);
+                      setNewPhoto(e.target.files?.[0] ?? null);
+                      e.target.value = "";
                     }}
                   />
                 </label>
@@ -418,33 +409,43 @@ function ProfilePage() {
         <div className="space-y-6">
           <form
             id="personal-info"
-            onSubmit={(e) => {
-              e.preventDefault();
-              save.mutate();
-            }}
+            onSubmit={(e) => e.preventDefault()}
             className="scroll-mt-24 space-y-5"
           >
+            <div role="status" className="flex min-h-6 items-center gap-2 px-1 font-semibold">
+              {saved === "failed" ? (
+                <button type="button" onClick={retry} className="text-destructive underline">
+                  {tc("not_saved")}
+                </button>
+              ) : (
+                <>
+                  {saved === "saving" ? (
+                    <Loader aria-hidden className="size-4 animate-spin" />
+                  ) : (
+                    <Check aria-hidden className="size-4" weight="bold" />
+                  )}
+                  {tc(saved === "saving" ? "saving" : saved === "saved" ? "saved_now" : "autosave")}
+                </>
+              )}
+            </div>
             <Card title={tc("personal_information")}>
               <label className="block">
                 <span className="mb-2 block font-semibold">{tc("full_name")}</span>
                 <input
                   value={form.full_name}
-                  onChange={(e) => setForm({ ...form, full_name: e.target.value })}
+                  onChange={(e) => change({ full_name: e.target.value })}
                   maxLength={100}
                   autoComplete="name"
                   placeholder={tc("your_name")}
                   className={fieldInputClass}
                 />
               </label>
-              <BirthdayField
-                value={form.birthday}
-                onChange={(birthday) => setForm((f) => ({ ...f, birthday }))}
-              />
+              <BirthdayField value={form.birthday} onChange={(birthday) => change({ birthday })} />
               <Pick
                 title={tc("gender")}
                 options={GENDERS}
                 value={form.gender}
-                onChange={(gender) => setForm({ ...form, gender })}
+                onChange={(gender) => change({ gender })}
               />
             </Card>
 
@@ -453,26 +454,23 @@ function ProfilePage() {
                 title={tc("hair_type")}
                 options={HAIR_TYPES}
                 value={form.hair_type}
-                onChange={(hair_type) => setForm({ ...form, hair_type })}
+                onChange={(hair_type) => change({ hair_type })}
               />
               <Pick
                 title={tc("skin_type")}
                 options={SKIN_TYPES}
                 value={form.skin_type}
-                onChange={(skin_type) => setForm({ ...form, skin_type })}
+                onChange={(skin_type) => change({ skin_type })}
               />
 
               <Field title={tc("allergies")}>
-                <AllergiesField
-                  value={form.allergies}
-                  onChange={(v) => setForm({ ...form, allergies: v })}
-                />
+                <AllergiesField value={form.allergies} onChange={(v) => change({ allergies: v })} />
               </Field>
 
               <Field title={tc("beauty_notes")}>
                 <textarea
                   value={form.beauty_notes}
-                  onChange={(e) => setForm({ ...form, beauty_notes: e.target.value })}
+                  onChange={(e) => change({ beauty_notes: e.target.value })}
                   maxLength={300}
                   rows={2}
                   placeholder={tc("anything_a_specialist_should_know_before")}
@@ -491,8 +489,7 @@ function ProfilePage() {
                       type="button"
                       aria-pressed={on}
                       onClick={() =>
-                        setForm({
-                          ...form,
+                        change({
                           favorite_categories: on
                             ? form.favorite_categories.filter((c) => c !== cat)
                             : [...form.favorite_categories, cat],
@@ -514,25 +511,18 @@ function ProfilePage() {
                 })}
               </div>
             </Card>
-
-            <button
-              type="submit"
-              disabled={save.isPending}
-              className="press flex min-h-13 w-full items-center justify-center gap-2 rounded-2xl bg-lime text-base font-bold text-lime-foreground disabled:opacity-60"
-            >
-              {save.isPending ? (
-                <Loader className="size-4 animate-spin" />
-              ) : (
-                <Save className="size-4" />
-              )}
-              {tc("save_profile")}
-            </button>
           </form>
 
           <AccountSecurity />
           <SignOutButton />
         </div>
       </div>
+      <PhotoEditor
+        photo={newPhoto}
+        shape="round"
+        onDone={saveAvatar}
+        onClose={() => setNewPhoto(null)}
+      />
     </ClientShell>
   );
 }

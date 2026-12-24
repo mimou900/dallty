@@ -26,10 +26,8 @@ export const checkEmailDomainAllowed = createServerFn({ method: "POST" })
     const ip = clientIpFromHeaders(getRequest()?.headers ?? new Headers());
     await assertRateLimit(supabaseAdmin, `check_email_domain:${ip}`, 20, 10);
 
-    const { data: allowed, error } = await supabaseAdmin.rpc("is_email_domain_allowed", {
-      _email: data.email,
-    });
-    if (error) throw new Error(sanitizeDbError(error));
+    const { isLastingEmail } = await import("@/features/auth/server/lasting-email.server");
+    const allowed = await isLastingEmail(supabaseAdmin, data.email);
 
     if (!allowed) {
       // No authenticated actor exists yet at this point (pre-signup) — admin_audit_log.
@@ -42,7 +40,7 @@ export const checkEmailDomainAllowed = createServerFn({ method: "POST" })
       } as never);
     }
 
-    return { allowed: Boolean(allowed) };
+    return { allowed };
   });
 
 const domainRuleInput = z.object({

@@ -336,6 +336,13 @@ active, reason, source, timestamps), Super-Admin-managed at
 Yahoo, iCloud, Proton, GMX, etc.) and ~25 well-known disposable-inbox domains, explicitly
 documented in the migration as a non-exhaustive starting point, not a permanent list.
 
+Since `20260906000000`: the domain above follows the same rule (`x.mohmal.com`), names that give
+themselves away (`tempmail`, `10minute`, `mohmal`...) are refused, and about 12,000 known
+domains are listed in `src/features/auth/server/throwaway-domains.txt`, checked before a code is
+asked for and again by the auth email hook, so no code is ever sent to them. The database check
+now sits on its own `auth.users` triggers: `20260824000000` had rewritten `handle_new_user()`
+without it. A rule set by a Super Admin always wins.
+
 **Two-layer enforcement, matching this project's established defense-in-depth pattern:**
 
 1. **`checkEmailDomainAllowed`** (`src/features/auth/api/email-trust.functions.ts`) — rate-limited (20/10min

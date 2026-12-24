@@ -47,7 +47,7 @@ export function mapSearchRowToLiveBusiness(b: SearchRow): LiveBusiness {
     verified: Boolean(b.is_verified),
     category: b.business_type ?? undefined,
     countryCode: (b.country_code ?? "").toUpperCase(),
-    state: b.district ?? provinceOfCity((b.country_code ?? "").toUpperCase(), b.city ?? ""),
+    state: provinceOfCity((b.country_code ?? "").toUpperCase(), b.district || b.city || ""),
     city: b.city ?? "",
     businessType: b.business_type ?? "",
     audience: b.audience,

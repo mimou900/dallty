@@ -196,9 +196,6 @@
   "add_another_eg_a_specific_dye": "أضف أخرى، مثل صبغة معينة",
   "add_another_allergy": "إضافة حساسية أخرى",
   "add": "إضافة",
-  "profile_saved": "تم حفظ الملف",
-  "please_choose_a_photo": "يرجى اختيار صورة",
-  "that_photo_is_too_large_try": "الصورة كبيرة جدًا، اختر صورة أقل من 30 ميغابايت",
   "photo_updated": "تم تحديث الصورة",
   "upload_failed": "فشل الرفع",
   "your_profile": "ملفك الشخصي",
@@ -220,7 +217,6 @@
   "beauty_notes": "ملاحظات الجمال",
   "anything_a_specialist_should_know_before": "ما ينبغي أن يعرفه المختص قبل زيارتك",
   "im_usually_looking_for": "أبحث عادةً عن",
-  "save_profile": "حفظ الملف",
   "appointment_moved": "تم نقل الموعد",
   "could_not_reschedule": "تعذّر تغيير الموعد",
   "back_to_bookings": "العودة إلى الحجوزات",
@@ -500,5 +496,14 @@
   "pay_see_booking": "عرض موعدي",
   "coupon_add": "إضافة قسيمة",
   "coupon_remove": "إزالة القسيمة",
-  "km_from_you": "على بعد {{v1}} كم منك"
+  "km_from_you": "على بعد {{v1}} كم منك",
+  "autosave": "يُحفظ كل شيء تلقائياً",
+  "saving": "جارٍ الحفظ…",
+  "saved_now": "تم الحفظ",
+  "not_saved": "لم يُحفظ. اضغط للمحاولة من جديد",
+  "about_pro": "عن {{v1}}",
+  "specialties": "التخصصات",
+  "salon_photos": "صور الصالون",
+  "salon_services": "خدمات الصالون",
+  "same_salon": "في الصالون نفسه"
 }

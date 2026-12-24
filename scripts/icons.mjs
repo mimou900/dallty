@@ -77,6 +77,7 @@ const ICONS = {
   MapPin: ["map-pin", D],
   Menu: ["list", B],
   Minus: ["minus", B],
+  Crop: ["crop"],
   Moon: ["moon"],
   Navigation: ["navigation-arrow"],
   Note: ["note-pencil", D],

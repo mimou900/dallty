@@ -105,15 +105,15 @@ export function AvailabilityCalendar({
               aria-label={`${formatDate(d, "EEEE d MMMM")}${known ? ` — ${tc(STATUS_KEY[status])}` : ""}`}
               aria-pressed={active}
               onClick={() => onSelect(key)}
-              className={`press relative rounded-3xl px-2 py-3.5 text-center transition-colors ${
+              className={`press relative rounded-3xl px-1 py-3.5 text-center transition-colors ${
                 active ? "bg-primary text-primary-foreground" : "glass"
               } ${disabled ? "cursor-not-allowed opacity-45" : ""}`}
             >
-              <span className="block text-xs font-semibold opacity-80">
-                {today ? tc("today") : formatDate(d, "EEE")}
+              <span className="block truncate text-sm font-semibold first-letter:uppercase">
+                {today ? tc("today") : formatDate(d, "EEEE")}
               </span>
               <span className="mt-0.5 block text-xl font-extrabold">{format(d, "d")}</span>
-              <span className="block text-xs opacity-80">{formatDate(d, "MMM")}</span>
+              <span className="block truncate text-sm opacity-80">{formatDate(d, "MMMM")}</span>
               <span className="mt-1.5 flex h-3 items-center justify-center">
                 {known ? (
                   <span

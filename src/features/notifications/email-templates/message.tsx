@@ -6,7 +6,6 @@ import {
   Head,
   Heading,
   Html,
-  Link,
   Preview,
   Row,
   Section,
@@ -31,7 +30,7 @@ export type MessageProps = {
   heading: string;
   body: string;
   footer: string;
-  /** A one-time code, shown large and on its own line so phones can offer to copy it. */
+  /** A one-time code: only `CodeEmail` shows it, on its own line so phones can offer to copy it. */
   code?: string;
   /** Appointment day and time. */
   when?: { date: string; time: string };
@@ -106,26 +105,6 @@ export function MessageEmail(p: MessageProps) {
               {p.body}
             </Text>
 
-            {p.code && (
-              <Text
-                dir="ltr"
-                style={{
-                  backgroundColor: "#f0f8cd",
-                  borderRadius: "16px",
-                  color: "#0e5a43",
-                  fontSize: "38px",
-                  lineHeight: "46px",
-                  fontWeight: 800,
-                  letterSpacing: "0.2em",
-                  margin: "24px 0 0",
-                  padding: "18px 8px 18px 16px",
-                  textAlign: "center",
-                }}
-              >
-                {p.code}
-              </Text>
-            )}
-
             {p.when && (
               <Section
                 style={{ backgroundColor: "#ffe6f7", borderRadius: "16px", margin: "24px 0 0" }}
@@ -161,35 +140,26 @@ export function MessageEmail(p: MessageProps) {
               </Text>
             )}
 
-            {p.ctaUrl &&
-              p.cta &&
-              // Beside a code the link is only the second way in.
-              (p.code ? (
-                <Text style={{ fontSize: "15px", margin: "16px 0 0", textAlign: "center" }}>
-                  <Link href={p.ctaUrl} style={{ color: "#0e5a43", textDecoration: "underline" }}>
-                    {p.cta}
-                  </Link>
-                </Text>
-              ) : (
-                <Button
-                  href={p.ctaUrl}
-                  style={{
-                    backgroundColor: "#c5e938",
-                    borderRadius: "16px",
-                    boxSizing: "border-box",
-                    color: "#10231c",
-                    display: "block",
-                    fontSize: "17px",
-                    fontWeight: 700,
-                    margin: "24px 0 0",
-                    padding: "16px 20px",
-                    textAlign: "center",
-                    width: "100%",
-                  }}
-                >
-                  {p.cta}
-                </Button>
-              ))}
+            {p.ctaUrl && p.cta && (
+              <Button
+                href={p.ctaUrl}
+                style={{
+                  backgroundColor: "#c5e938",
+                  borderRadius: "16px",
+                  boxSizing: "border-box",
+                  color: "#10231c",
+                  display: "block",
+                  fontSize: "17px",
+                  fontWeight: 700,
+                  margin: "24px 0 0",
+                  padding: "16px 20px",
+                  textAlign: "center",
+                  width: "100%",
+                }}
+              >
+                {p.cta}
+              </Button>
+            )}
 
             {p.note && (
               <Text
@@ -203,6 +173,27 @@ export function MessageEmail(p: MessageProps) {
             {p.footer}
           </Text>
         </Container>
+      </Body>
+    </Html>
+  );
+}
+
+/**
+ * The sign-in code, written like a note from a person: no banner, no colours, no button, no
+ * link, no footer. Those are what Gmail reads as advertising and files under Promotions.
+ */
+export function CodeEmail(p: MessageProps) {
+  const text = { color: "#202124", fontSize: "16px", lineHeight: "24px", margin: "0 0 16px" };
+  return (
+    <Html lang={p.lang} dir={dirFor(p.lang)}>
+      <Head />
+      <Body style={{ backgroundColor: "#ffffff", fontFamily: FONT, margin: 0, padding: "16px" }}>
+        <Text style={text}>{p.body}</Text>
+        <Text dir="ltr" style={{ ...text, fontSize: "32px", lineHeight: "40px", fontWeight: 700 }}>
+          {p.code}
+        </Text>
+        <Text style={text}>{p.note}</Text>
+        <Text style={text}>Dallty</Text>
       </Body>
     </Html>
   );

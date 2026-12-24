@@ -3,7 +3,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft } from "@/components/icons";
 import { FinishProfile, QuickSignIn } from "@/features/auth/components/quick-sign-in";
 import { useAuth } from "@/features/auth/use-auth";
-import { HoldCountdown } from "@/features/booking/components/hold-countdown";
 import { HoldExpired } from "@/features/booking/components/hold-expired";
 import type { BookingFlow } from "@/features/booking/use-booking-flow";
 import { useTranslation } from "@/lib/i18n/hooks";
@@ -20,11 +19,11 @@ export function CustomerStep({ flow }: { flow: BookingFlow }) {
   const { t: tc } = useTranslation("client");
   const queryClient = useQueryClient();
   const { identityLoading, identityComplete, profileQuery, needsPhone, back } = flow;
-  const { bookingPhase, holdSecondsLeft } = flow;
+  const { bookingPhase } = flow;
 
   return (
     <section className="mx-auto mt-5 max-w-md animate-fade-up">
-      <div className="mb-3 flex min-h-11 items-center justify-between gap-3">
+      <div className="mb-3">
         <button
           type="button"
           onClick={back}
@@ -33,7 +32,6 @@ export function CustomerStep({ flow }: { flow: BookingFlow }) {
           <ArrowLeft aria-hidden className="size-5 rtl:rotate-180" />
           {tc("back")}
         </button>
-        <HoldCountdown phase={bookingPhase} secondsLeft={holdSecondsLeft} tb={tb} />
       </div>
       {bookingPhase === "hold_expired" ? (
         <HoldExpired flow={flow} />
