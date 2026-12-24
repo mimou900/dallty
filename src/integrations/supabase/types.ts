@@ -4688,7 +4688,7 @@ export type Database = {
         }[];
       };
       settle_online_payment: {
-        Args: { _already_paid: number; _intent_id: string; _postings: Json };
+        Args: { _already_paid: number; _intent_id: string; _live: boolean; _postings: Json };
         Returns: string;
       };
       submit_business_for_review: {

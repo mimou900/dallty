@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState, lazy, Suspense, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, Suspense, type ReactNode } from "react";
+import { lazyMap } from "@/lib/lazy-map";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -45,7 +46,7 @@ import { searchProfessionals } from "@/features/search/api/professional-search.f
 import { categoryName, getDefaultCountry, useCategories } from "@/lib/reference-data";
 import { DEFAULT_SEARCH, locationPatch, servicePatch } from "@/features/search/search-params";
 
-const ResultsMap = lazy(() => import("@/features/search/components/results-map"));
+const ResultsMap = lazyMap(() => import("@/features/search/components/results-map"));
 
 type SearchMode = "establishments" | "professionals";
 

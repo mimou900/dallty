@@ -51,7 +51,7 @@ export const paymentResult = createServerFn({ method: "POST" })
     const state = await settle(supabaseAdmin, data.bill);
     const { data: bill, error } = await supabaseAdmin
       .from("payment_intents")
-      .select("booking_id, expected_amount, currency")
+      .select("booking_id, expected_amount, currency, bookings(status)")
       .eq("id", data.bill)
       .single();
     if (error) throw new Error(sanitizeDbError(error));
@@ -60,6 +60,7 @@ export const paymentResult = createServerFn({ method: "POST" })
       bookingId: bill.booking_id,
       amount: Number(bill.expected_amount),
       currency: bill.currency,
+      cancelled: bill.bookings?.status === "cancelled",
     };
   });
 

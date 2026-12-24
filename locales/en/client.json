@@ -492,6 +492,7 @@
   "pay_do_not_close": "It takes a few seconds.",
   "pay_done": "It's paid",
   "pay_done_sub": "Your appointment is confirmed.",
+  "pay_cancelled_sub": "This appointment was cancelled, so we will refund you.",
   "pay_not_done": "Not paid yet",
   "pay_not_done_sub": "Your appointment is kept. Try again, or pay at the salon on the day.",
   "pay_failed": "The payment page did not open",

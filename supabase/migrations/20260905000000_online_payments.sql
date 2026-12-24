@@ -1,5 +1,5 @@
 -- Online payments: Edahabia/CIB through SlickPay, cards and Apple/Google Pay through Stripe.
--- Additive: two rows, one column and one function. Nothing existing changes.
+-- Additive: two rows, one column, one index and one function. Nothing existing changes.
 
 INSERT INTO public.payment_methods
   (code, name, country_id, is_online, provider, active, customer_enabled, business_enabled, display_order)
@@ -12,15 +12,21 @@ ON CONFLICT (code) DO NOTHING;
 -- The page the client was sent to, so a second tap opens the same one instead of a second bill.
 ALTER TABLE public.payment_intents ADD COLUMN IF NOT EXISTS checkout_url text;
 
+-- One open bill per booking, whatever is tapped twice: two could both be paid.
+CREATE UNIQUE INDEX IF NOT EXISTS payment_intents_one_open_idx
+  ON public.payment_intents (booking_id) WHERE status = 'created';
+
 -- Everything a paid bill changes, in one transaction: the payment, the books, the booking and
 -- the bill itself. The provider's message and the client coming back often arrive together; the
 -- lock lets one of them through and the other finds the work done.
 --
--- `_already_paid` is what the caller based its `_postings` on. If another payment landed in
--- between, nothing is written and the caller counts again.
+-- `_already_paid` and `_live` (not cancelled) are what the caller based its `_postings` on. If
+-- another payment or a cancellation landed in between, nothing is written and the caller counts
+-- again. Money that arrives for a cancelled booking is kept for the client: "refund pending".
 CREATE OR REPLACE FUNCTION public.settle_online_payment(
   _intent_id uuid,
   _already_paid numeric,
+  _live boolean,
   _postings jsonb
 ) RETURNS text
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
@@ -28,6 +34,7 @@ DECLARE
   bill public.payment_intents;
   paid_before numeric;
   total numeric;
+  live boolean;
   outcome payment_status;
   payment uuid;
   entry_group uuid := gen_random_uuid();
@@ -36,13 +43,14 @@ BEGIN
   IF NOT FOUND THEN RETURN 'unknown'; END IF;
 
   -- Always the booking first, then the bill: two bills of one booking queue up here.
-  SELECT total_price INTO total FROM bookings WHERE id = bill.booking_id FOR UPDATE;
+  SELECT total_price, status::text NOT IN ('cancelled', 'expired') INTO total, live
+  FROM bookings WHERE id = bill.booking_id FOR UPDATE;
   SELECT * INTO bill FROM payment_intents WHERE id = _intent_id FOR UPDATE;
   IF bill.status = 'succeeded' THEN RETURN 'done'; END IF;
 
   SELECT coalesce(sum(received_amount), 0) INTO paid_before
   FROM payments WHERE booking_id = bill.booking_id AND status IN ('paid', 'partially_paid');
-  IF abs(paid_before - _already_paid) > 0.005 THEN RETURN 'changed'; END IF;
+  IF abs(paid_before - _already_paid) > 0.005 OR live <> _live THEN RETURN 'changed'; END IF;
 
   IF (SELECT coalesce(sum(CASE p.direction WHEN 'debit' THEN p.amount ELSE -p.amount END), 1)
       FROM jsonb_to_recordset(_postings) AS p(direction text, amount numeric)) <> 0 THEN
@@ -69,12 +77,13 @@ BEGIN
     AS p(account_type text, account_ref text, direction text, amount numeric, type text)
   WHERE p.amount > 0;
 
-  UPDATE bookings SET payment_status = outcome, paid_at = now(), paid_by = bill.customer_id
+  UPDATE bookings SET
+    payment_status = CASE WHEN live THEN outcome ELSE 'refund_pending'::payment_status END, paid_at = now(), paid_by = bill.customer_id
   WHERE id = bill.booking_id;
   UPDATE payment_intents SET status = 'succeeded', completed_at = now() WHERE id = bill.id;
   RETURN 'paid';
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.settle_online_payment(uuid, numeric, jsonb) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.settle_online_payment(uuid, numeric, jsonb) TO service_role;
+REVOKE ALL ON FUNCTION public.settle_online_payment(uuid, numeric, boolean, jsonb) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.settle_online_payment(uuid, numeric, boolean, jsonb) TO service_role;

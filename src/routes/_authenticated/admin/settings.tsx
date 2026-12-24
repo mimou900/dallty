@@ -1,4 +1,5 @@
-import { lazy, Suspense, useState, type FormEvent } from "react";
+import { Suspense, useState, type FormEvent } from "react";
+import { lazyMap } from "@/lib/lazy-map";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -70,7 +71,7 @@ const TABS = [
 
 type TabKey = (typeof TABS)[number]["key"];
 
-const MapPinPicker = lazy(() => import("@/features/desk/components/map-pin-picker"));
+const MapPinPicker = lazyMap(() => import("@/features/desk/components/map-pin-picker"));
 
 export const Route = createFileRoute("/_authenticated/admin/settings")({
   validateSearch: (search: Record<string, unknown>): { tab?: TabKey } => {

@@ -209,7 +209,7 @@ function Result({ bill }: { bill: string }) {
       <Screen
         prop="paid"
         title={t("pay_done")}
-        sub={`${formatMoney(result.data.amount, result.data.currency, lang)}. ${t("pay_done_sub")}`}
+        sub={`${formatMoney(result.data.amount, result.data.currency, lang)}. ${t(result.data.cancelled ? "pay_cancelled_sub" : "pay_done_sub")}`}
       >
         <SeeBooking id={result.data.bookingId} main />
       </Screen>

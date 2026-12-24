@@ -1,4 +1,4 @@
-import type { OnlineMethod } from "@/features/payments/online-methods";
+import { toMinorUnits, type OnlineMethod } from "@/features/payments/online-methods";
 
 /**
  * The two companies that take money online, behind one small contract. The rest of the site only
@@ -25,8 +25,8 @@ export type StartPayment = {
 
 export type PaymentState = {
   state: "open" | "paid" | "closed";
-  /** What the provider says was asked, when it says so. */
-  amount?: number;
+  /** What the provider says was asked, when it says so, in the currency's smallest unit. */
+  minorUnits?: number;
   currency?: string;
 };
 
@@ -40,12 +40,21 @@ export interface PaymentProvider {
 
 const TIMEOUT = 15_000;
 
+function reason(body: string): string {
+  try {
+    const { error } = JSON.parse(body) as { error?: Record<string, unknown> };
+    return [error?.type, error?.code, error?.param].filter((x) => typeof x === "string").join(" ");
+  } catch {
+    return "";
+  }
+}
+
 async function call(name: string, url: string, init: RequestInit): Promise<unknown> {
   const answer = await fetch(url, { ...init, signal: AbortSignal.timeout(TIMEOUT) });
   const body = await answer.text();
   if (!answer.ok) {
-    // Their reason, for our logs only. Never the request: it holds the client's details.
-    console.error(`[payments] ${name} answered ${answer.status}:`, body.slice(0, 300));
+    // Codes only. Their sentences can repeat the client's name, email or phone number.
+    console.error(`[payments] ${name} answered ${answer.status}`, reason(body));
     throw new Error("PAYMENT_PROVIDER_ERROR");
   }
   return JSON.parse(body);
@@ -136,7 +145,7 @@ export function stripe(key: string): PaymentProvider {
           "payment_method_types[0]": "card",
           "line_items[0][quantity]": "1",
           "line_items[0][price_data][currency]": p.currency.toLowerCase(),
-          "line_items[0][price_data][unit_amount]": String(Math.round(p.amount * 100)),
+          "line_items[0][price_data][unit_amount]": String(toMinorUnits(p.amount, p.currency)),
           "line_items[0][price_data][product_data][name]": p.label,
           success_url: p.returnUrl,
           cancel_url: p.returnUrl,
@@ -157,7 +166,7 @@ export function stripe(key: string): PaymentProvider {
       return {
         state:
           found.payment_status === "paid" ? "paid" : found.status === "expired" ? "closed" : "open",
-        amount: found.amount_total / 100,
+        minorUnits: found.amount_total,
         currency: found.currency.toUpperCase(),
       };
     },

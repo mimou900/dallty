@@ -492,6 +492,7 @@
   "pay_do_not_close": "Cela prend quelques secondes.",
   "pay_done": "C'est payé",
   "pay_done_sub": "Votre rendez-vous est confirmé.",
+  "pay_cancelled_sub": "Ce rendez-vous a été annulé, nous allons vous rembourser.",
   "pay_not_done": "Pas encore payé",
   "pay_not_done_sub": "Votre rendez-vous est gardé. Réessayez, ou payez au salon le jour même.",
   "pay_failed": "La page de paiement ne s'est pas ouverte",

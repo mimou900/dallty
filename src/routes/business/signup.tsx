@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
+import { Suspense, useEffect, useState, type FormEvent } from "react";
+import { lazyMap } from "@/lib/lazy-map";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import type { User } from "@supabase/supabase-js";
 import { ArrowLeft, Check, Loader, Man, MapPin, Woman } from "@/components/icons";
@@ -34,7 +35,7 @@ import { uploadAndSign } from "@/lib/storage";
 import { cn } from "@/lib/utils";
 import { asOptions, SelectField } from "@/components/shared/select-field";
 
-const MapPinPicker = lazy(() => import("@/features/desk/components/map-pin-picker"));
+const MapPinPicker = lazyMap(() => import("@/features/desk/components/map-pin-picker"));
 
 export const Route = createFileRoute("/business/signup")({
   /** The question on screen, so the phone's Back button goes to the one before. */

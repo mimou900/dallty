@@ -10,7 +10,7 @@ import { canShowMaps, createMap, photoPin } from "@/lib/dallty-map";
  * with: "Get directions" is right below. Only ever shown with the salon's real coordinates,
  * never a city center.
  */
-export function BusinessLocationMap({
+export default function BusinessLocationMap({
   lat,
   lng,
   name,

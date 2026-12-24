@@ -1,6 +1,11 @@
 import type { Db } from "@/integrations/supabase/db";
 import { sanitizeDbError } from "@/lib/server/db-error.server";
-import { canPayOnline, takesCurrency, type OnlineMethod } from "@/features/payments/online-methods";
+import {
+  canPayOnline,
+  takesCurrency,
+  toMinorUnits,
+  type OnlineMethod,
+} from "@/features/payments/online-methods";
 import { emitFinancialEvent } from "@/features/payments/server/financial-event.server";
 import {
   computeStaffEarning,
@@ -58,7 +63,8 @@ export async function settle(db: Db, intentId: string): Promise<"paid" | "open" 
 
   const amount = Number(intent.expected_amount);
   if (
-    (answer.amount !== undefined && Math.abs(answer.amount - amount) > 0.005) ||
+    (answer.minorUnits !== undefined &&
+      answer.minorUnits !== toMinorUnits(amount, intent.currency)) ||
     (answer.currency !== undefined && answer.currency !== intent.currency)
   ) {
     console.error("[payments] the provider was paid something else than the bill", intent.id);
@@ -67,7 +73,7 @@ export async function settle(db: Db, intentId: string): Promise<"paid" | "open" 
 
   const { data: booking, error: bookingError } = await db
     .from("bookings")
-    .select("id, business_id, staff_id, service_id, customer_id, total_price, status")
+    .select("id, business_id, staff_id, service_id, customer_id")
     .eq("id", intent.booking_id)
     .single();
   if (bookingError) throw new Error(sanitizeDbError(bookingError));
@@ -81,15 +87,25 @@ export async function settle(db: Db, intentId: string): Promise<"paid" | "open" 
       : null,
   ]);
 
-  // Counted again when another payment of the same booking lands in between.
+  // Counted again when another payment, or a cancellation, lands in between.
   for (let attempt = 0; attempt < 3; attempt++) {
     const paidBefore = await alreadyPaid(db, booking.id);
+    const { data: now, error: nowError } = await db
+      .from("bookings")
+      .select("status, total_price")
+      .eq("id", booking.id)
+      .single();
+    if (nowError) throw new Error(sanitizeDbError(nowError));
+    const live = now.status !== "cancelled" && now.status !== "expired";
+    const total = Number(now.total_price);
     const { data: outcome, error: settleError } = await db.rpc("settle_online_payment", {
       _intent_id: intent.id,
       _already_paid: paidBefore,
+      _live: live,
       _postings: onlinePostings({
         amount,
-        total: Number(booking.total_price),
+        // Nothing is owed for an appointment that will not happen: all of it is the client's.
+        total: live ? total : paidBefore,
         alreadyPaid: paidBefore,
         commissionRate,
         staffShare: (revenue) => computeStaffEarning(rule, revenue),
@@ -105,7 +121,7 @@ export async function settle(db: Db, intentId: string): Promise<"paid" | "open" 
     if (settleError) throw new Error(sanitizeDbError(settleError));
     if (outcome === "done") return "paid";
     if (outcome === "paid") {
-      if (booking.status !== "confirmed" || paidBefore >= Number(booking.total_price)) {
+      if (!live || paidBefore + amount > total + 0.005) {
         console.error("[payments] to refund by hand: paid twice or cancelled", intent.id);
       }
       await emitFinancialEvent(db, {
@@ -121,6 +137,15 @@ export async function settle(db: Db, intentId: string): Promise<"paid" | "open" 
     }
   }
   throw new Error("PAYMENT_BUSY");
+}
+
+async function endBill(db: Db, id: string, status: "failed" | "cancelled") {
+  const { error } = await db
+    .from("payment_intents")
+    .update({ status })
+    .eq("id", id)
+    .eq("status", "created");
+  if (error) throw new Error(sanitizeDbError(error));
 }
 
 /** Makes the bill and returns the provider's page, or null when it turns out to be paid. */
@@ -167,17 +192,24 @@ export async function startPayment(
   if (amount <= 0) throw new Error("BOOKING_NOT_PAYABLE");
 
   for (const [i, bill] of (earlier ?? []).entries()) {
-    if (states[i] !== "open" || !bill.provider_reference) continue;
+    if (!bill.provider_reference) {
+      // Being made right now by another tap, or left behind by a server that stopped.
+      if (Date.now() - Date.parse(bill.created_at) < 60_000) throw new Error("PAYMENT_BUSY");
+      await endBill(db, bill.id, "failed");
+      continue;
+    }
+    if (states[i] !== "open") continue;
     const fresh = Date.now() - Date.parse(bill.created_at) < REUSE_MINUTES * 60_000;
     const same = bill.method_code === p.method && Number(bill.expected_amount) === amount;
     if (fresh && same && bill.checkout_url) return bill.checkout_url;
     try {
       await provider(bill.method_code).close(bill.provider_reference);
     } catch {
-      // Still open on their side: it stays "created", so a late payment on it is still seen.
-      continue;
+      // It can still be paid, so it stays the only one. Never two pages for one appointment.
+      if (bill.checkout_url) return bill.checkout_url;
+      throw new Error("PAYMENT_BUSY");
     }
-    await db.from("payment_intents").update({ status: "cancelled" }).eq("id", bill.id);
+    await endBill(db, bill.id, "cancelled");
   }
 
   const { data: person } = await db
@@ -198,9 +230,11 @@ export async function startPayment(
     })
     .select("id")
     .single();
+  // The database allows one open bill per booking: a second tap at the same moment stops here.
+  if (intentError?.code === "23505") throw new Error("PAYMENT_BUSY");
   if (intentError) throw new Error(sanitizeDbError(intentError));
 
-  const page = await company.start({
+  const bill = {
     intentId: intent.id,
     amount,
     currency,
@@ -213,12 +247,19 @@ export async function startPayment(
     },
     returnUrl: `${p.origin}/pay?bill=${intent.id}`,
     notifyUrl: `${p.origin}/auth/payment-update?bill=${intent.id}`,
+  };
+  const page = await company.start(bill).catch(async (failure: unknown) => {
+    await endBill(db, intent.id, "failed");
+    throw failure;
   });
   // Without this line the payment could never be found again, so nobody is sent there.
   const { error: saveError } = await db
     .from("payment_intents")
     .update({ provider_reference: page.reference, checkout_url: page.url })
     .eq("id", intent.id);
-  if (saveError) throw new Error(sanitizeDbError(saveError));
+  if (saveError) {
+    await endBill(db, intent.id, "failed");
+    throw new Error(sanitizeDbError(saveError));
+  }
   return page.url;
 }

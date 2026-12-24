@@ -74,13 +74,14 @@ describe("stripe", () => {
     answer({ ...session, status: "expired" });
     expect((await pay.read("cs_1")).state).toBe("closed");
     answer({ ...session, status: "complete", payment_status: "paid" });
-    expect(await pay.read("cs_1")).toEqual({ state: "paid", amount: 1500, currency: "DZD" });
+    expect(await pay.read("cs_1")).toEqual({ state: "paid", minorUnits: 150000, currency: "DZD" });
   });
 
   it("fails when they refuse, without repeating their words", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
     answer({ error: { message: "secret detail" } }, 401);
     await expect(pay.read("cs_1")).rejects.toThrow("PAYMENT_PROVIDER_ERROR");
+    expect(JSON.stringify(log.mock.calls)).not.toContain("secret detail");
   });
 });
 

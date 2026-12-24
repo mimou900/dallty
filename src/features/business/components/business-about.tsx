@@ -13,9 +13,9 @@ import {
   Wifi,
   type Icon as LucideIcon,
 } from "@/components/icons";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 
-import { BusinessLocationMap } from "@/features/business/components/business-location-map";
+import { lazyMap } from "@/lib/lazy-map";
 import {
   AddressLine,
   BusinessAbout,
@@ -33,6 +33,10 @@ import { useTranslation } from "@/lib/i18n/hooks";
 import type { NamespaceKeyMap } from "@/lib/i18n/keys.gen";
 import { AUDIENCE_AMENITIES } from "@/features/business/audience";
 import { safeUrl } from "@/features/business/public-profile";
+
+const BusinessLocationMap = lazyMap(
+  () => import("@/features/business/components/business-location-map"),
+);
 
 const AMENITIES: Record<string, { icon: LucideIcon; label: NamespaceKeyMap["client"] }> = {
   wifi: { icon: Wifi, label: "amenity.wifi" },
@@ -128,12 +132,14 @@ export function BusinessInfo({
         <div className="flex flex-col gap-4 rounded-3xl border bg-card p-5">
           <h3 className="text-h3">{tc("location")}</h3>
           {branchLat != null && branchLng != null && (
-            <BusinessLocationMap
-              lat={branchLat}
-              lng={branchLng}
-              name={business.name}
-              image={business.logo_url ?? business.cover_url ?? business.image_url}
-            />
+            <Suspense fallback={<div className="h-56 rounded-3xl bg-secondary" />}>
+              <BusinessLocationMap
+                lat={branchLat}
+                lng={branchLng}
+                name={business.name}
+                image={business.logo_url ?? business.cover_url ?? business.image_url}
+              />
+            </Suspense>
           )}
           <AddressLine business={business} />
           <Button asChild variant="outline" className="mt-auto">

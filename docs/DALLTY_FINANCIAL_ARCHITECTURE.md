@@ -622,8 +622,9 @@ asks the provider with our own key. No webhook secret exists because no webhook 
 
 **Once only.** `settle_online_payment` (migration 20260905000000) writes the payment, the ledger
 lines, the booking and the bill in one transaction, behind a lock. A second tap reopens the same
-page; changing method closes the first page. If two pages are paid all the same, the second
-amount is posted to the client's `customer_balance` and logged as "to refund by hand".
+page; changing method closes the first page, or keeps it when it cannot be closed. The database
+allows one open bill per booking. If money still arrives twice, or for a cancelled booking, it
+is posted to the client's `customer_balance` and logged as "to refund by hand".
 
 **Whose money.** It arrives in Dallty's own accounts. The salon's `business_balance` is credited,
 less commission and staff share, with the debit typed `online_received` (cash is
