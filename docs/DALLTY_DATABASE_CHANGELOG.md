@@ -405,9 +405,9 @@ professional's pay, and pauses for people who play with bookings.
 **Affected:** New (service role only): `plan_bills`, `money_settings`, `salon_bank_accounts`,
 `payout_runs`, `salon_payouts`, `staff_deductions`, `booking_pauses`; `salon_money()`,
 `prepare_payout_run()`, `finish_payout_run()`, `settle_plan_bill()`, `booking_pause()`; the trigger
-`bookings_remember_client_cancelled`, `payments_remember_service_end`,
+`bookings_remember_client_cancelled`, `payments_remember_service_end`, `payment_intents_remember_service_end`,
 `bookings_keep_paid_cancelled`. Modified: `subscription_plans` (first real prices),
-`payment_intents` (`charged_amount`, `charged_currency`), `payments.service_ends_at`, `staff_payouts.deduction`,
+`payment_intents` (`charged_amount`, `charged_currency`), `service_ends_at` there and in `payments`, `staff_payouts.deduction`,
 `booking_devices` (`look_hash`, `client_cancelled`).
 **Data migration:** Salons that never paid get a new 14-day trial, once, while prices are provisional.
 **Rollback considerations:** The site works without all of it (`notThereYet`): drop the triggers

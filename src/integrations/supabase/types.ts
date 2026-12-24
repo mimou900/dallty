@@ -2575,6 +2575,7 @@ export type Database = {
           method_code: string;
           provider: string;
           provider_reference: string | null;
+          service_ends_at: string | null;
           status: string;
         };
         Insert: {
@@ -2593,6 +2594,7 @@ export type Database = {
           method_code: string;
           provider: string;
           provider_reference?: string | null;
+          service_ends_at?: string | null;
           status?: string;
         };
         Update: {
@@ -2611,6 +2613,7 @@ export type Database = {
           method_code?: string;
           provider?: string;
           provider_reference?: string | null;
+          service_ends_at?: string | null;
           status?: string;
         };
         Relationships: [
