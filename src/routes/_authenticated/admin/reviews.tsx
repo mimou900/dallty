@@ -8,7 +8,7 @@ import { ListState, TextInput } from "@/features/desk/components/form-parts";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useManagedBusinesses } from "@/features/desk/queries/businesses";
-import { useMyStaffRecord } from "@/features/desk/queries/staff";
+import { useMyPlaces } from "@/features/desk/queries/staff";
 import { useDeskDate } from "@/features/desk/desk-date";
 import { useTranslation } from "@/lib/i18n/hooks";
 import { cn } from "@/lib/utils";
@@ -23,7 +23,7 @@ function ReviewsPage() {
   const { t } = useTranslation("desk");
   const show = useDeskDate();
   const queryClient = useQueryClient();
-  const { isStaffOnly } = useMyStaffRecord();
+  const { isStaffOnly } = useMyPlaces();
   const businesses = useManagedBusinesses();
   const ids = useMemo(() => (businesses.data ?? []).map((b) => b.id), [businesses.data]);
   const [replying, setReplying] = useState<string | null>(null);

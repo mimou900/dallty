@@ -24,7 +24,8 @@ import type { BookingCustomer } from "@/features/booking/use-booking-customer";
 import type { BookingCatalogue } from "@/features/booking/use-booking-catalogue";
 import type { BusinessProfile } from "@/features/business/use-business-profile";
 import type { PayWith } from "@/features/payments/pay-with";
-import type { BookingCoupon } from "@/features/booking/use-coupon";
+import type { CouponLine } from "@/features/booking/use-coupon";
+import { couponProblemIn } from "@/features/coupons/coupon";
 
 /**
  * Holding a time and confirming it: IDLE -> HOLDING -> HELD -> CONFIRMING -> SUCCESS, with
@@ -44,12 +45,13 @@ export function useBookingHold({
   business,
   promo,
   coupon,
+  sayProblem,
   payWith,
 }: Pick<BookingSelection, "step" | "setStep" | "tab" | "staffId" | "slot"> &
   Pick<BookingCustomer, "identityLoading" | "identityComplete"> &
   Pick<BookingCatalogue, "service"> &
   Pick<BusinessProfile, "branchId" | "business"> &
-  Pick<BookingCoupon, "promo" | "coupon"> & {
+  Pick<CouponLine, "promo" | "coupon" | "sayProblem"> & {
     payWith: PayWith;
   }) {
   const { user } = useAuth();
@@ -253,14 +255,26 @@ export function useBookingHold({
         setBookingPhase("account_blocked");
         return;
       }
+      const couponProblem = couponProblemIn(code);
+      if (couponProblem) {
+        // Someone took the last use a moment ago. The time is still kept: back to the price,
+        // now without the discount, for them to decide.
+        idempotencyKeyRef.current = crypto.randomUUID();
+        sayProblem(couponProblem);
+        setBookingPhase("held");
+        setBookingErrorCode(null);
+        setStep(PAYMENT_STEP);
+        return;
+      }
       setBookingPhase("error");
       toast.error(bookingErrorMessage(code, tb));
     },
   });
 
   return {
-    /** Who has the appointment, once "any professional" has been given to someone. */
-    heldStaffId: hold?.staffId ?? null,
+    /** The time being kept: with whom, and at what price. */
+    hold,
+    changeHold: (change: Partial<HoldState>) => setHold((now) => now && { ...now, ...change }),
     resetHold,
     bookingPhase,
     exitBlocker,

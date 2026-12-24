@@ -5,7 +5,7 @@ import { LogOut, Menu, Moon, Plus, Search, User } from "@/components/icons";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/features/auth/use-auth";
 import { useActiveBusiness, useMyMembership } from "@/features/desk/queries/businesses";
-import { useMyStaffRecord } from "@/features/desk/queries/staff";
+import { useMyPlaces } from "@/features/desk/queries/staff";
 import { AddBookingProvider, useAddBooking } from "@/features/desk/components/add-booking";
 import { Button } from "@/components/ui/button";
 import { FullPage } from "@/components/ui/full-page";
@@ -46,12 +46,20 @@ const MENU_TITLES: Record<string, NamespaceKeyMap["desk"]> = {
 
 /* --------------------------------- shell ---------------------------------- */
 
-export function AdminShell({ children }: { children: ReactNode }) {
+export function AdminShell({
+  children,
+  waiting = false,
+}: {
+  children: ReactNode;
+  /** A professional no salon has accepted yet: their side of Dallty, with nothing in it. */
+  waiting?: boolean;
+}) {
   const { theme, toggle: toggleTheme } = useTheme();
   const { lang: locale, setLang } = useLocale();
   const { user, hasRole } = useAuth();
   const isPlatformAdmin = hasRole("super_admin") || hasRole("admin");
-  const { isStaffOnly } = useMyStaffRecord();
+  const worksThere = useMyPlaces().isStaffOnly;
+  const isStaffOnly = worksThere || waiting;
   // Project 11 §58-59: a receptionist/confirmation_member business_memberships role sees a
   // reduced nav (no financial/staff-management/settings sections) — resolved against the
   // first business they're a member of, same "active business" convention useActiveBusiness()
@@ -287,7 +295,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
     : [today, "/admin/calendar", isStaffOnly ? "/admin/availability" : "/admin/customers"]
         .map((to) => allowed.find((item) => item.to === to))
         .filter((item): item is NavItem => Boolean(item));
-  const canAdd = !isPlatformAdmin && reducedRoleKey !== "confirmation_member";
+  const canAdd = !waiting && !isPlatformAdmin && reducedRoleKey !== "confirmation_member";
   const isActive = (item: NavItem) =>
     item.exact ? pathname === item.to : pathname.startsWith(item.to);
 
@@ -427,7 +435,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
             {pathname === today && ownedBusiness.data && (
               <PlanBanner businessId={ownedBusiness.data.id} />
             )}
-            {!ownTitle && (
+            {!ownTitle && !waiting && (
               <h1
                 className={`mb-5 text-h1 ${NARROW.includes(pathname) ? "mx-auto max-w-2xl" : ""}`}
               >

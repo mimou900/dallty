@@ -20,7 +20,7 @@ import { ActionBar } from "@/components/ui/action-bar";
 import { Button } from "@/components/ui/button";
 import { FullPage } from "@/components/ui/full-page";
 import { money, useActiveCurrency } from "@/features/desk/queries/businesses";
-import { useManagedStaff, useMyStaffRecord } from "@/features/desk/queries/staff";
+import { useManagedStaff, useMyPlaces } from "@/features/desk/queries/staff";
 import { changeAppointment, markNoShow } from "@/features/booking/api/booking-ops.functions";
 import { sendSoon } from "@/features/notifications/send-soon";
 import { useDeskDate } from "@/features/desk/desk-date";
@@ -172,7 +172,7 @@ function BookingActions({
   const { t } = useTranslation("desk");
   const show = useDeskDate();
   const currency = useActiveCurrency();
-  const { isStaffOnly } = useMyStaffRecord();
+  const { isStaffOnly } = useMyPlaces();
   const team = (useManagedStaff([item.businessId]).data ?? []).filter((s) => s.is_active);
   const { busy, setStatus, setNote: saveNote, noShow, move } = useBookingChanges(onClose);
   const start = new Date(item.startsAt);

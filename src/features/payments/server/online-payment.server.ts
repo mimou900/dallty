@@ -1,4 +1,6 @@
+import { couponProblemIn } from "@/features/coupons/coupon";
 import type { Db } from "@/integrations/supabase/db";
+import type { TablesUpdate } from "@/integrations/supabase/types";
 import { sanitizeDbError } from "@/lib/server/db-error.server";
 import {
   canPayOnline,
@@ -210,11 +212,27 @@ async function makeAppointment(
   const joined = Boolean(booking.businesses?.owner_id);
   const from = joined ? ["held", "expired", "pending"] : ["held", "expired"];
   if (!from.includes(booking.status)) return;
-  const { error } = await db
-    .from("bookings")
-    .update({ status: joined ? "confirmed" : "pending", hold_expires_at: null })
-    .eq("id", booking.id)
-    .in("status", from as ("held" | "expired" | "pending")[]);
+  const book = (change: Partial<TablesUpdate<"bookings">> = {}) =>
+    db
+      .from("bookings")
+      .update({ status: joined ? "confirmed" : "pending", hold_expires_at: null, ...change })
+      .eq("id", booking.id)
+      .in("status", from as ("held" | "expired" | "pending")[]);
+  let { error } = await book();
+  if (couponProblemIn(error?.message)) {
+    // Paid after the time to pay was over, and the coupon has gone to someone else since. The
+    // appointment is made without it: what the discount took off is paid at the salon.
+    const { data: full } = await db
+      .from("bookings")
+      .select("original_price")
+      .eq("id", booking.id)
+      .single();
+    const price = Number(full?.original_price ?? 0);
+    ({ error } = await book({
+      promotion_id: null,
+      ...(price > 0 && { total_price: price, original_price: null, discount_amount: 0 }),
+    }));
+  }
   if (!error) return;
   console.error("[payments] paid, but the time could not be booked", booking.id, error.message);
   await db.from("bookings").update({ status: "expired" }).eq("id", booking.id).eq("status", "held");

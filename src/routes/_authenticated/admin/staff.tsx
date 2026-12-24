@@ -81,8 +81,9 @@ function TeamPage() {
       if (sent) toast.success(t("sent"));
       else toast.error(t("not_sent"));
       void access.refetch();
-    } catch {
-      toast.error(t("not_sent"));
+    } catch (err) {
+      const owner = err instanceof Error && err.message.includes("OWNER_ACCOUNT");
+      toast.error(t(owner ? "team_owner_email" : "not_sent"));
     }
   }
 

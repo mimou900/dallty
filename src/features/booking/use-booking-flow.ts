@@ -9,7 +9,7 @@ import { useBusinessProfile } from "@/features/business/use-business-profile";
 import { useBookingCatalogue } from "@/features/booking/use-booking-catalogue";
 import { useBookingTimes } from "@/features/booking/use-booking-times";
 import { useBookingCustomer } from "@/features/booking/use-booking-customer";
-import { useCoupon } from "@/features/booking/use-coupon";
+import { useApplyCoupon, useCoupon } from "@/features/booking/use-coupon";
 import { useBookingHold } from "@/features/booking/use-booking-hold";
 import { useWaitlist } from "@/features/booking/use-waitlist";
 import type { PayWith } from "@/features/payments/pay-with";
@@ -187,24 +187,19 @@ export function useBookingFlow(
     if (tab === "book" && !identityLoading && !identityComplete) setAsksInfo(true);
   }, [tab, identityLoading, identityComplete]);
 
-  const {
-    promo,
-    coupon,
-    basePrice,
-    setCoupon,
-    setPromo,
-    setCouponError,
-    applyCoupon,
-    couponError,
-  } = useCoupon({ service, business, serviceId });
+  const couponLine = useCoupon();
+  const { promo, coupon, setCoupon, setCouponError, sayProblem, couponError } = couponLine;
 
   // A price nobody knows yet cannot be paid online.
-  const noPrice = Boolean(service) && basePrice === 0;
+  const listPrice = service ? Number(service.discount_price ?? service.price) : 0;
+  const ownPrice = serviceId ? chosenMember?.own_prices[serviceId] : undefined;
+  const noPrice = Boolean(service) && (ownPrice ?? listPrice) === 0;
   const [chosenPay, setPayWith] = useState<PayWith>("salon");
   const payWith = noPrice ? "salon" : chosenPay;
 
   const {
-    heldStaffId,
+    hold,
+    changeHold,
     resetHold,
     bookingPhase,
     exitBlocker,
@@ -228,13 +223,18 @@ export function useBookingFlow(
     business,
     promo,
     coupon,
+    sayProblem,
     payWith,
   });
+  const applyCoupon = useApplyCoupon(couponLine, hold, changeHold);
+  // Once a time is kept, its price is the one the server wrote down.
+  const basePrice = hold?.totalPrice ?? ownPrice ?? listPrice;
 
   const staffMember =
+    // Who has the appointment: given by "any professional", or by that person's own coupon.
+    // Nobody at a salon that has not joined has been given it yet.
+    staffQuery.data?.find((m) => m.id === hold?.staffId && staffId && !notJoined) ??
     chosenMember ??
-    // Nobody at a salon that has not joined has been given this appointment yet.
-    staffQuery.data?.find((m) => m.id === heldStaffId && staffId && !notJoined) ??
     null;
 
   const {
@@ -368,9 +368,11 @@ export function useBookingFlow(
     basePrice,
     coupon,
     setCoupon,
-    setPromo,
     setCouponError,
-    applyCoupon,
+    clearCoupon: couponLine.clearCoupon,
+    couponPerson: couponLine.couponPerson,
+    applyCoupon: () => hold && applyCoupon.mutate(hold.holdId),
+    couponBusy: applyCoupon.isPending || !hold,
     couponError,
     payWith,
     setPayWith,

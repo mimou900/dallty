@@ -3,7 +3,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import type { User as Account } from "@supabase/supabase-js";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { ArrowLeft, Loader, Store, User } from "@/components/icons";
+import { ArrowLeft, Loader } from "@/components/icons";
 
 import { FinishProfile, QuickSignIn } from "@/features/auth/components/quick-sign-in";
 import { ActionBar } from "@/components/ui/action-bar";
@@ -124,13 +124,13 @@ export function SignInFlow({
 function WhoSwitch({ area }: { area: Area }) {
   const { t } = useTranslation("auth");
   const doors = [
-    { area: "client", to: "/auth", label: "door_client", icon: User },
-    { area: "business", to: "/business/login", label: "door_salon", icon: Store },
+    { area: "client", to: "/auth", label: "door_client" },
+    { area: "business", to: "/business/login", label: "door_salon" },
   ] as const;
   return (
     <nav
       aria-label={t("signin_title")}
-      className="mb-5 grid grid-cols-2 gap-1 rounded-2xl bg-secondary p-1"
+      className="mb-5 flex self-start rounded-full bg-secondary p-1"
     >
       {doors.map((door) => (
         <Link
@@ -139,11 +139,10 @@ function WhoSwitch({ area }: { area: Area }) {
           replace
           aria-current={door.area === area ? "page" : undefined}
           className={cn(
-            "flex min-h-12 items-center justify-center gap-2 rounded-xl px-2 text-center font-semibold leading-tight",
-            door.area === area && "bg-background shadow-elevation-low",
+            "flex min-h-10 items-center rounded-full px-4 text-sm font-semibold",
+            door.area === area ? "bg-primary text-primary-foreground" : "text-muted-foreground",
           )}
         >
-          <door.icon aria-hidden className="size-5 shrink-0" />
           {t(door.label)}
         </Link>
       ))}

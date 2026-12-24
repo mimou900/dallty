@@ -64,7 +64,18 @@ const KIND_VISUALS: Record<string, { icon: Icon; tone: Tone }> = {
   waitlist_slot_open: { icon: CalendarPlus, tone: "lime" },
   staff_request_approved: { icon: CircleCheck, tone: "primary" },
   staff_request_rejected: { icon: CircleX, tone: "destructive" },
+  staff_request_new: { icon: Clock, tone: "gold" },
+  staff_services_changed: { icon: Bell, tone: "muted" },
 };
+
+/** These only carry a name. What happened is said in the reader's language. */
+const TEAM_TEXT = {
+  staff_request_approved: "team_approved",
+  staff_request_rejected: "team_rejected",
+  staff_request_new: "team_new",
+  staff_services_changed: "team_services",
+} as const;
+const teamText = (kind: string) => TEAM_TEXT[kind as keyof typeof TEAM_TEXT] ?? null;
 
 function visualFor(kind: string) {
   return KIND_VISUALS[kind] ?? { icon: Bell, tone: "muted" as Tone };
@@ -116,7 +127,8 @@ export function NotificationCenter({
           queryClient.invalidateQueries({ queryKey: ["notifications"] });
           queryClient.invalidateQueries({ queryKey: ["my-bookings"] });
           queryClient.invalidateQueries({ queryKey: ["my-waitlist"] });
-          toast(row.title, { description: row.body });
+          const text = teamText(row.kind);
+          toast(row.title, { description: text ? t(text) : row.body });
         },
       )
       .subscribe();
@@ -196,6 +208,7 @@ export function NotificationCenter({
       ) : (
         items.map((n) => {
           const { icon: Icon, tone } = visualFor(n.kind);
+          const text = teamText(n.kind);
           return (
             <article
               key={n.id}
@@ -220,7 +233,9 @@ export function NotificationCenter({
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-bold leading-snug">{n.title}</p>
-                  <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{n.body}</p>
+                  <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
+                    {text ? t(text) : n.body}
+                  </p>
                   <p className="mt-1 text-xs text-muted-foreground">
                     {formatDistanceToNow(new Date(n.created_at), {
                       addSuffix: true,

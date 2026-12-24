@@ -10,25 +10,27 @@ import { useTranslation } from "@/lib/i18n/hooks";
 export function CouponBox({ flow }: { flow: BookingFlow }) {
   const { t: tc } = useTranslation("client");
   const { lang } = useLocale();
-  const { promo, coupon, setCoupon, setPromo, setCouponError, applyCoupon, couponError } = flow;
+  const { promo, coupon, setCoupon, setCouponError, couponError } = flow;
+  const { applyCoupon, couponBusy, couponPerson, clearCoupon, selectStaff } = flow;
   const [open, setOpen] = useState(Boolean(coupon));
 
   function clear() {
-    setCoupon("");
-    setPromo(null);
-    setCouponError(null);
+    clearCoupon();
     setOpen(false);
   }
 
   if (promo)
     return (
-      <p className="mt-4 flex min-h-12 items-center gap-3 rounded-2xl bg-primary-surface ps-4 font-semibold">
+      <div className="mt-4 flex min-h-12 items-center gap-3 rounded-2xl bg-primary-surface ps-4 font-semibold">
         <Tag aria-hidden className="size-5 shrink-0" />
         <span role="status" className="min-w-0 flex-1 py-2">
           {tc("applied_you_save", {
             v1: promo.code,
             v2: formatMoney(promo.discount, flow.currency, lang),
           })}
+          {couponPerson && (
+            <span className="block">{tc("coupon_now_with", { v1: couponPerson.name })}</span>
+          )}
         </span>
         <button
           type="button"
@@ -38,7 +40,7 @@ export function CouponBox({ flow }: { flow: BookingFlow }) {
         >
           <X aria-hidden className="size-5" />
         </button>
-      </p>
+      </div>
     );
 
   if (!open)
@@ -58,7 +60,7 @@ export function CouponBox({ flow }: { flow: BookingFlow }) {
       className="mt-4"
       onSubmit={(e) => {
         e.preventDefault();
-        if (coupon.trim()) applyCoupon.mutate();
+        if (coupon.trim()) applyCoupon();
       }}
     >
       <label htmlFor="coupon" className="mb-2 block font-semibold">
@@ -69,7 +71,7 @@ export function CouponBox({ flow }: { flow: BookingFlow }) {
           id="coupon"
           autoFocus
           value={coupon}
-          maxLength={40}
+          maxLength={20}
           onChange={(e) => {
             setCoupon(e.target.value);
             setCouponError(null);
@@ -82,10 +84,10 @@ export function CouponBox({ flow }: { flow: BookingFlow }) {
         />
         <button
           type="submit"
-          disabled={!coupon.trim() || applyCoupon.isPending}
+          disabled={!coupon.trim() || couponBusy}
           className="press min-h-12 shrink-0 rounded-2xl bg-secondary px-5 font-semibold disabled:opacity-50"
         >
-          {applyCoupon.isPending ? tc("checking") : tc("apply")}
+          {couponBusy ? tc("checking") : tc("apply")}
         </button>
       </div>
       <p
@@ -95,6 +97,15 @@ export function CouponBox({ flow }: { flow: BookingFlow }) {
       >
         {couponError}
       </p>
+      {couponPerson && (
+        <button
+          type="button"
+          onClick={() => selectStaff(couponPerson.id)}
+          className="press mt-2 min-h-12 w-full rounded-2xl bg-secondary px-4 font-semibold"
+        >
+          {tc("coupon_see_times", { v1: couponPerson.name })}
+        </button>
+      )}
     </form>
   );
 }

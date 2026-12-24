@@ -34,9 +34,14 @@ HTTP endpoints instead of testing the database layer in isolation.
 
 3. **Coupons move to confirm time.** The pre-existing UI applies a promo code at the
    confirmation step, which now comes _after_ hold creation — so the discount is resolved
-   fresh from `check_promo_code` at confirm, not carried over from hold creation (a code valid
+   fresh at confirm, not carried over from hold creation (a code valid
    when the hold was created could have expired or exhausted its uses minutes later; confirm
-   is where it's re-verified, same principle as re-verifying the slot itself).
+   is where it's re-verified, same principle as re-verifying the slot itself). Since
+   `20260908000000`, `check_coupon` only gives the answer on screen. What decides is the trigger
+   `claim_coupon`: it locks the coupon's row, counts its uses again from the bookings and sets the
+   price, so requests sent at the same instant wait for each other. Never add a use counter in
+   the app. A professional's code (`promotions.staff_id`) moves the hold to that professional
+   (`tryCoupon`), or says they are not free then.
 
 4. **Client state machine.** `business.$businessSlug.tsx`: IDLE → HOLDING → HELD → CONFIRMING →
    SUCCESS, with HOLD_EXPIRED/SLOT_UNAVAILABLE/ERROR side exits — every transition reflects a

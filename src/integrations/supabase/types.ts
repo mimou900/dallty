@@ -3072,6 +3072,7 @@ export type Database = {
           business_id: string;
           code: string;
           created_at: string;
+          created_by: string | null;
           description: string | null;
           discount_type: string;
           discount_value: number;
@@ -3080,6 +3081,7 @@ export type Database = {
           is_active: boolean;
           max_uses: number | null;
           min_amount: number;
+          staff_id: string | null;
           starts_at: string | null;
           updated_at: string;
           used_count: number;
@@ -3088,6 +3090,7 @@ export type Database = {
           business_id: string;
           code: string;
           created_at?: string;
+          created_by?: string | null;
           description?: string | null;
           discount_type?: string;
           discount_value: number;
@@ -3096,6 +3099,7 @@ export type Database = {
           is_active?: boolean;
           max_uses?: number | null;
           min_amount?: number;
+          staff_id?: string | null;
           starts_at?: string | null;
           updated_at?: string;
           used_count?: number;
@@ -3104,6 +3108,7 @@ export type Database = {
           business_id?: string;
           code?: string;
           created_at?: string;
+          created_by?: string | null;
           description?: string | null;
           discount_type?: string;
           discount_value?: number;
@@ -3112,6 +3117,7 @@ export type Database = {
           is_active?: boolean;
           max_uses?: number | null;
           min_amount?: number;
+          staff_id?: string | null;
           starts_at?: string | null;
           updated_at?: string;
           used_count?: number;
@@ -3122,6 +3128,13 @@ export type Database = {
             columns: ["business_id"];
             isOneToOne: false;
             referencedRelation: "businesses";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "promotions_staff_id_fkey";
+            columns: ["staff_id"];
+            isOneToOne: false;
+            referencedRelation: "staff";
             referencedColumns: ["id"];
           },
         ];
@@ -4749,15 +4762,20 @@ export type Database = {
           throttled: boolean;
         }[];
       };
-      check_promo_code: {
-        Args: { _amount: number; _code: string; _salon_id: string };
+      check_coupon: {
+        Args: { _booking_id: string; _code: string };
         Returns: {
-          discount: number;
-          final_price: number;
+          discount_type: string;
+          discount_value: number;
+          min_amount: number;
+          problem: string | null;
           promotion_id: string;
-          reason: string;
-          valid: boolean;
+          staff_id: string | null;
         }[];
+      };
+      coupon_uses: {
+        Args: { _business_id: string };
+        Returns: { promotion_id: string; uses: number }[];
       };
       check_rate_limit: {
         Args: { _bucket: string; _max_hits: number; _window_minutes: number };

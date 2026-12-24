@@ -414,3 +414,17 @@ Browsers can no longer change `bookings.starts_at` and
 **Data migration:** Salons that never paid get a new 14-day trial, once, while prices are provisional.
 **Rollback considerations:** The site works without all of it (`notThereYet`): drop the triggers
 first, then the functions and tables. Keep the tables once money went through them.
+
+### `20260908000000_coupons_and_joining.sql`
+
+**Purpose:** Coupons that cannot be used more than allowed, a professional's own coupons, and
+who can ask to join a salon. Run after `20260907000000`.
+**Affected:** New: `coupon_counts()`, `coupon_problem()`, `check_coupon()`, `coupon_uses()`,
+`claim_coupon()`, `same_person()`, `one_place_at_a_time()`, `guard_join_request()` and their
+triggers. Modified: `promotions` (`staff_id`, `created_by`, `promotions_fair_value`),
+`check_rate_limit()` (one count at a time per key), `get_available_slots()` (someone working in
+two salons is busy in both). Removed: `check_promo_code()`.
+Browsers can no longer write `promotions` or `staff_join_requests`: the server functions do.
+**Data migration:** Closes requests owners had sent to join their own salon.
+**Rollback considerations:** Drop the triggers first. Without `claim_coupon` two requests at the
+same instant can use a coupon twice, so turn every coupon off before dropping it.

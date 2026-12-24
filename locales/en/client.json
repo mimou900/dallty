@@ -435,9 +435,8 @@
   "no_hours_yet": "No opening hours yet",
   "all_taken": "Fully booked",
   "times_open": "{{v1}} times free",
-  "coupon_enter": "Enter a code",
   "coupon_expired": "This code has expired.",
-  "coupon_used_up": "This code can no longer be used.",
+  "coupon_used_up": "This code has already been used.",
   "coupon_min_amount": "This code needs a higher price.",
   "coupon_wrong": "Wrong code.",
   "pick_service_and_person": "Choose a service and a person first",
@@ -510,5 +509,11 @@
   "pay_time_gone_sub": "Nothing is booked. Choose a time again.",
   "pay_choose_again": "Choose a time",
   "photo_change": "Change photo",
-  "pay_euro": "{{v1}}, payment fee included"
+  "pay_euro": "{{v1}}, payment fee included",
+  "coupon_already_used": "You have already used this code.",
+  "coupon_too_many": "Too many tries. Wait a few minutes.",
+  "coupon_person_busy": "This code is for {{v1}}, who is not free at this time.",
+  "coupon_person_service": "This code is for {{v1}}, who does not do this service.",
+  "coupon_see_times": "See {{v1}}'s free times",
+  "coupon_now_with": "Your appointment is now with {{v1}}."
 }

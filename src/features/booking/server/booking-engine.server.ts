@@ -1,3 +1,4 @@
+import { couponProblemIn, discountOf } from "@/features/coupons/coupon";
 import type { Db } from "@/integrations/supabase/db";
 import { sanitizeDbError } from "@/lib/server/db-error.server";
 import { freeAt, isSalonCalendar } from "@/features/booking/any-specialist";
@@ -522,13 +523,10 @@ export async function confirmCore(supabaseAdmin: Db, params: ConfirmParams) {
   // A salon that has not joined never agreed to anything: it is always asked first.
   const finalStatus =
     business?.owner_id && business.booking_confirmation === "automatic" ? "confirmed" : "pending";
-  const payFirst = params.payOnline === true;
 
-  // Coupon is resolved fresh from the live promotions table right now, at confirm time — never
-  // trusted from what the client showed earlier, and never carried over from hold creation
-  // (the hold predates the confirm step in the UI, so it was never applied there). A code that
-  // was valid a moment ago but has since expired/exhausted is simply not applied, same as the
-  // pre-existing checkPromoCode preview behavior — this never blocks the booking itself.
+  // Looked up again now, never taken from what the page showed. A code that stopped working stops
+  // the booking too, so nobody is charged another price than the one they agreed to. The last word
+  // is `claim_coupon` in the database, which lets simultaneous requests through one by one.
   // Someone going back from paying confirms again: always from the price before any discount.
   const basePrice = Number(hold.original_price ?? hold.total_price);
   let finalPrice = basePrice;
@@ -536,19 +534,19 @@ export async function confirmCore(supabaseAdmin: Db, params: ConfirmParams) {
   let discountAmount = 0;
   let promotionId: string | null = null;
   if (params.couponCode) {
-    const { data: rows } = await supabaseAdmin.rpc("check_promo_code", {
-      _salon_id: hold.business_id,
-      _code: params.couponCode,
-      _amount: basePrice,
-    });
-    const row = Array.isArray(rows) ? rows[0] : null;
-    if (row?.valid && row.promotion_id) {
-      originalPrice = basePrice;
-      discountAmount = Number(row.discount);
-      finalPrice = Number(row.final_price);
-      promotionId = row.promotion_id;
-    }
+    const { findCoupon } = await import("@/features/coupons/server/coupons.server");
+    const coupon = await findCoupon(supabaseAdmin, hold.id, params.couponCode);
+    if (!coupon) throw new Error("COUPON_UNKNOWN");
+    if (coupon.problem) throw new Error(coupon.problem);
+    if (coupon.staffId && coupon.staffId !== hold.staff_id) throw new Error("COUPON_OTHER_PERSON");
+    if (basePrice < coupon.minAmount) throw new Error("COUPON_MIN_AMOUNT");
+    originalPrice = basePrice;
+    discountAmount = discountOf(coupon, basePrice);
+    finalPrice = basePrice - discountAmount;
+    promotionId = coupon.id;
   }
+  // Nothing left to pay means nothing to wait for.
+  const payFirst = params.payOnline === true && finalPrice > 0;
 
   // The WHERE clause (status='held' AND hold_expires_at > now()) is the actual
   // concurrency-safe re-check, not the SELECT above — the SELECT is only for a friendly
@@ -577,6 +575,8 @@ export async function confirmCore(supabaseAdmin: Db, params: ConfirmParams) {
   // The database refuses a booking over the limits (see enforce_booking_limits).
   const limit = updateErr?.message.match(/BOOKING_LIMIT_[A-Z]+/)?.[0];
   if (limit) throw new Error(limit);
+  const couponProblem = couponProblemIn(updateErr?.message);
+  if (couponProblem) throw new Error(couponProblem);
   if (updateErr || !updated) throw new Error("HOLD_EXPIRED");
   if (payFirst) return updated;
 

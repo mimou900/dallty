@@ -32,7 +32,9 @@ yellow stars, network logos.
 Always `StatusPill` or `StatusBanner` from `features/booking/components/booking-status.tsx`: a shape, a
 colour and plain words together. Confirmed = green + check. Pending = yellow + hourglass.
 Finished = grey + calendar. Cancelled and no-show = red.
-In the calendar: pale green with a green edge, yellow with a dashed edge, grey.
+The calendar follows Fresha: one colour per person (`colorOf`), hours down the side, one column per
+person in Day, one per day in 3 days and Week, a red line for now, stripes when closed. Text on a
+block: time, client, service. Waiting = dashed edge and hourglass. Finished = faded and a check.
 
 ## 3. Icons or props?
 
@@ -179,6 +181,9 @@ rules, not ours: do not recolour, reword or shrink them.
 - Two sign-in pages: `/auth` for clients, `/business/login` for salons. Links on the salon side go
   to the second one. Opening or joining a salon goes through `AccountGate`, which asks a signed-in
   client which account to use.
+- A salon's owner never asks to join a salon as staff: `/staff/signup` says so and the database
+  refuses it. Someone waiting for an owner's yes has the real dashboard with `WaitingDesk` in it.
+  Each salon a professional works in has its own services and prices (`/admin/my-salons`).
 - Photos are the one exception: `PhotoViewer` (`features/business/components/photo-viewer.tsx`)
   opens them full screen, with swipe, pinch zoom and, on Android, the Back button to close.
 - Ask before deleting with `DeleteButton`, never the browser's pop-up.

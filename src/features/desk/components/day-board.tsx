@@ -13,7 +13,7 @@ import { Avatar } from "@/components/shared/tiles";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useManagedBusinesses } from "@/features/desk/queries/businesses";
-import { useMyStaffRecord } from "@/features/desk/queries/staff";
+import { useMyPlaces } from "@/features/desk/queries/staff";
 import { useBookingContacts, useManagedBookings } from "@/features/desk/queries/bookings";
 import { useDeskDate } from "@/features/desk/desk-date";
 import { useTranslation } from "@/lib/i18n/hooks";
@@ -27,7 +27,7 @@ export function DayBoard({ children }: { children?: ReactNode }) {
   const show = useDeskDate();
   const queryClient = useQueryClient();
   const addBooking = useAddBooking();
-  const { isStaffOnly } = useMyStaffRecord();
+  const { isStaffOnly } = useMyPlaces();
 
   const [day, setDay] = useState(() => startOfDay(new Date()));
   const [openId, setOpenId] = useState<string | null>(null);

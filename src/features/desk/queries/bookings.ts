@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/features/auth/use-auth";
 import { listBookingContacts } from "@/features/booking/api/booking-contacts.functions";
-import { useMyStaffRecord } from "@/features/desk/queries/staff";
+import { useMyPlaces } from "@/features/desk/queries/staff";
 
 export type BookingStatus = "pending" | "confirmed" | "completed" | "cancelled";
 
@@ -22,12 +22,12 @@ export function useManagedBookings(
   toISO: string,
   onlyStatus?: BookingStatus,
 ) {
-  const { isStaffOnly, staffId } = useMyStaffRecord();
-  const onlyMine = isStaffOnly ? staffId : null;
+  const { isStaffOnly, staffIds } = useMyPlaces();
+  const onlyMine = isStaffOnly ? staffIds : null;
 
   return useQuery({
     queryKey: ["admin-bookings", businessIds, fromISO, toISO, onlyMine, onlyStatus],
-    enabled: businessIds.length > 0 && (!isStaffOnly || Boolean(onlyMine)),
+    enabled: businessIds.length > 0 && (!onlyMine || onlyMine.length > 0),
     queryFn: async () => {
       let query = supabase
         .from("bookings")
@@ -37,7 +37,7 @@ export function useManagedBookings(
         .in("business_id", businessIds)
         .gte("starts_at", fromISO)
         .lte("starts_at", toISO);
-      if (onlyMine) query = query.eq("staff_id", onlyMine);
+      if (onlyMine) query = query.in("staff_id", onlyMine);
       if (onlyStatus) query = query.eq("status", onlyStatus);
       const { data, error } = await query.order("starts_at");
       if (error) throw error;

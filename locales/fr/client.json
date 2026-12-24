@@ -435,9 +435,8 @@
   "no_hours_yet": "Pas encore d'horaires",
   "all_taken": "Complet",
   "times_open": "{{v1}} places libres",
-  "coupon_enter": "Entrez un code",
   "coupon_expired": "Ce code a expiré.",
-  "coupon_used_up": "Ce code ne peut plus être utilisé.",
+  "coupon_used_up": "Ce code a déjà été utilisé.",
   "coupon_min_amount": "Ce code demande un prix plus élevé.",
   "coupon_wrong": "Code incorrect.",
   "pick_service_and_person": "Choisissez d'abord une prestation et une personne",
@@ -510,5 +509,11 @@
   "pay_time_gone_sub": "Rien n'est réservé. Choisissez à nouveau un horaire.",
   "pay_choose_again": "Choisir un horaire",
   "photo_change": "Changer la photo",
-  "pay_euro": "{{v1}}, frais de paiement compris"
+  "pay_euro": "{{v1}}, frais de paiement compris",
+  "coupon_already_used": "Vous avez déjà utilisé ce code.",
+  "coupon_too_many": "Trop d'essais. Attendez quelques minutes.",
+  "coupon_person_busy": "Ce code est pour {{v1}}, qui n'est pas libre à cette heure.",
+  "coupon_person_service": "Ce code est pour {{v1}}, qui ne fait pas ce service.",
+  "coupon_see_times": "Voir les heures libres de {{v1}}",
+  "coupon_now_with": "Votre rendez-vous est maintenant avec {{v1}}."
 }

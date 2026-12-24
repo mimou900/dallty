@@ -122,6 +122,13 @@ export const ADMIN_SECTIONS: NavSection[] = [
         icon: Clock,
       },
       {
+        to: "/admin/coupons",
+        about: "about_coupons",
+        namespace: "desk",
+        labelKey: "nav_coupons",
+        icon: Tag,
+      },
+      {
         to: "/admin/reviews",
         about: "about_reviews",
         namespace: "reviews",
@@ -218,6 +225,20 @@ export const STAFF_SECTIONS: NavSection[] = [
     labelKey: "section_feedback",
     items: [
       {
+        to: "/admin/my-salons",
+        about: "about_my_salons",
+        namespace: "desk",
+        labelKey: "nav_my_salons",
+        icon: Store,
+      },
+      {
+        to: "/admin/coupons",
+        about: "about_coupons",
+        namespace: "desk",
+        labelKey: "nav_coupons",
+        icon: Tag,
+      },
+      {
         to: "/admin/reviews",
         about: "about_reviews",
         namespace: "reviews",
@@ -231,7 +252,9 @@ export const STAFF_SECTIONS: NavSection[] = [
 /** Pages laid out in one narrow column; their title lines up with it. */
 export const NARROW = [
   "/admin/availability",
+  "/admin/coupons",
   "/admin/customers",
+  "/admin/my-salons",
   "/admin/payments",
   "/admin/appointments",
   "/admin/confirmations",

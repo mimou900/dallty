@@ -10,7 +10,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Loader } from "@/components/icons";
 import { toast } from "sonner";
 
-import { Choice } from "@/features/desk/components/form-parts";
+import { Choice, SalonSelect } from "@/features/desk/components/form-parts";
 import { PhoneField, type PhoneFieldValue } from "@/components/shared/phone-field";
 import { ActionBar } from "@/components/ui/action-bar";
 import { Button } from "@/components/ui/button";
@@ -21,7 +21,7 @@ import {
   useActiveCurrency,
   useManagedBranches,
 } from "@/features/desk/queries/businesses";
-import { useManagedStaff, useMyStaffRecord } from "@/features/desk/queries/staff";
+import { useManagedStaff, useMyPlaces } from "@/features/desk/queries/staff";
 import { useManagedServices, useStaffServices } from "@/features/desk/queries/services";
 import { createWalkInBooking } from "@/features/booking/api/booking-engine.functions";
 import { listBusinessCustomers } from "@/features/business/api/business-crm.functions";
@@ -30,14 +30,14 @@ import { useTranslation } from "@/lib/i18n/hooks";
 import type { NamespaceKeyMap } from "@/lib/i18n/keys.gen";
 import { guessCountryCode, isValidNational, splitE164, toE164 } from "@/lib/phone";
 import { getCountryByCode, getDefaultCountry } from "@/lib/reference-data";
-import { listMyAppointments } from "@/features/desk/api/staff-desk.functions";
+import { listMyClients } from "@/features/desk/api/staff-desk.functions";
 import { cn } from "@/lib/utils";
 import { asOptions, SelectField } from "@/components/shared/select-field";
 
 type DeskKey = NamespaceKeyMap["desk"];
 
 /** What is already known when the form opens, e.g. the time tapped in the calendar. */
-export type AddStart = { start?: Date; staffId?: string };
+export type AddStart = { start?: Date; staffId?: string; businessId?: string };
 
 const AddBookingContext = createContext<(from?: AddStart) => void>(() => {});
 
@@ -68,8 +68,10 @@ function AddBookingForm({ from, onDone }: { from: AddStart; onDone: () => void }
   const show = useDeskDate();
   const queryClient = useQueryClient();
   const currency = useActiveCurrency();
-  const { businessId } = useActiveBusiness();
-  const { isStaffOnly, staffId: myStaffId } = useMyStaffRecord();
+  const { businesses } = useActiveBusiness();
+  const { isStaffOnly, places } = useMyPlaces();
+  const [salon, setSalon] = useState<string | null>(from.businessId ?? null);
+  const businessId = salon ?? businesses[0]?.id ?? null;
   const ids = useMemo(() => (businessId ? [businessId] : []), [businessId]);
 
   const services = useManagedServices(ids);
@@ -97,7 +99,7 @@ function AddBookingForm({ from, onDone }: { from: AddStart; onDone: () => void }
     enabled: Boolean(businessId),
     queryFn: async () =>
       isStaffOnly
-        ? (await listMyAppointments()).customers.map((c) => ({ ...c, isGuest: false }))
+        ? await listMyClients({ data: { businessId: businessId! } })
         : (await listBusinessCustomers({ data: { businessId: businessId! } })).map((c) => ({
             id: c.id,
             name: c.fullName,
@@ -114,7 +116,9 @@ function AddBookingForm({ from, onDone }: { from: AddStart; onDone: () => void }
       : [];
 
   // Only what the chosen person can really do.
-  const doer = isStaffOnly ? myStaffId : (staffId ?? (team.length === 1 ? team[0].id : null));
+  const doer = isStaffOnly
+    ? (places.find((p) => p.business_id === businessId)?.id ?? null)
+    : (staffId ?? (team.length === 1 ? team[0].id : null));
   const offered = (services.data ?? []).filter(
     (s) =>
       s.is_active &&
@@ -170,13 +174,32 @@ function AddBookingForm({ from, onDone }: { from: AddStart; onDone: () => void }
     if (!missing) create.mutate();
   }
 
+  /** At this person's own price, when they have one. */
+  const priceOf = (s: (typeof offered)[number]) =>
+    Number(
+      (doer &&
+        links.data?.find((l) => l.staff_id === doer && l.service_id === s.id)?.custom_price) ||
+        (s.discount_price ?? s.price),
+    );
   const loading = services.isLoading || links.isLoading;
   const total = offered
     .filter((s) => serviceIds.includes(s.id))
-    .reduce((sum, s) => sum + Number(s.discount_price ?? s.price), 0);
+    .reduce((sum, s) => sum + priceOf(s), 0);
 
   return (
     <form noValidate onSubmit={submit} className="flex flex-1 flex-col gap-7">
+      <SalonSelect
+        salons={businesses}
+        value={businessId}
+        onChange={(id) => {
+          // Every salon has its own services, team and clients.
+          setSalon(id);
+          setServiceIds([]);
+          setStaffId(null);
+          setBranchId("");
+          setCustomerId(null);
+        }}
+      />
       <fieldset>
         <legend className="mb-2 text-lg font-semibold">{t("which_service")}</legend>
         {loading ? (
@@ -194,9 +217,7 @@ function AddBookingForm({ from, onDone }: { from: AddStart; onDone: () => void }
                   }
                 >
                   <span className="min-w-0 flex-1">{s.name}</span>
-                  <span className="shrink-0 font-normal">
-                    {money(s.discount_price ?? s.price, currency)}
-                  </span>
+                  <span className="shrink-0 font-normal">{money(priceOf(s), currency)}</span>
                   {on && <Check className="size-5 shrink-0" />}
                 </Choice>
               );

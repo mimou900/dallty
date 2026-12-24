@@ -31,7 +31,7 @@ export function PaymentStep({ flow }: { flow: BookingFlow }) {
         noPrice={noPrice}
       />
 
-      <CouponBox flow={flow} />
+      {!noPrice && <CouponBox flow={flow} />}
 
       <div className="mt-5 px-1">
         <PriceLines flow={flow} />

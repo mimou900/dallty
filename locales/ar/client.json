@@ -435,9 +435,8 @@
   "no_hours_yet": "لا توجد أوقات بعد",
   "all_taken": "محجوز بالكامل",
   "times_open": "{{v1}} أوقات متاحة",
-  "coupon_enter": "أدخل رمزا",
   "coupon_expired": "انتهت صلاحية هذا الرمز.",
-  "coupon_used_up": "لم يعد هذا الرمز صالحا.",
+  "coupon_used_up": "هذا الرمز مستعمل بالفعل.",
   "coupon_min_amount": "هذا الرمز يتطلب سعرا أعلى.",
   "coupon_wrong": "رمز غير صحيح.",
   "pick_service_and_person": "اختر الخدمة والشخص أولا",
@@ -510,5 +509,11 @@
   "pay_time_gone_sub": "لم يتم أي حجز. اختر موعدا من جديد.",
   "pay_choose_again": "اختر موعدا",
   "photo_change": "تغيير الصورة",
-  "pay_euro": "{{v1}}، رسوم الدفع مشمولة"
+  "pay_euro": "{{v1}}، رسوم الدفع مشمولة",
+  "coupon_already_used": "لقد استعملت هذا الرمز من قبل.",
+  "coupon_too_many": "محاولات كثيرة. انتظر بضع دقائق.",
+  "coupon_person_busy": "هذا الرمز خاص بـ {{v1}}، وهو غير متاح في هذا الوقت.",
+  "coupon_person_service": "هذا الرمز خاص بـ {{v1}}، وهو لا يقدم هذه الخدمة.",
+  "coupon_see_times": "عرض أوقات {{v1}} المتاحة",
+  "coupon_now_with": "موعدك الآن مع {{v1}}."
 }

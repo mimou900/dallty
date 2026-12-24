@@ -422,7 +422,12 @@ export const moveMyBooking = createServerFn({ method: "POST" })
 
     // The client chose this time, so the salon's money waits for it and not for the old one.
     // Until the database knows the column, or if this fails, it only waits longer.
-    await supabaseAdmin.from("bookings").update({ latest_ends_at: ends }).eq("id", booking.id);
+    // Only while the appointment is still where this move put it: another move may have followed.
+    await supabaseAdmin
+      .from("bookings")
+      .update({ latest_ends_at: ends })
+      .eq("id", booking.id)
+      .eq("ends_at", ends);
     await supabaseAdmin.from("admin_audit_log").insert({
       actor_id: context.userId,
       action: "booking.rescheduled",

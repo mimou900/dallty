@@ -48,10 +48,12 @@ import { Route as AuthenticatedAdminAvailabilityRouteImport } from './routes/_au
 import { Route as AuthenticatedAdminBillingRouteImport } from './routes/_authenticated/admin/billing'
 import { Route as AuthenticatedAdminCalendarRouteImport } from './routes/_authenticated/admin/calendar'
 import { Route as AuthenticatedAdminConfirmationsRouteImport } from './routes/_authenticated/admin/confirmations'
+import { Route as AuthenticatedAdminCouponsRouteImport } from './routes/_authenticated/admin/coupons'
 import { Route as AuthenticatedAdminCustomersRouteImport } from './routes/_authenticated/admin/customers'
 import { Route as AuthenticatedAdminDesignSystemRouteImport } from './routes/_authenticated/admin/design-system'
 import { Route as AuthenticatedAdminMarketplaceRouteImport } from './routes/_authenticated/admin/marketplace'
 import { Route as AuthenticatedAdminMyAppointmentsRouteImport } from './routes/_authenticated/admin/my-appointments'
+import { Route as AuthenticatedAdminMySalonsRouteImport } from './routes/_authenticated/admin/my-salons'
 import { Route as AuthenticatedAdminNotificationsRouteImport } from './routes/_authenticated/admin/notifications'
 import { Route as AuthenticatedAdminPaymentsRouteImport } from './routes/_authenticated/admin/payments'
 import { Route as AuthenticatedAdminReportsRouteImport } from './routes/_authenticated/admin/reports'
@@ -273,6 +275,12 @@ const AuthenticatedAdminConfirmationsRoute =
     path: '/confirmations',
     getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
+const AuthenticatedAdminCouponsRoute =
+  AuthenticatedAdminCouponsRouteImport.update({
+    id: '/coupons',
+    path: '/coupons',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
 const AuthenticatedAdminCustomersRoute =
   AuthenticatedAdminCustomersRouteImport.update({
     id: '/customers',
@@ -295,6 +303,12 @@ const AuthenticatedAdminMyAppointmentsRoute =
   AuthenticatedAdminMyAppointmentsRouteImport.update({
     id: '/my-appointments',
     path: '/my-appointments',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
+const AuthenticatedAdminMySalonsRoute =
+  AuthenticatedAdminMySalonsRouteImport.update({
+    id: '/my-salons',
+    path: '/my-salons',
     getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
 const AuthenticatedAdminNotificationsRoute =
@@ -455,10 +469,12 @@ export interface FileRoutesByFullPath {
   '/admin/billing': typeof AuthenticatedAdminBillingRoute
   '/admin/calendar': typeof AuthenticatedAdminCalendarRoute
   '/admin/confirmations': typeof AuthenticatedAdminConfirmationsRoute
+  '/admin/coupons': typeof AuthenticatedAdminCouponsRoute
   '/admin/customers': typeof AuthenticatedAdminCustomersRoute
   '/admin/design-system': typeof AuthenticatedAdminDesignSystemRoute
   '/admin/marketplace': typeof AuthenticatedAdminMarketplaceRoute
   '/admin/my-appointments': typeof AuthenticatedAdminMyAppointmentsRoute
+  '/admin/my-salons': typeof AuthenticatedAdminMySalonsRoute
   '/admin/notifications': typeof AuthenticatedAdminNotificationsRoute
   '/admin/payments': typeof AuthenticatedAdminPaymentsRoute
   '/admin/reports': typeof AuthenticatedAdminReportsRoute
@@ -518,10 +534,12 @@ export interface FileRoutesByTo {
   '/admin/billing': typeof AuthenticatedAdminBillingRoute
   '/admin/calendar': typeof AuthenticatedAdminCalendarRoute
   '/admin/confirmations': typeof AuthenticatedAdminConfirmationsRoute
+  '/admin/coupons': typeof AuthenticatedAdminCouponsRoute
   '/admin/customers': typeof AuthenticatedAdminCustomersRoute
   '/admin/design-system': typeof AuthenticatedAdminDesignSystemRoute
   '/admin/marketplace': typeof AuthenticatedAdminMarketplaceRoute
   '/admin/my-appointments': typeof AuthenticatedAdminMyAppointmentsRoute
+  '/admin/my-salons': typeof AuthenticatedAdminMySalonsRoute
   '/admin/notifications': typeof AuthenticatedAdminNotificationsRoute
   '/admin/payments': typeof AuthenticatedAdminPaymentsRoute
   '/admin/reports': typeof AuthenticatedAdminReportsRoute
@@ -584,10 +602,12 @@ export interface FileRoutesById {
   '/_authenticated/admin/billing': typeof AuthenticatedAdminBillingRoute
   '/_authenticated/admin/calendar': typeof AuthenticatedAdminCalendarRoute
   '/_authenticated/admin/confirmations': typeof AuthenticatedAdminConfirmationsRoute
+  '/_authenticated/admin/coupons': typeof AuthenticatedAdminCouponsRoute
   '/_authenticated/admin/customers': typeof AuthenticatedAdminCustomersRoute
   '/_authenticated/admin/design-system': typeof AuthenticatedAdminDesignSystemRoute
   '/_authenticated/admin/marketplace': typeof AuthenticatedAdminMarketplaceRoute
   '/_authenticated/admin/my-appointments': typeof AuthenticatedAdminMyAppointmentsRoute
+  '/_authenticated/admin/my-salons': typeof AuthenticatedAdminMySalonsRoute
   '/_authenticated/admin/notifications': typeof AuthenticatedAdminNotificationsRoute
   '/_authenticated/admin/payments': typeof AuthenticatedAdminPaymentsRoute
   '/_authenticated/admin/reports': typeof AuthenticatedAdminReportsRoute
@@ -650,10 +670,12 @@ export interface FileRouteTypes {
     | '/admin/billing'
     | '/admin/calendar'
     | '/admin/confirmations'
+    | '/admin/coupons'
     | '/admin/customers'
     | '/admin/design-system'
     | '/admin/marketplace'
     | '/admin/my-appointments'
+    | '/admin/my-salons'
     | '/admin/notifications'
     | '/admin/payments'
     | '/admin/reports'
@@ -713,10 +735,12 @@ export interface FileRouteTypes {
     | '/admin/billing'
     | '/admin/calendar'
     | '/admin/confirmations'
+    | '/admin/coupons'
     | '/admin/customers'
     | '/admin/design-system'
     | '/admin/marketplace'
     | '/admin/my-appointments'
+    | '/admin/my-salons'
     | '/admin/notifications'
     | '/admin/payments'
     | '/admin/reports'
@@ -778,10 +802,12 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/billing'
     | '/_authenticated/admin/calendar'
     | '/_authenticated/admin/confirmations'
+    | '/_authenticated/admin/coupons'
     | '/_authenticated/admin/customers'
     | '/_authenticated/admin/design-system'
     | '/_authenticated/admin/marketplace'
     | '/_authenticated/admin/my-appointments'
+    | '/_authenticated/admin/my-salons'
     | '/_authenticated/admin/notifications'
     | '/_authenticated/admin/payments'
     | '/_authenticated/admin/reports'
@@ -1103,6 +1129,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminConfirmationsRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
     }
+    '/_authenticated/admin/coupons': {
+      id: '/_authenticated/admin/coupons'
+      path: '/coupons'
+      fullPath: '/admin/coupons'
+      preLoaderRoute: typeof AuthenticatedAdminCouponsRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
     '/_authenticated/admin/customers': {
       id: '/_authenticated/admin/customers'
       path: '/customers'
@@ -1129,6 +1162,13 @@ declare module '@tanstack/react-router' {
       path: '/my-appointments'
       fullPath: '/admin/my-appointments'
       preLoaderRoute: typeof AuthenticatedAdminMyAppointmentsRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
+    '/_authenticated/admin/my-salons': {
+      id: '/_authenticated/admin/my-salons'
+      path: '/my-salons'
+      fullPath: '/admin/my-salons'
+      preLoaderRoute: typeof AuthenticatedAdminMySalonsRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
     }
     '/_authenticated/admin/notifications': {
@@ -1280,10 +1320,12 @@ interface AuthenticatedAdminRouteRouteChildren {
   AuthenticatedAdminBillingRoute: typeof AuthenticatedAdminBillingRoute
   AuthenticatedAdminCalendarRoute: typeof AuthenticatedAdminCalendarRoute
   AuthenticatedAdminConfirmationsRoute: typeof AuthenticatedAdminConfirmationsRoute
+  AuthenticatedAdminCouponsRoute: typeof AuthenticatedAdminCouponsRoute
   AuthenticatedAdminCustomersRoute: typeof AuthenticatedAdminCustomersRoute
   AuthenticatedAdminDesignSystemRoute: typeof AuthenticatedAdminDesignSystemRoute
   AuthenticatedAdminMarketplaceRoute: typeof AuthenticatedAdminMarketplaceRoute
   AuthenticatedAdminMyAppointmentsRoute: typeof AuthenticatedAdminMyAppointmentsRoute
+  AuthenticatedAdminMySalonsRoute: typeof AuthenticatedAdminMySalonsRoute
   AuthenticatedAdminNotificationsRoute: typeof AuthenticatedAdminNotificationsRoute
   AuthenticatedAdminPaymentsRoute: typeof AuthenticatedAdminPaymentsRoute
   AuthenticatedAdminReportsRoute: typeof AuthenticatedAdminReportsRoute
@@ -1313,11 +1355,13 @@ const AuthenticatedAdminRouteRouteChildren: AuthenticatedAdminRouteRouteChildren
     AuthenticatedAdminBillingRoute: AuthenticatedAdminBillingRoute,
     AuthenticatedAdminCalendarRoute: AuthenticatedAdminCalendarRoute,
     AuthenticatedAdminConfirmationsRoute: AuthenticatedAdminConfirmationsRoute,
+    AuthenticatedAdminCouponsRoute: AuthenticatedAdminCouponsRoute,
     AuthenticatedAdminCustomersRoute: AuthenticatedAdminCustomersRoute,
     AuthenticatedAdminDesignSystemRoute: AuthenticatedAdminDesignSystemRoute,
     AuthenticatedAdminMarketplaceRoute: AuthenticatedAdminMarketplaceRoute,
     AuthenticatedAdminMyAppointmentsRoute:
       AuthenticatedAdminMyAppointmentsRoute,
+    AuthenticatedAdminMySalonsRoute: AuthenticatedAdminMySalonsRoute,
     AuthenticatedAdminNotificationsRoute: AuthenticatedAdminNotificationsRoute,
     AuthenticatedAdminPaymentsRoute: AuthenticatedAdminPaymentsRoute,
     AuthenticatedAdminReportsRoute: AuthenticatedAdminReportsRoute,

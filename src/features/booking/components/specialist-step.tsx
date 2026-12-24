@@ -1,4 +1,6 @@
 import { Star, Users } from "@/components/icons";
+import { formatMoney } from "@/lib/countries";
+import { useLocale } from "@/lib/i18n";
 import { VerifiedBadge } from "@/components/shared/verified-badge";
 import { useTranslation } from "@/lib/i18n/hooks";
 import { useDateFormat } from "@/hooks/use-date-format";
@@ -8,6 +10,7 @@ import type { BookingFlow } from "@/features/booking/use-booking-flow";
 export function SpecialistStep({ flow }: { flow: BookingFlow }) {
   const { t: tc } = useTranslation("client");
   const formatDate = useDateFormat();
+  const { lang } = useLocale();
   const {
     service,
     eligibleStaff,
@@ -21,9 +24,15 @@ export function SpecialistStep({ flow }: { flow: BookingFlow }) {
     selectStaff,
     business,
     notJoined,
+    currency,
   } = flow;
 
   const people = eligibleStaff.filter((m) => !isSalonCalendar(m, business?.name ?? ""));
+
+  // Shown only when it depends on who you choose.
+  const listPrice = Number(service?.discount_price ?? service?.price ?? 0);
+  const priceWith = (m: (typeof people)[number]) => m.own_prices[serviceId ?? ""] ?? listPrice;
+  const pricesDiffer = !notJoined && new Set(people.map(priceWith)).size > 1;
 
   return (
     <section className="mt-7 animate-fade-up">
@@ -124,6 +133,11 @@ export function SpecialistStep({ flow }: { flow: BookingFlow }) {
                     >
                       {m.title}
                     </span>
+                    {pricesDiffer && priceWith(m) > 0 && (
+                      <span className="block font-bold">
+                        {formatMoney(priceWith(m), currency, lang)}
+                      </span>
+                    )}
                     <span className="mt-1 flex flex-wrap items-center gap-2">
                       {rating ? (
                         <span className="flex items-center gap-1 text-xs font-bold">

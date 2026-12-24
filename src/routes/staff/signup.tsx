@@ -3,8 +3,9 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Loader, Search } from "@/components/icons";
 
+import { askToJoin } from "@/features/desk/api/staff-access.functions";
 import { Choice, Choices, Problem, useRoles } from "@/features/desk/components/form-parts";
-import { AccountGate, type AccountProfile } from "@/features/auth/components/account-gate";
+import { AccountGate } from "@/features/auth/components/account-gate";
 import { PropImage } from "@/components/shared/prop-image";
 import { SimplePage } from "@/components/shared/simple-page";
 import { ActionBar } from "@/components/ui/action-bar";
@@ -31,6 +32,8 @@ export const Route = createFileRoute("/staff/signup")({
   component: JoinPage,
 });
 
+const MY_SALONS = "/admin/my-salons";
+
 function JoinPage() {
   const { salon } = Route.useSearch();
   const { t } = useTranslation("desk");
@@ -40,21 +43,13 @@ function JoinPage() {
         title={t("join_phone")}
         next={salon ? `/staff/signup?salon=${salon}` : "/staff/signup"}
       >
-        {(user, profile) => <Join userId={user.id} profile={profile} invitedTo={salon} />}
+        {(user) => <Join userId={user.id} invitedTo={salon} />}
       </AccountGate>
     </SimplePage>
   );
 }
 
-function Join({
-  userId,
-  profile,
-  invitedTo,
-}: {
-  userId: string;
-  profile: AccountProfile;
-  invitedTo?: string;
-}) {
+function Join({ userId, invitedTo }: { userId: string; invitedTo?: string }) {
   const { t } = useTranslation("desk");
   const roles = useRoles();
   const [picked, setPicked] = useState<string | null>(invitedTo ?? null);
@@ -68,6 +63,8 @@ function Join({
         .from("businesses")
         .select("id, name, city, area")
         .eq("status", "approved")
+        // Nobody could say yes at a salon that has not joined yet.
+        .not("owner_id", "is", null)
         .order("name");
       if (error) throw error;
       return data;
@@ -77,33 +74,28 @@ function Join({
   const mine = useQuery({
     queryKey: ["my-team-state", userId],
     queryFn: async () => {
-      const [requests, member] = await Promise.all([
+      const [owned, requests, places] = await Promise.all([
+        supabase.from("businesses").select("id, name").eq("owner_id", userId).limit(1),
         supabase
           .from("staff_join_requests")
-          .select("id, status, business_id, businesses(name)")
+          .select("business_id")
           .eq("user_id", userId)
-          .order("created_at", { ascending: false })
-          .limit(1),
-        supabase.from("staff").select("id").eq("user_id", userId).limit(1),
+          .eq("status", "pending"),
+        supabase.from("staff").select("business_id").eq("user_id", userId),
       ]);
-      if (requests.error) throw requests.error;
-      if (member.error) throw member.error;
-      return { request: requests.data[0] ?? null, isMember: member.data.length > 0 };
+      for (const { error } of [owned, requests, places]) if (error) throw error;
+      return {
+        owns: owned.data?.[0]?.name ?? null,
+        waiting: (requests.data ?? []).map((r) => r.business_id),
+        worksAt: (places.data ?? []).map((p) => p.business_id),
+      };
     },
   });
 
   const send = useMutation({
-    mutationFn: async () => {
-      const { error } = await supabase.from("staff_join_requests").insert({
-        user_id: userId,
-        business_id: picked!,
-        full_name: profile.name,
-        title,
-        phone: profile.phone,
-      });
-      if (error) throw error;
-    },
-    onSuccess: () => mine.refetch(),
+    mutationFn: () => askToJoin({ data: { businessId: picked!, title } }),
+    // A full load, so the salon side starts with what is true now.
+    onSuccess: () => window.location.assign(mine.data?.worksAt.length ? MY_SALONS : "/admin"),
   });
 
   if (salons.isLoading || mine.isLoading)
@@ -125,54 +117,57 @@ function Join({
       </div>
     );
 
-  const { request, isMember } = mine.data!;
-  const requestSalon = (request?.businesses as { name?: string } | null)?.name ?? t("salon");
+  const { owns, waiting, worksAt } = mine.data!;
 
-  if (isMember)
+  // An owner has their own salon to run: that is where this page sends them.
+  if (owns)
+    return (
+      <div className="flex flex-col items-center text-center">
+        <PropImage name="shop" className="size-52" />
+        <h1 className="mt-4 text-balance text-h1">{t("join_owner", { v1: owns })}</h1>
+        <p className="mt-2 text-lg">{t("join_owner_sub")}</p>
+        <Button variant="lime" size="lg" className="mt-6 w-full" asChild>
+          <a href="/admin">{t("join_owner_go")}</a>
+        </Button>
+      </div>
+    );
+
+  if (picked && worksAt.includes(picked))
     return (
       <div className="flex flex-col items-center text-center">
         <PropImage name="team" className="size-52" />
         <h1 className="mt-4 text-h1">{t("join_ready")}</h1>
         <Button variant="lime" size="lg" className="mt-6 w-full" asChild>
-          {/* A full load, so the new access is known. */}
           <a href="/admin/my-appointments">{t("join_open")}</a>
         </Button>
       </div>
     );
 
-  if (request?.status === "pending")
+  if (picked && waiting.includes(picked))
     return (
       <div className="flex flex-col items-center text-center">
         <PropImage name="waiting" className="size-52" />
-        <h1 className="mt-4 text-balance text-h1">{t("join_wait", { v1: requestSalon })}</h1>
+        <h1 className="mt-4 text-balance text-h1">
+          {t("join_wait", { v1: salons.data!.find((s) => s.id === picked)?.name ?? t("salon") })}
+        </h1>
         <p className="mt-2 text-lg">{t("join_wait_sub")}</p>
-        <Button
-          variant="outline"
-          size="lg"
-          className="mt-6 w-full"
-          disabled={mine.isFetching}
-          onClick={() => void mine.refetch()}
-        >
-          {mine.isFetching && <Loader className="animate-spin" />}
-          {t("join_check")}
+        <Button variant="lime" size="lg" className="mt-6 w-full" asChild>
+          <a href={worksAt.length ? MY_SALONS : "/admin"}>{t("join_space")}</a>
         </Button>
       </div>
     );
 
   const salon = salons.data!.find((s) => s.id === picked);
   const q = term.trim().toLowerCase();
+  const taken = [...waiting, ...worksAt];
   const found = salons
-    .data!.filter((s) => !q || `${s.name} ${s.city} ${s.area}`.toLowerCase().includes(q))
+    .data!.filter((s) => !taken.includes(s.id))
+    .filter((s) => !q || `${s.name} ${s.city} ${s.area}`.toLowerCase().includes(q))
     .slice(0, 8);
 
   if (!salon)
     return (
       <div className="space-y-5">
-        {request?.status === "rejected" && (
-          <p className="rounded-2xl bg-secondary p-4 font-semibold">
-            {t("join_refused", { v1: requestSalon })}
-          </p>
-        )}
         <h1 className="text-h1">{t("join_where")}</h1>
         <label className="field flex h-14 items-center gap-3">
           <Search className="size-5 shrink-0" />

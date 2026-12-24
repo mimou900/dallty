@@ -127,6 +127,15 @@ export const confirmBookingHold = createServerFn({ method: "POST" })
       .eq("id", context.userId)
       .maybeSingle();
     if (!isRealNumber(person?.phone ?? "")) throw new Error("PHONE_REQUIRED");
+    if (data.couponCode) {
+      // Or codes could be guessed here instead of on the coupon line.
+      const { assertRateLimit } = await import("@/lib/server/rate-limit.server");
+      try {
+        await assertRateLimit(supabaseAdmin, `coupon_confirm:${context.userId}`, 10, 10);
+      } catch {
+        throw new Error("BOOKING_LIMIT_REACHED");
+      }
+    }
 
     return withIdempotency(
       supabaseAdmin,

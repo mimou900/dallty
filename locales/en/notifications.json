@@ -3,5 +3,9 @@
   "mark_all_read": "Mark all read",
   "loading": "Loading…",
   "empty": "You're all caught up.",
-  "unread": "unread"
+  "unread": "unread",
+  "team_approved": "Accepted you in the team. Choose your services and hours.",
+  "team_rejected": "Said no to your request.",
+  "team_new": "Wants to join your team.",
+  "team_services": "Changed their services or prices."
 }

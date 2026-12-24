@@ -64,11 +64,12 @@ export function LanguageSwitcher({
         <DropdownMenuTrigger
           aria-label={tc("language")}
           className={cn(
-            "press flex size-11 shrink-0 items-center justify-center rounded-2xl glass-soft",
+            "press flex h-11 shrink-0 items-center gap-1 rounded-full border bg-card px-3.5 text-sm font-semibold",
             className,
           )}
         >
-          <Languages className="size-5" />
+          {SHORT_LABEL[lang]}
+          <ChevronDown aria-hidden className="size-3.5" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-44 glass">
           {LANGUAGES.map((l) => (

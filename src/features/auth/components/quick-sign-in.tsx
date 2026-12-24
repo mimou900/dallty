@@ -263,9 +263,59 @@ export function QuickSignIn({
         </button>
       )}
       <h1 className="text-balance text-h1">{title}</h1>
+      <div className="mt-4">
+        {method === "phone" ? (
+          <PhoneField
+            id="signin-phone"
+            large
+            value={phone}
+            onChange={(next) => {
+              setPhone(next);
+              setProblem(null);
+            }}
+            label={t("phone")}
+            hint={t("phone_hint")}
+            disabled={busy}
+          />
+        ) : (
+          <div>
+            <div className="flex min-h-11 items-center justify-between gap-3">
+              <label htmlFor="signin-email" className="font-semibold">
+                {t("email")}
+              </label>
+              {password}
+            </div>
+            <input
+              id="signin-email"
+              type="email"
+              required
+              autoFocus={method !== FIRST_METHOD}
+              autoComplete="email"
+              dir="ltr"
+              value={email}
+              disabled={busy}
+              onChange={(e) => setEmail(e.target.value)}
+              className="field h-14 text-lg"
+            />
+          </div>
+        )}
+      </div>
+      <div className="pt-2">
+        <Problem id="send-problem" message={problem} />
+      </div>
+      {method === "phone" && password}
+      <Button type="submit" variant="lime" size="lg" className="mt-2 w-full" disabled={busy}>
+        {busy && <Loader className="animate-spin" />}
+        {t("continue")}
+      </Button>
       {method === FIRST_METHOD && (
         <>
-          <div className="mt-5 space-y-2.5">
+          <div className="my-4 flex items-center gap-3 text-muted-foreground">
+            <span className="h-px flex-1 bg-border" />
+            {t("or")}
+            <span className="h-px flex-1 bg-border" />
+          </div>
+          <div className="space-y-2.5">
             <SocialButtons
               busy={busy}
               onStart={() => {
@@ -291,69 +341,19 @@ export function QuickSignIn({
               </Button>
             )}
           </div>
-          <div className="mb-1 mt-4 flex items-center gap-3 text-muted-foreground">
-            <span className="h-px flex-1 bg-border" />
-            {t("or")}
-            <span className="h-px flex-1 bg-border" />
-          </div>
         </>
       )}
-      {method === "phone" ? (
-        <PhoneField
-          id="signin-phone"
-          large
-          value={phone}
-          onChange={(next) => {
-            setPhone(next);
-            setProblem(null);
-          }}
-          label={t("phone")}
-          hint={t("phone_hint")}
-          disabled={busy}
-        />
-      ) : (
-        <div>
-          <div className="flex min-h-11 items-center justify-between gap-3">
-            <label htmlFor="signin-email" className="font-semibold">
-              {t("email")}
-            </label>
-            {password}
-          </div>
-          <input
-            id="signin-email"
-            type="email"
-            required
-            autoFocus={method !== FIRST_METHOD}
-            autoComplete="email"
-            dir="ltr"
-            value={email}
-            disabled={busy}
-            onChange={(e) => setEmail(e.target.value)}
-            className="field h-14 text-lg"
-          />
-        </div>
-      )}
-      <div className="pt-2">
-        <Problem id="send-problem" message={problem} />
-      </div>
-      {method === "phone" && password}
       {more}
-      <MainAction page={page}>
-        <Button type="submit" variant="lime" size="lg" className="w-full" disabled={busy}>
-          {busy && <Loader className="animate-spin" />}
-          {t("continue")}
-        </Button>
-        <p className="text-center text-sm text-muted-foreground">
-          {t("agree")}{" "}
-          <Link to="/terms" className="underline underline-offset-4">
-            {tc("footer_legal_terms")}
-          </Link>
-          {" · "}
-          <Link to="/privacy" className="underline underline-offset-4">
-            {tc("footer_legal_privacy")}
-          </Link>
-        </p>
-      </MainAction>
+      <p className="pt-5 text-center text-sm text-muted-foreground">
+        {t("agree")}{" "}
+        <Link to="/terms" className="underline underline-offset-4">
+          {tc("footer_legal_terms")}
+        </Link>
+        {" · "}
+        <Link to="/privacy" className="underline underline-offset-4">
+          {tc("footer_legal_privacy")}
+        </Link>
+      </p>
     </form>
   );
 }

@@ -43,7 +43,10 @@ function HoursPage() {
     queryKey: ["manageable-staff", user?.id, primaryRole],
     enabled: Boolean(user),
     queryFn: async () => {
-      let query = supabase.from("staff").select("id, full_name").order("full_name");
+      let query = supabase
+        .from("staff")
+        .select("id, full_name, businesses(name)")
+        .order("full_name");
       if (primaryRole === "specialist") query = query.eq("user_id", user!.id);
       else if (primaryRole !== "admin" && primaryRole !== "super_admin") {
         const { data: owned, error } = await supabase
@@ -84,7 +87,8 @@ function HoursPage() {
                 p.id === staffId ? "border-primary bg-primary text-primary-foreground" : "bg-card",
               )}
             >
-              {p.full_name}
+              {/* The same person everywhere, so it is the salon that says which hours these are. */}
+              {primaryRole === "specialist" ? p.businesses?.name : p.full_name}
             </button>
           ))}
         </div>

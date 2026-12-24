@@ -34,6 +34,12 @@ export function useDeskDate() {
       show(d, { hour: "2-digit", minute: "2-digit", hourCycle: "h23", numberingSystem: "latn" }),
     day: (d: Date | string) => show(d, { weekday: "long", day: "numeric", month: "long" }),
     shortDay: (d: Date | string) => show(d, { weekday: "short", day: "numeric", month: "short" }),
+    /** "24 – 26 Dec". */
+    dates: (from: Date, to: Date) =>
+      new Intl.DateTimeFormat(
+        TAG[lang],
+        inFull({ day: "numeric", month: "short" }, lang),
+      ).formatRange(from, to),
     month: (d: Date) => show(d, { month: "long", year: "numeric" }),
     weekday: (d: Date | string, width: "short" | "long" = "long") => show(d, { weekday: width }),
   };

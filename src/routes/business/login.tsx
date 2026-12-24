@@ -40,7 +40,7 @@ function BusinessLoginPage() {
   const { next, email, password } = Route.useSearch();
   const { t } = useTranslation("desk");
   return (
-    <SimplePage prop="shop" business>
+    <SimplePage prop="shop">
       <SignInFlow
         area="business"
         title={t("login_title")}
@@ -48,7 +48,7 @@ function BusinessLoginPage() {
         email={email}
         withPassword={password}
       >
-        <nav aria-label={t("login_new")} className="mt-2 grid grid-cols-2 gap-2">
+        <nav aria-label={t("login_new")} className="mt-5 grid grid-cols-2 gap-2">
           <Button variant="secondary" className="h-auto min-h-12 whitespace-normal px-2" asChild>
             <Link to="/business/signup">{t("new_create")}</Link>
           </Button>

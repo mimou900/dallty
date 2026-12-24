@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { createFileRoute, Outlet, Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { Loader } from "@/components/icons";
 
+import { WaitingDesk } from "@/features/desk/components/waiting-desk";
 import { AdminShell } from "@/features/desk/components/admin-shell";
 import { SimplePage } from "@/components/shared/simple-page";
 import { Button } from "@/components/ui/button";
@@ -9,7 +10,7 @@ import { OtherAccountButton, SignedInAs } from "@/features/auth/components/signe
 import { chooseAccount } from "@/features/auth/chosen-account";
 import { useAuth } from "@/features/auth/use-auth";
 import { useManagedBusinesses } from "@/features/desk/queries/businesses";
-import { useMyStaffRecord } from "@/features/desk/queries/staff";
+import { useMyJoinRequests, useMyPlaces } from "@/features/desk/queries/staff";
 import { useTranslation } from "@/lib/i18n/hooks";
 
 export const Route = createFileRoute("/_authenticated/admin")({
@@ -22,6 +23,8 @@ const STAFF_ALLOWED = [
   "/admin/availability",
   "/admin/calendar",
   "/admin/reviews",
+  "/admin/my-salons",
+  "/admin/coupons",
 ];
 
 /** Owner-only pages a platform admin has no use for (they own no business). */
@@ -31,7 +34,7 @@ function AdminLayout() {
   const { t } = useTranslation("desk");
   const { user, hasRole, loading, rolesLoading } = useAuth();
   const isPlatformAdmin = hasRole("super_admin") || hasRole("admin");
-  const { isStaffOnly, isLoading: staffLoading } = useMyStaffRecord();
+  const { isStaffOnly, isLoading: staffLoading } = useMyPlaces();
   const managedBusinesses = useManagedBusinesses();
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -40,6 +43,9 @@ function AdminLayout() {
     hasRole("specialist") ||
     hasRole("admin") ||
     hasRole("super_admin");
+
+  // Asked to join a salon: they get their own side already, empty until the owner says yes.
+  const asked = useMyJoinRequests(!loading && !rolesLoading && !allowed);
 
   const blockedForStaff =
     isStaffOnly && !STAFF_ALLOWED.some((p) => pathname === p || pathname.startsWith(`${p}/`));
@@ -79,13 +85,20 @@ function AdminLayout() {
     navigate,
   ]);
 
-  if (loading || rolesLoading) {
+  if (loading || rolesLoading || (!allowed && asked.isLoading)) {
     return (
       <div className="grid min-h-dvh place-items-center">
         <Loader aria-hidden className="size-8 animate-spin text-muted-foreground" />
       </div>
     );
   }
+
+  if (!allowed && asked.data?.some((r) => r.waiting))
+    return (
+      <AdminShell waiting>
+        <WaitingDesk requests={asked.data} />
+      </AdminShell>
+    );
 
   if (!allowed) {
     // The account is shown right here, so opening or joining a salon does not ask about it again.

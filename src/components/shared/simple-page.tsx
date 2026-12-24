@@ -37,7 +37,7 @@ export function SimplePage({
           </Link>
           <LanguageSwitcher variant="icon" />
         </div>
-        <div className="flex flex-1 flex-col pb-10 pt-6 has-[[data-action-bar]]:pb-0 lg:justify-center">
+        <div className="flex flex-1 flex-col pb-5 pt-4 has-[[data-action-bar]]:pb-0 lg:justify-center">
           {children}
         </div>
       </main>

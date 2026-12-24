@@ -64,7 +64,7 @@ describe("SpecialistStep", () => {
       serviceId: "1",
       staffId: ANY_SPECIALIST,
       business: { name: "Salon" },
-      eligibleStaff: people.map((full_name, i) => ({ id: String(i), full_name })),
+      eligibleStaff: people.map((full_name, i) => ({ id: String(i), full_name, own_prices: {} })),
       pairInfo: () => ({ open_slots: 3, has_schedule: true }),
       availabilityQuery: { isLoading: false },
       staffRatings: new Map(),

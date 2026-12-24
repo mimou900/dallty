@@ -1,4 +1,4 @@
-import { useManagedStaff, useMyStaffRecord } from "@/features/desk/queries/staff";
+import { useManagedStaff, useMyPlaces } from "@/features/desk/queries/staff";
 import { useManagedServices } from "@/features/desk/queries/services";
 import { useBookingContacts, useManagedBookings } from "@/features/desk/queries/bookings";
 import { useTranslation } from "@/lib/i18n/hooks";
@@ -22,14 +22,15 @@ export type BookingItem = {
   serviceId: string;
   category: string | null;
   staffId: string;
-  /** Only when the salon has several people. */
+  /** Who does it, when the salon has several people. For a professional with several salons,
+   *  which salon it is. */
   staff: string | null;
 };
 
 /** Turns stored bookings into what the salon reads: names, not numbers. */
 export function useBookingItem(businessIds: string[]) {
   const { t } = useTranslation("desk");
-  const { isStaffOnly } = useMyStaffRecord();
+  const { isStaffOnly, places } = useMyPlaces();
   const services = useManagedServices(businessIds).data;
   const team = useManagedStaff(businessIds).data;
   return (b: Row, contacts: Contacts): BookingItem => ({
@@ -47,8 +48,11 @@ export function useBookingItem(businessIds: string[]) {
     serviceId: b.service_id,
     category: services?.find((s) => s.id === b.service_id)?.category ?? null,
     staffId: b.staff_id,
-    staff:
-      !isStaffOnly && (team?.length ?? 0) > 1
+    staff: isStaffOnly
+      ? places.length > 1
+        ? (places.find((p) => p.id === b.staff_id)?.salon ?? null)
+        : null
+      : (team?.length ?? 0) > 1
         ? (team?.find((s) => s.id === b.staff_id)?.full_name ?? null)
         : null,
   });

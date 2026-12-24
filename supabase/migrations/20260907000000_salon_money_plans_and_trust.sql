@@ -172,7 +172,9 @@ CREATE OR REPLACE FUNCTION public.salon_money(_business_id uuid)
 RETURNS TABLE (ready numeric, coming numeric)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   WITH online AS (
-    SELECT l.amount, coalesce(b.latest_ends_at, 'infinity') <= now() AS over
+    SELECT l.amount,
+      CASE WHEN b.latest_ends_at IS NOT NULL THEN greatest(b.latest_ends_at, b.ends_at) <= now()
+        ELSE false END AS over
     FROM ledger_transactions l
     JOIN bookings b ON b.id = l.booking_id
     WHERE l.business_id = _business_id
