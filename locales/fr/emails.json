@@ -180,5 +180,17 @@
     "body": "{{business}} vous a envoyé ce lien. Il expire bientôt.",
     "cta": "Choisir mon mot de passe"
   },
-  "footer": "Vous recevez cet e-mail car vous utilisez Dallty."
+  "footer": "Vous recevez cet e-mail car vous utilisez Dallty.",
+  "request_refused": {
+    "subject": "{{business}} ne peut pas vous recevoir",
+    "heading": "Ce rendez-vous n'est pas possible",
+    "body": "{{business}} ne peut pas vous recevoir pour {{service}} le {{date}} à {{time}}. Vous n'avez rien à payer.",
+    "cta": "Trouver un autre salon"
+  },
+  "request_refused_paid": {
+    "subject": "{{business}} ne peut pas vous recevoir, vous serez remboursé",
+    "heading": "Vous serez remboursé",
+    "body": "{{business}} ne peut pas vous recevoir pour {{service}} le {{date}} à {{time}}. Nous vous remboursons {{amount}}, tout ce que vous avez payé.",
+    "cta": "Trouver un autre salon"
+  }
 }

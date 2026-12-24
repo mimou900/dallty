@@ -32,12 +32,27 @@ export function isValidE164(value: string) {
   return /^\+[1-9]\d{7,15}$/.test(value ?? "");
 }
 
+/** 555555555, 666666667, 123456789: typed to get past the field, not a phone. */
+export function looksMadeUp(national: string): boolean {
+  const last = digitsOnly(national).slice(-8);
+  if (last.length < 6) return false;
+  const most = Math.max(...[...new Set(last)].map((digit) => last.split(digit).length - 1));
+  if (most >= last.length - 1) return true;
+  if (/^(\d\d)\1+$/.test(last) || /^(\d{4})\1$/.test(last)) return true;
+  return "01234567890123456789".includes(last) || "98765432109876543210".includes(last);
+}
+
+export function isRealNumber(value: string): boolean {
+  return isValidE164(value) && !looksMadeUp(value);
+}
+
 /**
  * Validate a national number against its country's own dialling rules
  * before it's normalized to E.164. Algeria gets exact-length local rules;
  * every other country falls back to the generic E.164 length check.
  */
 export function isValidNational(dial: string, national: string): boolean {
+  if (looksMadeUp(national)) return false;
   if (digitsOnly(dial) === "213") return isValidAlgerianNational(national);
   return isValidE164(toE164(dial, national));
 }

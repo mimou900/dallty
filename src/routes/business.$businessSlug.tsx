@@ -16,7 +16,6 @@ import type { BusinessPageSearch } from "@/features/booking/booking-steps";
 import { CONFIRM_STEP, INFO_STEP, PAYMENT_STEP } from "@/features/booking/booking-steps";
 import { useBookingFlow } from "@/features/booking/use-booking-flow";
 import { LeaveBookingDialog } from "@/features/booking/components/leave-booking-dialog";
-import { NotAccepting } from "@/features/booking/components/not-accepting";
 import { BusinessPageHeader } from "@/features/business/components/business-page-header";
 import { BusinessOverview } from "@/features/business/components/business-overview";
 import { BranchStep } from "@/features/booking/components/branch-step";
@@ -159,7 +158,6 @@ function BusinessPage() {
   return (
     <div className="relative min-h-dvh pb-nav-safe lg:pb-12">
       <LeaveBookingDialog flow={flow} />
-      <NotAccepting flow={flow} />
       {bookingPhase === "success" && bookingResult && (
         <BookingDone
           bookingId={bookingResult.id}

@@ -11,7 +11,6 @@ import { useBookingTimes } from "@/features/booking/use-booking-times";
 import { useBookingCustomer } from "@/features/booking/use-booking-customer";
 import { useCoupon } from "@/features/booking/use-coupon";
 import { useBookingHold } from "@/features/booking/use-booking-hold";
-import { clearPendingBooking } from "@/features/booking/pending-booking";
 import { useWaitlist } from "@/features/booking/use-waitlist";
 import type { PayWith } from "@/features/payments/pay-with";
 import type { BusinessPageSearch } from "@/features/booking/booking-steps";
@@ -62,11 +61,10 @@ export function useBookingFlow(
     setSelectedBranchId,
   } = useBusinessProfile(businessSlug, initialBusiness);
 
-  // A real salon we list that has not joined yet. Clients choose everything as usual, and
-  // "Confirm" says that it does not take bookings yet. Once it has an owner this is false and
-  // its bookings are real, with nothing to change.
+  // A real salon we list that has not joined yet. Clients book and pay as usual, but what they
+  // send is always a request. Once it has an owner this is
+  // false and its bookings are its own, with nothing to change.
   const notJoined = Boolean(business && !business.owner_id);
-  const [refused, setRefused] = useState(false);
 
   // Links to the reviews (from a finished booking) land on that section.
   const hasBusiness = Boolean(business);
@@ -200,7 +198,10 @@ export function useBookingFlow(
     couponError,
   } = useCoupon({ service, business, serviceId });
 
-  const [payWith, setPayWith] = useState<PayWith>("salon");
+  // A price nobody knows yet cannot be paid online.
+  const noPrice = Boolean(service) && basePrice === 0;
+  const [chosenPay, setPayWith] = useState<PayWith>("salon");
+  const payWith = noPrice ? "salon" : chosenPay;
 
   const {
     heldStaffId,
@@ -227,12 +228,14 @@ export function useBookingFlow(
     business,
     promo,
     coupon,
-    refused,
     payWith,
   });
 
   const staffMember =
-    chosenMember ?? staffQuery.data?.find((m) => m.id === heldStaffId && staffId) ?? null;
+    chosenMember ??
+    // Nobody at a salon that has not joined has been given this appointment yet.
+    staffQuery.data?.find((m) => m.id === heldStaffId && staffId && !notJoined) ??
+    null;
 
   const {
     waitlistEntry,
@@ -247,8 +250,8 @@ export function useBookingFlow(
     Boolean(serviceId),
     Boolean(staffId),
     Boolean(day) && dayBookable,
-    // At a real salon a signed-in client's time is held first; see createHold.
-    Boolean(slot) && (notJoined || !user || bookingPhase === "held"),
+    // A signed-in client's time is held first; see createHold.
+    Boolean(slot) && (!user || bookingPhase === "held"),
     // This step has its own buttons.
     false,
     true,
@@ -264,18 +267,12 @@ export function useBookingFlow(
     setStep(step === PAYMENT_STEP ? 3 : step - 1);
   }
 
-  /** "Confirm" at a salon that has not joined: it says so, and nothing is kept for later. */
-  function refuse() {
-    clearPendingBooking();
-    setRefused(true);
-  }
-
   // Prices and times always follow the business's own country settings.
   const currency = business?.currency ?? "AED";
 
   const businessTz = business?.timezone ?? undefined;
 
-  const instant = business?.booking_confirmation === "automatic";
+  const instant = !notJoined && business?.booking_confirmation === "automatic";
 
   const photos = gallery.data ?? [];
 
@@ -303,8 +300,7 @@ export function useBookingFlow(
     business,
     branchHoursQuery,
     notJoined,
-    refused,
-    setRefused,
+    noPrice,
     canBook,
     sections,
     servicesQuery,
@@ -381,7 +377,6 @@ export function useBookingFlow(
     canContinue,
     next,
     back,
-    refuse,
     asksInfo,
     instant,
     businessQuery,

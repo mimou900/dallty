@@ -32,6 +32,7 @@ import {
 } from "@/features/booking/my-booking";
 import { StatusTabs } from "@/features/booking/components/booking-status-tabs";
 import { NextAppointmentCard } from "@/features/booking/components/next-appointment-card";
+import { reportCancelled } from "@/features/booking/api/booking-engine.functions";
 import { BookingDetailDrawer } from "@/features/booking/components/booking-detail-drawer";
 import { Section } from "@/features/booking/components/booking-section";
 
@@ -211,6 +212,7 @@ function BookingsPage() {
     toast.success(
       status === "cancelled" ? tc("booking_cancelled") : tc("marked_as", { v1: status }),
     );
+    if (status === "cancelled") void reportCancelled({ data: { bookingId: id } }).catch(() => {});
     queryClient.invalidateQueries({ queryKey: ["my-bookings"] });
   }
 

@@ -6,6 +6,7 @@ import {
   toMinorUnits,
   type OnlineMethod,
 } from "@/features/payments/online-methods";
+import { PAYING_MINUTES } from "@/features/booking/server/booking-engine.server";
 import { emitFinancialEvent } from "@/features/payments/server/financial-event.server";
 import {
   computeStaffEarning,
@@ -17,6 +18,7 @@ import { onlinePostings } from "@/features/payments/server/settlement";
 
 /** Stripe closes its page after 31 minutes; before that, a second tap reopens the same page. */
 const REUSE_MINUTES = 25;
+const LONGEST_HOLD_MINUTES = 90;
 
 async function alreadyPaid(db: Db, bookingId: string): Promise<number> {
   const { data, error } = await db
@@ -73,12 +75,14 @@ export async function settle(db: Db, intentId: string): Promise<"paid" | "open" 
 
   const { data: booking, error: bookingError } = await db
     .from("bookings")
-    .select("id, business_id, staff_id, service_id, customer_id")
+    .select("id, business_id, staff_id, service_id, customer_id, status, businesses(owner_id)")
     .eq("id", intent.booking_id)
     .single();
   if (bookingError) throw new Error(sanitizeDbError(bookingError));
   const customerId = intent.customer_id ?? booking.customer_id;
   if (!customerId) throw new Error("PAYMENT_NOT_FOUND");
+
+  await makeAppointment(db, booking);
 
   const [commissionRate, rule] = await Promise.all([
     resolveCommissionRate(db, booking.business_id),
@@ -133,6 +137,9 @@ export async function settle(db: Db, intentId: string): Promise<"paid" | "open" 
         payload: { amount, currency: intent.currency },
         dedupeKey: `payment_received:${intent.id}`,
       });
+      const { tellDallty } = await import("@/features/booking/server/salon-request.server");
+      if (!live) await tellDallty(db, booking.id, "request_paid_cancelled");
+      else if (!booking.businesses?.owner_id) await tellDallty(db, booking.id, "request_paid");
       return "paid";
     }
   }
@@ -146,6 +153,51 @@ async function endBill(db: Db, id: string, status: "failed" | "cancelled") {
     .eq("id", id)
     .eq("status", "created");
   if (error) throw new Error(sanitizeDbError(error));
+}
+
+/** Each try keeps the time a little longer, but nobody can block it all day by never paying. */
+async function keepTimeWhilePaying(
+  db: Db,
+  booking: { id: string; created_at: string; hold_expires_at: string | null },
+) {
+  const until = Math.min(
+    Date.now() + PAYING_MINUTES * 60_000,
+    Date.parse(booking.created_at) + LONGEST_HOLD_MINUTES * 60_000,
+  );
+  const now = new Date().toISOString();
+  // The payment page must never outlive the time it is paying for.
+  if (until < Date.now() + REUSE_MINUTES * 60_000) throw new Error("HOLD_EXPIRED");
+  const { data, error } = await db
+    .from("bookings")
+    .update({ hold_expires_at: new Date(until).toISOString() })
+    .eq("id", booking.id)
+    .eq("status", "held")
+    .gt("hold_expires_at", now)
+    .select("id");
+  if (error) throw new Error(sanitizeDbError(error));
+  if (!data.length) throw new Error("HOLD_EXPIRED");
+}
+
+/**
+ * The money has arrived, so the kept time becomes an appointment: confirmed, or waiting at a
+ * salon that is not on Dallty itself. A hold that ran out is taken back if it is still free.
+ * When it is not, nothing changes and the caller treats the payment as one to send back.
+ */
+async function makeAppointment(
+  db: Db,
+  booking: { id: string; status: string; businesses: { owner_id: string | null } | null },
+) {
+  const joined = Boolean(booking.businesses?.owner_id);
+  const from = joined ? ["held", "expired", "pending"] : ["held", "expired"];
+  if (!from.includes(booking.status)) return;
+  const { error } = await db
+    .from("bookings")
+    .update({ status: joined ? "confirmed" : "pending", hold_expires_at: null })
+    .eq("id", booking.id)
+    .in("status", from as ("held" | "expired" | "pending")[]);
+  if (!error) return;
+  console.error("[payments] paid, but the time could not be booked", booking.id, error.message);
+  await db.from("bookings").update({ status: "expired" }).eq("id", booking.id).eq("status", "held");
 }
 
 /** Makes the bill and returns the provider's page, or null when it turns out to be paid. */
@@ -164,7 +216,7 @@ export async function startPayment(
   const { data: booking, error } = await db
     .from("bookings")
     .select(
-      "id, business_id, customer_id, status, payment_status, total_price, businesses(name, currency), services(name)",
+      "id, business_id, customer_id, status, payment_status, total_price, created_at, hold_expires_at, businesses(name, currency), services(name)",
     )
     .eq("id", p.bookingId)
     .eq("customer_id", p.userId)
@@ -173,6 +225,7 @@ export async function startPayment(
   if (!booking) throw new Error("BOOKING_NOT_FOUND");
   if (booking.payment_status === "paid") return null;
   if (!canPayOnline(booking)) throw new Error("BOOKING_NOT_PAYABLE");
+  if (booking.status === "held") await keepTimeWhilePaying(db, booking);
   const currency = booking.businesses?.currency ?? "DZD";
   if (!takesCurrency(p.method, currency)) throw new Error("PAYMENT_CURRENCY");
 

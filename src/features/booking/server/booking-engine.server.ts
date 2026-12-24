@@ -1,8 +1,11 @@
 import type { Db } from "@/integrations/supabase/db";
 import { sanitizeDbError } from "@/lib/server/db-error.server";
-import { freeAt } from "@/features/booking/any-specialist";
+import { freeAt, isSalonCalendar } from "@/features/booking/any-specialist";
+import { isOpeningTime } from "@/features/booking/opening-times";
 
 const HOLD_DURATION_MINUTES = 10;
+/** Longer than the payment page stays open, so a payment never lands on a time given away. */
+export const PAYING_MINUTES = 40;
 
 /**
  * Public customer booking is customer-only (brief: privileged identities must never be
@@ -201,6 +204,48 @@ export async function eligibleStaffIds(
     .sort(); // stable, deterministic tie-breaker (§15) — not random.
 }
 
+/**
+ * Who a request can be written down for at a salon we list that has not joined. Nobody there has
+ * a calendar with us, so its opening hours decide, and Dallty calls the salon to ask. Without a
+ * team it gets one row in the salon's own name, because every booking needs someone.
+ */
+async function requestableStaffIds(
+  db: Db,
+  p: {
+    businessId: string;
+    name: string;
+    branchId: string;
+    startsAt: Date;
+    timezone: string | null;
+  },
+) {
+  const [{ data: hours, error: hoursErr }, { data: team, error: teamErr }] = await Promise.all([
+    db.from("branch_hours").select("weekday, opens_at, closes_at").eq("branch_id", p.branchId),
+    db
+      .from("staff")
+      .select("id, full_name")
+      .eq("business_id", p.businessId)
+      .eq("is_active", true)
+      .is("deleted_at", null)
+      .order("id"),
+  ]);
+  if (hoursErr) throw new Error(sanitizeDbError(hoursErr));
+  if (teamErr) throw new Error(sanitizeDbError(teamErr));
+  if (!isOpeningTime(p.startsAt, hours, p.timezone)) throw new Error("SLOT_UNAVAILABLE");
+
+  if (team.length) {
+    const calendars = team.filter((m) => isSalonCalendar(m, p.name));
+    return [...team.filter((m) => !calendars.includes(m)), ...calendars].map((m) => m.id);
+  }
+  const { data: calendar, error } = await db
+    .from("staff")
+    .insert({ business_id: p.businessId, full_name: p.name })
+    .select("id")
+    .single();
+  if (error) throw new Error(sanitizeDbError(error));
+  return [calendar.id];
+}
+
 type HoldParams = {
   businessId: string;
   branchId?: string | null;
@@ -230,7 +275,7 @@ export async function holdCore(supabaseAdmin: Db, params: HoldParams) {
   const { data: business, error: bizErr } = await supabaseAdmin
     .from("businesses")
     .select(
-      "id, timezone, currency, min_notice_hours, max_booking_days, booking_confirmation, hold_minutes, country_code",
+      "id, timezone, currency, min_notice_hours, max_booking_days, booking_confirmation, hold_minutes, country_code, owner_id, name",
     )
     .eq("id", params.businessId)
     .maybeSingle();
@@ -260,15 +305,20 @@ export async function holdCore(supabaseAdmin: Db, params: HoldParams) {
   // specialist" candidate) BEFORE resolving prices, since price/duration can differ per
   // staff member (custom overrides).
   let candidates: string[];
-  const eligible = await eligibleStaffIds(
-    supabaseAdmin,
-    params.businessId,
-    branchId,
-    params.serviceIds,
-  );
+  const eligible = business.owner_id
+    ? await eligibleStaffIds(supabaseAdmin, params.businessId, branchId, params.serviceIds)
+    : await requestableStaffIds(supabaseAdmin, {
+        businessId: params.businessId,
+        name: business.name,
+        branchId,
+        startsAt,
+        timezone: business.timezone,
+      });
   if (params.staffId) {
     if (!eligible.includes(params.staffId)) throw new Error("SPECIALIST_UNAVAILABLE");
     candidates = [params.staffId];
+  } else if (!business.owner_id) {
+    candidates = eligible;
   } else {
     if (!eligible.length) throw new Error("NO_ELIGIBLE_SPECIALIST");
     // Free times are known for one service. Several in a row could run past someone's working
@@ -407,6 +457,8 @@ type ConfirmParams = {
   customerEmail?: string;
   couponCode?: string;
   notes?: string | null;
+  /** Chosen to pay online: the time stays kept and only the payment makes the appointment. */
+  payOnline?: boolean;
   ownerCheck: (hold: { customer_id: string | null; guest_hold_token: string | null }) => boolean;
   actorUserId: string | null;
 };
@@ -443,10 +495,13 @@ export async function confirmCore(supabaseAdmin: Db, params: ConfirmParams) {
 
   const { data: business } = await supabaseAdmin
     .from("businesses")
-    .select("booking_confirmation")
+    .select("booking_confirmation, owner_id")
     .eq("id", hold.business_id)
     .single();
-  const finalStatus = business?.booking_confirmation === "automatic" ? "confirmed" : "pending";
+  // A salon that has not joined never agreed to anything: it is always asked first.
+  const finalStatus =
+    business?.owner_id && business.booking_confirmation === "automatic" ? "confirmed" : "pending";
+  const payFirst = params.payOnline === true;
 
   // Coupon is resolved fresh from the live promotions table right now, at confirm time — never
   // trusted from what the client showed earlier, and never carried over from hold creation
@@ -479,8 +534,9 @@ export async function confirmCore(supabaseAdmin: Db, params: ConfirmParams) {
   const { data: updated, error: updateErr } = await supabaseAdmin
     .from("bookings")
     .update({
-      status: finalStatus,
-      hold_expires_at: null,
+      ...(payFirst
+        ? { hold_expires_at: new Date(Date.now() + PAYING_MINUTES * 60_000).toISOString() }
+        : { status: finalStatus, hold_expires_at: null }),
       total_price: finalPrice,
       original_price: originalPrice,
       discount_amount: discountAmount,
@@ -500,6 +556,7 @@ export async function confirmCore(supabaseAdmin: Db, params: ConfirmParams) {
   const limit = updateErr?.message.match(/BOOKING_LIMIT_[A-Z]+/)?.[0];
   if (limit) throw new Error(limit);
   if (updateErr || !updated) throw new Error("HOLD_EXPIRED");
+  if (payFirst) return updated;
 
   if (params.actorUserId) {
     await supabaseAdmin.from("admin_audit_log").insert({
@@ -510,6 +567,11 @@ export async function confirmCore(supabaseAdmin: Db, params: ConfirmParams) {
       business_id: hold.business_id,
       details: { finalStatus } as never,
     } as never);
+  }
+
+  if (business && !business.owner_id) {
+    const { tellDallty } = await import("@/features/booking/server/salon-request.server");
+    await tellDallty(supabaseAdmin, hold.id, "request_new");
   }
 
   return updated;

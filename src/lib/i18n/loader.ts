@@ -6,7 +6,11 @@ import type { ActiveNamespace } from "./namespaces";
  *  crosses the beforeLoad server→client boundary (see snapshotCache/seedCache). */
 export type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
 
-const modules = import.meta.glob<{ default: Record<string, unknown> }>("/locales/*/*.json");
+const modules = import.meta.glob<{ default: Record<string, unknown> }>([
+  "/locales/*/*.json",
+  // Only the server writes emails: see email-templates/i18n.ts.
+  "!/locales/*/emails.json",
+]);
 
 const cache = new Map<string, Record<string, unknown>>(); // key: `${lang}/${namespace}`
 

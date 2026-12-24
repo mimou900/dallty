@@ -43,6 +43,8 @@ export function bookingErrorMessage(
   switch (code) {
     case "SLOT_UNAVAILABLE":
       return tb("hold.error_slot_unavailable");
+    case "PHONE_REQUIRED":
+      return tb("hold.error_phone_required");
     case "HOLD_EXPIRED":
       return tb("hold.error_hold_expired");
     case "BOOKING_NOT_FOUND":

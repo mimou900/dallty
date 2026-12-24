@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { useAuth } from "@/features/auth/use-auth";
 import { supabase } from "@/integrations/supabase/client";
-import { isValidE164 } from "@/lib/phone";
+import { isRealNumber } from "@/lib/phone";
 
 /** Who is booking, and what is still missing from their profile. */
 export function useBookingCustomer() {
@@ -24,7 +24,7 @@ export function useBookingCustomer() {
 
   const known = Boolean(user) && profileQuery.isSuccess;
   // The salon has to be able to call. Email, Google and Apple accounts start without a number.
-  const needsPhone = known && !isValidE164(profileQuery.data?.phone ?? "");
+  const needsPhone = known && !isRealNumber(profileQuery.data?.phone ?? "");
   const needsName = known && !profileQuery.data?.full_name?.trim();
 
   return {

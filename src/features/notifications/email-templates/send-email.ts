@@ -23,7 +23,7 @@ export type EmailKey =
     : never;
 
 const WAIT = /pending|waitlist_slot_open|staff_invite|business_rejected/;
-const STOP = /cancelled|no_show|suspended/;
+const STOP = /cancelled|request_refused|no_show|suspended/;
 const PLAIN = /^(auth|changed|staff)_/;
 
 function toneOf(key: EmailKey) {

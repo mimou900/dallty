@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { passwordSchema, rulesFor } from "@/features/auth/password-policy";
-import { isValidE164 } from "@/lib/phone";
+import { isRealNumber } from "@/lib/phone";
 
 /** Business accounts always use the privileged (strong) policy. */
 export const PASSWORD_RULES = rulesFor("privileged");
@@ -11,7 +11,7 @@ export const strongPassword = passwordSchema("privileged");
 export const phoneSchema = z
   .string()
   .trim()
-  .refine(isValidE164, "Use international format, e.g. +9715xxxxxxx");
+  .refine(isRealNumber, "Use international format, e.g. +9715xxxxxxx");
 
 export const BUSINESS_TYPES = [
   "Beauty salon",

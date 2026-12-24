@@ -88,6 +88,24 @@ function SeeBooking({ id, main = false }: { id?: string; main?: boolean }) {
   );
 }
 
+/** Nothing was booked, so there is no appointment to show: back to the salon. */
+function ChooseAgain({ slug, main = false }: { slug?: string; main?: boolean }) {
+  const { t } = useTranslation("client");
+  if (!slug) return null;
+  return (
+    <Button
+      asChild
+      variant={main ? "lime" : "ghost"}
+      size="lg"
+      className={main ? "mt-6 w-full" : "mt-3 w-full"}
+    >
+      <Link to="/business/$businessSlug" params={{ businessSlug: slug }}>
+        {t("pay_choose_again")}
+      </Link>
+    </Button>
+  );
+}
+
 function Pay({
   booking,
   method,
@@ -128,7 +146,7 @@ function Pay({
     queryFn: async () => {
       const { data, error } = await supabase
         .from("bookings")
-        .select("total_price, payment_status, businesses(currency)")
+        .select("status, total_price, payment_status, businesses(currency, slug)")
         .eq("id", booking!)
         .maybeSingle();
       if (error) throw error;
@@ -136,11 +154,19 @@ function Pay({
     },
   });
   const currency = details.data?.businesses?.currency ?? "DZD";
+  const kept = details.data?.status === "held";
+  const gone =
+    details.data?.status === "expired" ||
+    (start.error instanceof Error && start.error.message.includes("HOLD_EXPIRED"));
   const partly = details.data?.payment_status === "partially_paid";
 
   if (details.data?.payment_status === "paid" || start.data?.url === null)
     return (
-      <Screen prop="paid" title={t("pay_done")} sub={t("pay_done_sub")}>
+      <Screen
+        prop="paid"
+        title={t("pay_done")}
+        sub={t(details.data?.status === "pending" ? "pay_wait_sub" : "pay_done_sub")}
+      >
         <SeeBooking id={booking} main />
       </Screen>
     );
@@ -154,11 +180,20 @@ function Pay({
   if (loading || start.isPending || start.data || (method && !start.isError))
     return <Screen title={t("pay_opening")} sub={t("pay_do_not_close")} />;
 
+  if (gone)
+    return (
+      <Screen prop="calendar" title={t("pay_time_gone")} sub={t("pay_time_gone_sub")}>
+        <ChooseAgain slug={details.data?.businesses?.slug} main />
+      </Screen>
+    );
+
   return (
     <Screen
       prop="purse"
       title={t(start.isError ? "pay_failed" : unpaid ? "pay_not_done" : "pay_title")}
-      sub={start.isError || unpaid ? t("pay_not_done_sub") : undefined}
+      sub={[kept && t("pay_nothing_booked"), (start.isError || unpaid) && t("pay_not_done_sub")]
+        .filter(Boolean)
+        .join(" ")}
     >
       <PaymentOptions
         labelledBy="pay-heading"
@@ -177,7 +212,7 @@ function Pay({
           ? t("pay_now", { v1: formatMoney(Number(details.data.total_price), currency, lang) })
           : t("pay_online")}
       </Button>
-      <SeeBooking id={booking} />
+      {kept ? <ChooseAgain slug={details.data?.businesses?.slug} /> : <SeeBooking id={booking} />}
     </Screen>
   );
 }
@@ -209,7 +244,7 @@ function Result({ bill }: { bill: string }) {
       <Screen
         prop="paid"
         title={t("pay_done")}
-        sub={`${formatMoney(result.data.amount, result.data.currency, lang)}. ${t(result.data.cancelled ? "pay_cancelled_sub" : "pay_done_sub")}`}
+        sub={`${formatMoney(result.data.amount, result.data.currency, lang)}. ${t(result.data.cancelled ? "pay_cancelled_sub" : result.data.waiting ? "pay_wait_sub" : "pay_done_sub")}`}
       >
         <SeeBooking id={result.data.bookingId} main />
       </Screen>

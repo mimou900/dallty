@@ -382,6 +382,37 @@ independently and atomically checked by the exclusion constraint, trying multipl
 in sequence introduces no race condition of its own — the DB is still the sole arbiter of
 which one actually gets the slot.
 
+## Paying first
+
+Choosing to pay online does not book anything. `confirmCore({ payOnline })` saves the price, coupon
+and notes and keeps the row `held` for 40 minutes, longer than the payment page stays open. When the
+provider says it is paid, `settle` turns it into an appointment (`makeAppointment`). A payment that
+fails books nothing: the time stays kept for another try and is then free again. If the hold ran out
+and somebody else took the time, the payment is marked to send back and the team gets an email.
+
+New salons start with `booking_confirmation = manual`: a client who pays at the salon waits for its
+yes, one who paid online is confirmed at once. The owner can switch automatic confirmation on.
+
+## Requests at salons that have not joined
+
+A salon we list with no owner (`businesses.owner_id` is null) can be booked and paid online. Nobody
+there can answer on Dallty, so the Dallty team does it by phone. The client sees "being confirmed"
+and never how it works behind the scenes.
+
+- `holdCore`: no working hours or services per person exist, so `branch_hours` decide
+  (`isOpeningTime`). The booking goes to the chosen person, or the team in turn, or a calendar in
+  the salon's own name, made the first time it is needed.
+- `confirmCore` and `makeAppointment`: always `pending`, even when paid.
+- `salon-request.server.ts`: emails the team (`developer@dallty.com`) about each request, payment
+  and cancellation. The email links to `/auth/salon-request`, with a key that is an HMAC of the
+  booking id made with the server's secret. That page needs no account and is plain HTML from the
+  server, so nothing about it is in the public files. It takes yes or no, and the client gets an
+  email.
+- Money is never sent back by itself. The page and the email say how much and where.
+
+**Never in what the browser gets:** names of payment companies, the texts of emails
+(`locales/*/emails.json` is loaded by the server only), and how requests are answered.
+
 ## Rescheduling (brief §42-43)
 
 `reschedule_booking()` — a single Postgres function (`SECURITY DEFINER`), not multiple

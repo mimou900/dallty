@@ -1,12 +1,14 @@
 import { expect, it } from "vitest";
 import { canPayOnline, isOnlineMethod, takesCurrency, toMinorUnits } from "./online-methods";
 
-it("lets a confirmed, unpaid booking be paid, and nothing else", () => {
-  expect(canPayOnline({ status: "confirmed", payment_status: "unpaid" })).toBe(true);
-  expect(canPayOnline({ status: "pending", payment_status: "unpaid" })).toBe(false);
+it("lets a kept time, a request or an appointment be paid once, and nothing else", () => {
+  for (const status of ["held", "pending", "confirmed"]) {
+    expect(canPayOnline({ status, payment_status: "unpaid" })).toBe(true);
+    expect(canPayOnline({ status, payment_status: "paid" })).toBe(false);
+    expect(canPayOnline({ status, payment_status: "refunded" })).toBe(false);
+  }
   expect(canPayOnline({ status: "cancelled", payment_status: "unpaid" })).toBe(false);
-  expect(canPayOnline({ status: "confirmed", payment_status: "paid" })).toBe(false);
-  expect(canPayOnline({ status: "confirmed", payment_status: "refunded" })).toBe(false);
+  expect(canPayOnline({ status: "expired", payment_status: "unpaid" })).toBe(false);
 });
 
 it("keeps Edahabia and CIB to dinars", () => {

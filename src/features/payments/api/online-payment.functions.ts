@@ -61,7 +61,9 @@ export const paymentResult = createServerFn({ method: "POST" })
       bookingId: bill.booking_id,
       amount: Number(bill.expected_amount),
       currency: bill.currency,
-      cancelled: bill.bookings?.status === "cancelled",
+      cancelled: ["cancelled", "expired"].includes(bill.bookings?.status ?? ""),
+      /** Paid, and the confirmation follows by email. */
+      waiting: bill.bookings?.status === "pending",
     };
   });
 

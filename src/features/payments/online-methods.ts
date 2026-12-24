@@ -27,7 +27,7 @@ export function takesCurrency(method: OnlineMethod, currency: string): boolean {
   return method === "card" ? currency in CARD_DECIMALS : currency === "DZD";
 }
 
-/** What Stripe counts in: 1500 DZD is 150000, 12.5 TND is 12500 (its last digit always 0). */
+/** The smallest unit cards are charged in: 1500 DZD is 150000, 12.5 TND is 12500. */
 export function toMinorUnits(amount: number, currency: string): number {
   const decimals = CARD_DECIMALS[currency];
   if (!decimals) throw new Error("PAYMENT_CURRENCY");
@@ -36,10 +36,10 @@ export function toMinorUnits(amount: number, currency: string): number {
 
 const PAYABLE = ["unpaid", "payment_pending", "payment_failed", "partially_paid"];
 
-/**
- * Only once the salon has said yes: money taken for an appointment that is then refused would
- * have to be sent back by hand.
- */
+/** A kept time, a request or a confirmed appointment. Paying is what makes the first two sure. */
 export function canPayOnline(booking: { status: string; payment_status: string }): boolean {
-  return booking.status === "confirmed" && PAYABLE.includes(booking.payment_status);
+  return (
+    ["held", "pending", "confirmed"].includes(booking.status) &&
+    PAYABLE.includes(booking.payment_status)
+  );
 }

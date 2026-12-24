@@ -1,13 +1,11 @@
 import type { Lang } from "@/lib/i18n";
-import { loadNamespace } from "@/lib/i18n/loader";
 import type { NamespaceKeyMap } from "@/lib/i18n/keys.gen";
 
 /**
  * Server-side translation resolver for emails — deliberately NOT the useTranslation() hook,
  * since emails are rendered outside any React context/provider (send-email.ts calls
- * `render(element)` directly, no <I18nProvider> wraps it). `loadNamespace()` itself has no
- * React dependency (it's a plain async function backed by a Vite glob import), so it's safe
- * to call from this server-only module. Mirrors hooks.ts's getPath/interpolate exactly, so
+ * `render(element)` directly, no <I18nProvider> wraps it). The texts are loaded here and not by
+ * lib/i18n/loader.ts, so they never become a file the browser can download. Mirrors hooks.ts's getPath/interpolate exactly, so
  * `{{var}}` interpolation behaves identically to the rest of the app's i18n.
  */
 
@@ -25,12 +23,11 @@ function interpolate(template: string, vars?: Record<string, string | number>): 
   );
 }
 
+const texts = import.meta.glob<{ default: Record<string, unknown> }>("/locales/*/emails.json");
+
 export async function getEmailNamespace(lang: Lang): Promise<Record<string, unknown>> {
-  try {
-    return await loadNamespace(lang, "emails");
-  } catch {
-    return await loadNamespace("en", "emails");
-  }
+  const load = texts[`/locales/${lang}/emails.json`] ?? texts["/locales/en/emails.json"];
+  return (await load()).default;
 }
 
 export function tEmail(

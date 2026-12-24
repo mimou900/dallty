@@ -610,11 +610,9 @@ Checkout. Both are behind the small `PaymentProvider` contract (`start`, `read`,
 `src/features/payments/server/providers.server.ts`. A method is on when its key is in the
 environment (`SLICKPAY_PUBLIC_KEY`, `STRIPE_SECRET_KEY`); until then clients see "Soon".
 
-**Book first, pay second.** The appointment is confirmed like any other, then `/pay` sends the
-client to the provider's page. A payment that fails or is abandoned leaves a normal booking that
-can be paid at the salon, or online later from "My bookings". Nothing depends on a hold still
-being valid while someone types a card number. Where the salon approves each request, paying
-online opens only after its yes, so no money has to be sent back for a refusal.
+**Pay first, then booked.** Choosing to pay online only keeps the time (`held`, 40 minutes). The
+payment makes the appointment, and one that fails books nothing. An appointment that already exists
+can still be paid later from "My bookings". See "Paying first" in `DALLTY_BOOKING_ENGINE.md`.
 
 **Nobody is believed on their word.** The client coming back (`/pay?bill=`), the provider's
 message (`/auth/payment-update`) and opening "My bookings" all do the same thing: `settle()`

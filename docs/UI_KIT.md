@@ -92,8 +92,8 @@ so **a changed picture needs a new file name**.
 **A salon without a photo** shows the object of its service on pink (`coverFor` in
 `lib/stock-photo.ts`). Never a stock photo: people would take it for the real place.
 
-**A listed salon that has not joined** (no owner, a phone number) has a Call button, says so in
-one sentence, and shows no booking and no reviews. It lists the services and prices the salon
+**A listed salon that has not joined** (no owner, a phone number) takes bookings and
+shows no reviews. It lists the services and prices the salon
 publishes itself; where it publishes no price, `price` is 0 and the page says "Price on request".
 Never make up a service or a price for a real salon.
 
@@ -182,8 +182,8 @@ rules, not ours: do not recolour, reword or shrink them.
 - Name suggestions (`features/desk/service-names.ts`) are one row of small chips under the field:
   the salon's own types, filtered by what is typed. Never big buttons above it.
 - A salon's page: name, then services and Book. Its words, links and address come after.
-- A salon we list that has not joined (`owner_id` empty) is booked like any other, up to "Confirm",
-  which opens `NotAccepting`. Nothing is saved. Its page never says it has not joined.
+- A salon we list that has not joined (`owner_id` empty) is booked and paid like any other. Its
+  status is "being confirmed" until the team has its answer. Never say more than that to clients.
 - Text: `text-h1`, `text-h2`, `text-h3`, body 16 px or more in the dashboard 18 px.
 - Empty list: `EmptyState` (customers) or `ListState` (salons): picture, one line, one button.
 - People are a photo or an initial (`Avatar`), always grey.

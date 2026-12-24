@@ -42,15 +42,12 @@ export function useBookingHold({
   business,
   promo,
   coupon,
-  refused,
   payWith,
 }: Pick<BookingSelection, "step" | "setStep" | "tab" | "staffId" | "slot"> &
   Pick<BookingCustomer, "identityLoading" | "identityComplete"> &
   Pick<BookingCatalogue, "service"> &
   Pick<BusinessProfile, "branchId" | "business"> &
   Pick<BookingCoupon, "promo" | "coupon"> & {
-    /** The salon has not joined, and said so: there is nothing left to lose. */
-    refused: boolean;
     payWith: PayWith;
   }) {
   const { user } = useAuth();
@@ -119,12 +116,9 @@ export function useBookingHold({
     };
   }, []);
 
-  const joined = Boolean(business?.owner_id);
-
-  // Asked before leaving from the moment a service is chosen, at every salon, until the booking
-  // is made or the salon said no.
+  // Asked before leaving from the moment a service is chosen, until the booking is made.
   // The browser asks in its own words when the tab is closed or refreshed.
-  const inProgress = tab === "book" && step >= 1 && bookingPhase !== "success" && !refused;
+  const inProgress = tab === "book" && step >= 1 && bookingPhase !== "success";
   const exitBlocker = useBlocker({
     shouldBlockFn: ({ current, next }) =>
       inProgress &&
@@ -192,13 +186,11 @@ export function useBookingHold({
   // A time picked while signed out is held as soon as the client is signed in, while they fill
   // in what is missing.
   useEffect(() => {
-    // A salon that has not joined has nobody to keep a time for.
-    if (!joined) return;
     if (!user || !service || !slot || hold) return;
     if (bookingPhase !== "idle" || createHold.isPending) return;
     createHold.mutate({ staffId, startsAt: slot });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, service, staffId, slot, hold, bookingPhase, joined]);
+  }, [user, service, staffId, slot, hold, bookingPhase]);
 
   const confirmBooking = useMutation({
     mutationFn: async () => {
@@ -210,6 +202,7 @@ export function useBookingHold({
           holdId: hold.holdId,
           idempotencyKey: idempotencyKeyRef.current,
           couponCode,
+          payOnline: payWith !== "salon",
         },
       });
     },
@@ -223,9 +216,8 @@ export function useBookingHold({
       queryClient.invalidateQueries({ queryKey: ["day-availability"] });
       clearPendingBooking();
       setBookingPhase("success");
-      // The appointment is made first and paid right after, so a payment that fails or is left
-      // halfway never costs the client their time.
-      if (payWith !== "salon" && data.status === "confirmed") {
+      // Nothing is booked yet: the time is kept, and the payment makes the appointment.
+      if (data.status === "held" && payWith !== "salon") {
         void navigate({
           to: "/pay",
           search: { booking: data.id, method: payWith },

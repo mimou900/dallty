@@ -9,7 +9,7 @@ type ClientKey = NamespaceKeyMap["client"];
 
 const ONLINE: { method: OnlineMethod; icon: Icon; also?: ClientKey }[] = [
   { method: "edahabia_cib", icon: Wallet },
-  // One page at Stripe for both, so one choice: it shows the phone's own button by itself.
+  // One page for both, so one choice: it shows the phone's own button by itself.
   { method: "card", icon: CreditCard, also: "pay_phone" },
 ];
 
@@ -20,15 +20,15 @@ export function PaymentOptions({
   value,
   onChange,
   atSalon = false,
-  onlineLater = false,
+  noPrice = false,
 }: {
   labelledBy: string;
   currency: string;
   value: PayWith | null;
   onChange: (value: PayWith) => void;
   atSalon?: boolean;
-  /** The salon has to say yes before anything is paid. */
-  onlineLater?: boolean;
+  /** The salon tells the price on the day, so there is no amount to pay now. */
+  noPrice?: boolean;
 }) {
   const { t } = useTranslation("client");
   const { data: on = [] } = useOnlineMethods();
@@ -78,7 +78,7 @@ export function PaymentOptions({
             method,
             icon,
             also ? t(also) : null,
-            !on.includes(method) ? "pay_soon" : onlineLater ? "pay_after" : null,
+            !on.includes(method) ? "pay_soon" : noPrice ? "price_on_request" : null,
           ),
       )}
     </div>

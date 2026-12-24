@@ -29,5 +29,6 @@ export type ActiveNamespace = {
 }[NamespaceName];
 
 export const ACTIVE_NAMESPACES = (Object.keys(NAMESPACES) as NamespaceName[]).filter(
-  (n) => NAMESPACES[n].status === "active",
+  // Emails are written by the server: their texts are never sent to the browser.
+  (n) => NAMESPACES[n].status === "active" && n !== "emails",
 ) as ActiveNamespace[];

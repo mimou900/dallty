@@ -134,6 +134,7 @@ export function MessageEmail(p: MessageProps) {
                   lineHeight: "24px",
                   margin: "20px 0 0",
                   padding: "16px 20px",
+                  whiteSpace: "pre-line",
                 }}
               >
                 {p.quote}

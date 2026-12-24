@@ -116,6 +116,9 @@ export const registerBusiness = createServerFn({ method: "POST" })
         plan: b.plan,
         trial_ends_at: trialEnds,
         terms_accepted_at: new Date().toISOString(),
+        // Until the owner switches it on, they accept each request. Paid ones confirm themselves.
+        booking_confirmation: "manual",
+        instant_booking: false,
         status: "pending",
         is_active: true,
         phone: b.businessPhone,

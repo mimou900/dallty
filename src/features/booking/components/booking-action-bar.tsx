@@ -7,7 +7,7 @@ import { useTranslation } from "@/lib/i18n/hooks";
 export function BookingActionBar({ flow }: { flow: BookingFlow }) {
   const { t: tc } = useTranslation("client");
   const { step, canContinue, next, back, confirmBooking, bookingPhase } = flow;
-  const { instant, notJoined, refuse, payWith } = flow;
+  const { instant, payWith } = flow;
   // Typing a coupon: the bar would cover the field.
   if (useKeyboard() !== "closed") return null;
 
@@ -36,8 +36,8 @@ export function BookingActionBar({ flow }: { flow: BookingFlow }) {
         ) : (
           <button
             type="button"
-            disabled={!notJoined && (confirmBooking.isPending || bookingPhase !== "held")}
-            onClick={() => (notJoined ? refuse() : confirmBooking.mutate())}
+            disabled={confirmBooking.isPending || bookingPhase !== "held"}
+            onClick={() => confirmBooking.mutate()}
             className="press flex min-h-12 flex-1 items-center justify-center gap-2 rounded-2xl bg-lime text-base font-bold text-lime-foreground disabled:opacity-60"
           >
             {confirmBooking.isPending ? (

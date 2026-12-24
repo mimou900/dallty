@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { openingDays, openingSlots } from "./opening-times";
+import { isOpeningTime, openingDays, openingSlots } from "./opening-times";
 
 const ALGIERS = "Africa/Algiers";
 /** Thursday 24 December 2026, 08:00 in Algiers. */
@@ -28,5 +28,13 @@ describe("times from the opening hours", () => {
     expect(openingSlots("2026-12-25", [], ALGIERS, now).length).toBeGreaterThan(10);
     const late = [{ weekday: 4, opens_at: "22:00", closes_at: "00:00" }];
     expect(openingSlots("2026-12-24", late, ALGIERS, now)).toHaveLength(4);
+  });
+
+  it("takes a request only for a time the page offers", () => {
+    const at = (time: string) => isOpeningTime(new Date(time), hours, ALGIERS, now);
+    expect(at("2026-12-24T08:30:00Z")).toBe(true);
+    expect(at("2026-12-24T08:40:00Z")).toBe(false);
+    expect(at("2026-12-24T10:00:00Z")).toBe(false);
+    expect(at("2026-12-25T08:30:00Z")).toBe(false);
   });
 });

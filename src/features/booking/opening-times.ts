@@ -3,8 +3,8 @@ import type { DayAvailability } from "@/features/booking/components/availability
 
 /**
  * Days and times for a salon we list that has not joined Dallty. It has no calendar here, so
- * they come from its opening hours. Nothing is saved: the last step says the salon does not
- * take bookings yet. A salon that has joined never uses this file.
+ * they come from its opening hours, and Dallty calls the salon about each request. A salon that
+ * has joined never uses this file.
  */
 const EVERY_DAY = { opens_at: "10:00", closes_at: "18:00" };
 const STEP = 30;
@@ -44,6 +44,21 @@ export function openingSlots(
     if (moment > now) slots.push({ slot: moment.toISOString(), available: true });
   }
   return slots;
+}
+
+/** Is this a time the page offers? The server asks before writing a request down. */
+export function isOpeningTime(
+  startsAt: Date,
+  hours: BranchHoursRow[] | undefined,
+  timezone: string | null | undefined,
+  now = new Date(),
+): boolean {
+  const day = new Intl.DateTimeFormat("en-CA", { timeZone: timezone || "Africa/Algiers" }).format(
+    startsAt,
+  );
+  return openingSlots(day, hours, timezone, now).some(
+    ({ slot }) => Date.parse(slot) === startsAt.getTime(),
+  );
 }
 
 /** No numbers of free places: we do not know them. */

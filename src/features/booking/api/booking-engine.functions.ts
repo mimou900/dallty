@@ -1,5 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+
+import { isRealNumber } from "@/lib/phone";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { sanitizeDbError } from "@/lib/server/db-error.server";
 import {
@@ -102,6 +104,7 @@ const confirmHoldInput = z.object({
   customerPhone: z.string().trim().max(20).optional(),
   couponCode: z.string().trim().max(40).optional(),
   notes: z.string().trim().max(1000).nullable().optional(),
+  payOnline: z.boolean().optional(),
 });
 
 /** Confirms a held slot into a real booking. Re-validates everything — never trusts the hold blindly. */
@@ -115,6 +118,13 @@ export const confirmBookingHold = createServerFn({ method: "POST" })
 
     assertPerson();
     await assertCustomerAccount(supabaseAdmin, context.userId);
+    // The page checks too. This one cannot be skipped.
+    const { data: person } = await supabaseAdmin
+      .from("profiles")
+      .select("phone")
+      .eq("id", context.userId)
+      .maybeSingle();
+    if (!isRealNumber(person?.phone ?? "")) throw new Error("PHONE_REQUIRED");
 
     return withIdempotency(
       supabaseAdmin,
@@ -130,6 +140,7 @@ export const confirmBookingHold = createServerFn({ method: "POST" })
           customerPhone: data.customerPhone,
           couponCode: data.couponCode,
           notes: data.notes,
+          payOnline: data.payOnline,
           actorUserId: context.userId,
           ownerCheck: (hold) => hold.customer_id === context.userId,
         }),
@@ -443,4 +454,17 @@ export const createWalkInBooking = createServerFn({ method: "POST" })
 
     void lastError;
     throw new Error("SLOT_UNAVAILABLE");
+  });
+
+/** After a client cancels. */
+export const reportCancelled = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input: unknown) => z.object({ bookingId: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { assertRateLimit } = await import("@/lib/server/rate-limit.server");
+    const { tellCancelled } = await import("@/features/booking/server/salon-request.server");
+    await assertRateLimit(supabaseAdmin, `report_cancelled:${context.userId}`, 20, 10);
+    await tellCancelled(supabaseAdmin, data.bookingId, context.userId);
+    return { ok: true };
   });

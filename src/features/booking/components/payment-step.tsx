@@ -12,7 +12,7 @@ export function PaymentStep({ flow }: { flow: BookingFlow }) {
   const { t: tc } = useTranslation("client");
   const { lang } = useLocale();
   const { business, promo, basePrice, currency } = flow;
-  const { payWith, setPayWith, instant, notJoined } = flow;
+  const { payWith, setPayWith, noPrice } = flow;
 
   return (
     <section className="mt-7 animate-fade-up">
@@ -27,8 +27,7 @@ export function PaymentStep({ flow }: { flow: BookingFlow }) {
         value={payWith}
         onChange={setPayWith}
         atSalon
-        // The salon answers first: paying comes after its yes, from "My bookings".
-        onlineLater={!instant && !notJoined}
+        noPrice={noPrice}
       />
 
       <CouponBox flow={flow} />

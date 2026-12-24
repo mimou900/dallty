@@ -108,25 +108,26 @@
     "almost_over": "Bientôt fini : terminez maintenant",
     "error_limit_salon": "Vous avez déjà un rendez-vous à venir ici. Déplacez-le ou annulez-le pour en prendre un autre.",
     "error_limit_hour": "Deux réservations par heure au maximum. Réessayez un peu plus tard.",
-    "error_limit_day": "Cinq réservations par jour au maximum. Réessayez demain."
+    "error_limit_day": "Cinq réservations par jour au maximum. Réessayez demain.",
+    "error_phone_required": "Ajoutez d'abord un vrai numéro de téléphone à votre profil."
   },
   "customer_status": {
     "confirmed": "Confirmé",
-    "pending": "En attente du salon",
+    "pending": "En cours de confirmation",
     "cancelled": "Annulé",
     "completed": "Terminé",
     "no_show": "Manqué"
   },
   "customer_status_help": {
     "confirmed": "Le salon vous attend. Venez à l'heure prévue.",
-    "pending": "Pas encore confirmé. Le salon doit accepter. Vous n'avez rien à faire.",
+    "pending": "Vous recevrez bientôt la confirmation. Vous n'avez rien à faire.",
     "cancelled": "Ce rendez-vous n'aura pas lieu.",
     "completed": "Ce rendez-vous est passé.",
     "no_show": "Le salon a noté que vous n'êtes pas venu."
   },
   "done": {
     "confirmed_title": "C'est réservé !",
-    "request_title": "Demande envoyée",
+    "request_title": "Réservation reçue",
     "see_booking": "Voir mon rendez-vous"
   }
 }

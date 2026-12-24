@@ -21,7 +21,6 @@ export function TimeStep({ flow }: { flow: BookingFlow }) {
     staffMember,
     slots,
     slotsLoading,
-    notJoined,
     waitlistEntry,
     autoBook,
     setAutoBook,
@@ -163,9 +162,8 @@ export function TimeStep({ flow }: { flow: BookingFlow }) {
                 onClick={() => {
                   resetHold();
                   setSlot(s.slot);
-                  // Signed out: sign in first, and the time is held right after. A salon that
-                  // has not joined has nobody to hold it.
-                  if (user && !notJoined) {
+                  // Signed out: sign in first, and the time is held right after.
+                  if (user) {
                     createHold.mutate({ staffId, startsAt: s.slot });
                   } else {
                     setStep(INFO_STEP);

@@ -180,5 +180,17 @@
     "body": "{{business}} sent you this link. It expires soon.",
     "cta": "Choose my password"
   },
-  "footer": "You get this email because you use Dallty."
+  "footer": "You get this email because you use Dallty.",
+  "request_refused": {
+    "subject": "{{business}} cannot take you",
+    "heading": "This time is not possible",
+    "body": "{{business}} cannot take you for {{service}} on {{date}} at {{time}}. You have nothing to pay.",
+    "cta": "Find another salon"
+  },
+  "request_refused_paid": {
+    "subject": "{{business}} cannot take you, you will be refunded",
+    "heading": "You will be refunded",
+    "body": "{{business}} cannot take you for {{service}} on {{date}} at {{time}}. We are sending you back {{amount}}, all that you paid.",
+    "cta": "Find another salon"
+  }
 }
