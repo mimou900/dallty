@@ -78,7 +78,7 @@ export function slickPay(key: string, base: string): PaymentProvider {
     async start(p) {
       if (p.currency !== "DZD") throw new Error("PAYMENT_CURRENCY");
       const [firstname, ...rest] = p.customer.name.trim().split(/\s+/);
-      const made = (await send("POST", "", {
+      const invoice = {
         amount: p.amount,
         url: p.returnUrl,
         firstname: firstname || "Client",
@@ -88,6 +88,12 @@ export function slickPay(key: string, base: string): PaymentProvider {
         address: "Algérie",
         items: [{ name: p.label, price: p.amount, quantity: 1 }],
         webhook_url: p.notifyUrl,
+      };
+      // Now and then it refuses once and takes the same invoice a moment later. A second invoice
+      // is harmless: only the page returned here is ever shown to anyone.
+      const made = (await send("POST", "", invoice).catch((failure: unknown) => {
+        if (failure instanceof DOMException) throw failure; // Too slow already.
+        return send("POST", "", invoice);
       })) as { id?: number | string; url?: string };
       if (!made.id || !made.url) throw new Error("PAYMENT_PROVIDER_ERROR");
       return { reference: String(made.id), url: made.url };

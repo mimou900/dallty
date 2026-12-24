@@ -41,6 +41,16 @@ describe("slickPay", () => {
     });
   });
 
+  it("tries a second time, and no more", async () => {
+    answer({}, 500);
+    answer({ id: 43, url: "https://satim.test/y" });
+    expect((await pay.start(payment)).reference).toBe("43");
+    answer({}, 500);
+    answer({}, 500);
+    await expect(pay.start(payment)).rejects.toThrow("PAYMENT_PROVIDER_ERROR");
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+  });
+
   it("refuses another currency before calling anyone", async () => {
     await expect(pay.start({ ...payment, currency: "EUR" })).rejects.toThrow("PAYMENT_CURRENCY");
     expect(fetchMock).not.toHaveBeenCalled();
