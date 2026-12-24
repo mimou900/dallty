@@ -13,6 +13,11 @@ import {
   useLiveBusinesses,
   type SearchRow,
 } from "@/features/business/use-live-businesses";
+import {
+  fetchBusinessGalleries,
+  useBusinessGalleries,
+  type GalleryImage,
+} from "@/features/business/use-business-galleries";
 import { useUserLocation } from "@/features/search/use-user-location";
 import { dirFor, useLocale } from "@/lib/i18n";
 import { useTranslation } from "@/lib/i18n/hooks";
@@ -21,18 +26,28 @@ import { searchBusinesses } from "@/features/search/api/marketplace-search.funct
 import { getDefaultCountry } from "@/lib/reference-data";
 import { DEFAULT_SEARCH, locationPatch, servicePatch } from "@/features/search/search-params";
 
+/** Salons on the homepage. */
+const SHOWN = 8;
+
 export const Route = createFileRoute("/")({
   // Matches useLiveBusinesses' staleTime, so a same-session revisit is instant.
   staleTime: 2 * 60 * 1000,
   // Fetched during SSR so the first response already carries real cards. A
   // failure falls back to the client fetch and its own error state.
-  loader: async (): Promise<{ recommended: SearchRow[] | null }> => {
+  loader: async (): Promise<{
+    recommended: SearchRow[] | null;
+    galleries?: Record<string, GalleryImage[]>;
+  }> => {
     try {
       const { results } = await searchBusinesses({
         data: { countryCode: getDefaultCountry().iso_code, limit: 12 },
       });
       // Mapped in the page, not here: loaders ship in the first script everyone downloads.
-      return { recommended: results };
+      // Without the photos the page still shows, and asks for them itself.
+      const galleries = await fetchBusinessGalleries(
+        results.slice(0, SHOWN).map((b) => b.id),
+      ).catch(() => undefined);
+      return { recommended: results, galleries };
     } catch {
       return { recommended: null };
     }
@@ -73,14 +88,21 @@ function Index() {
   const { t } = useTranslation(["marketplace", "common"]);
   const navigate = useNavigate();
   const geo = useUserLocation();
-  const { recommended: seed } = Route.useLoaderData();
+  const { recommended: seed, galleries: seedPhotos } = Route.useLoaderData();
   const {
     data: businesses,
     isLoading,
     isError,
     refetch,
   } = useLiveBusinesses(getDefaultCountry().iso_code, 12, seed?.map(mapSearchRowToLiveBusiness));
-  const recommended = (businesses ?? []).slice(0, 8);
+  const recommended = (businesses ?? []).slice(0, SHOWN);
+  const galleries = useBusinessGalleries(
+    recommended.map((b) => b.id),
+    // Only when it covers the salons on screen: the list may have been refreshed since.
+    recommended.every((b) => seed?.slice(0, SHOWN).some((s) => s.id === b.id))
+      ? seedPhotos
+      : undefined,
+  );
 
   return (
     <div dir={dirFor(lang)} className="min-h-dvh overflow-x-clip bg-background">
@@ -187,7 +209,11 @@ function Index() {
                       ))
                     : recommended.map((b) => (
                         <div key={b.id} className="w-[78%] shrink-0 snap-start sm:w-auto">
-                          <BusinessCard business={b} lang={lang} />
+                          <BusinessCard
+                            business={b}
+                            lang={lang}
+                            images={galleries.imagesOf(b.id)}
+                          />
                         </div>
                       ))}
                 </div>

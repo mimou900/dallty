@@ -136,6 +136,10 @@ rules, not ours: do not recolour, reword or shrink them.
 - Salons (everything under `/admin`): no window and no drawer. Adding, changing or opening something
   is a `FullPage`: arrow and title at the top, and the phone's Back button closes it. A yes or no
   question is an `AlertDialog`.
+- Search: categories and filters are two slim rows of small chips, never big buttons. The first
+  salon must be in sight right away.
+- A salon's picture comes from `useBusinessGalleries`, everywhere. The drawn object (`coverFor`) is
+  only for a salon with no photo at all.
 - The main button (Save, Next, Add) goes in an `ActionBar`, last in its form or list, so it is
   always in sight. `aboveTabs` on pages with the tab bar.
 - Two sign-in pages: `/auth` for clients, `/business/login` for salons. Links on the salon side go

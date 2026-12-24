@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { History, Search } from "@/components/icons";
 
 import { useCategories, translate } from "@/lib/reference-data";
+import { useBusinessGalleries } from "@/features/business/use-business-galleries";
 import { useLiveBusinesses } from "@/features/business/use-live-businesses";
 import { useLocale } from "@/lib/i18n";
 import { useTranslation } from "@/lib/i18n/hooks";
@@ -54,6 +55,8 @@ export function ServiceSearchPanel({
       .slice(0, 6);
   }, [liveBusinesses, term]);
 
+  const galleries = useBusinessGalleries(matchingBusinesses.map((b) => b.id));
+
   return (
     <div>
       <form
@@ -102,7 +105,11 @@ export function ServiceSearchPanel({
                 onClick={() => onSelectBusiness(b.slug)}
                 className="flex w-full items-center gap-3 rounded-xl p-2 text-start hover:bg-secondary"
               >
-                <img src={b.image} alt="" className="size-12 shrink-0 rounded-lg object-cover" />
+                <img
+                  src={galleries.photoOf(b.id, b.image)}
+                  alt=""
+                  className="size-12 shrink-0 rounded-lg object-cover"
+                />
                 <span className="min-w-0">
                   <span className="block truncate font-semibold">
                     {lang === "ar" ? b.ar.name : b.en.name}

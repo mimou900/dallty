@@ -62,7 +62,8 @@ export function BusinessCard({
 }: {
   business: LiveBusiness;
   lang: Lang;
-  images?: GalleryImage[];
+  /** The salon's photos; undefined while they load. */
+  images: GalleryImage[] | undefined;
   offer?: boolean;
   travel?: TravelInfo;
   /** First card above the fold: it is the page's largest image. */
@@ -75,7 +76,8 @@ export function BusinessCard({
   const navigate = useNavigate();
   const s = business[lang === "ar" ? "ar" : "en"];
   const km = travel?.km ?? null;
-  const gallery = images?.length ? images : [{ id: business.id, url: business.image }];
+  // No photo at all: the object of its service. Not while loading, or it would flash first.
+  const gallery = images?.length === 0 ? [{ id: business.id, url: business.image }] : images;
 
   return (
     <article className="group relative">
@@ -85,7 +87,7 @@ export function BusinessCard({
         }`}
       >
         <ResultGallery
-          images={gallery}
+          images={gallery ?? []}
           alt=""
           aspectClassName="aspect-[4/3]"
           priority={priority}

@@ -7,6 +7,7 @@ import { Avatar, ServiceTile } from "@/components/shared/tiles";
 import { useAuth } from "@/features/auth/use-auth";
 import { FavoriteButton, useFavorites } from "@/features/business/components/favorite-button";
 import { ClientShell } from "@/components/shared/client-shell";
+import { useBusinessGalleries } from "@/features/business/use-business-galleries";
 import { coverFor } from "@/features/business/stock-photo";
 import { EmptyState } from "@/components/shared/empty-state";
 import { LoggedOutCard } from "@/features/auth/components/logged-out-card";
@@ -114,6 +115,11 @@ function FavoritesPage() {
     },
   });
 
+  const galleries = useBusinessGalleries([
+    ...businessIds,
+    ...(recentQuery.data ?? []).map((row) => row.business_id),
+  ]);
+
   const empty =
     !favorites.isLoading && !businessIds.length && !staffIds.length && !serviceIds.length;
 
@@ -211,7 +217,10 @@ function FavoritesPage() {
                   className="flex min-w-0 flex-1 items-center gap-3"
                 >
                   <img
-                    src={business.image_url ?? coverFor(business.business_type)}
+                    src={galleries.photoOf(
+                      business.id,
+                      business.image_url ?? coverFor(business.business_type),
+                    )}
                     alt={business.name}
                     loading="lazy"
                     className="size-16 rounded-2xl object-cover"
@@ -330,7 +339,10 @@ function FavoritesPage() {
                   className="w-40 shrink-0 rounded-3xl glass p-3"
                 >
                   <img
-                    src={business.image_url ?? coverFor(business.business_type)}
+                    src={galleries.photoOf(
+                      business.id,
+                      business.image_url ?? coverFor(business.business_type),
+                    )}
                     alt={business.name}
                     loading="lazy"
                     className="h-24 w-full rounded-2xl object-cover"
