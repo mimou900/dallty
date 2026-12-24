@@ -8,7 +8,7 @@ import {
   REUSE_MINUTES,
 } from "@/features/payments/server/online-payment.server";
 import { providerFor } from "@/features/payments/server/providers.server";
-import { planIsOver, quotePlan, type PlanState } from "@/features/subscriptions/plan-days";
+import { introOf, planIsOver, quotePlan, type PlanState } from "@/features/subscriptions/plan-days";
 import { rewardReferrals } from "@/features/subscriptions/server/referral-rewards.server";
 
 export type PlanMethod = OnlineMethod | "balance";
@@ -46,7 +46,8 @@ export async function quoteFor(
     readPlanState(db, p.businessId),
     db
       .from("subscription_plans")
-      .select("plan_key, monthly_price, yearly_price, currency, staff_limit")
+      // Everything: the offer is not in the database yet everywhere.
+      .select("*")
       .eq("plan_key", p.planKey)
       .eq("is_active", true)
       .maybeSingle(),
@@ -74,6 +75,8 @@ export async function quoteFor(
     plan.data,
     p.interval,
     paid.data && { ...paid.data, amount: Number(paid.data.amount) },
+    new Date(),
+    introOf(plan.data),
   );
   if (!quote) throw new Error("PLAN_LATER");
   if (quote.amount <= 0) throw new Error("INVALID_PLAN");
@@ -187,6 +190,7 @@ export async function payPlan(
       period_end: quote.end,
       method_code: p.method,
       created_by: p.userId,
+      ...(quote.intro && { intro: true }),
       ...(euros && { charged_amount: euros.total, charged_currency: "EUR" }),
     })
     .select("id")

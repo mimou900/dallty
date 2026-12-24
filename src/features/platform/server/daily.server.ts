@@ -6,6 +6,7 @@ import { processNotificationOutbox } from "@/features/notifications/server/notif
 import { weeklyRun } from "@/features/payments/server/payout-runs.server";
 import { emailTeam, teamLink } from "@/features/platform/server/team.server";
 import { daysLeft } from "@/features/subscriptions/plan-days";
+import { settleTopup } from "@/features/subscriptions/server/balance.server";
 import { settlePlanBill } from "@/features/subscriptions/server/plan-bills.server";
 
 /** The email about the weekly payment, again every day until it is paid. */
@@ -30,6 +31,16 @@ async function planBills(db: Db) {
   for (const bill of data ?? []) {
     await settlePlanBill(db, bill.id).catch((error: unknown) =>
       console.error("[daily] plan bill", bill.id, error),
+    );
+  }
+}
+
+/** The same for money put on a salon's balance. */
+async function topups(db: Db) {
+  const { data } = await db.from("balance_topups").select("id").eq("status", "created").limit(50);
+  for (const topup of data ?? []) {
+    await settleTopup(db, topup.id).catch((error: unknown) =>
+      console.error("[daily] balance", topup.id, error),
     );
   }
 }
@@ -84,6 +95,7 @@ async function forgetPauses(db: Db) {
 export async function runDailyJobs(db: Db) {
   const jobs = {
     planBills,
+    topups,
     payouts,
     planReminders,
     forgetPauses,

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 
 import { BottomNav } from "@/components/shared/bottom-nav";
-import { Loader, MapPin } from "@/components/icons";
+import { CalendarDays, Check, CreditCard, Loader, MapPin } from "@/components/icons";
 import { BusinessCard, BusinessCardSkeleton } from "@/features/business/components/business-card";
 import { Footer } from "@/components/shared/footer/footer";
 import { PropImage, type PropName } from "@/components/shared/prop-image";
@@ -15,7 +15,6 @@ import { Button } from "@/components/ui/button";
 import {
   mapSearchRowToLiveBusiness,
   useLiveBusinesses,
-  type LiveBusiness,
   type SearchRow,
 } from "@/features/business/use-live-businesses";
 import {
@@ -23,6 +22,7 @@ import {
   useBusinessGalleries,
   type GalleryImage,
 } from "@/features/business/use-business-galleries";
+import { busiestAreas } from "@/features/search/busiest-areas";
 import { haversineKm, useUserLocation } from "@/features/search/use-user-location";
 import { dirFor, useLocale } from "@/lib/i18n";
 import { useTranslation } from "@/lib/i18n/hooks";
@@ -90,24 +90,6 @@ const CATEGORIES: { key: string; category: string; prop: PropName }[] = [
   { key: "waxing", category: "Waxing", prop: "waxing" },
 ];
 
-/** Where the most salons are, each with the photo of one of them. */
-function busiestAreas(salons: LiveBusiness[]) {
-  const areas = new Map<
-    string,
-    { name: string; nameAr: string; state: string; image: string; count: number }
-  >();
-  for (const b of salons) {
-    const name = b.en.area;
-    if (!name || !b.cover) continue;
-    const known = areas.get(name);
-    if (known) known.count += 1;
-    else {
-      areas.set(name, { name, nameAr: b.ar.area, state: b.state, image: b.cover, count: 1 });
-    }
-  }
-  return [...areas.values()].sort((a, b) => b.count - a.count).slice(0, 6);
-}
-
 function Index() {
   const { lang } = useLocale();
   const { t } = useTranslation(["marketplace", "common"]);
@@ -138,6 +120,16 @@ function Index() {
   const [kind, setKind] = useState<string | null>(null);
   const recommended = salons.filter((b) => !kind || b.businessType === kind).slice(0, SHOWN);
   const areas = busiestAreas(salons);
+  // Like shelves: who is open at this moment, then the areas with the most salons.
+  const open = salons.filter((b) => b.open);
+  const rows = [
+    { title: t("open_now_title"), salons: open.slice(0, 10), search: undefined },
+    ...areas.slice(0, 2).map((area) => ({
+      title: t("in_area", { v1: lang === "ar" ? area.nameAr : area.name }),
+      salons: salons.filter((b) => b.en.area === area.name).slice(0, 10),
+      search: { ...DEFAULT_SEARCH, state: area.state, city: area.name },
+    })),
+  ].filter((row) => row.salons.length > 2);
   const galleries = useBusinessGalleries(
     recommended.map((b) => b.id),
     // Only when it covers the salons on screen: the list may have been refreshed since.
@@ -228,6 +220,21 @@ function Index() {
             </ul>
           </nav>
 
+          <ul className="mt-6 grid gap-x-6 gap-y-2 rounded-3xl bg-secondary px-5 py-4 sm:grid-cols-3">
+            {(
+              [
+                [Check, "trust_free"],
+                [CalendarDays, "trust_time"],
+                [CreditCard, "trust_pay"],
+              ] as const
+            ).map(([Icon, line]) => (
+              <li key={line} className="flex items-center gap-3 font-semibold sm:justify-center">
+                <Icon aria-hidden className="size-6 shrink-0 text-primary" />
+                {t(line)}
+              </li>
+            ))}
+          </ul>
+
           {(isLoading || isError || recommended.length > 0) && (
             <section className="pt-12 sm:pt-16">
               <SectionHeader
@@ -289,12 +296,13 @@ function Index() {
                           <BusinessCardSkeleton />
                         </div>
                       ))
-                    : recommended.map((b) => (
+                    : recommended.map((b, i) => (
                         <div key={b.id} className="w-[78%] shrink-0 snap-start sm:w-auto">
                           <BusinessCard
                             business={b}
                             lang={lang}
                             images={galleries.imagesOf(b.id)}
+                            nearest={i === 0 && b.km != null}
                             travel={{ km: b.km, drivingMinutes: null, walkingMinutes: null }}
                           />
                         </div>
@@ -303,6 +311,28 @@ function Index() {
               )}
             </section>
           )}
+
+          {rows.map((row) => (
+            <section key={row.title} className="pt-12 sm:pt-16">
+              <SectionHeader
+                title={row.title}
+                seeAllLabel={row.search && t("see_all")}
+                search={row.search}
+              />
+              <div className="scrollbar-hide -mx-4 mt-5 flex snap-x scroll-px-4 gap-4 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:scroll-px-6 sm:px-6">
+                {row.salons.map((b) => (
+                  <div key={b.id} className="w-[62%] shrink-0 snap-start sm:w-64">
+                    <BusinessCard
+                      business={b}
+                      lang={lang}
+                      images={undefined}
+                      travel={{ km: b.km, drivingMinutes: null, walkingMinutes: null }}
+                    />
+                  </div>
+                ))}
+              </div>
+            </section>
+          ))}
 
           {areas.length > 2 && (
             <section className="pt-12 sm:pt-16">

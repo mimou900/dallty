@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Loader } from "@/components/icons";
@@ -16,6 +16,7 @@ import {
 import { dayFromKey, dayKey } from "@/features/desk/desk-date";
 import { ActionBar } from "@/components/ui/action-bar";
 import { Button } from "@/components/ui/button";
+import { useUnsaved } from "@/hooks/use-unsaved";
 import { useTranslation } from "@/lib/i18n/hooks";
 import type { NamespaceKeyMap } from "@/lib/i18n/keys.gen";
 
@@ -47,6 +48,11 @@ export function CouponForm({
   const [asking, setAsking] = useState(false);
   const [problem, setProblem] = useState<NamespaceKeyMap["desk"] | null>(null);
 
+  const page = useRef<HTMLFormElement>(null);
+  const now = JSON.stringify([code, type, value, maxUses, minAmount, until, isActive]);
+  const [before] = useState(now);
+  const leaveFreely = useUnsaved(now !== before, () => page.current?.requestSubmit());
+
   const failed = (err: unknown) => {
     const text = err instanceof Error ? err.message : "";
     setAsking(false);
@@ -74,6 +80,7 @@ export function CouponForm({
         },
       }),
     onSuccess: () => {
+      leaveFreely();
       toast.success(t("saved"));
       onDone();
     },
@@ -81,7 +88,10 @@ export function CouponForm({
   });
   const remove = useMutation({
     mutationFn: () => deleteCoupon({ data: { businessId, id: coupon!.id } }),
-    onSuccess: onDone,
+    onSuccess: () => {
+      leaveFreely();
+      onDone();
+    },
     onError: failed,
   });
 
@@ -99,7 +109,7 @@ export function CouponForm({
   }
 
   return (
-    <form noValidate onSubmit={submit} className="flex flex-1 flex-col gap-6">
+    <form ref={page} noValidate onSubmit={submit} className="flex flex-1 flex-col gap-6">
       {coupon ? (
         <OnOff label={t("cpn_works")} on={isActive} onChange={setActive} />
       ) : (

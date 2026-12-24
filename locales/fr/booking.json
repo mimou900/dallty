@@ -111,7 +111,9 @@
     "error_limit_day": "Cinq réservations par jour au maximum. Réessayez demain.",
     "error_phone_required": "Ajoutez d'abord un vrai numéro de téléphone à votre profil.",
     "error_paused": "Vous ne pouvez pas réserver en ligne pendant quelques jours. Vous pouvez toujours appeler le salon.",
-    "taking": "Nous gardons ce créneau pour vous"
+    "taking": "Nous gardons ce créneau pour vous",
+    "error_deposit": "Un acompte est demandé pour réserver ce mois-ci.",
+    "error_moves": "Vous avez déjà changé vos rendez-vous plusieurs fois. Vous pourrez en déplacer un plus tard, ou l'annuler."
   },
   "customer_status": {
     "confirmed": "Confirmé",

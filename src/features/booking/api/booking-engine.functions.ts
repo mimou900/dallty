@@ -1,10 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
-import { isRealNumber } from "@/lib/phone";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { sanitizeDbError } from "@/lib/server/db-error.server";
 import {
+  assertCanBook,
   assertCustomerAccount,
   resolveServiceLines,
   assertKnownCustomer,
@@ -38,6 +38,8 @@ export const BOOKING_ERROR_CODES = [
   "BOOKING_LIMIT_HOUR",
   "BOOKING_LIMIT_DAY",
   "BOOKING_PAUSED",
+  "BOOKING_DEPOSIT_NEEDED",
+  "BOOKING_MOVES_OVER",
   "BOOKING_CONFIRMATION_FAILED",
   "CUSTOMER_ACCOUNT_REQUIRED",
 ] as const;
@@ -69,6 +71,8 @@ export const createBookingHold = createServerFn({ method: "POST" })
 
     assertPerson();
     const origin = bookingOrigin(data.look);
+    const { clientRules } = await import("@/features/booking/server/client-rules.server");
+    const rules = clientRules(supabaseAdmin, context.userId, origin.device);
     // Trying several times is normal; keeping times from others all day long is not.
     // All asked at once, because someone is waiting; the first "no" in this order is the answer.
     const checks = await Promise.allSettled([
@@ -101,7 +105,7 @@ export const createBookingHold = createServerFn({ method: "POST" })
       guestToken: null,
     });
     await rememberOrigin(supabaseAdmin, hold.holdId, origin);
-    return hold;
+    return { ...hold, deposit: (await rules)?.deposit ?? null };
   });
 
 const confirmHoldInput = z.object({
@@ -124,14 +128,8 @@ export const confirmBookingHold = createServerFn({ method: "POST" })
     const { assertPerson } = await import("@/features/booking/server/booking-limits.server");
 
     assertPerson();
-    await assertCustomerAccount(supabaseAdmin, context.userId);
     // The page checks too. This one cannot be skipped.
-    const { data: person } = await supabaseAdmin
-      .from("profiles")
-      .select("phone")
-      .eq("id", context.userId)
-      .maybeSingle();
-    if (!isRealNumber(person?.phone ?? "")) throw new Error("PHONE_REQUIRED");
+    await assertCanBook(supabaseAdmin, context.userId);
     if (data.couponCode) {
       // Or codes could be guessed here instead of on the coupon line.
       const { assertRateLimit } = await import("@/lib/server/rate-limit.server");
@@ -470,6 +468,38 @@ export const createWalkInBooking = createServerFn({ method: "POST" })
 
     void lastError;
     throw new Error("SLOT_UNAVAILABLE");
+  });
+
+/** What cancelling or moving means for this client, said before they do it. */
+export const myBookingRules = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input: unknown) => z.object({ bookingId: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { clientRules } = await import("@/features/booking/server/client-rules.server");
+    const [rules, deposit] = await Promise.all([
+      clientRules(supabaseAdmin, context.userId),
+      supabaseAdmin
+        .from("payment_intents")
+        .select("expected_amount, currency")
+        .eq("booking_id", data.bookingId)
+        .eq("customer_id", context.userId)
+        .eq("status", "succeeded")
+        .eq("is_deposit", true)
+        .limit(1)
+        .maybeSingle(),
+    ]);
+    return {
+      changes: rules?.changes ?? 0,
+      /** Null while there is no limit. */
+      allowed: rules?.allowed ?? null,
+      over: rules?.deposit ?? null,
+      /** Kept by the salon if the client cancels. */
+      deposit: deposit.data && {
+        amount: Number(deposit.data.expected_amount),
+        currency: deposit.data.currency,
+      },
+    };
   });
 
 /** After a client cancels. */

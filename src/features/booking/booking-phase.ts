@@ -1,3 +1,5 @@
+import type { DepositRule } from "@/features/booking/deposit";
+
 export // ============================================================
 // Booking state machine (Project 10): IDLE -> HOLDING -> HELD -> CONFIRMING -> SUCCESS,
 // with HOLD_EXPIRED / SLOT_UNAVAILABLE / ERROR side exits. The browser never decides
@@ -22,4 +24,6 @@ export type HoldState = {
   expiresAt: string;
   totalPrice: number;
   currency: string;
+  /** They cancelled too often or did not come: something is paid first. */
+  deposit?: DepositRule | null;
 };

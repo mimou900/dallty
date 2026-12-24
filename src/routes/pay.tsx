@@ -12,6 +12,7 @@ import {
   startOnlinePayment,
 } from "@/features/payments/api/online-payment.functions";
 import { PaymentOptions, useCardPrice } from "@/features/payments/components/payment-options";
+import { DepositNote } from "@/features/booking/components/deposit-note";
 import type { PayWith } from "@/features/payments/pay-with";
 import { isOnlineMethod, type OnlineMethod } from "@/features/payments/online-methods";
 import { useAuth } from "@/features/auth/use-auth";
@@ -185,7 +186,7 @@ function Pay({
     it?.status === "cancelled" ||
     Boolean(problem?.message.includes("HOLD_EXPIRED"));
   // What is left after a first part is only known on the payment page.
-  const owed = it && !it.partly ? it.total : null;
+  const owed = it && !it.partly ? (it.deposit ? it.deposit.amount : it.total) : null;
   const euros = useCardPrice(payWith === "card" ? owed : null, currency);
 
   if (atSalon.data)
@@ -248,13 +249,14 @@ function Pay({
         .filter(Boolean)
         .join(" ")}
     >
+      {it?.deposit && <DepositNote rule={it.deposit} price={it.total} currency={currency} />}
       <PaymentOptions
         labelledBy="pay-heading"
         currency={currency}
         amount={owed}
         value={payWith}
         onChange={setPayWith}
-        atSalon={kept}
+        atSalon={kept && !it?.deposit}
       />
       <Button
         variant="lime"

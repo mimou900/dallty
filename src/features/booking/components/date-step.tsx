@@ -1,4 +1,5 @@
 import { useTranslation } from "@/lib/i18n/hooks";
+import { DemandNote } from "@/features/booking/components/demand-note";
 import { AvailabilityCalendar } from "@/features/booking/components/availability-calendar";
 import type { BookingFlow } from "@/features/booking/use-booking-flow";
 
@@ -17,6 +18,8 @@ export function DateStep({ flow }: { flow: BookingFlow }) {
     setDay,
     setSlot,
     setStep,
+    business,
+    notJoined,
   } = flow;
 
   return (
@@ -25,6 +28,14 @@ export function DateStep({ flow }: { flow: BookingFlow }) {
       <p className="mt-1 text-sm text-muted-foreground">
         {staffMember ? tc("with_3", { v1: staffMember.full_name }) : tc("with_any_professional")}
       </p>
+      {business && !notJoined && dayWindowOffset === 0 && (
+        <DemandNote
+          days={dayStatuses}
+          rating={Number(business.rating)}
+          reviews={business.review_count}
+          timezone={business.timezone}
+        />
+      )}
       <div className="mt-4">
         <AvailabilityCalendar
           days={30}

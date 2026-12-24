@@ -242,5 +242,20 @@
   "geo_lost_title": "We can't find where you are",
   "geo_lost_text": "Check that location is switched on in your phone, then try again.",
   "geo_again": "It's on, try again",
-  "geo_not_now": "Not now"
+  "geo_not_now": "Not now",
+  "map_in_view_one": "1 salon here",
+  "map_in_view_many": "{{v1}} salons here",
+  "map_none_here": "No salon here yet",
+  "map_go_nearest": "Show the closest",
+  "map_ask_title": "See salons around you",
+  "map_ask_btn": "Turn on location",
+  "map_you": "You are here",
+  "tag_favourite": "Client favourite",
+  "tag_nearest": "Closest to you",
+  "where_salons": "Where the salons are",
+  "trust_free": "Booking is free",
+  "trust_time": "Day and night, no call",
+  "trust_pay": "Pay at the salon or online",
+  "open_now_title": "Open right now",
+  "in_area": "Salons in {{v1}}"
 }

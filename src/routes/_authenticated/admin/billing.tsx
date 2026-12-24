@@ -1,34 +1,44 @@
 import { useEffect, useRef, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, CreditCard, Loader, Wallet, type Icon } from "@/components/icons";
 import { toast } from "sonner";
 
-import { ListState, Tabs } from "@/features/desk/components/form-parts";
+import { Loader, Plus, Wallet } from "@/components/icons";
+import { Questions } from "@/components/shared/questions";
 import { Button } from "@/components/ui/button";
-import { supabase } from "@/integrations/supabase/client";
-import { money, useActiveBusiness } from "@/features/desk/queries/businesses";
+import { FullPage } from "@/components/ui/full-page";
+import { ListState } from "@/features/desk/components/form-parts";
 import { useDeskDate } from "@/features/desk/desk-date";
-import { useTranslation } from "@/lib/i18n/hooks";
+import { money, useActiveBusiness } from "@/features/desk/queries/businesses";
+import { useManagedServices } from "@/features/desk/queries/services";
+import { addedToBalance } from "@/features/subscriptions/api/balance.functions";
 import {
   cancelSubscription,
   getMySubscription,
-  payForPlan,
   planPaymentResult,
-  planQuote,
   reactivateSubscription,
 } from "@/features/subscriptions/api/subscription.functions";
-import { useCardPrice } from "@/features/payments/components/payment-options";
-import type { OnlineMethod } from "@/features/payments/online-methods";
-import { PAY_LABEL, useOnlineMethods } from "@/features/payments/pay-with";
-import { formatMoney } from "@/lib/countries";
+import { AddMoney } from "@/features/subscriptions/components/add-money";
+import { PayPlan } from "@/features/subscriptions/components/pay-plan";
+import {
+  IntervalSwitch,
+  PlanCards,
+  type Interval,
+  type PlanRow,
+} from "@/features/subscriptions/components/plan-cards";
+import { AllIncluded, WorthIt } from "@/features/subscriptions/components/plan-extras";
+import { daysLeft, introOf } from "@/features/subscriptions/plan-days";
+import { supabase } from "@/integrations/supabase/client";
+import { confirmed } from "@/lib/ask";
 import { useLocale } from "@/lib/i18n";
+import { useTranslation } from "@/lib/i18n/hooks";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/admin/billing")({
-  // Where the payment page sends the owner back.
-  validateSearch: (search: Record<string, unknown>): { bill?: string } => ({
+  // Where the payment page sends the owner back: a plan, or money for the balance.
+  validateSearch: (search: Record<string, unknown>): { bill?: string; added?: string } => ({
     bill: typeof search.bill === "string" ? search.bill : undefined,
+    added: typeof search.added === "string" ? search.added : undefined,
   }),
   head: () => ({ meta: [{ title: "Dallty Business" }] }),
   component: PlanPage,
@@ -42,17 +52,17 @@ const STATUS_KEY = {
   expired: "plan_ended",
 } as const;
 
-type Interval = "monthly" | "yearly";
-
-/** The salon's Dallty plan: which one, until when, paying it, and the others. */
+/** The salon's Dallty plan: which one, until when, its balance, and every plan side by side. */
 function PlanPage() {
   const { t } = useTranslation("desk");
+  const { lang } = useLocale();
   const show = useDeskDate();
   const queryClient = useQueryClient();
   const { businessId, isLoading } = useActiveBusiness();
-  const { bill } = Route.useSearch();
-  const [asking, setAsking] = useState<string | null>(null);
+  const { bill, added } = Route.useSearch();
   const [interval, setInterval] = useState<Interval>("monthly");
+  const [paying, setPaying] = useState<PlanRow | null>(null);
+  const [adding, setAdding] = useState(false);
 
   const mine = useQuery({
     queryKey: ["admin-billing", businessId],
@@ -71,6 +81,7 @@ function PlanPage() {
       return data;
     },
   });
+  const { data: services } = useManagedServices(businessId ? [businessId] : []);
 
   const change = useMutation({
     mutationFn: async (to: "stop" | "keep") => {
@@ -80,10 +91,8 @@ function PlanPage() {
     },
     onSuccess: () => toast.success(t("saved")),
     onError: () => toast.error(t("error")),
-    onSettled: () => {
-      setAsking(null);
-      void queryClient.invalidateQueries({ queryKey: ["admin-billing", businessId] });
-    },
+    onSettled: () =>
+      void queryClient.invalidateQueries({ queryKey: ["admin-billing", businessId] }),
   });
 
   if (!mine.data || !plans.data)
@@ -101,267 +110,208 @@ function PlanPage() {
       />
     );
 
-  const { subscription: sub, usage } = mine.data;
-  const until = sub?.status === "trialing" ? sub.trial_ends_at : sub?.current_period_end;
+  const { subscription: sub, usage, firstTime, balance } = mine.data;
   const running = sub && sub.status !== "canceled" && sub.status !== "expired";
+  const myPlan = plans.data.find((p) => p.plan_key === sub?.plan_key);
+  const paid = plans.data.filter((p) => Number(p.monthly_price) > 0);
+  const fits = (p: PlanRow) => p.staff_limit === null || usage.staffCount <= p.staff_limit;
+  const best = paid.find(fits) ?? null;
+  const offers = firstTime ? paid.flatMap((p) => introOf(p) ?? []) : [];
+  const offer = offers.length ? offers.reduce((a, b) => (b.price < a.price ? b : a)) : null;
+  const prices = (services ?? [])
+    .map((s) => Number(s.discount_price ?? s.price))
+    .filter((price) => price > 0);
+
+  async function stop() {
+    const sure = await confirmed({
+      title: t("plan_stop_q"),
+      text: t("plan_stop_text"),
+      yes: t("plan_stop_yes"),
+      no: t("plan_keep"),
+      danger: true,
+    });
+    if (sure) change.mutate("stop");
+  }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      {bill && <PaidOrNot key={bill} bill={bill} />}
-      {sub && (
-        <section className="rounded-3xl bg-primary-surface p-5 text-primary-surface-foreground">
-          <p className="text-h2">
-            {plans.data.find((p) => p.plan_key === sub.plan_key)?.name ?? sub.plan_key}
-          </p>
-          <p className="mt-1 text-lg">
-            {t(STATUS_KEY[sub.status as keyof typeof STATUS_KEY] ?? "plan_active")}
-            {until &&
-              ` · ${t(sub.cancel_at_period_end ? "plan_stops" : "plan_until", { v1: show.day(until) })}`}
-          </p>
-          {sub.cancel_at_period_end && (
-            <Button
-              variant="lime"
-              size="lg"
-              className="mt-4 w-full"
-              disabled={change.isPending}
-              onClick={() => change.mutate("keep")}
-            >
-              {t("plan_keep")}
-            </Button>
-          )}
-        </section>
-      )}
+    <div className="mx-auto max-w-5xl space-y-8">
+      {bill && <PaidOrNot key={bill} id={bill} what="plan" />}
+      {added && <PaidOrNot key={added} id={added} what="balance" />}
 
-      <Tabs
-        options={[
-          { value: "monthly", label: t("plan_monthly") },
-          { value: "yearly", label: t("plan_yearly") },
+      <div className="grid gap-4 md:grid-cols-2">
+        {sub && (
+          <section className="rounded-4xl bg-primary-surface p-6 text-primary-surface-foreground">
+            <p className="text-lg">{t("plan_yours")}</p>
+            <p className="text-h1">
+              {(lang === "ar" && myPlan?.name_ar) || myPlan?.name || sub.plan_key}
+            </p>
+            <DaysLeft sub={sub} />
+            <p className="mt-3 text-lg">
+              {t(STATUS_KEY[sub.status as keyof typeof STATUS_KEY] ?? "plan_active")}
+              {sub.current_period_end &&
+                ` · ${t(sub.cancel_at_period_end ? "plan_stops" : "plan_until", { v1: show.day(sub.current_period_end) })}`}
+            </p>
+            {sub.cancel_at_period_end && (
+              <Button
+                size="lg"
+                className="mt-4 w-full"
+                disabled={change.isPending}
+                onClick={() => change.mutate("keep")}
+              >
+                {t("plan_keep")}
+              </Button>
+            )}
+          </section>
+        )}
+        {balance && (
+          <section className="flex flex-col rounded-4xl border bg-card p-6">
+            <p className="flex items-center gap-2 text-lg">
+              <Wallet aria-hidden className="size-6" /> {t("bal_title")}
+            </p>
+            <p className="mt-1 text-stat">{money(balance.amount, "DZD")}</p>
+            <p className="mb-4 mt-2 text-muted-foreground">{t("bal_sub")}</p>
+            {balance.canAdd && (
+              <Button
+                variant="outline"
+                size="lg"
+                className="mt-auto w-full"
+                onClick={() => setAdding(true)}
+              >
+                <Plus /> {t("bal_add")}
+              </Button>
+            )}
+          </section>
+        )}
+      </div>
+
+      <section className="space-y-5">
+        <div className="text-center">
+          <h2 className="text-h1 text-balance">
+            {offer
+              ? t("plan_offer_title", { v1: offer.months, v2: money(offer.price, "DZD") })
+              : t("plan_title")}
+          </h2>
+          <p className="mx-auto mt-2 max-w-xl text-pretty text-lg text-muted-foreground">
+            {t(offer ? "plan_offer_sub" : "plan_title_sub")}
+          </p>
+        </div>
+        <IntervalSwitch plans={paid} value={interval} onChange={setInterval} />
+        <PlanCards
+          plans={paid}
+          interval={interval}
+          intro={firstTime}
+          best={best?.plan_key ?? null}
+          bestLabel={t("plan_best")}
+        >
+          {(plan, isBest) => {
+            if (!fits(plan))
+              return <p className="text-lg">{t("plan_too_many", { v1: usage.staffCount })}</p>;
+            const intro = firstTime && interval === "monthly" ? introOf(plan) : null;
+            const current = plan.plan_key === sub?.plan_key;
+            return (
+              <Button
+                variant={isBest ? "lime" : "outline"}
+                size="lg"
+                className="w-full text-lg"
+                onClick={() => setPaying(plan)}
+              >
+                {intro
+                  ? t("plan_start_at", { v1: money(intro.price, plan.currency) })
+                  : t(current && !firstTime ? "plan_renew" : "plan_choose")}
+              </Button>
+            );
+          }}
+        </PlanCards>
+      </section>
+
+      {best && prices.length > 0 && (
+        <WorthIt
+          price={Number(best.monthly_price)}
+          average={prices.reduce((a, b) => a + b, 0) / prices.length}
+          currency={best.currency}
+        />
+      )}
+      <AllIncluded />
+      <Questions
+        title={t("plan_q")}
+        items={[
+          [t("plan_q1"), t("plan_q1_a")],
+          [t("plan_q2"), t("plan_q2_a")],
+          [t("plan_q3"), t("plan_q3_a")],
         ]}
-        value={interval}
-        onChange={setInterval}
       />
 
-      <ul className="space-y-3">
-        {plans.data.map((p) => {
-          const current = p.plan_key === sub?.plan_key;
-          const tooSmall = p.staff_limit !== null && usage.staffCount > p.staff_limit;
-          return (
-            <li
-              key={p.plan_key}
-              className={cn("rounded-3xl border bg-card p-5", current && "border-2 border-primary")}
-            >
-              <div className="flex items-start justify-between gap-3">
-                <h2 className="text-h3">{p.name}</h2>
-                <p className="shrink-0 text-end text-xl font-semibold">
-                  {money(interval === "yearly" ? p.yearly_price : p.monthly_price, p.currency)}
-                  <span className="block text-base font-normal">
-                    {t(interval === "yearly" ? "plan_year" : "plan_month")}
-                  </span>
-                </p>
-              </div>
-              <p className="text-lg">
-                {p.staff_limit ? t("plan_people", { v1: p.staff_limit }) : t("plan_no_limit")}
-              </p>
-              {current && (
-                <p className="mt-3 flex items-center gap-2 text-lg font-semibold text-primary">
-                  <Check className="size-6" /> {t("plan_yours")}
-                </p>
-              )}
-              {Number(p.monthly_price) <= 0 ? null : tooSmall ? (
-                <p className="mt-3">{t("plan_too_small", { v1: usage.staffCount })}</p>
-              ) : asking === p.plan_key ? (
-                <PayPlan
-                  key={interval}
-                  businessId={businessId!}
-                  planKey={p.plan_key}
-                  interval={interval}
-                  onBack={() => setAsking(null)}
-                />
-              ) : (
-                <Button
-                  variant={current ? "lime" : "outline"}
-                  size="lg"
-                  className="mt-3 w-full"
-                  onClick={() => setAsking(p.plan_key)}
-                >
-                  {t(current ? "plan_renew" : "plan_choose")}
-                </Button>
-              )}
-            </li>
-          );
-        })}
-      </ul>
+      {running && !sub.cancel_at_period_end && (
+        <Button
+          variant="ghost"
+          size="lg"
+          className="w-full text-destructive"
+          disabled={change.isPending}
+          onClick={() => void stop()}
+        >
+          {t("plan_stop")}
+        </Button>
+      )}
 
-      {running &&
-        !sub.cancel_at_period_end &&
-        (asking === "stop" ? (
-          <div className="space-y-2">
-            <p className="text-center text-lg font-semibold">{t("plan_stop_q")}</p>
-            <div className="grid grid-cols-2 gap-2">
-              <Button variant="outline" size="lg" onClick={() => setAsking(null)}>
-                {t("back")}
-              </Button>
-              <Button
-                variant="destructive"
-                size="lg"
-                disabled={change.isPending}
-                onClick={() => change.mutate("stop")}
-              >
-                {t("plan_stop_yes")}
-              </Button>
-            </div>
-          </div>
-        ) : (
-          <Button
-            variant="ghost"
-            size="lg"
-            className="w-full text-destructive"
-            onClick={() => setAsking("stop")}
-          >
-            {t("plan_stop")}
-          </Button>
-        ))}
+      <FullPage
+        open={Boolean(paying)}
+        onOpenChange={(open) => !open && setPaying(null)}
+        title={t("plan_pay_title")}
+      >
+        {paying && (
+          <PayPlan
+            businessId={businessId!}
+            plan={paying}
+            interval={interval}
+            onPaid={() => setPaying(null)}
+            onAdd={balance?.canAdd ? () => setAdding(true) : null}
+          />
+        )}
+      </FullPage>
+      <FullPage open={adding} onOpenChange={setAdding} title={t("bal_add")}>
+        <AddMoney businessId={businessId!} onDone={() => setAdding(false)} />
+      </FullPage>
     </div>
   );
 }
 
-const WAYS: { method: OnlineMethod; icon: Icon }[] = [
-  { method: "edahabia_cib", icon: Wallet },
-  { method: "card", icon: CreditCard },
-];
-
-/** The price of a plan today, and the three ways to pay it. */
-function PayPlan({
-  businessId,
-  planKey,
-  interval,
-  onBack,
+/** How far the plan is, as a bar that empties. */
+function DaysLeft({
+  sub,
 }: {
-  businessId: string;
-  planKey: string;
-  interval: Interval;
-  onBack: () => void;
+  sub: { current_period_start: string | null; current_period_end: string | null };
 }) {
   const { t } = useTranslation("desk");
-  const { t: tc } = useTranslation("client");
-  const { lang } = useLocale();
-  const show = useDeskDate();
-  const queryClient = useQueryClient();
-  const { on, away } = useOnlineMethods();
-  const choice = { businessId, planKey, interval };
-  const quote = useQuery({
-    queryKey: ["plan-quote", choice],
-    queryFn: () => planQuote({ data: choice }),
-    retry: false,
-    gcTime: 0,
-  });
-  const price = quote.data;
-  const euros = useCardPrice(
-    price && on.includes("card") ? price.amount : null,
-    price?.currency ?? "",
-  );
-  const pay = useMutation({
-    mutationFn: (method: OnlineMethod | "balance") =>
-      payForPlan({ data: { ...choice, method, lang } }),
-    onSuccess: async ({ url }) => {
-      if (url) return window.location.assign(url);
-      toast.success(t("plan_paid"));
-      await queryClient.invalidateQueries({ queryKey: ["admin-billing", businessId] });
-      onBack();
-    },
-    onError: () => toast.error(t("plan_unpaid")),
-  });
-
-  if (quote.isLoading) return <Loader className="mx-auto mt-4 size-7 animate-spin" />;
-  if (!price) {
-    const why = quote.error?.message ?? "";
-    return (
-      <p role="status" className="mt-3 text-lg">
-        {t(
-          why.includes("PLAN_LATER")
-            ? "plan_wait"
-            : why.includes("PLAN_PAYMENT_SOON")
-              ? "plan_soon"
-              : "load_error",
-        )}
-      </p>
-    );
-  }
-
-  const enough = price.balance >= price.amount;
-  const way = (
-    method: OnlineMethod | "balance",
-    IconFor: Icon,
-    label: string,
-    sub: string | null,
-    off = false,
-  ) => (
-    <button
-      key={method}
-      type="button"
-      disabled={off || pay.isPending || pay.isSuccess}
-      onClick={() => pay.mutate(method)}
-      className="press flex min-h-16 w-full items-center gap-4 rounded-2xl border bg-card px-4 py-3 text-start disabled:opacity-60"
-    >
-      <IconFor aria-hidden className="size-6 shrink-0" />
-      <span className="min-w-0 flex-1">
-        <span className="block text-lg font-semibold">{label}</span>
-        {sub && <span className="block text-muted-foreground">{sub}</span>}
-      </span>
-      {pay.isPending && pay.variables === method && <Loader className="size-6 animate-spin" />}
-    </button>
-  );
-
+  const left = daysLeft(sub);
+  if (left === null || left <= 0 || !sub.current_period_start) return null;
+  const whole = Date.parse(sub.current_period_end!) - Date.parse(sub.current_period_start);
+  const part = Math.min(1, (left * 86_400_000) / whole);
   return (
-    <div className="mt-4 space-y-3 border-t pt-4">
-      <p className="text-h3">{t("plan_pay", { v1: money(price.amount, price.currency) })}</p>
-      <p className="text-muted-foreground">
-        {t("plan_from", { v1: show.day(price.start), v2: show.day(price.end) })}
-        {price.credit > 0 && (
-          <span className="block">
-            {t("plan_credit", { v1: money(price.credit, price.currency) })}
-          </span>
-        )}
-      </p>
-      <p className="text-lg font-semibold">{t("plan_how")}</p>
-      {way(
-        "balance",
-        Check,
-        t("plan_balance"),
-        `${t("plan_balance_have", { v1: money(price.balance, price.currency) })}${enough ? "" : `. ${t("plan_balance_low")}`}`,
-        !enough,
-      )}
-      {WAYS.filter(({ method }) => on.includes(method)).map(({ method, icon }) =>
-        way(
-          method,
-          icon,
-          tc(PAY_LABEL[method]),
-          method === "card" && euros
-            ? tc("pay_euro", { v1: formatMoney(euros.total, "EUR", lang) })
-            : null,
-        ),
-      )}
-      {WAYS.filter(({ method }) => away.includes(method)).map(({ method, icon }) =>
-        way(method, icon, tc(PAY_LABEL[method]), tc("pay_away"), true),
-      )}
-      <Button variant="ghost" size="lg" className="w-full" onClick={onBack}>
-        {t("back")}
-      </Button>
+    <div className="mt-4">
+      <p className="font-semibold">{t("plan_days_left", { v1: left })}</p>
+      <div aria-hidden className="mt-1.5 h-3 overflow-hidden rounded-full bg-card">
+        <div
+          className={cn("h-full rounded-full", left <= 3 ? "bg-wait-strong" : "bg-primary")}
+          style={{ width: `${Math.max(4, part * 100)}%` }}
+        />
+      </div>
     </div>
   );
 }
 
 /** Asked a few times: the payment company can need a moment after sending the owner back. */
-function PaidOrNot({ bill }: { bill: string }) {
+function PaidOrNot({ id, what }: { id: string; what: "plan" | "balance" }) {
   const { t } = useTranslation("desk");
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const tries = useRef(0);
   const result = useQuery({
-    queryKey: ["plan-bill", bill],
+    queryKey: ["plan-bill", what, id],
     queryFn: async () => {
       tries.current += 1;
-      return planPaymentResult({ data: { bill } });
+      return what === "plan"
+        ? planPaymentResult({ data: { bill: id } })
+        : addedToBalance({ data: { id } });
     },
     retry: 1,
     refetchInterval: (query) =>
@@ -373,9 +323,9 @@ function PaidOrNot({ bill }: { bill: string }) {
   useEffect(() => {
     if (state !== "paid") return;
     void queryClient.invalidateQueries({ queryKey: ["admin-billing"] });
-    toast.success(t("plan_paid"));
+    toast.success(t(what === "plan" ? "plan_paid" : "bal_added"));
     void navigate({ to: "/admin/billing", search: {}, replace: true });
-  }, [state, queryClient, navigate, t]);
+  }, [state, what, queryClient, navigate, t]);
 
   if (state === "paid") return null;
   return (

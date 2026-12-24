@@ -49,5 +49,18 @@
   "faq_3_a": "No, paying at the salon is always there.",
   "faq_4": "My salon is already on Dallty. What do I do?",
   "faq_4_a": "Write to support@dallty.com: we give you your page after checking it is yours.",
-  "end_title": "Your next client is looking for you."
+  "end_title": "Your next client is looking for you.",
+  "show_title": "See what you receive",
+  "show_example": "Example",
+  "show_new": "A client books",
+  "show_new_sub": "Your phone tells you at once, and you get an email. Accept with one tap.",
+  "show_today": "Your day fills up",
+  "show_today_sub": "Bookings and calls in one calendar. Never two clients at the same time.",
+  "show_money": "The money is counted",
+  "show_money_sub": "Cash or online, you see what came in and what each person earned.",
+  "show_clients": "Clients come back",
+  "show_clients_sub": "Who is new, who is loyal, who often misses: you know before they arrive.",
+  "show_cash": "Cash",
+  "show_online": "Online",
+  "plan_try": "Try it free for {{v1}} days"
 }

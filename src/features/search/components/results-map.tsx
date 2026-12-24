@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import mapboxgl from "mapbox-gl";
 import { Link } from "@tanstack/react-router";
-import { Locate, Minus, Plus } from "@/components/icons";
+import { Loader, Locate, MapPin as Pin, Minus, Plus } from "@/components/icons";
 
 import type { Lang } from "@/lib/dallty-content";
-import type { ViewportBounds } from "@/features/search/use-search-results";
 import { Rating } from "@/features/business/components/business-card";
 import { EmptyState } from "@/components/shared/empty-state";
 import { FavoriteButton } from "@/features/business/components/favorite-button";
+import { haversineKm, type Coords } from "@/features/search/use-user-location";
 import { canShowMaps, createMap, photoPin } from "@/lib/dallty-map";
 import { useTranslation } from "@/lib/i18n/hooks";
 
@@ -58,6 +58,36 @@ function pinButton(name: string, className: string, face: HTMLElement) {
   return el;
 }
 
+/** Further than this is another town: not what "near me" means. */
+const NEAR_KM = 40;
+
+/**
+ * What the map shows first. Around the visitor when we know where they are: them in the middle and
+ * their closest salons, all whole on the screen. Else every salon found.
+ */
+function firstView(pins: Located[], me: Coords | null) {
+  const bounds = new mapboxgl.LngLatBounds();
+  if (!me) {
+    pins.forEach((p) => bounds.extend([p.lng, p.lat]));
+    return bounds;
+  }
+  const near = pins
+    .map((p) => ({ p, km: haversineKm(me, p) }))
+    .filter((x) => x.km <= NEAR_KM)
+    .sort((a, b) => a.km - b.km)
+    .slice(0, 8);
+  // Nobody close: about the size of a wilaya, to see where they are.
+  if (!near.length) {
+    bounds.extend([me.lng - 0.5, me.lat - 0.4]);
+    bounds.extend([me.lng + 0.5, me.lat + 0.4]);
+  }
+  for (const { p } of near) {
+    bounds.extend([p.lng, p.lat]);
+    bounds.extend([2 * me.lng - p.lng, 2 * me.lat - p.lat]);
+  }
+  return bounds;
+}
+
 /**
  * The results map. Every pin is the salon's own photo, with its rating once it has one; the
  * selected one is bigger and shows the name. On phones the
@@ -71,31 +101,48 @@ export function ResultsMap({
   selectedId,
   onSelect,
   onLocate,
-  onSearchThisArea,
+  askLocation,
+  locating,
+  context,
 }: {
   businesses: MapPin[];
   lang: Lang;
-  userLocation?: { lat: number; lng: number } | null;
+  userLocation: Coords | null;
   selectedId: string | null;
   onSelect: (id: string | null) => void;
   /** Asks for the visitor's position; only ever called from a tap. */
-  onLocate: () => Promise<{ lat: number; lng: number } | null>;
-  onSearchThisArea: (bounds: ViewportBounds) => void;
+  onLocate: () => Promise<Coords | null>;
+  /** We do not know where they are: offer to turn it on. */
+  askLocation: boolean;
+  locating: boolean;
+  /** What was searched. A place of its own is shown whole, wherever the visitor is. */
+  context: { key: string; place: boolean };
 }) {
   const { t } = useTranslation("marketplace");
   const containerRef = useRef<HTMLDivElement>(null);
   const stripRef = useRef<HTMLUListElement>(null);
   const [map, setMap] = useState<mapboxgl.Map | null>(null);
   const [failed, setFailed] = useState(false);
-  const [moved, setMoved] = useState(false);
-  const fitted = useRef(false);
+  /** The salons inside the view, once the visitor moved it; null shows them all. */
+  const [inView, setInView] = useState<Set<string> | null>(null);
+  /** The visitor's own view wins over ours, until they search for something else. */
+  const theirs = useRef(false);
   const selectRef = useRef(onSelect);
   selectRef.current = onSelect;
 
-  const located = useMemo(
-    () => businesses.filter((b): b is Located => b.lat != null && b.lng != null),
-    [businesses],
+  // The list is made anew at every render; its pins only change with what they show.
+  const pinsKey = JSON.stringify(
+    businesses.map((b) => [b.id, b.lat, b.lng, b.image, b.rating, b.distanceKm, b.open]),
   );
+  const located = useMemo(() => {
+    const pins = businesses.filter((b): b is Located => b.lat != null && b.lng != null);
+    return userLocation
+      ? pins.sort((a, b) => haversineKm(userLocation, a) - haversineKm(userLocation, b))
+      : pins;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pinsKey, userLocation]);
+  const locatedNow = useRef(located);
+  locatedNow.current = located;
   const nameOf = useCallback(
     (b: MapPin) => (lang === "ar" ? b.ar.name : b.en.name) || b.en.name,
     [lang],
@@ -115,18 +162,25 @@ export function ResultsMap({
       if (status === 401 || status === 403) setFailed(true);
     });
     m.on("click", () => selectRef.current(null));
-    // `originalEvent` is only set when a person moved the map.
+    // Every move is the visitor's, but for the ones we mark: `settled` when we framed the salons,
+    // `selecting` when the map only slides to the salon they chose.
     m.on("moveend", (e) => {
-      if ((e as { originalEvent?: unknown }).originalEvent) setMoved(true);
+      const { settled, selecting } = e as { settled?: boolean; selecting?: boolean };
+      if (selecting) return;
+      if (!settled) theirs.current = true;
+      const box = m.getBounds();
+      if (!box) return;
+      setInView(
+        new Set(locatedNow.current.filter((p) => box.contains([p.lng, p.lat])).map((p) => p.id)),
+      );
     });
     // The split view and rotating the phone both resize the box.
-    const observer = new ResizeObserver(() => m.resize());
+    const observer = new ResizeObserver(() => m.resize({ settled: true }));
     observer.observe(containerRef.current);
     return () => {
       observer.disconnect();
       m.remove();
       setMap(null);
-      fitted.current = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -184,29 +238,44 @@ export function ResultsMap({
     };
   }, [map, located, selectedId, nameOf, t]);
 
-  // Frame the results once. After that the visitor's own view wins.
+  const frame = useCallback(
+    (pins: Located[], me: Coords | null, slow: boolean) => {
+      const bounds = firstView(pins, me);
+      if (!map || bounds.isEmpty()) return;
+      const phone = window.matchMedia("(max-width: 1023px)").matches;
+      const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      map.fitBounds(
+        bounds,
+        {
+          // Clear of the search on top and of the cards below: no pin is cut.
+          padding: phone
+            ? { top: 210, bottom: 280, left: 50, right: 50 }
+            : { top: 90, bottom: 70, left: 70, right: 70 },
+          maxZoom: 14.5,
+          duration: slow && !calm ? 900 : 0,
+        },
+        { settled: true },
+      );
+    },
+    [map],
+  );
+
+  // Shown again for a new search, more salons or a position just given.
+  const shownFor = useRef<string | null>(null);
   useEffect(() => {
-    if (!map || fitted.current || (located.length === 0 && !userLocation)) return;
-    const bounds = new mapboxgl.LngLatBounds();
-    located.forEach((b) => bounds.extend([b.lng, b.lat]));
-    if (located.length === 0 && userLocation) bounds.extend([userLocation.lng, userLocation.lat]);
-    const phone = window.matchMedia("(max-width: 1023px)").matches;
-    map.fitBounds(bounds, {
-      padding: phone
-        ? { top: 130, bottom: 280, left: 50, right: 50 }
-        : { top: 90, bottom: 70, left: 70, right: 70 },
-      maxZoom: 14,
-      duration: 0,
-    });
-    fitted.current = true;
-  }, [map, located, userLocation]);
+    if (!map) return;
+    if (shownFor.current !== context.key) theirs.current = false;
+    if (theirs.current) return;
+    frame(located, context.place ? null : userLocation, shownFor.current !== null);
+    if (located.length || userLocation) shownFor.current = context.key;
+  }, [map, frame, located, userLocation, context.key, context.place]);
 
   useEffect(() => {
     if (!map || !userLocation) return;
     const el = document.createElement("div");
     el.className = "map-me";
     el.setAttribute("role", "img");
-    el.setAttribute("aria-label", t("location_use_current_label"));
+    el.setAttribute("aria-label", t("map_you"));
     const marker = new mapboxgl.Marker({ element: el })
       .setLngLat([userLocation.lng, userLocation.lat])
       .addTo(map);
@@ -219,7 +288,7 @@ export function ResultsMap({
   useEffect(() => {
     const pin = located.find((b) => b.id === selectedId);
     if (!map || !pin) return;
-    map.easeTo({ center: [pin.lng, pin.lat], duration: 350 });
+    map.easeTo({ center: [pin.lng, pin.lat], duration: 350 }, { selecting: true });
     const strip = stripRef.current;
     const card = strip?.querySelector<HTMLElement>(`[data-id="${CSS.escape(pin.id)}"]`);
     if (strip && card) {
@@ -231,6 +300,15 @@ export function ResultsMap({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map, selectedId]);
+
+  const shown = inView ? located.filter((b) => inView.has(b.id) || b.id === selectedId) : located;
+
+  async function locate() {
+    const me = await onLocate();
+    if (!me) return;
+    theirs.current = false;
+    frame(located, me, true);
+  }
 
   // Swiping the strip selects the card that comes to rest in the middle.
   useEffect(() => {
@@ -264,7 +342,7 @@ export function ResultsMap({
       strip.removeEventListener("wheel", touch);
       strip.removeEventListener("scroll", settle);
     };
-  }, [located.length, failed]);
+  }, [shown.length, failed]);
 
   if (failed) {
     return (
@@ -280,40 +358,65 @@ export function ResultsMap({
     <div className="relative size-full overflow-hidden bg-secondary lg:rounded-4xl">
       <div ref={containerRef} className="size-full" />
 
-      {moved && map && (
-        <div className="pointer-events-none absolute inset-x-0 top-[calc(5.75rem+env(safe-area-inset-top))] flex justify-center lg:top-4">
-          <button
-            type="button"
-            onClick={() => {
-              const b = map.getBounds();
-              if (!b) return;
-              setMoved(false);
-              onSearchThisArea({
-                minLat: b.getSouth(),
-                maxLat: b.getNorth(),
-                minLng: b.getWest(),
-                maxLng: b.getEast(),
-              });
-            }}
-            className="glass-chrome pointer-events-auto min-h-11 rounded-full px-5 font-semibold"
-          >
-            {t("search_this_area")}
-          </button>
+      {map && (
+        <div className="pointer-events-none absolute inset-x-3 top-[calc(8.75rem+env(safe-area-inset-top))] flex justify-center lg:top-4">
+          {askLocation ? (
+            <button
+              type="button"
+              disabled={locating}
+              onClick={() => void locate()}
+              className="pointer-events-auto flex min-h-13 items-center gap-3 rounded-full bg-card py-1.5 pe-1.5 ps-5 text-start font-semibold leading-tight shadow-elevation-medium"
+            >
+              {t("map_ask_title")}
+              <span className="flex min-h-10 shrink-0 items-center gap-1.5 rounded-full bg-primary px-4 text-primary-foreground">
+                {locating ? (
+                  <Loader aria-hidden className="size-5 animate-spin" />
+                ) : (
+                  <Pin aria-hidden className="size-5" />
+                )}
+                {t("map_ask_btn")}
+              </span>
+            </button>
+          ) : inView && !shown.length && located.length ? (
+            <button
+              type="button"
+              onClick={() => {
+                const at = map.getCenter();
+                const closest = [...located]
+                  .sort((a, b) => haversineKm(at, a) - haversineKm(at, b))
+                  .slice(0, 3);
+                frame(closest, null, true);
+              }}
+              className="pointer-events-auto flex min-h-13 items-center gap-3 rounded-full bg-card py-1.5 pe-1.5 ps-5 font-semibold leading-tight shadow-elevation-medium"
+            >
+              {t("map_none_here")}
+              <span className="flex min-h-10 shrink-0 items-center rounded-full bg-primary px-4 text-primary-foreground">
+                {t("map_go_nearest")}
+              </span>
+            </button>
+          ) : (
+            shown.length > 0 && (
+              <p
+                role="status"
+                className="glass-chrome flex min-h-10 items-center rounded-full px-4 font-semibold"
+              >
+                {shown.length === 1
+                  ? t("map_in_view_one")
+                  : t("map_in_view_many", { v1: shown.length })}
+              </p>
+            )
+          )}
         </div>
       )}
 
-      <div className="absolute end-3 top-[calc(9.25rem+env(safe-area-inset-top))] flex flex-col gap-2 lg:end-4 lg:top-4">
+      <div className="absolute end-3 top-[calc(12.75rem+env(safe-area-inset-top))] flex flex-col gap-2 lg:end-4 lg:top-4">
         <button
           type="button"
           aria-label={t("location_use_current")}
-          onClick={() =>
-            void onLocate().then((c) => {
-              if (c) map?.easeTo({ center: [c.lng, c.lat], zoom: Math.max(map.getZoom(), 13) });
-            })
-          }
+          onClick={() => void locate()}
           className={`glass-chrome rounded-full ${control}`}
         >
-          <Locate className="size-5" />
+          {locating ? <Loader className="size-5 animate-spin" /> : <Locate className="size-5" />}
         </button>
         <div className="glass-chrome hidden flex-col overflow-hidden rounded-3xl lg:flex">
           <button
@@ -340,7 +443,7 @@ export function ResultsMap({
         aria-label={t("mode_establishments")}
         className="scrollbar-hide absolute inset-x-0 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] flex snap-x snap-mandatory gap-3 overflow-x-auto px-[7vw] pb-2 pt-1 md:bottom-4 lg:hidden"
       >
-        {located.map((b) => (
+        {shown.map((b) => (
           <li
             key={b.id}
             data-id={b.id}

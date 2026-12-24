@@ -49,5 +49,18 @@
   "faq_3_a": "Non, payer au salon reste toujours possible.",
   "faq_4": "Mon salon est déjà sur Dallty. Que faire ?",
   "faq_4_a": "Écrivez à support@dallty.com : nous vous remettons votre page après vérification.",
-  "end_title": "Votre prochain client vous cherche."
+  "end_title": "Votre prochain client vous cherche.",
+  "show_title": "Voyez ce que vous recevez",
+  "show_example": "Exemple",
+  "show_new": "Un client réserve",
+  "show_new_sub": "Votre téléphone vous prévient tout de suite, et vous recevez un e-mail. Acceptez en une touche.",
+  "show_today": "Votre journée se remplit",
+  "show_today_sub": "Réservations et appels dans un seul calendrier. Jamais deux clients à la même heure.",
+  "show_money": "L'argent est compté",
+  "show_money_sub": "Espèces ou en ligne : vous voyez ce qui est rentré et la part de chacun.",
+  "show_clients": "Les clients reviennent",
+  "show_clients_sub": "Nouveau, fidèle, souvent absent : vous le savez avant son arrivée.",
+  "show_cash": "Espèces",
+  "show_online": "En ligne",
+  "plan_try": "Essayer {{v1}} jours gratuits"
 }

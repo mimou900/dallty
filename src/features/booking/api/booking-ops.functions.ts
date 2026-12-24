@@ -389,6 +389,10 @@ export const moveMyBooking = createServerFn({ method: "POST" })
     }
     const start = Date.parse(data.startsAt);
     if (start === oldStart) return { ok: true };
+    // Or a time could be kept from others by moving it on and on. Cancelling stays possible.
+    const { clientRules } = await import("@/features/booking/server/client-rules.server");
+    const over = (await clientRules(supabaseAdmin, context.userId))?.deposit;
+    if (over && over.reason !== "absent") throw new Error("BOOKING_MOVES_OVER");
     if (start < Date.now() + (booking.business.min_notice_hours ?? 0) * 3_600_000) {
       throw new Error("MINIMUM_NOTICE_REQUIRED");
     }
@@ -428,6 +432,9 @@ export const moveMyBooking = createServerFn({ method: "POST" })
       .update({ latest_ends_at: ends })
       .eq("id", booking.id)
       .eq("ends_at", ends);
+    await supabaseAdmin
+      .from("client_marks")
+      .insert({ customer_id: context.userId, booking_id: booking.id, kind: "moved" });
     await supabaseAdmin.from("admin_audit_log").insert({
       actor_id: context.userId,
       action: "booking.rescheduled",

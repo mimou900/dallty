@@ -5,6 +5,8 @@ import { provincesFor, type City, type Province } from "@/features/search/arab-c
 import type { useUserLocation } from "@/features/search/use-user-location";
 import { useLocale, type Lang } from "@/lib/i18n";
 import { useTranslation } from "@/lib/i18n/hooks";
+import { busiestAreas } from "@/features/search/busiest-areas";
+import { useLiveBusinesses } from "@/features/business/use-live-businesses";
 import { foldText } from "@/features/search/fold-text";
 
 export type LocationSelection =
@@ -53,6 +55,9 @@ export function LocationPickerPanel({
   const [query, setQuery] = useState("");
   const [wilaya, setWilaya] = useState<Province | null>(null);
   const [requesting, setRequesting] = useState(false);
+
+  const { data: salons } = useLiveBusinesses();
+  const areas = useMemo(() => busiestAreas(salons ?? []), [salons]);
 
   const name = (x: { en: string; ar: string }) => placeName(x, lang);
 
@@ -155,6 +160,46 @@ export function LocationPickerPanel({
               {t("location_blocked")}
             </p>
           )}
+        </>
+      )}
+
+      {!q && areas.length > 1 && (
+        <>
+          <h3 className="px-2 pb-2 pt-4 font-semibold">{t("where_salons")}</h3>
+          <ul className="grid grid-cols-2 gap-2 pb-3">
+            {areas.map((area) => (
+              <li key={area.name}>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onSelect({
+                      kind: "place",
+                      wilaya: area.state,
+                      wilayaAr: wilayas.find((w) => w.en === area.state)?.ar ?? area.state,
+                      commune: area.name,
+                      communeAr: area.nameAr,
+                    })
+                  }
+                  className="flex size-full items-center gap-3 rounded-2xl border p-2 text-start hover:bg-secondary"
+                >
+                  <img
+                    src={area.image}
+                    alt=""
+                    loading="lazy"
+                    className="size-12 shrink-0 rounded-xl object-cover"
+                  />
+                  <span className="min-w-0">
+                    <span className="block font-semibold leading-tight">
+                      {lang === "ar" ? area.nameAr : area.name}
+                    </span>
+                    <span className="block text-sm text-muted-foreground">
+                      {area.count === 1 ? t("areas_one") : t("areas_many", { v1: area.count })}
+                    </span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
         </>
       )}
 

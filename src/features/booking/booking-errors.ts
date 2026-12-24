@@ -73,6 +73,10 @@ export function bookingErrorMessage(
       return tb("hold.error_limit_day");
     case "BOOKING_PAUSED":
       return tb("hold.error_paused");
+    case "BOOKING_DEPOSIT_NEEDED":
+      return tb("hold.error_deposit");
+    case "BOOKING_MOVES_OVER":
+      return tb("hold.error_moves");
     case "INVALID_BOOKING_CONTEXT":
       return tb("hold.error_invalid_context");
     case "CUSTOMER_ACCOUNT_REQUIRED":

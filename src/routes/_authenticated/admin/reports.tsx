@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
   endOfDay,
@@ -12,7 +12,7 @@ import {
   startOfYear,
   subMonths,
 } from "date-fns";
-import { Download } from "@/components/icons";
+import { ChevronRight, Download, UserCog } from "@/components/icons";
 import { toast } from "sonner";
 
 import { ListState, Tabs } from "@/features/desk/components/form-parts";
@@ -30,7 +30,6 @@ import { useManagedBookings } from "@/features/desk/queries/bookings";
 import { dayFromKey, dayKey } from "@/features/desk/desk-date";
 import { useTranslation } from "@/lib/i18n/hooks";
 import { HeldMoney } from "@/features/payments/components/held-money";
-import { TeamOwed, TeamPay } from "@/features/payments/components/team-pay";
 import { exportReportExcel } from "@/features/desk/report-export";
 
 export const Route = createFileRoute("/_authenticated/admin/reports")({
@@ -246,8 +245,14 @@ function MoneyPage() {
           {businessId && (
             <>
               <HeldMoney businessId={businessId} />
-              <TeamOwed businessId={businessId} />
-              <TeamPay businessId={businessId} />
+              <Button asChild variant="outline" size="lg" className="w-full justify-between">
+                <Link to="/admin/team-money">
+                  <span className="flex items-center gap-3">
+                    <UserCog /> {t("nav_team_money")}
+                  </span>
+                  <ChevronRight className="rtl:rotate-180" />
+                </Link>
+              </Button>
             </>
           )}
           <dl className="space-y-3 text-lg">

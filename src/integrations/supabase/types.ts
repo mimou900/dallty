@@ -2267,6 +2267,11 @@ export type Database = {
       };
       money_settings: {
         Row: {
+          absences_a_month: number;
+          changes_a_day: number;
+          changes_a_month: number;
+          deposit_minimum: number;
+          deposit_percent: number;
           card_fee_fixed: number;
           card_fee_percent: number;
           euro_client_rate: number;
@@ -2276,6 +2281,11 @@ export type Database = {
           updated_at: string;
         };
         Insert: {
+          absences_a_month?: number;
+          changes_a_day?: number;
+          changes_a_month?: number;
+          deposit_minimum?: number;
+          deposit_percent?: number;
           card_fee_fixed?: number;
           card_fee_percent?: number;
           euro_client_rate?: number;
@@ -2285,6 +2295,11 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          absences_a_month?: number;
+          changes_a_day?: number;
+          changes_a_month?: number;
+          deposit_minimum?: number;
+          deposit_percent?: number;
           card_fee_fixed?: number;
           card_fee_percent?: number;
           euro_client_rate?: number;
@@ -2563,6 +2578,7 @@ export type Database = {
       };
       payment_intents: {
         Row: {
+          is_deposit: boolean;
           booking_id: string;
           business_id: string;
           charged_amount: number | null;
@@ -2581,6 +2597,7 @@ export type Database = {
           status: string;
         };
         Insert: {
+          is_deposit?: boolean;
           booking_id: string;
           business_id: string;
           charged_amount?: number | null;
@@ -2599,6 +2616,7 @@ export type Database = {
           status?: string;
         };
         Update: {
+          is_deposit?: boolean;
           booking_id?: string;
           business_id?: string;
           charged_amount?: number | null;
@@ -2849,8 +2867,98 @@ export type Database = {
         };
         Relationships: [];
       };
+      balance_topups: {
+        Row: {
+          amount: number;
+          business_id: string;
+          charged_amount: number | null;
+          charged_currency: string | null;
+          checkout_url: string | null;
+          completed_at: string | null;
+          created_at: string;
+          created_by: string;
+          currency: string;
+          id: string;
+          method_code: string;
+          provider_reference: string | null;
+          status: string;
+        };
+        Insert: {
+          amount: number;
+          business_id: string;
+          charged_amount?: number | null;
+          charged_currency?: string | null;
+          checkout_url?: string | null;
+          completed_at?: string | null;
+          created_at?: string;
+          created_by: string;
+          currency?: string;
+          id?: string;
+          method_code: string;
+          provider_reference?: string | null;
+          status?: string;
+        };
+        Update: {
+          amount?: number;
+          business_id?: string;
+          charged_amount?: number | null;
+          charged_currency?: string | null;
+          checkout_url?: string | null;
+          completed_at?: string | null;
+          created_at?: string;
+          created_by?: string;
+          currency?: string;
+          id?: string;
+          method_code?: string;
+          provider_reference?: string | null;
+          status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "balance_topups_business_id_fkey";
+            columns: ["business_id"];
+            isOneToOne: false;
+            referencedRelation: "businesses";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      client_marks: {
+        Row: {
+          booking_id: string;
+          created_at: string;
+          customer_id: string;
+          id: string;
+          kind: string;
+        };
+        Insert: {
+          booking_id: string;
+          created_at?: string;
+          customer_id: string;
+          id?: string;
+          kind: string;
+        };
+        Update: {
+          booking_id?: string;
+          created_at?: string;
+          customer_id?: string;
+          id?: string;
+          kind?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "client_marks_booking_id_fkey";
+            columns: ["booking_id"];
+            isOneToOne: false;
+            referencedRelation: "bookings";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       plan_bills: {
         Row: {
+          credit_used: number;
+          intro: boolean;
           amount: number;
           billing_interval: string;
           business_id: string;
@@ -2870,6 +2978,8 @@ export type Database = {
           status: string;
         };
         Insert: {
+          credit_used?: number;
+          intro?: boolean;
           amount: number;
           billing_interval: string;
           business_id: string;
@@ -2889,6 +2999,8 @@ export type Database = {
           status?: string;
         };
         Update: {
+          credit_used?: number;
+          intro?: boolean;
           amount?: number;
           billing_interval?: string;
           business_id?: string;
@@ -4478,6 +4590,8 @@ export type Database = {
       };
       subscription_plans: {
         Row: {
+          intro_months: number | null;
+          intro_price: number | null;
           advertising_eligible: boolean;
           branch_limit: number | null;
           created_at: string;
@@ -4501,6 +4615,8 @@ export type Database = {
           yearly_price: number;
         };
         Insert: {
+          intro_months?: number | null;
+          intro_price?: number | null;
           advertising_eligible?: boolean;
           branch_limit?: number | null;
           created_at?: string;
@@ -4524,6 +4640,8 @@ export type Database = {
           yearly_price?: number;
         };
         Update: {
+          intro_months?: number | null;
+          intro_price?: number | null;
           advertising_eligible?: boolean;
           branch_limit?: number | null;
           created_at?: string;
@@ -5071,6 +5189,19 @@ export type Database = {
         Args: { _already_paid: number; _intent_id: string; _live: boolean; _postings: Json };
         Returns: string;
       };
+      client_booking_rule: {
+        Args: { _customer_id: string; _device_hash?: string };
+        Returns: {
+          changes: number;
+          allowed: number;
+          reason: string | null;
+          deposit_until: string | null;
+          percent: number;
+          minimum: number;
+        }[];
+      };
+      salon_credit: { Args: { _business_id: string }; Returns: number };
+      settle_balance_topup: { Args: { _topup_id: string }; Returns: string };
       settle_plan_bill: {
         Args: { _bill_id: string };
         Returns: string;

@@ -1,106 +1,106 @@
 {
   "booking_created": {
-    "subject": "تم استلام حجزك في {{business}}",
-    "heading": "تم استلام الحجز",
-    "body": "تم استلام {{service}} في {{business}} بتاريخ {{date}} الساعة {{time}}.",
+    "subject": "استلمنا حجزك في {{business}}",
+    "heading": "استلمنا حجزك",
+    "body": "حجزك: {{service}} في {{business}}، يوم {{date}} الساعة {{time}}.",
     "cta": "عرض الحجز"
   },
   "booking_confirmed": {
     "subject": "تم تأكيد حجزك في {{business}}",
     "heading": "تم تأكيد حجزك",
-    "body": "تم تأكيد {{service}} في {{business}} بتاريخ {{date}} الساعة {{time}}.",
+    "body": "موعدك: {{service}} في {{business}}، يوم {{date}} الساعة {{time}}.",
     "cta": "عرض الحجز"
   },
   "booking_pending_confirmation": {
-    "subject": "حجزك في {{business}} بانتظار التأكيد",
-    "heading": "بانتظار التأكيد",
-    "body": "{{service}} في {{business}} بتاريخ {{date}} الساعة {{time}} بانتظار تأكيد المتجر.",
+    "subject": "حجزك في {{business}} في انتظار التأكيد",
+    "heading": "في انتظار التأكيد",
+    "body": "{{service}} في {{business}}، يوم {{date}} الساعة {{time}}. نرسل لك رسالة فور تأكيده.",
     "cta": "عرض الحجز"
   },
   "booking_cancelled": {
     "subject": "تم إلغاء حجزك في {{business}}",
     "heading": "تم إلغاء الحجز",
-    "body": "تم إلغاء {{service}} في {{business}} بتاريخ {{date}} الساعة {{time}}.",
+    "body": "أُلغي موعدك: {{service}} في {{business}}، يوم {{date}} الساعة {{time}}.",
     "cta": "احجز مرة أخرى"
   },
   "booking_rescheduled": {
-    "subject": "تم تغيير موعد حجزك في {{business}}",
-    "heading": "تم تغيير الموعد",
-    "body": "تم نقل {{service}} في {{business}} إلى {{date}} الساعة {{time}}.",
+    "subject": "تغيّر موعدك في {{business}}",
+    "heading": "تغيّر موعدك",
+    "body": "موعدك الجديد: {{service}} في {{business}}، يوم {{date}} الساعة {{time}}.",
     "cta": "عرض الحجز"
   },
   "booking_completed": {
-    "subject": "شكراً لزيارتك {{business}}",
-    "heading": "نراك قريباً",
-    "body": "نأمل أن تكون قد استمتعت بـ {{service}} في {{business}}.",
+    "subject": "شكرًا لزيارتك {{business}}",
+    "heading": "شكرًا لزيارتك",
+    "body": "نتمنى أن تكون {{service}} في {{business}} قد أعجبتك.",
     "cta": "احجز مرة أخرى"
   },
   "booking_no_show": {
     "subject": "لم تحضر موعدك في {{business}}",
-    "heading": "لقد افتقدناك",
-    "body": "تم تسجيل {{service}} في {{business}} بتاريخ {{date}} الساعة {{time}} كغياب.",
+    "heading": "لم تحضر موعدك",
+    "body": "سجّل الصالون أنك لم تحضر: {{service}} في {{business}}، يوم {{date}} الساعة {{time}}.",
     "cta": "احجز مرة أخرى"
   },
   "booking_reminder": {
     "subject": "تذكير: {{service}} في {{business}}",
-    "heading": "موعد قادم",
-    "body": "{{service}} في {{business}} بتاريخ {{date}} الساعة {{time}}.",
+    "heading": "موعدك قريب",
+    "body": "{{service}} في {{business}}، يوم {{date}} الساعة {{time}}.",
     "cta": "عرض الحجز"
   },
   "waitlist_slot_open": {
-    "subject": "أصبح هناك موعد متاح في {{business}}",
-    "heading": "أصبح هناك موعد متاح",
-    "body": "أصبح هناك موعد متاح بتاريخ {{date}} الساعة {{time}} — احجزه قبل أن يسبقك أحد.",
+    "subject": "توفّر موعد في {{business}}",
+    "heading": "توفّر موعد",
+    "body": "توفّر موعد يوم {{date}} الساعة {{time}}. احجزه قبل غيرك.",
     "cta": "احجز الآن"
   },
   "waitlist_auto_booked": {
     "subject": "تم حجز موعدك في {{business}}",
     "heading": "تم حجز موعدك!",
-    "body": "أصبح هناك موعد متاح بتاريخ {{date}} الساعة {{time}} وتم حجزه لك تلقائياً.",
+    "body": "توفّر موعد يوم {{date}} الساعة {{time}}، فحجزناه لك.",
     "cta": "عرض الحجز"
   },
   "waitlist_pending_confirmation": {
-    "subject": "تم حجز موعد لك في {{business}}",
-    "heading": "تم حجز موعد لك",
-    "body": "أصبح هناك موعد متاح بتاريخ {{date}} الساعة {{time}} — أكّد داخل التطبيق للاحتفاظ به.",
+    "subject": "نحتفظ لك بموعد في {{business}}",
+    "heading": "نحتفظ لك بموعد",
+    "body": "توفّر موعد يوم {{date}} الساعة {{time}}. أكّده الآن ليبقى لك.",
     "cta": "تأكيد الحجز"
   },
   "payment_received": {
-    "subject": "تم استلام الدفعة — {{business}}",
-    "heading": "تم استلام الدفعة",
-    "body": "سجّلنا دفعتك بقيمة {{amount}} مقابل {{service}} في {{business}}.",
+    "subject": "استلمنا دفعتك: {{business}}",
+    "heading": "استلمنا دفعتك",
+    "body": "دفعت {{amount}} مقابل {{service}} في {{business}}.",
     "cta": "عرض الإيصال"
   },
   "refund_completed": {
-    "subject": "تم الاسترجاع — {{business}}",
-    "heading": "تم الاسترجاع",
-    "body": "تم استرجاع مبلغ {{amount}} لحجزك في {{business}}.",
+    "subject": "أعدنا لك المبلغ: {{business}}",
+    "heading": "أعدنا لك المبلغ",
+    "body": "أعدنا لك {{amount}} عن حجزك في {{business}}.",
     "cta": "عرض الحجز"
   },
   "extra_service_added": {
-    "subject": "تغيّر إجمالي حجزك — {{business}}",
-    "heading": "تم تحديث الحجز",
-    "body": "تمت إضافة {{service}} إلى حجزك في {{business}}. الإجمالي الجديد: {{amount}}.",
+    "subject": "تغيّر مبلغ حجزك في {{business}}",
+    "heading": "تغيّر حجزك",
+    "body": "أُضيفت {{service}} إلى حجزك في {{business}}. المبلغ الجديد: {{amount}}.",
     "cta": "عرض الحجز"
   },
   "auth_code": {
     "subject": "{{code}} هو رمز Dallty الخاص بك",
     "heading": "رمز الدخول",
     "body": "اكتب هذا الرمز في Dallty لتسجيل الدخول.",
-    "note": "يعمل الرمز مرة واحدة وتنتهي صلاحيته قريباً. لا تعطه لأي شخص. إذا لم تطلبه، تجاهل هذه الرسالة."
+    "note": "يعمل الرمز مرة واحدة وتنتهي صلاحيته قريبًا. لا تعطه لأي شخص. إذا لم تطلبه، تجاهل هذه الرسالة."
   },
   "auth_welcome": {
     "subject": "{{code}} هو رمز Dallty الخاص بك",
-    "heading": "مرحباً بك في Dallty",
+    "heading": "مرحبًا بك في Dallty",
     "body": "اكتب هذا الرمز في Dallty لفتح حسابك.",
     "cta": "أو أكّد بريدك من هنا",
-    "note": "يعمل الرمز مرة واحدة وتنتهي صلاحيته قريباً. لا تعطه لأي شخص. إذا لم تطلبه، تجاهل هذه الرسالة."
+    "note": "يعمل الرمز مرة واحدة وتنتهي صلاحيته قريبًا. لا تعطه لأي شخص. إذا لم تطلبه، تجاهل هذه الرسالة."
   },
   "auth_verify": {
     "subject": "{{code}} هو رمز Dallty الخاص بك",
     "heading": "تأكيد هويتك",
     "body": "اكتب هذا الرمز في Dallty للمتابعة.",
-    "note": "يعمل الرمز مرة واحدة وتنتهي صلاحيته قريباً. لا تعطه لأي شخص. إذا لم تطلبه، فقد يكون أحدهم يعرف كلمة مرورك: غيّرها."
+    "note": "يعمل الرمز مرة واحدة وتنتهي صلاحيته قريبًا. لا تعطه لأي شخص. إذا لم تطلبه، فقد يكون أحدهم يعرف كلمة مرورك: غيّرها."
   },
   "auth_reset": {
     "subject": "اختر كلمة مرور جديدة لـ Dallty",
@@ -112,7 +112,7 @@
   "auth_email_change": {
     "subject": "أكّد بريدك الإلكتروني على Dallty",
     "heading": "تأكيد البريد الإلكتروني",
-    "body": "اضغط على الزر لاستخدام {{email}} في حسابك على Dallty.",
+    "body": "اضغط على الزر لاستعمال {{email}} في حسابك على Dallty.",
     "cta": "تأكيد هذا البريد",
     "note": "إذا لم تطلب هذا التغيير، لا تضغط على الزر."
   },
@@ -125,21 +125,21 @@
   },
   "changed_email": {
     "subject": "تم تغيير بريدك على Dallty",
-    "heading": "تم تغيير بريدك على",
+    "heading": "تغيّر بريدك الإلكتروني",
     "body": "يستخدم حسابك الآن {{detail}}.",
     "cta": "فتح حسابي",
     "note": "لم تكن أنت؟ افتح حسابك وغيّر كلمة المرور الآن."
   },
   "changed_password": {
     "subject": "تم تغيير كلمة مرورك على Dallty",
-    "heading": "تم تغيير كلمة مرورك على",
+    "heading": "تغيّرت كلمة مرورك",
     "body": "تم تسجيل الخروج من أجهزتك الأخرى.",
     "cta": "فتح حسابي",
     "note": "لم تكن أنت؟ افتح حسابك وغيّر كلمة المرور الآن."
   },
   "changed_phone": {
     "subject": "تم تغيير رقم هاتفك على Dallty",
-    "heading": "تم تغيير رقم هاتفك على",
+    "heading": "تغيّر رقم هاتفك",
     "body": "يستخدم حسابك الآن {{detail}}.",
     "cta": "فتح حسابي",
     "note": "لم تكن أنت؟ افتح حسابك وغيّر كلمة المرور الآن."
@@ -147,7 +147,7 @@
   "business_pending": {
     "subject": "نراجع {{business}}",
     "heading": "استلمنا صالونك",
-    "body": "فريقنا يراجع {{business}}. يستغرق ذلك عادة أقل من 24 ساعة. سنراسلك.",
+    "body": "يراجع فريقنا {{business}}، ويستغرق ذلك عادةً أقل من 24 ساعة. سنراسلك فور الانتهاء.",
     "cta": "فتح صالوني"
   },
   "business_approved": {
@@ -158,14 +158,14 @@
   },
   "business_rejected": {
     "subject": "{{business}} يحتاج إلى تعديل",
-    "heading": "لم يُقبل بعد",
+    "heading": "هناك معلومات يجب تصحيحها",
     "body": "لم نتمكن من قبول {{business}} بعد. صحّح معلوماتك ثم أرسلها من جديد.",
     "cta": "تصحيح معلوماتي"
   },
   "business_suspended": {
-    "subject": "{{business}} مخفي حالياً",
+    "subject": "{{business}} مخفي حاليًا",
     "heading": "صالونك مخفي",
-    "body": "لا يرى الزبائن {{business}} حالياً. هل هذا خطأ؟ تواصل معنا.",
+    "body": "لا يرى الزبائن {{business}} حاليًا. إذا كان هذا خطأ، فتواصل معنا.",
     "cta": "فتح صالوني"
   },
   "staff_invite": {
@@ -177,57 +177,57 @@
   "staff_reset": {
     "subject": "اختر كلمة مرور جديدة لـ Dallty",
     "heading": "كلمة مرور جديدة",
-    "body": "أرسل لك {{business}} هذا الرابط. تنتهي صلاحيته قريباً.",
+    "body": "أرسل لك {{business}} هذا الرابط. تنتهي صلاحيته قريبًا.",
     "cta": "اختيار كلمة المرور"
   },
   "footer": "تصلك هذه الرسالة لأنك تستخدم Dallty.",
   "request_refused": {
     "subject": "{{business}} لا يستطيع استقبالك",
     "heading": "هذا الموعد غير ممكن",
-    "body": "{{business}} لا يستطيع استقبالك لـ {{service}} يوم {{date}} على {{time}}. لا شيء عليك دفعه.",
+    "body": "لا يستطيع {{business}} استقبالك من أجل {{service}} يوم {{date}} الساعة {{time}}. ليس عليك دفع أي شيء.",
     "cta": "ابحث عن صالون آخر"
   },
   "request_refused_paid": {
-    "subject": "{{business}} لا يستطيع استقبالك وسنعيد لك المال",
-    "heading": "سنعيد لك المال",
-    "body": "{{business}} لا يستطيع استقبالك لـ {{service}} يوم {{date}} على {{time}}. نعيد لك {{amount}}، أي كل ما دفعته.",
+    "subject": "{{business}} لا يستطيع استقبالك، وسنعيد لك المبلغ",
+    "heading": "سنعيد لك المبلغ",
+    "body": "لا يستطيع {{business}} استقبالك من أجل {{service}} يوم {{date}} الساعة {{time}}. نعيد لك {{amount}}، أي كل ما دفعته.",
     "cta": "ابحث عن صالون آخر"
   },
   "owner_booking_pending": {
-    "subject": "حجز جديد للتأكيد: {{date}} على {{time}}",
-    "heading": "حجز جديد للتأكيد",
-    "body": "{{service}} يوم {{date}} على {{time}}. اتصل بالزبون ثم أكّد الحجز.",
+    "subject": "حجز جديد يحتاج إلى تأكيد: {{date}} الساعة {{time}}",
+    "heading": "حجز جديد يحتاج إلى تأكيد",
+    "body": "{{service}} يوم {{date}} الساعة {{time}}. اتصل بالزبون ثم أكّد الحجز.",
     "cta": "عرض الحجز"
   },
   "owner_booking_confirmed": {
-    "subject": "حجز جديد: {{date}} على {{time}}",
+    "subject": "حجز جديد: {{date}} الساعة {{time}}",
     "heading": "حجز جديد",
-    "body": "{{service}} يوم {{date}} على {{time}}.",
+    "body": "{{service}} يوم {{date}} الساعة {{time}}.",
     "cta": "عرض الحجز"
   },
   "owner_booking_cancelled": {
-    "subject": "حجز ملغى: {{date}} على {{time}}",
+    "subject": "حجز ملغى: {{date}} الساعة {{time}}",
     "heading": "حجز ملغى",
-    "body": "أُلغي {{service}} يوم {{date}} على {{time}}. الوقت متاح من جديد.",
+    "body": "أُلغي موعد {{service}} يوم {{date}} الساعة {{time}}. أصبح هذا الوقت متاحًا من جديد.",
     "cta": "عرض حجوزاتي"
   },
   "plan_ending": {
     "subject": "ينتهي اشتراكك في Dallty يوم {{day}}",
     "heading": "بقيت 3 أيام",
-    "body": "ينتهي اشتراك {{business}} يوم {{day}}. ادفع الآن وتحتفظ بالأيام المتبقية.",
+    "body": "ينتهي اشتراك {{business}} يوم {{day}}. إذا دفعت الآن، فلن تخسر الأيام المتبقية.",
     "cta": "اختيار اشتراكي"
   },
   "plan_ended": {
     "subject": "ينتهي اشتراكك في Dallty اليوم",
     "heading": "ينتهي اشتراكك اليوم",
-    "body": "ادفع اشتراك {{business}} ليواصل زبائنك الحجز عبر الإنترنت.",
+    "body": "ادفع اشتراك {{business}} ليستمر زبائنك في الحجز عبر الإنترنت.",
     "cta": "اختيار اشتراكي"
   },
   "payout_sent": {
     "subject": "{{amount}} في الطريق إلى حسابك",
     "heading": "أموالك في الطريق",
     "body": "أرسلنا {{amount}} إلى حسابك.",
-    "cta": "عرض أموالي"
+    "cta": "عرض مداخيلي"
   },
   "changed_bank": {
     "subject": "تم تغيير الحساب البنكي لـ {{business}}",

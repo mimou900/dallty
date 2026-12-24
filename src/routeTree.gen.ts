@@ -61,6 +61,7 @@ import { Route as AuthenticatedAdminReviewsRouteImport } from './routes/_authent
 import { Route as AuthenticatedAdminServicesRouteImport } from './routes/_authenticated/admin/services'
 import { Route as AuthenticatedAdminSettingsRouteImport } from './routes/_authenticated/admin/settings'
 import { Route as AuthenticatedAdminStaffRouteImport } from './routes/_authenticated/admin/staff'
+import { Route as AuthenticatedAdminTeamMoneyRouteImport } from './routes/_authenticated/admin/team-money'
 import { Route as AuthenticatedRescheduleBookingIdRouteImport } from './routes/_authenticated/reschedule.$bookingId'
 import { Route as AuthenticatedAdminPlatformAuthPoliciesRouteImport } from './routes/_authenticated/admin/platform/auth-policies'
 import { Route as AuthenticatedAdminPlatformBusinessesRouteImport } from './routes/_authenticated/admin/platform/businesses'
@@ -352,6 +353,12 @@ const AuthenticatedAdminStaffRoute = AuthenticatedAdminStaffRouteImport.update({
   path: '/staff',
   getParentRoute: () => AuthenticatedAdminRouteRoute,
 } as any)
+const AuthenticatedAdminTeamMoneyRoute =
+  AuthenticatedAdminTeamMoneyRouteImport.update({
+    id: '/team-money',
+    path: '/team-money',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
 const AuthenticatedRescheduleBookingIdRoute =
   AuthenticatedRescheduleBookingIdRouteImport.update({
     id: '/reschedule/$bookingId',
@@ -482,6 +489,7 @@ export interface FileRoutesByFullPath {
   '/admin/services': typeof AuthenticatedAdminServicesRoute
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/admin/staff': typeof AuthenticatedAdminStaffRoute
+  '/admin/team-money': typeof AuthenticatedAdminTeamMoneyRoute
   '/reschedule/$bookingId': typeof AuthenticatedRescheduleBookingIdRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/admin/platform/auth-policies': typeof AuthenticatedAdminPlatformAuthPoliciesRoute
@@ -547,6 +555,7 @@ export interface FileRoutesByTo {
   '/admin/services': typeof AuthenticatedAdminServicesRoute
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/admin/staff': typeof AuthenticatedAdminStaffRoute
+  '/admin/team-money': typeof AuthenticatedAdminTeamMoneyRoute
   '/reschedule/$bookingId': typeof AuthenticatedRescheduleBookingIdRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/admin/platform/auth-policies': typeof AuthenticatedAdminPlatformAuthPoliciesRoute
@@ -615,6 +624,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/services': typeof AuthenticatedAdminServicesRoute
   '/_authenticated/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/_authenticated/admin/staff': typeof AuthenticatedAdminStaffRoute
+  '/_authenticated/admin/team-money': typeof AuthenticatedAdminTeamMoneyRoute
   '/_authenticated/reschedule/$bookingId': typeof AuthenticatedRescheduleBookingIdRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/admin/platform/auth-policies': typeof AuthenticatedAdminPlatformAuthPoliciesRoute
@@ -683,6 +693,7 @@ export interface FileRouteTypes {
     | '/admin/services'
     | '/admin/settings'
     | '/admin/staff'
+    | '/admin/team-money'
     | '/reschedule/$bookingId'
     | '/admin/'
     | '/admin/platform/auth-policies'
@@ -748,6 +759,7 @@ export interface FileRouteTypes {
     | '/admin/services'
     | '/admin/settings'
     | '/admin/staff'
+    | '/admin/team-money'
     | '/reschedule/$bookingId'
     | '/admin'
     | '/admin/platform/auth-policies'
@@ -815,6 +827,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/services'
     | '/_authenticated/admin/settings'
     | '/_authenticated/admin/staff'
+    | '/_authenticated/admin/team-money'
     | '/_authenticated/reschedule/$bookingId'
     | '/_authenticated/admin/'
     | '/_authenticated/admin/platform/auth-policies'
@@ -1220,6 +1233,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminStaffRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
     }
+    '/_authenticated/admin/team-money': {
+      id: '/_authenticated/admin/team-money'
+      path: '/team-money'
+      fullPath: '/admin/team-money'
+      preLoaderRoute: typeof AuthenticatedAdminTeamMoneyRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
     '/_authenticated/reschedule/$bookingId': {
       id: '/_authenticated/reschedule/$bookingId'
       path: '/reschedule/$bookingId'
@@ -1333,6 +1353,7 @@ interface AuthenticatedAdminRouteRouteChildren {
   AuthenticatedAdminServicesRoute: typeof AuthenticatedAdminServicesRoute
   AuthenticatedAdminSettingsRoute: typeof AuthenticatedAdminSettingsRoute
   AuthenticatedAdminStaffRoute: typeof AuthenticatedAdminStaffRoute
+  AuthenticatedAdminTeamMoneyRoute: typeof AuthenticatedAdminTeamMoneyRoute
   AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
   AuthenticatedAdminPlatformAuthPoliciesRoute: typeof AuthenticatedAdminPlatformAuthPoliciesRoute
   AuthenticatedAdminPlatformBusinessesRoute: typeof AuthenticatedAdminPlatformBusinessesRoute
@@ -1369,6 +1390,7 @@ const AuthenticatedAdminRouteRouteChildren: AuthenticatedAdminRouteRouteChildren
     AuthenticatedAdminServicesRoute: AuthenticatedAdminServicesRoute,
     AuthenticatedAdminSettingsRoute: AuthenticatedAdminSettingsRoute,
     AuthenticatedAdminStaffRoute: AuthenticatedAdminStaffRoute,
+    AuthenticatedAdminTeamMoneyRoute: AuthenticatedAdminTeamMoneyRoute,
     AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
     AuthenticatedAdminPlatformAuthPoliciesRoute:
       AuthenticatedAdminPlatformAuthPoliciesRoute,

@@ -6,16 +6,18 @@ import { z } from "zod";
  * used: it only makes us ask them, with our own key. So there is no signature to check, and
  * anyone else calling can do no more than make us look.
  *
- * SlickPay gets the bill in the address, `plan` for a salon paying its own plan. Stripe sends the same address for every payment and
- * names the bill in its message (events `checkout.session.completed`).
+ * SlickPay gets the bill in the address: `bill` for an appointment, `plan` or `balance` for a
+ * salon. Stripe sends the same address for every payment and names the bill in its message (events
+ * `checkout.session.completed`), without saying what it was for: each kind is tried.
  */
 export const Route = createFileRoute("/auth/payment-update")({
   server: {
     handlers: {
       POST: async ({ request }) => {
         const query = new URL(request.url).searchParams;
-        const plan = query.get("plan");
-        let bill: unknown = plan ?? query.get("bill");
+        const kinds = ["bill", "plan", "balance"] as const;
+        const named = kinds.find((kind) => query.get(kind));
+        let bill: unknown = named && query.get(named);
         if (!bill) {
           const body = (await request.json().catch(() => null)) as {
             data?: { object?: { client_reference_id?: unknown } };
@@ -30,17 +32,23 @@ export const Route = createFileRoute("/auth/payment-update")({
         const { settle } = await import("@/features/payments/server/online-payment.server");
         const { settlePlanBill } =
           await import("@/features/subscriptions/server/plan-bills.server");
+        const { settleTopup } = await import("@/features/subscriptions/server/balance.server");
+        const ask = { bill: settle, plan: settlePlanBill, balance: settleTopup };
         try {
           await assertRateLimit(supabaseAdmin, `payment_update:${id.data}`, 30, 10);
-          await (plan ? settlePlanBill : settle)(supabaseAdmin, id.data);
+          for (const kind of named ? [named] : kinds) {
+            const found = await ask[kind](supabaseAdmin, id.data).catch((error: unknown) => {
+              if (error instanceof Error && error.message === "PAYMENT_NOT_FOUND") return null;
+              throw error;
+            });
+            if (found) return new Response("ok");
+          }
+          return new Response("ignored");
         } catch (error) {
-          if (error instanceof Error && error.message === "PAYMENT_NOT_FOUND")
-            return new Response("ignored");
           console.error("[payment-update]", id.data, error);
           // They try again later.
           return new Response("try again", { status: 500 });
         }
-        return new Response("ok");
       },
     },
   },

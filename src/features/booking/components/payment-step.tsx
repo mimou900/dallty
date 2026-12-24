@@ -1,6 +1,8 @@
 import { ShieldAlert } from "@/components/icons";
 import { CouponBox } from "@/features/booking/components/coupon-box";
+import { DepositNote } from "@/features/booking/components/deposit-note";
 import { HoldExpired } from "@/features/booking/components/hold-expired";
+import { depositOf } from "@/features/booking/deposit";
 import { PriceLines } from "@/features/booking/components/price-lines";
 import type { BookingFlow } from "@/features/booking/use-booking-flow";
 import { PaymentOptions } from "@/features/payments/components/payment-options";
@@ -12,7 +14,8 @@ export function PaymentStep({ flow }: { flow: BookingFlow }) {
   const { t: tc } = useTranslation("client");
   const { lang } = useLocale();
   const { business, promo, basePrice, currency } = flow;
-  const { payWith, setPayWith, noPrice } = flow;
+  const { payWith, setPayWith, noPrice, deposit } = flow;
+  const price = promo ? promo.final : basePrice;
 
   return (
     <section className="mt-7 animate-fade-up">
@@ -21,15 +24,18 @@ export function PaymentStep({ flow }: { flow: BookingFlow }) {
       </h2>
       <HoldExpired flow={flow} />
 
-      <PaymentOptions
-        labelledBy="pay-title"
-        currency={currency}
-        amount={promo ? promo.final : basePrice}
-        value={payWith}
-        onChange={setPayWith}
-        atSalon
-        noPrice={noPrice}
-      />
+      {deposit && <DepositNote rule={deposit} price={price} currency={currency} />}
+      {!(deposit && noPrice) && (
+        <PaymentOptions
+          labelledBy="pay-title"
+          currency={currency}
+          amount={deposit ? depositOf(deposit, price) : price}
+          value={payWith}
+          onChange={setPayWith}
+          atSalon={!deposit}
+          noPrice={noPrice}
+        />
+      )}
 
       {!noPrice && <CouponBox flow={flow} />}
 
@@ -42,11 +48,7 @@ export function PaymentStep({ flow }: { flow: BookingFlow }) {
           <ShieldAlert aria-hidden className="mt-0.5 size-5 shrink-0" />
           {tc("this_shop_requires_a_deposit_about", {
             v1: business.deposit_percent,
-            v2: formatMoney(
-              ((promo ? promo.final : basePrice) * Number(business.deposit_percent)) / 100,
-              currency,
-              lang,
-            ),
+            v2: formatMoney((price * Number(business.deposit_percent)) / 100, currency, lang),
           })}
         </p>
       )}

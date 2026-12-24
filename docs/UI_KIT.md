@@ -213,11 +213,24 @@ rules, not ours: do not recolour, reword or shrink them.
 - Empty list: `EmptyState` (customers) or `ListState` (salons): picture, one line, one button.
 - People are a photo or an initial (`Avatar`), always grey.
 
+- **Plans** are drawn by `PlanCards` everywhere (salon page, `/admin/billing`): what differs is the
+  number of people. Prices and offers only come from the database.
+- **The map** opens around the visitor: them in the middle, their closest salons whole on the
+  screen. A place they chose is shown instead. Once they move the map, it is theirs.
+- **Search on a phone**: two cards, What and Where. The open one is large, the other one line.
+- **"In demand"** (`DemandNote`) and "Client favourite" (`isFavourite`) are read from the calendar
+  and the reviews. Below the limits written there we say nothing. Never an invented number.
+- A drawing of the app on a public page (`salon-preview.tsx`) says "Example".
+
 ## 7. Words
 
 Short, plain, in French, Arabic and English together (`locales/`). Say what happens next. No
 technical words, no exclamation marks. After adding keys run
 `node -e "import('./src/lib/i18n/generate-keys.ts').then(m=>m.generateKeysFile())"`.
+
+Arabic is written, not translated word for word: what an Algerian salon would say. زبون for a
+client, موعد for an appointment, حجز for a booking. The name stays "Dallty", in Latin letters. A
+number whose word would change with it goes after a label: «الأيام المتبقية: 9».
 
 ## 8. Emails
 

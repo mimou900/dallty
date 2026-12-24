@@ -429,3 +429,18 @@ Browsers can no longer write `promotions` or `staff_join_requests`: the server f
 **Data migration:** Closes requests owners had sent to join their own salon.
 **Rollback considerations:** Drop the triggers first. Without `claim_coupon` two requests at the
 same instant can use a coupon twice, so turn every coupon off before dropping it.
+
+### `20260909000000_balance_offers_and_deposits.sql`
+
+**Purpose:** Money an owner puts aside to pay the plan, small prices for the first months, and a
+deposit from clients who keep cancelling or not coming. Repairs two writes that always failed:
+adding a person from the browser, and the services inside a booking. Run after `20260908000000`.
+**Affected:** New (service role only): `balance_topups`, `client_marks`; `salon_credit()`,
+`settle_balance_topup()`, `client_booking_rule()`; the triggers `booking_items_fill_branch`,
+`bookings_mark_client_behaviour`. Modified: `enforce_staff_limit()` (runs as its owner),
+`settle_plan_bill()`, `booking_pause()`, `salon_money()`; `subscription_plans` (`intro_price`,
+`intro_months`), `plan_bills` (`credit_used`, `intro`), `payment_intents` (`is_deposit`),
+`money_settings` (how many changes and absences, and the deposit), `ledger_account_type`.
+**Data migration:** First prices of the offer, and the Arabic names of the plans.
+**Rollback considerations:** The site works without all of it (`notThereYet`). Keep `balance_topups`
+once an owner has paid into it.

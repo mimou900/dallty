@@ -1,5 +1,6 @@
 import { CalendarDays, MapPin, Store, Scissors, User, Wallet } from "@/components/icons";
-import { formatInTimezone } from "@/lib/countries";
+import { depositOf } from "@/features/booking/deposit";
+import { formatInTimezone, formatMoney } from "@/lib/countries";
 import { supabase } from "@/integrations/supabase/client";
 import { useTranslation } from "@/lib/i18n/hooks";
 import { useLocale } from "@/lib/i18n";
@@ -30,6 +31,10 @@ export function ConfirmStep({ flow }: { flow: BookingFlow }) {
     notJoined,
     activeBranch,
     payWith,
+    deposit,
+    promo,
+    basePrice,
+    currency,
   } = flow;
   const place = [activeBranch?.address ?? business?.address, business?.area]
     .filter(Boolean)
@@ -128,10 +133,22 @@ export function ConfirmStep({ flow }: { flow: BookingFlow }) {
             <Row
               icon={<Wallet className="size-4" />}
               label={tc("step_payment")}
-              value={tc(PAY_LABEL[payWith])}
+              value={payWith ? tc(PAY_LABEL[payWith]) : ""}
             />
             <div className="border-t border-border pt-4">
               <PriceLines flow={flow} />
+              {deposit && (
+                <p className="mt-2 flex items-center justify-between gap-4 text-lg font-semibold">
+                  <span>{tc("dep_now")}</span>
+                  <span>
+                    {formatMoney(
+                      depositOf(deposit, promo ? promo.final : basePrice),
+                      currency,
+                      lang,
+                    )}
+                  </span>
+                </p>
+              )}
             </div>
           </div>
         </>

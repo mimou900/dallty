@@ -11,8 +11,6 @@ import {
 
 export type ServerSort = "relevance" | "distance" | "rating";
 
-export type ViewportBounds = { minLat: number; maxLat: number; minLng: number; maxLng: number };
-
 export type SearchResultsParams = {
   countryCode: string;
   query?: string;
@@ -26,23 +24,11 @@ export type SearchResultsParams = {
   /** Women's or men's salons first in each page. Hiding the others is the page's job. */
   who?: Who;
   pageSize?: number;
-  /** Map's "Search this area" viewport, committed only when the user taps
-   *  the trigger — not the live/uncommitted map position (see
-   *  `results-map.tsx`'s `onBoundsChange`). Rounded into the query key below
-   *  so a sub-pixel pan doesn't invalidate the cache/refetch. */
-  bounds?: ViewportBounds;
   /** The first page, when the server already fetched it for exactly these params. */
   firstPage?: { results: SearchRow[]; nextCursor: Cursor } | null;
 };
 
 type Cursor = { score: number; id: string } | null;
-
-function roundBounds(b: ViewportBounds | undefined) {
-  if (!b) return "";
-  // ~110m precision (3 decimal degrees) — enough to dedupe near-identical
-  // "Search this area" taps without merging genuinely different viewports.
-  return [b.minLat, b.maxLat, b.minLng, b.maxLng].map((n) => n.toFixed(3)).join(",");
-}
 
 /**
  * Search redesign §19/§20 — real cursor-paginated infinite loading, built on
@@ -78,7 +64,6 @@ export function useSearchResults(params: SearchResultsParams) {
       Boolean(params.verifiedOnly),
       params.sort,
       pageSize,
-      roundBounds(params.bounds),
     ],
     initialPageParam: null as Cursor,
     queryFn: async ({ pageParam }: { pageParam: Cursor }) => {
@@ -96,14 +81,13 @@ export function useSearchResults(params: SearchResultsParams) {
           cursorScore: pageParam?.score,
           cursorId: pageParam?.id,
           limit: pageSize,
-          bounds: params.bounds,
         },
       });
       return { results: results.map(mapSearchRowToLiveBusiness), nextCursor };
     },
     getNextPageParam: (lastPage) => lastPage.nextCursor,
     staleTime: 2 * 60 * 1000,
-    ...(params.firstPage && !params.bounds && params.lat === undefined
+    ...(params.firstPage && params.lat === undefined
       ? {
           initialData: {
             pages: [

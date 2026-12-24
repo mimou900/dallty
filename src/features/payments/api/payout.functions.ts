@@ -25,6 +25,45 @@ async function readDeductions(db: Db, businessId: string): Promise<Map<string, D
   return new Map((data ?? []).map((row) => [row.staff_id, row]));
 }
 
+/**
+ * What was earned and not given yet. Read to the end: the database answers at most a thousand rows
+ * at a time, and a busy salon has more. A payout that was only started has given nothing.
+ */
+async function unpaidEarnings(db: Db, businessId: string, staffIds: string[]) {
+  const PAGE = 1000;
+  const earnings: { id: string; amount: number; account_ref: string }[] = [];
+  const given = new Set<string>();
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await db
+      .from("ledger_transactions")
+      .select("id, amount, account_ref")
+      .eq("account_type", "staff_payable")
+      .eq("direction", "credit")
+      .eq("type", "staff_earning")
+      .eq("business_id", businessId)
+      .in("account_ref", staffIds)
+      .order("id")
+      .range(from, from + PAGE - 1);
+    if (error) throw new Error(sanitizeDbError(error));
+    earnings.push(...(data as typeof earnings));
+    if (data.length < PAGE) break;
+  }
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await db
+      .from("staff_payout_items")
+      .select("ledger_transaction_id, payout:staff_payouts!inner(status, business_id, staff_id)")
+      .eq("payout.business_id", businessId)
+      .in("payout.staff_id", staffIds)
+      .in("payout.status", ["available", "processing", "paid"])
+      .order("ledger_transaction_id")
+      .range(from, from + PAGE - 1);
+    if (error) throw new Error(sanitizeDbError(error));
+    for (const row of data) given.add(row.ledger_transaction_id);
+    if (data.length < PAGE) break;
+  }
+  return earnings.filter((one) => !given.has(one.id));
+}
+
 const createPayoutInput = z.object({
   businessId: z.string().uuid(),
   staffId: z.string().uuid(),
@@ -83,28 +122,26 @@ export const createStaffPayout = createServerFn({ method: "POST" })
           .eq("id", data.businessId)
           .single();
 
-        // Every staff_earning credit to this specialist's staff_payable account, ever
-        // (not just within the period — a payout run should sweep up anything still owed),
-        // excluding rows already locked into a pending/available/processing/paid payout.
-        const { data: earnings, error: earningsErr } = await supabaseAdmin
-          .from("ledger_transactions")
-          .select("id, amount")
-          .eq("account_type", "staff_payable")
-          .eq("account_ref", data.staffId)
+        // One that was started and never finished gives its earnings back first.
+        const { data: left } = await supabaseAdmin
+          .from("staff_payouts")
+          .update({ status: "cancelled" } as never)
+          .eq("staff_id", data.staffId)
           .eq("business_id", data.businessId)
-          .eq("direction", "credit")
-          .eq("type", "staff_earning");
-        if (earningsErr) throw new Error(sanitizeDbError(earningsErr));
+          .eq("status", "pending")
+          .lt("created_at", new Date(Date.now() - 600_000).toISOString())
+          .select("id");
+        if (left?.length)
+          await supabaseAdmin
+            .from("staff_payout_items")
+            .delete()
+            .in(
+              "payout_id",
+              left.map((one) => one.id),
+            );
 
-        const { data: covered, error: coveredErr } = await supabaseAdmin
-          .from("staff_payout_items")
-          .select("ledger_transaction_id, payout:staff_payouts!inner(status)")
-          .neq("payout.status", "cancelled")
-          .neq("payout.status", "failed");
-        if (coveredErr) throw new Error(sanitizeDbError(coveredErr));
-
-        const coveredIds = new Set((covered ?? []).map((c) => c.ledger_transaction_id));
-        const uncovered = (earnings ?? []).filter((e) => !coveredIds.has(e.id));
+        // Everything still owed, whatever the period: a payout sweeps up all of it.
+        const uncovered = await unpaidEarnings(supabaseAdmin, data.businessId, [data.staffId]);
         const total = uncovered.reduce((sum, e) => sum + Number(e.amount), 0);
         if (total <= 0) throw new Error("NOTHING_TO_PAY_OUT");
         const rules = await readDeductions(supabaseAdmin, data.businessId);
@@ -238,7 +275,8 @@ export const settleStaffPayout = createServerFn({ method: "POST" })
             reference: data.reference ?? null,
           } as never)
           .eq("id", payout.id)
-          .neq("status", "paid")
+          // Never one that was given up: its earnings are owed again.
+          .in("status", ["pending", "available", "processing"])
           .select("id")
           .maybeSingle();
         if (updateErr) throw new Error(sanitizeDbError(updateErr));
@@ -319,24 +357,7 @@ export const getStaffOwedAmount = createServerFn({ method: "POST" })
     const businessWideAllowed = role?.isOwnerColumn || (grant && grant.scope !== "self");
     if (!businessWideAllowed && !(isSelf && grant)) throw new Error("NOT_AUTHORIZED");
 
-    const { data: earnings, error: earningsErr } = await supabaseAdmin
-      .from("ledger_transactions")
-      .select("id, amount")
-      .eq("account_type", "staff_payable")
-      .eq("account_ref", data.staffId)
-      .eq("direction", "credit")
-      .eq("type", "staff_earning");
-    if (earningsErr) throw new Error(sanitizeDbError(earningsErr));
-
-    const { data: covered, error: coveredErr } = await supabaseAdmin
-      .from("staff_payout_items")
-      .select("ledger_transaction_id, payout:staff_payouts!inner(status)")
-      .neq("payout.status", "cancelled")
-      .neq("payout.status", "failed");
-    if (coveredErr) throw new Error(sanitizeDbError(coveredErr));
-
-    const coveredIds = new Set((covered ?? []).map((c) => c.ledger_transaction_id));
-    const uncovered = (earnings ?? []).filter((e) => !coveredIds.has(e.id));
+    const uncovered = await unpaidEarnings(supabaseAdmin, data.businessId, [data.staffId]);
     return { owed: uncovered.reduce((sum, e) => sum + Number(e.amount), 0) };
   });
 
@@ -366,31 +387,9 @@ export const listStaffOwedAmounts = createServerFn({ method: "POST" })
     const staffIds = (staffRows ?? []).map((s) => s.id);
     if (!staffIds.length) return [];
 
-    const [{ data: earnings, error: earningsErr }, { data: covered, error: coveredErr }] =
-      await Promise.all([
-        supabaseAdmin
-          .from("ledger_transactions")
-          .select("id, amount, account_ref")
-          .eq("account_type", "staff_payable")
-          .eq("direction", "credit")
-          .eq("type", "staff_earning")
-          .in("account_ref", staffIds),
-        supabaseAdmin
-          .from("staff_payout_items")
-          .select("ledger_transaction_id, payout:staff_payouts!inner(status, business_id)")
-          .eq("payout.business_id", data.businessId)
-          .neq("payout.status", "cancelled")
-          .neq("payout.status", "failed"),
-      ]);
-    if (earningsErr) throw new Error(sanitizeDbError(earningsErr));
-    if (coveredErr) throw new Error(sanitizeDbError(coveredErr));
-
-    const coveredIds = new Set((covered ?? []).map((c) => c.ledger_transaction_id));
     const owedByStaff = new Map<string, number>();
-    for (const e of earnings ?? []) {
-      if (coveredIds.has(e.id)) continue;
+    for (const e of await unpaidEarnings(supabaseAdmin, data.businessId, staffIds))
       owedByStaff.set(e.account_ref, (owedByStaff.get(e.account_ref) ?? 0) + Number(e.amount));
-    }
 
     const rules = await readDeductions(supabaseAdmin, data.businessId);
     return (staffRows ?? [])

@@ -111,7 +111,9 @@
     "error_limit_day": "Five bookings a day at most. Try again tomorrow.",
     "error_phone_required": "Add a real phone number to your profile first.",
     "error_paused": "You can't book online for a few days. You can still call the salon.",
-    "taking": "Keeping this time for you"
+    "taking": "Keeping this time for you",
+    "error_deposit": "A deposit is needed to book this month.",
+    "error_moves": "You have already changed appointments many times. You can move one again later, or cancel it."
   },
   "customer_status": {
     "confirmed": "Confirmed",

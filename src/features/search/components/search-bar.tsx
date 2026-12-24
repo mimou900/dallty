@@ -279,6 +279,7 @@ export function SearchBar({
         }}
         title={t("search_btn")}
         tall
+        bodyClassName="bg-secondary"
         footer={
           <div className="flex gap-3">
             <Button
@@ -310,27 +311,27 @@ export function SearchBar({
           </div>
         }
       >
-        <div role="tablist" className="grid grid-cols-2 gap-1 rounded-2xl bg-secondary p-1">
-          {STEPS.map((s) => (
-            <button
-              key={s}
-              type="button"
-              role="tab"
-              aria-selected={step === s}
-              onClick={() => setStep(s)}
-              className={`min-w-0 rounded-xl px-2.5 py-2 text-start transition-colors ${
-                step === s ? "bg-card shadow-soft" : ""
-              }`}
-            >
-              <span className="block text-xs text-muted-foreground">{names[s]}</span>
-              <span className="block truncate text-sm font-semibold">
-                {labels[s] ?? placeholders[s]}
-              </span>
-            </button>
-          ))}
-        </div>
-        <div role="tabpanel" aria-label={names[step]} className="pt-4 pb-6">
-          {panel(step, false)}
+        <div className="space-y-3 pb-6 pt-1">
+          {STEPS.map((s) =>
+            step === s ? (
+              <section key={s} aria-label={names[s]} className="rounded-3xl border bg-card p-4">
+                <h2 className="mb-3 text-h2">{names[s]}</h2>
+                {panel(s, false)}
+              </section>
+            ) : (
+              <button
+                key={s}
+                type="button"
+                onClick={() => setStep(s)}
+                className="flex min-h-16 w-full items-center justify-between gap-4 rounded-3xl border bg-card px-5 text-start"
+              >
+                <span className="text-muted-foreground">{names[s]}</span>
+                <span className="min-w-0 truncate text-lg font-semibold">
+                  {labels[s] ?? placeholders[s]}
+                </span>
+              </button>
+            ),
+          )}
         </div>
       </ResponsiveSheet>
     </>

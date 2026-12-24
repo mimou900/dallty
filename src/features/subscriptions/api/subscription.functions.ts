@@ -51,6 +51,7 @@ export const getMySubscription = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const supabaseAdmin = await adminClient();
     const { hasPermission } = await import("@/lib/server/permissions.server");
+    const { readBalance } = await import("@/features/subscriptions/server/balance.server");
 
     const [owns, permitted] = await Promise.all([
       isLiteralOwner(supabaseAdmin, context.userId, data.businessId),
@@ -58,31 +59,46 @@ export const getMySubscription = createServerFn({ method: "POST" })
     ]);
     if (!owns && !permitted) throw new Error("NOT_AUTHORIZED");
 
-    const [{ data: sub, error }, entitlements, { count: staffCount }, { count: branchCount }] =
-      await Promise.all([
-        supabaseAdmin
-          .from("business_subscriptions")
-          .select(
-            "id, plan_key, billing_interval, status, trial_ends_at, current_period_start, current_period_end, grace_period_ends_at, cancel_at_period_end, canceled_at, subscription_plans(*)",
-          )
-          .eq("business_id", data.businessId)
-          .maybeSingle(),
-        getBusinessEntitlements(supabaseAdmin, data.businessId),
-        supabaseAdmin
-          .from("staff")
-          .select("id", { count: "exact", head: true })
-          .eq("business_id", data.businessId)
-          .eq("is_active", true),
-        supabaseAdmin
-          .from("business_branches")
-          .select("id", { count: "exact", head: true })
-          .eq("business_id", data.businessId)
-          .eq("status", "active"),
-      ]);
-    if (error) throw new Error(sanitizeDbError(error));
+    const [
+      { data: sub, error },
+      entitlements,
+      { count: staffCount },
+      { count: branchCount },
+      { count: paidBefore, error: paidError },
+      balance,
+    ] = await Promise.all([
+      supabaseAdmin
+        .from("business_subscriptions")
+        .select(
+          "id, plan_key, billing_interval, status, trial_ends_at, current_period_start, current_period_end, grace_period_ends_at, cancel_at_period_end, canceled_at, subscription_plans(*)",
+        )
+        .eq("business_id", data.businessId)
+        .maybeSingle(),
+      getBusinessEntitlements(supabaseAdmin, data.businessId),
+      supabaseAdmin
+        .from("staff")
+        .select("id", { count: "exact", head: true })
+        .eq("business_id", data.businessId)
+        .eq("is_active", true),
+      supabaseAdmin
+        .from("business_branches")
+        .select("id", { count: "exact", head: true })
+        .eq("business_id", data.businessId)
+        .eq("status", "active"),
+      supabaseAdmin
+        .from("subscription_payments")
+        .select("id", { count: "exact", head: true })
+        .eq("business_id", data.businessId),
+      readBalance(supabaseAdmin, data.businessId),
+    ]);
+    if (error ?? paidError) throw new Error(sanitizeDbError((error ?? paidError)!));
 
     return {
       subscription: sub,
+      /** Never paid a plan: the first months can be at the small price. */
+      firstTime: paidBefore === 0,
+      /** What a plan can be paid with, and whether money can be added. */
+      balance: balance && { amount: balance.credit + balance.ready, canAdd: balance.canAdd },
       entitlements,
       usage: { staffCount: staffCount ?? 0, branchCount: branchCount ?? 0 },
     };
@@ -115,13 +131,13 @@ export const planQuote = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const supabaseAdmin = await assertPlanManager(context, data.businessId);
     const { quoteFor } = await import("@/features/subscriptions/server/plan-bills.server");
-    const { readSalonMoney } = await import("@/features/payments/server/salon-money.server");
+    const { readBalance } = await import("@/features/subscriptions/server/balance.server");
     const [quote, money] = await Promise.all([
       quoteFor(supabaseAdmin, data),
-      readSalonMoney(supabaseAdmin, data.businessId),
+      readBalance(supabaseAdmin, data.businessId),
     ]);
     if (!money) throw new Error("PLAN_PAYMENT_SOON");
-    return { ...quote, balance: money.ready };
+    return { ...quote, balance: money.credit + money.ready };
   });
 
 /**

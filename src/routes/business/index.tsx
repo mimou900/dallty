@@ -1,16 +1,21 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 
 import wordmarkUrl from "@/assets/dallty-wordmark.webp";
-import { Bell, Check } from "@/components/icons";
 import { Footer } from "@/components/shared/footer/footer";
 import { LanguageSwitcher } from "@/components/shared/language-switcher";
 import { PropImage, type PropName } from "@/components/shared/prop-image";
 import { Questions } from "@/components/shared/questions";
 import { ThreeSteps } from "@/components/shared/three-steps";
 import { Button } from "@/components/ui/button";
+import { DayOnPhone, SalonPreview } from "@/features/business/components/salon-preview";
+import {
+  IntervalSwitch,
+  PlanCards,
+  type Interval,
+} from "@/features/subscriptions/components/plan-cards";
+import { AllIncluded } from "@/features/subscriptions/components/plan-extras";
 import { supabase } from "@/integrations/supabase/client";
-import { formatMoney } from "@/lib/countries";
 import { dirFor, useLocale } from "@/lib/i18n";
 import { useTranslation } from "@/lib/i18n/hooks";
 import { cn } from "@/lib/utils";
@@ -25,10 +30,10 @@ export const Route = createFileRoute("/business/")({
   loader: async () => {
     const { data } = await supabase
       .from("subscription_plans")
-      .select("plan_key, name, name_ar, monthly_price, currency, staff_limit, trial_duration_days")
+      .select("*")
       .eq("is_active", true)
       .order("sort_order");
-    return { plans: data ?? [] };
+    return { plans: (data ?? []).filter((plan) => plan.monthly_price > 0) };
   },
   head: () => ({
     meta: [
@@ -56,6 +61,7 @@ function ForSalons() {
   const { t: td } = useTranslation("desk");
   const { plans } = Route.useLoaderData();
   const freeDays = Math.max(0, ...plans.map((p) => p.trial_duration_days));
+  const [interval, setInterval] = useState<Interval>("monthly");
   const trial = freeDays > 0 && t("trial", { v1: freeDays });
 
   return (
@@ -116,18 +122,11 @@ function ForSalons() {
       </section>
 
       <main className="mx-auto max-w-7xl space-y-20 px-4 py-14 sm:px-6 sm:py-20 lg:space-y-28">
+        <SalonPreview />
+
         <section>
           <h2 className="text-h1 max-w-[16ch] text-balance">{t("feat_title")}</h2>
           <div className="mt-6 grid gap-4 md:grid-cols-5 md:gap-5">
-            <article className="grid items-end gap-8 overflow-hidden rounded-4xl bg-primary px-6 pt-8 text-primary-foreground sm:px-10 md:col-span-5 md:grid-cols-2">
-              <div className="self-center md:pb-8">
-                <h3 className="text-h2 max-w-[16ch] text-balance">{t("feat_day")}</h3>
-                <p className="mt-3 max-w-md text-pretty text-lg text-white/85">
-                  {t("feat_day_sub")}
-                </p>
-              </div>
-              <DayOnPhone className="-mb-24 justify-self-center" />
-            </article>
             {FEATURES.map(({ key, prop, look }) => (
               <article
                 key={key}
@@ -165,29 +164,25 @@ function ForSalons() {
           <section>
             <h2 className="text-h1">{t("plans_title")}</h2>
             <p className="mt-2 text-lg text-muted-foreground">{t("plans_sub")}</p>
-            <ul className="mt-6 grid gap-4 md:grid-cols-3 md:gap-5">
-              {plans.map((plan) => (
-                <li key={plan.plan_key} className="flex flex-col rounded-4xl border bg-card p-6">
-                  <h3 className="text-h3">{(lang === "ar" && plan.name_ar) || plan.name}</h3>
-                  <p className="mt-3 flex flex-wrap items-baseline gap-x-2">
-                    <span className="text-stat">
-                      {plan.monthly_price > 0
-                        ? formatMoney(plan.monthly_price, plan.currency, lang)
-                        : t("plan_free")}
-                    </span>
-                    {plan.monthly_price > 0 && (
-                      <span className="text-muted-foreground">{td("plan_month")}</span>
-                    )}
-                  </p>
-                  <p className="mt-4 flex items-start gap-2 text-lg">
-                    <Check aria-hidden className="mt-1 size-5 shrink-0" />
-                    {plan.staff_limit
-                      ? td("plan_people", { v1: plan.staff_limit })
-                      : td("plan_no_limit")}
-                  </p>
-                </li>
-              ))}
-            </ul>
+            <div className="mt-6 space-y-6">
+              <IntervalSwitch plans={plans} value={interval} onChange={setInterval} />
+              <PlanCards
+                plans={plans}
+                interval={interval}
+                intro
+                best="professional"
+                bestLabel={td("plan_best_new")}
+              >
+                {(_, isBest) => (
+                  <Button variant={isBest ? "lime" : "outline"} size="lg" asChild>
+                    <Link to="/business/signup">
+                      {freeDays > 0 ? t("plan_try", { v1: freeDays }) : t("cta")}
+                    </Link>
+                  </Button>
+                )}
+              </PlanCards>
+              <AllIncluded />
+            </div>
           </section>
         )}
 
@@ -234,57 +229,6 @@ function Start({ label, proLabel, trial }: { label: string; proLabel?: string; t
         )}
       </div>
       {trial && <p className="mt-3 font-semibold text-white/90">{trial}</p>}
-    </div>
-  );
-}
-
-const DEMO = [
-  { time: "09:30", key: "demo_1", who: "Yanis", look: "bg-secondary" },
-  { time: "11:00", key: "demo_2", who: "Lina", look: "bg-pink-soft" },
-  { time: "13:30", key: "demo_3", who: "Sarah", look: "bg-lime-subtle", paid: true },
-  { time: "15:00", key: "demo_4", who: "Inès", look: "bg-secondary" },
-] as const;
-
-/** A drawing of the owner's day, with made-up first names. Decoration only. */
-function DayOnPhone({ className }: { className?: string }) {
-  const { t } = useTranslation("landing");
-  return (
-    <div
-      aria-hidden
-      className={cn(
-        "relative w-72 select-none rounded-[2.75rem] bg-[#0b1512] p-2.5 text-start text-foreground shadow-elevation-high",
-        className,
-      )}
-    >
-      <div className="h-[29rem] overflow-hidden rounded-[2.2rem] bg-background px-4 pt-7">
-        <p className="text-h2">{t("today")}</p>
-        <p className="text-muted-foreground">{t("demo_count")}</p>
-        <ul className="mt-4 space-y-2">
-          {DEMO.map((visit) => (
-            <li key={visit.key} className={cn("rounded-2xl p-3", visit.look)}>
-              <p className="flex justify-between font-semibold">
-                <span>{t(visit.key)}</span>
-                <span dir="ltr" className="tabular-nums">
-                  {visit.time}
-                </span>
-              </p>
-              <p className="flex justify-between text-sm text-foreground/75">
-                <span>{visit.who}</span>
-                {"paid" in visit && <span>{t("demo_paid")}</span>}
-              </p>
-            </li>
-          ))}
-        </ul>
-      </div>
-      <div className="absolute -start-10 top-24 hidden w-60 items-center gap-3 rounded-3xl bg-white p-3 shadow-elevation-high sm:flex">
-        <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-lime text-lime-foreground">
-          <Bell className="size-6" />
-        </span>
-        <span>
-          <span className="block font-semibold leading-tight">{t("demo_new")}</span>
-          <span className="text-sm text-muted-foreground">{t("demo_new_sub")}</span>
-        </span>
-      </div>
     </div>
   );
 }

@@ -27,16 +27,33 @@ export function planIsOver(sub: PlanState, now = Date.now()): boolean {
   return Date.parse(sub.current_period_end) + grace * DAY < now;
 }
 
-const add = (from: Date, interval: "monthly" | "yearly") => {
+const add = (from: Date, months: number) => {
   const to = new Date(from);
-  if (interval === "yearly") to.setUTCFullYear(to.getUTCFullYear() + 1);
-  else to.setUTCMonth(to.getUTCMonth() + 1);
+  to.setUTCMonth(to.getUTCMonth() + months);
   // 31 January and a month is the last day of February, not the 3rd of March.
   if (to.getUTCDate() !== from.getUTCDate()) to.setUTCDate(0);
   return to;
 };
 
-export type PlanQuote = { amount: number; credit: number; start: string; end: string };
+/** The small price of the first months, paid at once. Only for a salon that never paid a plan. */
+export type Intro = { price: number; months: number };
+
+export function introOf(plan: {
+  intro_price?: number | null;
+  intro_months?: number | null;
+}): Intro | null {
+  const price = Number(plan.intro_price ?? 0);
+  const months = Number(plan.intro_months ?? 0);
+  return price > 0 && months > 0 ? { price, months } : null;
+}
+
+export type PlanQuote = {
+  amount: number;
+  credit: number;
+  start: string;
+  end: string;
+  intro: Intro | null;
+};
 
 /**
  * What a plan costs now and which days it pays for. Free days and paid days are never lost: the
@@ -50,8 +67,13 @@ export function quotePlan(
   /** The last amount paid and the days it covers. Null during the trial. */
   paid: { amount: number; period_start: string; period_end: string } | null,
   now = new Date(),
+  offer: Intro | null = null,
 ): PlanQuote | null {
-  const price = Number(interval === "yearly" ? to.yearly_price : to.monthly_price);
+  const intro = paid || interval === "yearly" ? null : offer;
+  const months = interval === "yearly" ? 12 : (intro?.months ?? 1);
+  const price = intro
+    ? intro.price * intro.months
+    : Number(interval === "yearly" ? to.yearly_price : to.monthly_price);
   const end = sub.current_period_end ? new Date(sub.current_period_end) : now;
   const running = end > now && (sub.status === "active" || sub.status === "trialing");
   const keep = running && (sub.status === "trialing" || to.plan_key === sub.plan_key);
@@ -61,7 +83,8 @@ export function quotePlan(
       amount: price,
       credit: 0,
       start: start.toISOString(),
-      end: add(start, interval).toISOString(),
+      end: add(start, months).toISOString(),
+      intro,
     };
   }
   if (Number(to.monthly_price) < Number(sub.plan?.monthly_price ?? 0)) {
@@ -70,7 +93,8 @@ export function quotePlan(
       amount: price,
       credit: 0,
       start: end.toISOString(),
-      end: add(end, interval).toISOString(),
+      end: add(end, months).toISOString(),
+      intro,
     };
   }
   const from = Date.parse(paid.period_start);
@@ -81,6 +105,7 @@ export function quotePlan(
     amount: price - credit,
     credit,
     start: now.toISOString(),
-    end: add(now, interval).toISOString(),
+    end: add(now, months).toISOString(),
+    intro,
   };
 }

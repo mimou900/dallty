@@ -12,6 +12,7 @@ import { useBookingCustomer } from "@/features/booking/use-booking-customer";
 import { useApplyCoupon, useCoupon } from "@/features/booking/use-coupon";
 import { useBookingHold } from "@/features/booking/use-booking-hold";
 import { useWaitlist } from "@/features/booking/use-waitlist";
+import type { DepositRule } from "@/features/booking/deposit";
 import type { PayWith } from "@/features/payments/pay-with";
 import type { BusinessPageSearch } from "@/features/booking/booking-steps";
 import type { Business } from "@/features/business/fetch-business";
@@ -194,8 +195,10 @@ export function useBookingFlow(
   const listPrice = service ? Number(service.discount_price ?? service.price) : 0;
   const ownPrice = serviceId ? chosenMember?.own_prices[serviceId] : undefined;
   const noPrice = Boolean(service) && (ownPrice ?? listPrice) === 0;
-  const [chosenPay, setPayWith] = useState<PayWith>("salon");
-  const payWith = noPrice ? "salon" : chosenPay;
+  const [chosenPay, setPayWith] = useState<PayWith | null>(null);
+  // Known once a time is kept: this client pays a deposit first, so "at the salon" is not there.
+  const [deposit, setDeposit] = useState<DepositRule | null>(null);
+  const payWith = noPrice ? "salon" : (chosenPay ?? (deposit ? null : "salon"));
 
   const {
     hold,
@@ -223,8 +226,14 @@ export function useBookingFlow(
     promo,
     coupon,
     sayProblem,
-    payWith,
+    payWith: payWith ?? "salon",
   });
+  useEffect(() => {
+    setDeposit(hold?.deposit ?? null);
+    if (hold?.deposit) setPayWith((now) => (now === "salon" ? null : now));
+  }, [hold?.holdId, hold?.deposit]);
+  // A coupon that pays for everything leaves nothing to ask.
+  const owesDeposit = deposit && !(promo && promo.final <= 0) ? deposit : null;
   const applyCoupon = useApplyCoupon(couponLine, hold, changeHold);
   // Once a time is kept, its price is the one the server wrote down.
   const basePrice = hold?.totalPrice ?? ownPrice ?? listPrice;
@@ -252,8 +261,8 @@ export function useBookingFlow(
     Boolean(slot) && (!user || bookingPhase === "held" || bookingPhase === "holding"),
     // This step has its own buttons.
     false,
-    true,
-    true,
+    !owesDeposit || (payWith !== null && !noPrice),
+    !owesDeposit || (payWith !== null && !noPrice),
   ][step];
 
   function next() {
@@ -373,6 +382,7 @@ export function useBookingFlow(
     couponError,
     payWith,
     setPayWith,
+    deposit: owesDeposit,
     canContinue,
     next,
     back,

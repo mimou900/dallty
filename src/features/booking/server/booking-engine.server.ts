@@ -1,6 +1,8 @@
 import { couponProblemIn, discountOf } from "@/features/coupons/coupon";
 import type { Db } from "@/integrations/supabase/db";
 import { sanitizeDbError } from "@/lib/server/db-error.server";
+import { depositFor } from "@/features/booking/server/client-rules.server";
+import { isRealNumber } from "@/lib/phone";
 import { freeAt, isSalonCalendar } from "@/features/booking/any-specialist";
 import { isOpeningTime } from "@/features/booking/opening-times";
 
@@ -54,6 +56,15 @@ export async function assertCustomerAccount(supabase: Db, userId: string) {
   ) {
     throw new Error("CUSTOMER_ACCOUNT_REQUIRED");
   }
+}
+
+/** Before any appointment is made: a client's account, with a number the salon can call. */
+export async function assertCanBook(db: Db, userId: string) {
+  const [, { data: person }] = await Promise.all([
+    assertCustomerAccount(db, userId),
+    db.from("profiles").select("phone").eq("id", userId).maybeSingle(),
+  ]);
+  if (!isRealNumber(person?.phone ?? "")) throw new Error("PHONE_REQUIRED");
 }
 
 /**
@@ -551,6 +562,10 @@ export async function confirmCore(supabaseAdmin: Db, params: ConfirmParams) {
   }
   // Nothing left to pay means nothing to wait for.
   const payFirst = params.payOnline === true && finalPrice > 0;
+  // Too many cancelled or missed: only the deposit makes the appointment. A coupon that pays for
+  // everything leaves nothing to ask, but a price nobody knows does not.
+  if (!payFirst && (finalPrice > 0 || basePrice === 0) && (await depositFor(supabaseAdmin, hold)))
+    throw new Error("BOOKING_DEPOSIT_NEEDED");
 
   // The WHERE clause (status='held' AND hold_expires_at > now()) is the actual
   // concurrency-safe re-check, not the SELECT above — the SELECT is only for a friendly

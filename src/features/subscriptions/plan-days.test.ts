@@ -58,6 +58,26 @@ describe("quotePlan", () => {
     expect(quotePlan(soon, starter, "monthly", paid, now)?.start).toBe(day(6));
   });
 
+  it("gives the first months at the small price, once and after the free days", () => {
+    const trial = sub({ status: "trialing", current_period_end: day(5) });
+    const offer = { price: 100, months: 3 };
+    expect(quotePlan(trial, starter, "monthly", null, now, offer)).toMatchObject({
+      amount: 300,
+      start: day(5),
+      end: "2027-04-15T12:00:00.000Z",
+      intro: offer,
+    });
+    expect(quotePlan(trial, starter, "yearly", null, now, offer)).toMatchObject({
+      amount: 15000,
+      intro: null,
+    });
+    const paid = { amount: 1500, period_start: day(-10), period_end: day(20) };
+    expect(quotePlan(sub(), starter, "monthly", paid, now, offer)).toMatchObject({
+      amount: 1500,
+      intro: null,
+    });
+  });
+
   it("ends a month later on a day that exists", () => {
     const at = new Date("2027-01-31T10:00:00Z");
     const quote = quotePlan(sub({ current_period_end: null }), starter, "monthly", null, at);

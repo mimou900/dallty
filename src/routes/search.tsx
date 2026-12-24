@@ -35,7 +35,7 @@ import { useBusinessFilterExtras } from "@/features/search/use-business-filter-e
 import { categorySuits, receives } from "@/features/business/audience";
 import { useBusinessGalleries } from "@/features/business/use-business-galleries";
 import { useBreakpoint } from "@/hooks/use-breakpoint";
-import { useSearchResults, type ViewportBounds } from "@/features/search/use-search-results";
+import { useSearchResults } from "@/features/search/use-search-results";
 import { haversineKm, useUserLocation } from "@/features/search/use-user-location";
 import { inCommune, provinceOfCity, provincesFor } from "@/features/search/arab-cities";
 import { getTravelTimes } from "@/features/search/api/geo.functions";
@@ -149,13 +149,6 @@ function SearchPage() {
   const { t } = useTranslation(["marketplace", "common"]);
   const [filterOpen, setFilterOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  // Map's "Search this area" (brief §10-12) — the viewport actually
-  // committed to the search query, distinct from the map's live/uncommitted
-  // pan position (tracked inside ResultsMap itself). Cleared whenever the
-  // customer changes the search context some other way (a new city, a new
-  // service, ...) so a stale viewport never silently overrides a fresh
-  // search — that reset lives in the effect below.
-  const [mapBounds, setMapBounds] = useState<ViewportBounds | undefined>(undefined);
   const isDesktop = useBreakpoint() === "desktop";
   const country = getDefaultCountry().iso_code;
 
@@ -163,15 +156,6 @@ function SearchPage() {
   const fetchTravel = useServerFn(getTravelTimes);
   const searchProfessionalsFn = useServerFn(searchProfessionals);
   const categories = useCategories();
-
-  // A committed map viewport only makes sense for the search context it was
-  // drawn for — changing the city/service/category/sort/mode some other way
-  // (location picker, filter drawer, mode toggle) abandons it so the next
-  // search runs the plain country+filters query again, not a now-unrelated
-  // old bounding box.
-  useEffect(() => {
-    setMapBounds(undefined);
-  }, [params.city, params.state, params.service, params.category, params.sort, params.mode]);
 
   function update(patch: Partial<SearchParams>) {
     void navigate({ search: (prev: SearchParams) => ({ ...prev, ...patch }), replace: true });
@@ -270,7 +254,6 @@ function SearchPage() {
     who: params.gender,
     pageSize: 16,
     firstPage: Route.useLoaderData(),
-    bounds: mapBounds,
   });
 
   const professionalsQuery = useQuery({
@@ -388,6 +371,16 @@ function SearchPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params.sort]);
 
+  // A map is about where you are, so opening it asks, once. Whoever said no before is not asked
+  // again: the map offers it instead.
+  const askedOnMap = useRef(false);
+  useEffect(() => {
+    if (!params.map || params.mode !== "establishments" || askedOnMap.current) return;
+    askedOnMap.current = true;
+    if (!geo.coords) void geo.request(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params.map, params.mode]);
+
   // Infinite loading sentinel.
   const sentinelRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -422,6 +415,11 @@ function SearchPage() {
     results.isError,
     results.businesses.length,
   ]);
+
+  const nearestId = finalBusinesses.reduce<{ id: string; km: number } | null>((best, b) => {
+    const km = travelMap.get(b.id)?.km;
+    return km != null && (!best || km < best.km) ? { id: b.id, km } : best;
+  }, null)?.id;
 
   const activeFilterCount =
     (params.sort !== "best-match" ? 1 : 0) +
@@ -500,7 +498,12 @@ function SearchPage() {
         selectedId={selectedId}
         onSelect={selectOnMap}
         onLocate={() => geo.request()}
-        onSearchThisArea={setMapBounds}
+        askLocation={!geo.coords && geo.status !== "unsupported"}
+        locating={geo.status === "prompting"}
+        context={{
+          key: [params.state, params.city, params.service, params.category].join("|"),
+          place: Boolean(params.state || params.city),
+        }}
       />
     </Suspense>
   );
@@ -548,6 +551,7 @@ function SearchPage() {
                   travel={travelMap.get(b.id)}
                   priority={i === 0}
                   highlighted={isMapView && b.id === selectedId}
+                  nearest={b.id === nearestId}
                 />
               </div>
             ))
@@ -690,25 +694,27 @@ function SearchPage() {
         {places && !phoneMap && (
           <ul
             ref={categoryRow}
-            className="scrollbar-hide -mx-4 mb-2 flex h-12 items-center gap-1.5 overflow-x-auto px-4 sm:-mx-6 sm:px-6"
+            className="scrollbar-hide -mx-4 mb-4 flex gap-1 overflow-x-auto border-b px-4 sm:-mx-6 sm:px-6"
           >
             {shownCategories?.map((c) => {
               const on = params.category === c.default_name;
               return (
                 <li key={c.id} className="shrink-0">
-                  <Chip
-                    active={on}
+                  <button
+                    type="button"
+                    aria-pressed={on}
                     onClick={() =>
                       update({ category: on ? "" : c.default_name, service: "", type: "" })
                     }
+                    className={`flex h-full min-w-19 flex-col items-center gap-0.5 border-b-3 px-2 pb-2 pt-1.5 text-sm font-semibold transition-colors ${
+                      on
+                        ? "border-primary"
+                        : "border-transparent text-foreground/75 hover:border-border hover:text-foreground"
+                    }`}
                   >
-                    <PropImage
-                      name={propForCategory(c.default_name)}
-                      eager
-                      className="-ms-1.5 size-7"
-                    />
-                    {categoryName(c, lang)}
-                  </Chip>
+                    <PropImage name={propForCategory(c.default_name)} eager className="size-10" />
+                    <span className="whitespace-nowrap">{categoryName(c, lang)}</span>
+                  </button>
                 </li>
               );
             })}

@@ -35,50 +35,57 @@ export function BookingDone({
   const confirmed = status === "confirmed";
 
   return (
-    <div className="fixed inset-0 z-[100] overflow-y-auto bg-background">
-      <div className="mx-auto flex min-h-full max-w-md flex-col justify-center px-4 py-8">
-        <PropImage
-          name={confirmed ? confirmedProp : "no-alerts"}
-          eager
-          className="mx-auto size-52 [mask-image:linear-gradient(to_right,transparent,#000_10%)] sm:size-60"
-        />
-        <h1 ref={title} tabIndex={-1} className="mt-4 text-center text-h1 outline-none">
-          {t(confirmed ? "done.confirmed_title" : "done.request_title")}
-        </h1>
+    // Three parts, so the buttons are on the screen whatever its size: only the middle scrolls.
+    <div className="fixed inset-0 z-[100] flex h-dvh flex-col bg-background">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <div className="mx-auto flex min-h-full max-w-md flex-col justify-center px-4 py-4">
+          <PropImage
+            name={confirmed ? confirmedProp : "no-alerts"}
+            eager
+            className="mx-auto size-[clamp(5.5rem,24dvh,15rem)] [mask-image:linear-gradient(to_right,transparent,#000_10%)]"
+          />
+          <h1 ref={title} tabIndex={-1} className="mt-2 text-center text-h1 outline-none">
+            {t(confirmed ? "done.confirmed_title" : "done.request_title")}
+          </h1>
 
-        <div className="mt-6 overflow-hidden rounded-3xl border bg-card">
-          <StatusBanner status={status} />
-          <ul className="space-y-3 p-5">
-            <li className="flex gap-3 text-lg font-semibold">
-              <CalendarDays aria-hidden className="mt-1 size-5 shrink-0" />
-              <span className="first-letter:uppercase">{when}</span>
-            </li>
-            <li className="flex gap-3">
-              <Scissors aria-hidden className="mt-0.5 size-5 shrink-0" />
-              {service}
-            </li>
-            <li className="flex gap-3">
-              <MapPin aria-hidden className="mt-0.5 size-5 shrink-0" />
-              {place}
-            </li>
-            <li className="flex gap-3">
-              <Wallet aria-hidden className="mt-0.5 size-5 shrink-0" />
-              {price}
-            </li>
-          </ul>
-          <p className="border-t px-5 py-3 text-sm text-muted-foreground">
-            {t("customer.reference_label")} {reference}
-          </p>
+          <div className="mt-4 overflow-hidden rounded-3xl border bg-card">
+            <StatusBanner status={status} />
+            <ul className="space-y-2 p-4">
+              <li className="flex gap-3 text-lg font-semibold">
+                <CalendarDays aria-hidden className="mt-1 size-5 shrink-0" />
+                <span className="first-letter:uppercase">{when}</span>
+              </li>
+              <li className="flex gap-3">
+                <Scissors aria-hidden className="mt-0.5 size-5 shrink-0" />
+                {service}
+              </li>
+              <li className="flex gap-3">
+                <MapPin aria-hidden className="mt-0.5 size-5 shrink-0" />
+                {place}
+              </li>
+              <li className="flex gap-3">
+                <Wallet aria-hidden className="mt-0.5 size-5 shrink-0" />
+                {price}
+              </li>
+            </ul>
+            <p className="border-t px-4 py-2.5 text-sm text-muted-foreground">
+              {t("customer.reference_label")} {reference}
+            </p>
+          </div>
         </div>
+      </div>
 
-        <Button asChild variant="lime" size="lg" className="mt-6 w-full">
-          <Link to="/bookings" search={{ open: bookingId }}>
-            {t("done.see_booking")}
-          </Link>
-        </Button>
-        <Button asChild variant="ghost" size="lg" className="mt-2 w-full">
-          <Link to="/">{tc("back_to_home")}</Link>
-        </Button>
+      <div className="shrink-0 border-t bg-background px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
+        <div className="mx-auto grid max-w-md gap-1">
+          <Button asChild variant="lime" size="lg" className="w-full">
+            <Link to="/bookings" search={{ open: bookingId }}>
+              {t("done.see_booking")}
+            </Link>
+          </Button>
+          <Button asChild variant="ghost" className="w-full">
+            <Link to="/">{tc("back_to_home")}</Link>
+          </Button>
+        </div>
       </div>
     </div>
   );

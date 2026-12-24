@@ -10,7 +10,13 @@ import {
 } from "@/features/payments/online-methods";
 import { inEuros } from "@/features/payments/server/money-settings.server";
 import { isRealNumber } from "@/lib/phone";
-import { confirmCore, payingUntil } from "@/features/booking/server/booking-engine.server";
+import { depositOf } from "@/features/booking/deposit";
+import {
+  assertCanBook,
+  confirmCore,
+  payingUntil,
+} from "@/features/booking/server/booking-engine.server";
+import { depositFor } from "@/features/booking/server/client-rules.server";
 import { emitFinancialEvent } from "@/features/payments/server/financial-event.server";
 import {
   computeStaffEarning,
@@ -270,11 +276,18 @@ export async function paymentOf(db: Db, bookingId: string, userId: string) {
   const states = await openBills(db, bookingId).catch(() => []);
   const booking = states.some(({ state }) => state === "paid") ? (await mine()).data! : before;
   const over = booking.status === "held" && Date.parse(booking.hold_expires_at ?? "") <= Date.now();
+  const total = Number(booking.total_price);
+  const rule =
+    booking.status === "held" && !over
+      ? await depositFor(db, { id: booking.id, customer_id: userId })
+      : null;
   return {
+    /** Asked now, the rest at the salon: this client cancelled too often or did not come. */
+    deposit: rule && { ...rule, amount: depositOf(rule, total) },
     status: over ? ("expired" as const) : booking.status,
     paid: booking.payment_status === "paid",
     partly: booking.payment_status === "partially_paid",
-    total: Number(booking.total_price),
+    total,
     currency: booking.businesses?.currency ?? "DZD",
     slug: booking.businesses?.slug ?? null,
   };
@@ -302,6 +315,7 @@ export async function payAtSalon(db: Db, bookingId: string, userId: string) {
   const booking = await mine();
   if (booking.status === "expired") throw new Error("HOLD_EXPIRED");
   if (booking.status !== "held") return { status: booking.status };
+  await assertCanBook(db, userId);
   const made = await confirmCore(db, {
     holdId: bookingId,
     couponCode: booking.promotions?.code ?? undefined,
@@ -363,8 +377,11 @@ export async function startPayment(
   const earlier = await openBills(db, booking.id);
   if (earlier.some(({ state }) => state === "paid")) return null;
 
-  const amount =
-    Math.round((Number(booking.total_price) - (await alreadyPaid(db, booking.id))) * 100) / 100;
+  const total = Number(booking.total_price);
+  const rule = booking.status === "held" ? await depositFor(db, booking) : null;
+  const amount = rule
+    ? depositOf(rule, total)
+    : Math.round((total - (await alreadyPaid(db, booking.id))) * 100) / 100;
   if (amount <= 0) throw new Error("BOOKING_NOT_PAYABLE");
   const euros = p.method === "card" && currency === "DZD" ? await inEuros(db, amount) : null;
 
@@ -399,6 +416,7 @@ export async function startPayment(
       method_code: p.method,
       currency,
       expected_amount: amount,
+      ...(rule && { is_deposit: true }),
       ...(euros && { charged_amount: euros.total, charged_currency: "EUR" }),
     })
     .select("id")

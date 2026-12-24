@@ -242,5 +242,20 @@
   "geo_lost_title": "Nous ne trouvons pas votre position",
   "geo_lost_text": "Vérifiez que la localisation est activée sur votre téléphone, puis réessayez.",
   "geo_again": "C'est fait, réessayer",
-  "geo_not_now": "Pas maintenant"
+  "geo_not_now": "Pas maintenant",
+  "map_in_view_one": "1 salon ici",
+  "map_in_view_many": "{{v1}} salons ici",
+  "map_none_here": "Pas encore de salon ici",
+  "map_go_nearest": "Voir les plus proches",
+  "map_ask_title": "Voyez les salons autour de vous",
+  "map_ask_btn": "Activer ma position",
+  "map_you": "Vous êtes ici",
+  "tag_favourite": "Préféré des clients",
+  "tag_nearest": "Le plus proche",
+  "where_salons": "Là où sont les salons",
+  "trust_free": "Réserver est gratuit",
+  "trust_time": "Jour et nuit, sans appeler",
+  "trust_pay": "Payez au salon ou en ligne",
+  "open_now_title": "Ouverts en ce moment",
+  "in_area": "Salons à {{v1}}"
 }

@@ -1,11 +1,13 @@
+import type { ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Star } from "@/components/icons";
+import { Heart, MapPin, Star } from "@/components/icons";
 
 import { VerifiedBadge } from "@/components/shared/verified-badge";
 import type { Lang } from "@/lib/dallty-content";
 import type { LiveBusiness } from "@/features/business/use-live-businesses";
 import { useCatalogLabels } from "@/features/business/catalog-labels";
 import { useTranslation } from "@/lib/i18n/hooks";
+import { isFavourite } from "@/features/business/favourite";
 import { FavoriteButton } from "@/features/business/components/favorite-button";
 import { ResultGallery, type GalleryImage } from "@/features/search/components/result-gallery";
 import { Skeleton } from "@/components/shared/skeleton";
@@ -59,6 +61,7 @@ export function BusinessCard({
   travel,
   priority,
   highlighted,
+  nearest,
 }: {
   business: LiveBusiness;
   lang: Lang;
@@ -70,6 +73,8 @@ export function BusinessCard({
   priority?: boolean;
   /** Its pin is selected on the map. */
   highlighted?: boolean;
+  /** Of all the salons shown, the closest to the visitor. */
+  nearest?: boolean;
 }) {
   const { shopType } = useCatalogLabels();
   const { t } = useTranslation("marketplace");
@@ -99,6 +104,19 @@ export function BusinessCard({
           }
         />
         <span className="pointer-events-none absolute start-3 top-3 flex flex-wrap items-center gap-1.5 pe-12">
+          {isFavourite(business) ? (
+            <Tag>
+              <Heart weight="fill" className="size-4 text-pink-strong" />
+              {t("tag_favourite")}
+            </Tag>
+          ) : (
+            nearest && (
+              <Tag>
+                <MapPin className="size-4" />
+                {t("tag_nearest")}
+              </Tag>
+            )
+          )}
           {offer && (
             <span className="rounded-full bg-lime px-2.5 py-1 text-sm font-semibold leading-5 text-lime-foreground">
               {t("badge_offer")}
@@ -148,6 +166,14 @@ export function BusinessCard({
         )}
       </Link>
     </article>
+  );
+}
+
+function Tag({ children }: { children: ReactNode }) {
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full bg-card px-2.5 py-1 text-sm font-semibold leading-5 shadow-soft">
+      {children}
+    </span>
   );
 }
 

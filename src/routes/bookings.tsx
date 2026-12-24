@@ -35,6 +35,7 @@ import {
 import { StatusTabs } from "@/features/booking/components/booking-status-tabs";
 import { NextAppointmentCard } from "@/features/booking/components/next-appointment-card";
 import { reportCancelled } from "@/features/booking/api/booking-engine.functions";
+import { RulesNote } from "@/features/booking/components/rules-note";
 import { BookingDetailDrawer } from "@/features/booking/components/booking-detail-drawer";
 import { Section } from "@/features/booking/components/booking-section";
 
@@ -441,6 +442,7 @@ function BookingsPage() {
                   </p>
                 </div>
               )}
+              {pendingCancel && <RulesNote bookingId={pendingCancel.id} cancelling />}
             </div>
             <AlertDialogFooter className="flex-col-reverse gap-2 border-t p-4 sm:flex-col-reverse">
               <AlertDialogCancel
