@@ -551,7 +551,9 @@ export async function confirmCore(supabaseAdmin: Db, params: ConfirmParams) {
   // The WHERE clause (status='held' AND hold_expires_at > now()) is the actual
   // concurrency-safe re-check, not the SELECT above — the SELECT is only for a friendly
   // error message. If two confirm calls raced for the same hold, only one UPDATE matches.
-  const { data: updated, error: updateErr } = await supabaseAdmin
+  // The same goes for the price: a coupon can move the hold to someone else at another price in
+  // between, and then nothing matches.
+  let confirming = supabaseAdmin
     .from("bookings")
     .update({
       ...(payFirst
@@ -569,7 +571,12 @@ export async function confirmCore(supabaseAdmin: Db, params: ConfirmParams) {
     } as never)
     .eq("id", hold.id)
     .eq("status", "held")
-    .gt("hold_expires_at", new Date().toISOString())
+    .eq("total_price", hold.total_price)
+    .gt("hold_expires_at", new Date().toISOString());
+  confirming = hold.staff_id
+    ? confirming.eq("staff_id", hold.staff_id)
+    : confirming.is("staff_id", null);
+  const { data: updated, error: updateErr } = await confirming
     .select("id, reference, starts_at, ends_at, status, total_price")
     .single();
   // The database refuses a booking over the limits (see enforce_booking_limits).

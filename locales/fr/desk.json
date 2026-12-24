@@ -480,5 +480,7 @@
   "cpn_need_value": "Écrivez combien il enlève.",
   "cpn_taken": "Ce code existe déjà dans ce salon.",
   "cpn_in_use": "Quelqu'un l'a utilisé. Arrêtez-le plutôt.",
-  "cal_day": "Jour"
+  "cal_day": "Jour",
+  "place_confirm": "Ce salon vous a ajouté. Vous y travaillez ?",
+  "place_yes": "Oui, j'y travaille"
 }

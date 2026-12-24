@@ -6,7 +6,7 @@ import { Check, ChevronRight, Loader, Plus } from "@/components/icons";
 
 import { Choice, Problem } from "@/features/desk/components/form-parts";
 import { JoinRequests } from "@/features/desk/components/join-requests";
-import { saveMyServices } from "@/features/desk/api/staff-access.functions";
+import { acceptPlace, saveMyServices } from "@/features/desk/api/staff-access.functions";
 import { money, useManagedBusinesses } from "@/features/desk/queries/businesses";
 import { useMyJoinRequests, useMyPlaces } from "@/features/desk/queries/staff";
 import {
@@ -37,6 +37,12 @@ function MySalonsPage() {
   const links = useStaffServices(ids);
   const salons = useManagedBusinesses().data ?? [];
   const [openId, setOpenId] = useState<string | null>(null);
+  const queryClient = useQueryClient();
+  const accept = useMutation({
+    mutationFn: (staffId: string) => acceptPlace({ data: { staffId } }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["my-places"] }),
+    onError: () => toast.error(t("error")),
+  });
 
   if (isLoading || requests.isLoading || services.isLoading || links.isLoading)
     return <ListSkeleton />;
@@ -64,7 +70,24 @@ function MySalonsPage() {
               : [];
           });
           return (
-            <li key={p.id}>
+            <li key={p.id} className="space-y-2">
+              {!p.invite_accepted_at && (
+                <div className="space-y-3 rounded-3xl bg-secondary p-4">
+                  <p className="text-lg">
+                    <strong>{p.salon}</strong>
+                    <br />
+                    {t("place_confirm")}
+                  </p>
+                  <Button
+                    size="lg"
+                    className="w-full"
+                    disabled={accept.isPending}
+                    onClick={() => accept.mutate(p.id)}
+                  >
+                    {t("place_yes")}
+                  </Button>
+                </div>
+              )}
               <button
                 type="button"
                 onClick={() => setOpenId(p.id)}

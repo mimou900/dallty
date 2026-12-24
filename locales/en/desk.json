@@ -480,5 +480,7 @@
   "cpn_need_value": "Write how much it takes off.",
   "cpn_taken": "This code already exists at this salon.",
   "cpn_in_use": "Someone has used it. Stop it instead.",
-  "cal_day": "Day"
+  "cal_day": "Day",
+  "place_confirm": "This salon added you. Do you work there?",
+  "place_yes": "Yes, I work there"
 }

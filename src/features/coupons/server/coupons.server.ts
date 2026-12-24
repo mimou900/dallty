@@ -115,6 +115,13 @@ export async function tryCoupon(
 
   let move: { staffId: string; endsAt: string; minutes: number } | null = null;
   if (switches && person) {
+    const { data: items, error: itemsError } = await db
+      .from("booking_items")
+      .select("id")
+      .eq("booking_id", hold.id);
+    if (itemsError) throw new Error(sanitizeDbError(itemsError));
+    // Moving works for one service. With several, the price and the time are not only this one's.
+    if (items.length !== 1) return { problem: "COUPON_PERSON_SERVICE" as const, person };
     const able = await eligibleStaffIds(db, hold.business_id, hold.branch_id!, [hold.service_id]);
     if (!able.includes(person.id)) return { problem: "COUPON_PERSON_SERVICE" as const, person };
     const start = Date.parse(hold.starts_at);

@@ -140,11 +140,45 @@ REVOKE ALL ON FUNCTION public.check_rate_limit(text, int, int) FROM PUBLIC, anon
 GRANT EXECUTE ON FUNCTION public.check_rate_limit(text, int, int) TO service_role;
 
 -- 4. A professional has one place in the team of each salon they work in, and one body.
+-- Only places they agreed to count (`staff.invite_accepted_at`): a salon can add anyone's email,
+-- and must not fill, or learn, that person's times somewhere else. So a browser never writes who
+-- an entry of the team belongs to, nor that they agreed.
+CREATE OR REPLACE FUNCTION public.guard_staff_link()
+RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE
+  old_user uuid;
+  old_accepted timestamptz;
+BEGIN
+  IF TG_OP = 'UPDATE' THEN
+    old_user := OLD.user_id;
+    old_accepted := OLD.invite_accepted_at;
+  END IF;
+  IF auth.uid() IS NOT NULL AND (
+    (NEW.user_id IS NOT NULL AND NEW.user_id IS DISTINCT FROM old_user)
+    OR (NEW.invite_accepted_at IS NOT NULL AND NEW.invite_accepted_at IS DISTINCT FROM old_accepted)
+  ) THEN
+    RAISE EXCEPTION 'NOT_AUTHORIZED';
+  END IF;
+  -- Someone else's yes does not count for the new account.
+  IF TG_OP = 'UPDATE' AND NEW.user_id IS DISTINCT FROM old_user
+    AND NEW.invite_accepted_at IS NOT DISTINCT FROM old_accepted THEN
+    NEW.invite_accepted_at := NULL;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.guard_staff_link() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS staff_guard_link ON public.staff;
+CREATE TRIGGER staff_guard_link BEFORE INSERT OR UPDATE ON public.staff
+FOR EACH ROW EXECUTE FUNCTION public.guard_staff_link();
+
 CREATE OR REPLACE FUNCTION public.same_person(_staff_id uuid)
 RETURNS uuid[]
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
-  SELECT array_agg(o.id) || _staff_id FROM staff s
+  SELECT array_agg(o.id) FILTER (WHERE o.id IS NOT NULL) || _staff_id FROM staff s
   LEFT JOIN staff o ON o.user_id = s.user_id
+    AND s.invite_accepted_at IS NOT NULL AND o.invite_accepted_at IS NOT NULL
   WHERE s.id = _staff_id
 $$;
 REVOKE ALL ON FUNCTION public.same_person(uuid) FROM PUBLIC, anon, authenticated;
@@ -161,12 +195,14 @@ BEGIN
       IS NOT DISTINCT FROM (OLD.staff_id, OLD.starts_at, OLD.ends_at) THEN
     RETURN NEW;
   END IF;
-  SELECT user_id INTO person FROM staff WHERE id = NEW.staff_id;
+  SELECT user_id INTO person FROM staff
+  WHERE id = NEW.staff_id AND invite_accepted_at IS NOT NULL;
   IF person IS NULL THEN RETURN NEW; END IF;
   PERFORM pg_advisory_xact_lock(hashtextextended('person:' || person, 0));
   IF EXISTS (
     SELECT 1 FROM bookings b JOIN staff s ON s.id = b.staff_id
-    WHERE s.user_id = person AND b.staff_id <> NEW.staff_id AND b.id <> NEW.id
+    WHERE s.user_id = person AND s.invite_accepted_at IS NOT NULL
+      AND b.staff_id <> NEW.staff_id AND b.id <> NEW.id
       AND (b.status IN ('pending', 'confirmed') OR (b.status = 'held' AND b.hold_expires_at > now()))
       AND tstzrange(b.starts_at, b.ends_at, '[)') && tstzrange(NEW.starts_at, NEW.ends_at, '[)')
   ) THEN

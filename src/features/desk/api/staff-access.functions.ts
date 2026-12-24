@@ -105,7 +105,13 @@ export const inviteStaffMember = createServerFn({ method: "POST" })
 
     const { error: linkError } = await supabaseAdmin
       .from("staff")
-      .update({ email, user_id: userId, invited_at: new Date().toISOString() })
+      .update({
+        email,
+        user_id: userId,
+        invited_at: new Date().toISOString(),
+        // Another account has not agreed to anything yet (see `acceptPlace`).
+        ...(member.user_id !== userId && { invite_accepted_at: null }),
+      })
       .eq("id", member.id);
     if (linkError) throw new Error(sanitizeDbError(linkError));
 
@@ -348,6 +354,27 @@ const placeInput = z.object({
     .min(1)
     .max(200),
 });
+
+/**
+ * A professional says they do work in a salon that added them. Until then that salon's
+ * appointments never touch their calendar in another one: anyone can type someone's email.
+ */
+export const acceptPlace = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input: unknown) => z.object({ staffId: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: accepted, error } = await supabaseAdmin
+      .from("staff")
+      .update({ invite_accepted_at: new Date().toISOString() })
+      .eq("id", data.staffId)
+      .eq("user_id", context.userId)
+      .eq("is_active", true)
+      .select("id");
+    if (error) throw new Error(sanitizeDbError(error));
+    if (!accepted.length) throw new Error("NOT_AUTHORIZED");
+    return { ok: true };
+  });
 
 /** What a professional does in one of their salons, and at what price. Other salons keep theirs. */
 export const saveMyServices = createServerFn({ method: "POST" })

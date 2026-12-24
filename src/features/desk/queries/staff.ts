@@ -22,7 +22,9 @@ export function useMyPlaces() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("staff")
-        .select("id, business_id, full_name, title, avatar_url, is_active, businesses(name)")
+        .select(
+          "id, business_id, full_name, title, avatar_url, is_active, invite_accepted_at, businesses(name)",
+        )
         .eq("user_id", user!.id)
         .order("created_at");
       if (error) throw error;
