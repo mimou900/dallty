@@ -1,19 +1,30 @@
 import { useState } from "react";
 
-import { ChevronDown } from "@/components/icons";
-import { asOptions, SelectField } from "@/components/shared/select-field";
-import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
-import { timeList, useDeskDate } from "@/features/desk/desk-date";
+import { Check } from "@/components/icons";
+import { OnOff } from "@/features/desk/components/form-parts";
+import {
+  HoursBar,
+  showSpan,
+  toMinutes,
+  toTime,
+  type Span,
+} from "@/features/desk/components/hours-bar";
+import { useDeskDate } from "@/features/desk/desk-date";
 import { useTranslation } from "@/lib/i18n/hooks";
 import { cn } from "@/lib/utils";
 
-export type Hours = { weekday: number; is_closed: boolean; opens_at: string; closes_at: string };
+export type Hours = {
+  weekday: number;
+  is_closed: boolean;
+  opens_at: string;
+  closes_at: string;
+  /** Only for someone's working hours: a salon itself has none. */
+  pause?: Span | null;
+};
 
 export const FRIDAY = 5;
-const SUNDAY = 0;
 
-/** What most salons choose, so nobody has to look through a list of forty-eight times. */
+/** What most salons choose: one tap, then slide if it is a little different. */
 const IDEAS = [
   ["09:00", "18:00"],
   ["09:00", "19:00"],
@@ -30,190 +41,190 @@ export function newWeek(): Hours[] {
   }));
 }
 
-function Chip({
-  on,
-  disabled,
-  onClick,
-  children,
-}: {
-  on: boolean;
-  disabled?: boolean;
-  onClick: () => void;
-  children: string;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={on}
-      disabled={disabled}
-      onClick={onClick}
-      className={cn(
-        "press min-h-12 rounded-full border px-4 font-semibold tabular-nums",
-        on ? "border-primary bg-primary text-primary-foreground" : "bg-card",
-      )}
-    >
-      {children}
-    </button>
-  );
+const span = (day: Hours): Span => ({ from: day.opens_at, to: day.closes_at });
+const sameSpan = (a?: Span | null, b?: Span | null) => a?.from === b?.from && a?.to === b?.to;
+
+/** An hour in the middle of the day, on the half hour. */
+function middle({ from, to }: Span): Span {
+  const start = Math.round((toMinutes(from) + toMinutes(to) - 60) / 2 / 30) * 30;
+  const lunch = 13 * 60;
+  const best = lunch >= toMinutes(from) + 60 && lunch + 120 <= toMinutes(to) ? lunch : start;
+  return { from: toTime(best), to: toTime(best + 60) };
 }
 
-/** One tap sets the same hours on every open day. */
-export function HourIdeas({
-  value,
-  disabled,
-  onPick,
-}: {
-  value: { from: string; to: string } | null;
-  disabled?: boolean;
-  onPick: (from: string, to: string) => void;
-}) {
-  const { t } = useTranslation("desk");
-  return (
-    <fieldset>
-      <legend className="mb-2 text-lg font-semibold">{t("hours_ideas")}</legend>
-      <div className="flex flex-wrap gap-2" dir="ltr">
-        {IDEAS.map(([from, to]) => (
-          <Chip
-            key={from + to}
-            disabled={disabled}
-            on={value?.from === from && value.to === to}
-            onClick={() => onPick(from, to)}
-          >{`${from} – ${to}`}</Chip>
-        ))}
-      </div>
-    </fieldset>
-  );
-}
+const inside = (pause: Span | null | undefined, hours: Span) =>
+  pause &&
+  toMinutes(pause.from) >= toMinutes(hours.from) &&
+  toMinutes(pause.to) <= toMinutes(hours.to)
+    ? pause
+    : null;
 
-export function Week({ week, onChange }: { week: Hours[]; onChange: (week: Hours[]) => void }) {
+/**
+ * Tap the open days, slide the hours. One bar for the whole week, or one for each day when they
+ * are not all the same.
+ */
+export function Week({
+  week,
+  onChange,
+  breaks = false,
+}: {
+  week: Hours[];
+  onChange: (week: Hours[]) => void;
+  breaks?: boolean;
+}) {
   const { t } = useTranslation("desk");
   const show = useDeskDate();
-  const [opened, setOpened] = useState<number | null>(null);
+  const open = week.filter((d) => !d.is_closed);
+  const model = open[0] ?? { ...week[0], opens_at: "09:00", closes_at: "19:00", pause: null };
+  const [apart, setApart] = useState(
+    () => !open.every((d) => sameSpan(span(d), span(model)) && sameSpan(d.pause, model.pause)),
+  );
+  const name = (weekday: number) => show.weekday(new Date(2026, 1, 1 + weekday));
+
   const change = (weekday: number, values: Partial<Hours>) =>
     onChange(week.map((d) => (d.weekday === weekday ? { ...d, ...values } : d)));
+  const everyDay = (values: Partial<Hours>) =>
+    onChange(week.map((d) => (d.is_closed ? d : { ...d, ...values })));
+  const hoursOf = (day: Hours, next: Span): Partial<Hours> => ({
+    opens_at: next.from,
+    closes_at: next.to,
+    ...(breaks && { pause: inside(day.pause, next) }),
+  });
 
-  const open = week.filter((d) => !d.is_closed);
-  const closed = week.filter((d) => d.is_closed).map((d) => d.weekday);
-  const first = open[0];
-  const same = open.every((d) => d.opens_at === first.opens_at && d.closes_at === first.closes_at);
-  const everyOpenDay = (opens_at: string, closes_at: string) =>
-    onChange(week.map((d) => ({ ...d, opens_at, closes_at })));
+  const pauseOf = (day: Hours, set: (values: Partial<Hours>) => void, label: string) =>
+    breaks && (
+      <div className="mt-4 space-y-2">
+        <OnOff
+          label={t("break")}
+          about={day.pause ? undefined : t("break_about")}
+          on={Boolean(day.pause)}
+          onChange={(on) => set({ pause: on ? middle(span(day)) : null })}
+        />
+        {day.pause && (
+          <HoursBar
+            name={`${label}, ${t("break")}`}
+            value={day.pause}
+            within={span(day)}
+            fine
+            onChange={(pause) => set({ pause })}
+          />
+        )}
+      </div>
+    );
 
   return (
-    <div className="space-y-6">
-      <HourIdeas
-        value={first && same ? { from: first.opens_at, to: first.closes_at } : null}
-        onPick={everyOpenDay}
-      />
+    <div className="space-y-7">
       <fieldset>
-        <legend className="mb-2 text-lg font-semibold">{t("hours_days")}</legend>
-        <div className="flex flex-wrap gap-2">
-          {(
-            [
-              ["hours_every_day", []],
-              ["hours_no_friday", [FRIDAY]],
-              ["hours_no_sunday", [SUNDAY]],
-            ] as const
-          ).map(([label, off]) => (
-            <Chip
-              key={label}
-              on={closed.length === off.length && off.every((day) => closed.includes(day))}
+        <legend className="mb-3 text-lg font-semibold">{t("hours_which_days")}</legend>
+        <div className="grid grid-cols-3 gap-2 min-[420px]:grid-cols-4 sm:grid-cols-7">
+          {week.map((d) => (
+            <button
+              key={d.weekday}
+              type="button"
+              aria-pressed={!d.is_closed}
               onClick={() =>
-                onChange(
-                  week.map((d) => ({
-                    ...d,
-                    is_closed: off.some((day) => day === d.weekday),
-                    // A day that was closed opens with the hours of the others.
-                    ...(d.is_closed &&
-                      first && { opens_at: first.opens_at, closes_at: first.closes_at }),
-                  })),
-                )
+                change(d.weekday, {
+                  is_closed: !d.is_closed,
+                  // A closed day opens with the hours of the others.
+                  ...(d.is_closed && {
+                    opens_at: model.opens_at,
+                    closes_at: model.closes_at,
+                    ...(breaks && { pause: model.pause }),
+                  }),
+                })
               }
+              className={cn(
+                "press flex min-h-16 flex-col items-center justify-center rounded-2xl border px-1 text-center font-semibold first-letter:uppercase",
+                d.is_closed
+                  ? "bg-card text-muted-foreground"
+                  : "border-primary bg-primary text-primary-foreground",
+              )}
             >
-              {t(label)}
-            </Chip>
+              <span className="first-letter:uppercase">{name(d.weekday)}</span>
+              {d.is_closed ? (
+                <span className="text-sm font-normal">{t("closed")}</span>
+              ) : (
+                <Check aria-hidden className="size-5" />
+              )}
+            </button>
           ))}
         </div>
       </fieldset>
 
-      <ul className="divide-y rounded-3xl border bg-card">
-        {week.map((d) => {
-          const name = show.weekday(new Date(2026, 1, 1 + d.weekday));
-          const editing = opened === d.weekday && !d.is_closed;
-          const wrong = !d.is_closed && d.opens_at >= d.closes_at;
-          return (
-            <li key={d.weekday} className="px-4 py-1">
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  disabled={d.is_closed}
-                  aria-expanded={d.is_closed ? undefined : editing}
-                  onClick={() => setOpened(editing ? null : d.weekday)}
-                  className="flex min-h-13 min-w-0 flex-1 items-center gap-2 text-start"
-                >
-                  <span className="min-w-0 flex-1 text-lg font-semibold first-letter:uppercase">
-                    {name}
-                  </span>
-                  {d.is_closed ? (
-                    <span className="text-muted-foreground">{t("closed")}</span>
-                  ) : (
-                    <>
-                      <bdi
-                        dir="ltr"
-                        className={cn("tabular-nums", wrong && "font-semibold text-destructive")}
-                      >
-                        {d.opens_at} – {d.closes_at}
-                      </bdi>
-                      <ChevronDown
-                        aria-hidden
-                        className={cn("size-5 shrink-0", editing && "rotate-180")}
-                      />
-                    </>
-                  )}
-                </button>
-                <Switch
-                  checked={!d.is_closed}
-                  aria-label={name}
-                  onCheckedChange={(on) =>
-                    change(d.weekday, {
-                      is_closed: !on,
-                      ...(on && first && { opens_at: first.opens_at, closes_at: first.closes_at }),
-                    })
-                  }
-                />
+      {open.length > 0 && (
+        <section>
+          <h3 className="mb-3 text-lg font-semibold">{t("hours_which_hours")}</h3>
+          {open.length > 1 && (
+            <OnOff
+              label={t("hours_all_same")}
+              on={!apart}
+              onChange={(same) => {
+                setApart(!same);
+                if (same)
+                  everyDay({
+                    opens_at: model.opens_at,
+                    closes_at: model.closes_at,
+                    ...(breaks && { pause: model.pause }),
+                  });
+              }}
+            />
+          )}
+
+          {!apart || open.length === 1 ? (
+            <div className="mt-3 rounded-3xl border bg-card p-4">
+              <div className="mb-3 flex flex-wrap gap-2" dir="ltr">
+                {IDEAS.map(([from, to]) => {
+                  const on = model.opens_at === from && model.closes_at === to;
+                  return (
+                    <button
+                      key={from + to}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => everyDay(hoursOf(model, { from, to }))}
+                      className={cn(
+                        "press min-h-11 rounded-full border px-4 font-semibold tabular-nums",
+                        on && "border-primary bg-primary text-primary-foreground",
+                      )}
+                    >
+                      {from} – {to}
+                    </button>
+                  );
+                })}
               </div>
-              {editing && (
-                <div className="space-y-2 pb-3 pt-1">
-                  <div className="grid grid-cols-2 gap-2">
-                    {(["opens_at", "closes_at"] as const).map((key) => (
-                      <SelectField
-                        key={key}
-                        hideLabel
-                        label={`${name}, ${t(key === "opens_at" ? "from" : "to")}`}
-                        value={d[key]}
-                        onChange={(v) => change(d.weekday, { [key]: v })}
-                        options={asOptions(timeList(d[key]))}
-                        className="h-14 text-lg tabular-nums"
-                      />
-                    ))}
+              <HoursBar
+                name={t("hours_which_hours")}
+                value={span(model)}
+                pause={model.pause}
+                fine
+                onChange={(next) => everyDay(hoursOf(model, next))}
+              />
+              {pauseOf(model, everyDay, t("hours_all_same"))}
+            </div>
+          ) : (
+            <ul className="mt-3 space-y-3">
+              {open.map((d) => (
+                <li key={d.weekday} className="rounded-3xl border bg-card p-4">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="text-lg font-semibold first-letter:uppercase">
+                      {name(d.weekday)}
+                    </span>
+                    <bdi dir="ltr" className="font-semibold tabular-nums">
+                      {showSpan(span(d))}
+                    </bdi>
                   </div>
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    className="w-full"
-                    onClick={() => {
-                      everyOpenDay(d.opens_at, d.closes_at);
-                      setOpened(null);
-                    }}
-                  >
-                    {t("same_hours")}
-                  </Button>
-                </div>
-              )}
-            </li>
-          );
-        })}
-      </ul>
+                  <HoursBar
+                    name={name(d.weekday)}
+                    value={span(d)}
+                    pause={d.pause}
+                    onChange={(next) => change(d.weekday, hoursOf(d, next))}
+                  />
+                  {pauseOf(d, (values) => change(d.weekday, values), name(d.weekday))}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
     </div>
   );
 }

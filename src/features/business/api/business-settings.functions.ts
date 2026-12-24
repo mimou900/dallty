@@ -198,6 +198,8 @@ async function assertManages(
     throw new Error("You do not manage this business");
   }
 
+  // A salon's own owner changes everyday settings without a code; a platform admin never does.
+  if (business.owner_id === context.userId) return supabaseAdmin;
   const { assertStepUpComplete } = await import("@/features/auth/server/step-up.server");
   await assertStepUpComplete(
     supabaseAdmin,

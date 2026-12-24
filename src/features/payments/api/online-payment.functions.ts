@@ -4,12 +4,49 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { sanitizeDbError } from "@/lib/server/db-error.server";
 import { ONLINE_METHODS } from "@/features/payments/online-methods";
 
-/** Which ways to pay online are switched on, by their keys being there and accepted. */
+/**
+ * Which ways to pay online are switched on, by their keys being there and accepted, and which of
+ * those cannot be used from here: the bank page for Edahabia and CIB only opens in Algeria.
+ */
 export const onlinePaymentMethods = createServerFn({ method: "GET" }).handler(async () => {
   const { isReady } = await import("@/features/payments/server/providers.server");
+  const { getRequest } = await import("@tanstack/react-start/server");
   const ready = await Promise.all(ONLINE_METHODS.map(isReady));
-  return ONLINE_METHODS.filter((_, i) => ready[i]);
+  const country = getRequest().headers.get("x-vercel-ip-country");
+  const abroad = Boolean(country) && country !== "DZ";
+  return {
+    on: ONLINE_METHODS.filter((method, i) => ready[i] && !(abroad && method === "edahabia_cib")),
+    away: ONLINE_METHODS.filter((method, i) => ready[i] && abroad && method === "edahabia_cib"),
+  };
 });
+
+const bookingInput = z.object({ bookingId: z.string().uuid() });
+
+/** What there is to pay and whether it is paid, or null for a booking that is not theirs. */
+export const bookingPayment = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input: unknown) => bookingInput.parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { assertRateLimit } = await import("@/lib/server/rate-limit.server");
+    const { paymentOf } = await import("@/features/payments/server/online-payment.server");
+    await assertRateLimit(supabaseAdmin, `booking_payment:${context.userId}`, 60, 10);
+    return paymentOf(supabaseAdmin, data.bookingId, context.userId);
+  });
+
+/** Online did not work: books the kept time to be paid at the salon. */
+export const payAtSalonInstead = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input: unknown) => bookingInput.parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { assertRateLimit } = await import("@/lib/server/rate-limit.server");
+    const { assertPerson } = await import("@/features/booking/server/booking-limits.server");
+    const { payAtSalon } = await import("@/features/payments/server/online-payment.server");
+    assertPerson();
+    await assertRateLimit(supabaseAdmin, `pay_at_salon:${context.userId}`, 15, 10);
+    return payAtSalon(supabaseAdmin, data.bookingId, context.userId);
+  });
 
 /** What a card pays for a price in dinars, or null when it pays in dinars too. */
 export const cardPrice = createServerFn({ method: "GET" })
@@ -94,5 +131,21 @@ export const catchUpPayments = createServerFn({ method: "POST" })
     const states = await Promise.all(
       (bills ?? []).map((bill) => settle(supabaseAdmin, bill.id).catch(() => "open")),
     );
-    return { paid: states.filter((state) => state === "paid").length };
+    const { data: kept } = await supabaseAdmin
+      .from("bookings")
+      .select("id, hold_expires_at, payment_intents!inner(id), businesses(name)")
+      .eq("customer_id", context.userId)
+      .eq("status", "held")
+      .gt("hold_expires_at", new Date().toISOString())
+      .limit(1)
+      .maybeSingle();
+    return {
+      paid: states.filter((state) => state === "paid").length,
+      /** They were paying and it stopped: the phone died, or the page was closed. */
+      unfinished: kept && {
+        bookingId: kept.id,
+        until: kept.hold_expires_at!,
+        salon: kept.businesses?.name ?? "",
+      },
+    };
   });

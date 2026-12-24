@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { Loader } from "@/components/icons";
 import { PropImage, type PropName } from "@/components/shared/prop-image";
 import { Button } from "@/components/ui/button";
 import {
+  bookingPayment,
+  payAtSalonInstead,
   paymentResult,
   startOnlinePayment,
 } from "@/features/payments/api/online-payment.functions";
@@ -13,34 +15,35 @@ import { PaymentOptions, useCardPrice } from "@/features/payments/components/pay
 import type { PayWith } from "@/features/payments/pay-with";
 import { isOnlineMethod, type OnlineMethod } from "@/features/payments/online-methods";
 import { useAuth } from "@/features/auth/use-auth";
-import { supabase } from "@/integrations/supabase/client";
+import { sendSoon } from "@/features/notifications/send-soon";
 import { formatMoney } from "@/lib/countries";
 import { useLocale } from "@/lib/i18n";
 import { useTranslation } from "@/lib/i18n/hooks";
 
-type PaySearch = { booking?: string; method?: OnlineMethod; bill?: string };
+type PaySearch = { booking?: string; method?: OnlineMethod; bill?: string; back?: boolean };
 
 /**
  * Between Dallty and the page where the money is paid. `booking` and `method` go straight there,
- * `booking` alone asks how to pay, and `bill` is where the provider sends the client back.
+ * `booking` alone asks how to pay, `back` says they were already on a payment page, and `bill` is where the provider sends the client back.
  */
 export const Route = createFileRoute("/pay")({
   validateSearch: (search: Record<string, unknown>): PaySearch => ({
     booking: typeof search.booking === "string" ? search.booking : undefined,
     method: isOnlineMethod(search.method) ? search.method : undefined,
     bill: typeof search.bill === "string" ? search.bill : undefined,
+    back: search.back === true || search.back === "true" ? true : undefined,
   }),
   head: () => ({ meta: [{ title: "Dallty" }, { name: "robots", content: "noindex" }] }),
   component: PayPage,
 });
 
 /** The provider can take a moment to say "paid" after sending the client back. */
-const PATIENCE_MS = 7_000;
+const PATIENCE_MS = 5_000;
 
 function PayPage() {
-  const { bill, booking, method } = Route.useSearch();
+  const { bill, booking, method, back = false } = Route.useSearch();
   if (bill) return <Result key={bill} bill={bill} />;
-  return <Pay booking={booking} method={method} />;
+  return <Pay booking={booking} method={method} back={back} />;
 }
 
 function Screen({
@@ -89,7 +92,7 @@ function SeeBooking({ id, main = false }: { id?: string; main?: boolean }) {
 }
 
 /** Nothing was booked, so there is no appointment to show: back to the salon. */
-function ChooseAgain({ slug, main = false }: { slug?: string; main?: boolean }) {
+function ChooseAgain({ slug, main = false }: { slug?: string | null; main?: boolean }) {
   const { t } = useTranslation("client");
   if (!slug) return null;
   return (
@@ -109,66 +112,100 @@ function ChooseAgain({ slug, main = false }: { slug?: string; main?: boolean }) 
 function Pay({
   booking,
   method,
-  unpaid = false,
+  back,
 }: {
   booking?: string;
   method?: OnlineMethod;
-  /** Back from the payment page without having paid. */
-  unpaid?: boolean;
+  back: boolean;
 }) {
   const { t } = useTranslation("client");
+  const { t: tb } = useTranslation("booking");
   const { lang } = useLocale();
   const { user, loading } = useAuth();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [payWith, setPayWith] = useState<PayWith | null>(method ?? null);
+
+  const details = useQuery({
+    queryKey: ["pay-booking", booking],
+    enabled: Boolean(user && booking),
+    queryFn: () => bookingPayment({ data: { bookingId: booking! } }),
+    retry: 1,
+  });
 
   const start = useMutation({
     mutationFn: async (chosen: OnlineMethod) =>
       startOnlinePayment({ data: { bookingId: booking!, method: chosen, lang } }),
-    onSuccess: ({ url }) => {
+    onSuccess: async ({ url }) => {
       void queryClient.invalidateQueries({ queryKey: ["my-bookings"] });
-      // "Back" on the payment page then skips this one, which would only send them there again.
-      if (url) window.location.replace(url);
+      if (!url) return void details.refetch();
+      // "Back" on the payment page then lands on the choice, not on a page that sends them there
+      // again.
+      await navigate({ to: "/pay", search: { booking, back: true }, replace: true });
+      window.location.assign(url);
+    },
+  });
+
+  const atSalon = useMutation({
+    mutationFn: () => payAtSalonInstead({ data: { bookingId: booking! } }),
+    onSuccess: () => {
+      sendSoon();
+      void queryClient.invalidateQueries({ queryKey: ["my-bookings"] });
+      void queryClient.invalidateQueries({ queryKey: ["unfinished-payment"] });
     },
   });
 
   // Chosen while booking: straight to the payment page, once.
   const sent = useRef(false);
   useEffect(() => {
-    if (!booking || !method || !user || sent.current) return;
+    if (!booking || !method || back || !user || sent.current) return;
     sent.current = true;
     start.mutate(method);
-  }, [booking, method, user, start]);
+  }, [booking, method, back, user, start]);
 
-  const details = useQuery({
-    queryKey: ["pay-booking", booking],
-    enabled: Boolean(user && booking),
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("bookings")
-        .select("status, total_price, payment_status, businesses(currency, slug)")
-        .eq("id", booking!)
-        .maybeSingle();
-      if (error) throw error;
-      return data;
-    },
-  });
-  const currency = details.data?.businesses?.currency ?? "DZD";
-  const kept = details.data?.status === "held";
+  // Phones keep the page as it was left: "opening" for ever, without this.
+  const { reset } = start;
+  const { refetch } = details;
+  useEffect(() => {
+    const shown = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      reset();
+      void refetch();
+    };
+    window.addEventListener("pageshow", shown);
+    return () => window.removeEventListener("pageshow", shown);
+  }, [reset, refetch]);
+
+  const it = details.data;
+  const currency = it?.currency ?? "DZD";
+  const kept = it?.status === "held";
+  const problem = start.error ?? atSalon.error;
   const gone =
-    details.data?.status === "expired" ||
-    (start.error instanceof Error && start.error.message.includes("HOLD_EXPIRED"));
-  const partly = details.data?.payment_status === "partially_paid";
+    it?.status === "expired" ||
+    it?.status === "cancelled" ||
+    Boolean(problem?.message.includes("HOLD_EXPIRED"));
   // What is left after a first part is only known on the payment page.
-  const owed = details.data && !partly ? Number(details.data.total_price) : null;
+  const owed = it && !it.partly ? it.total : null;
   const euros = useCardPrice(payWith === "card" ? owed : null, currency);
 
-  if (details.data?.payment_status === "paid" || start.data?.url === null)
+  if (atSalon.data)
+    return (
+      <Screen
+        prop={atSalon.data.status === "confirmed" ? "paid" : "calendar"}
+        title={tb(
+          atSalon.data.status === "confirmed" ? "done.confirmed_title" : "done.request_title",
+        )}
+        sub={t("pay_salon_sub")}
+      >
+        <SeeBooking id={booking} main />
+      </Screen>
+    );
+  if (it?.paid || start.data?.url === null)
     return (
       <Screen
         prop="paid"
         title={t("pay_done")}
-        sub={t(details.data?.status === "pending" ? "pay_wait_sub" : "pay_done_sub")}
+        sub={t(it?.status === "pending" ? "pay_wait_sub" : "pay_done_sub")}
       >
         <SeeBooking id={booking} main />
       </Screen>
@@ -180,21 +217,34 @@ function Pay({
         <SeeBooking id={booking} main />
       </Screen>
     );
-  if (loading || start.isPending || start.data || (method && !start.isError))
+  if (start.isPending || start.data?.url || (method && !back && !start.isError))
     return <Screen title={t("pay_opening")} sub={t("pay_do_not_close")} />;
+  if (loading || details.isLoading)
+    return <Screen title={t("pay_checking")} sub={t("pay_do_not_close")} />;
 
-  if (gone)
+  if (gone || it === null)
     return (
       <Screen prop="calendar" title={t("pay_time_gone")} sub={t("pay_time_gone_sub")}>
-        <ChooseAgain slug={details.data?.businesses?.slug} main />
+        <ChooseAgain slug={it?.slug} main />
       </Screen>
     );
 
+  const offline = problem instanceof TypeError || details.isError;
   return (
     <Screen
       prop="purse"
-      title={t(start.isError ? "pay_failed" : unpaid ? "pay_not_done" : "pay_title")}
-      sub={[kept && t("pay_nothing_booked"), (start.isError || unpaid) && t("pay_not_done_sub")]
+      title={t(
+        offline
+          ? "pay_offline"
+          : atSalon.isError
+            ? "pay_salon_failed"
+            : start.isError
+              ? "pay_failed"
+              : back
+                ? "pay_not_done"
+                : "pay_title",
+      )}
+      sub={[kept && t("pay_nothing_booked"), (problem || back) && t("pay_not_done_sub")]
         .filter(Boolean)
         .join(" ")}
     >
@@ -204,21 +254,30 @@ function Pay({
         amount={owed}
         value={payWith}
         onChange={setPayWith}
+        atSalon={kept}
       />
       <Button
         variant="lime"
         size="lg"
         className="mt-6 w-full"
-        disabled={!booking || !isOnlineMethod(payWith)}
-        onClick={() => isOnlineMethod(payWith) && start.mutate(payWith)}
+        disabled={!booking || !payWith || atSalon.isPending}
+        onClick={() => {
+          if (payWith === "salon") atSalon.mutate();
+          else if (payWith) start.mutate(payWith);
+        }}
       >
-        {owed !== null
-          ? t("pay_now", {
-              v1: euros ? formatMoney(euros.total, "EUR", lang) : formatMoney(owed, currency, lang),
-            })
-          : t("pay_online")}
+        {atSalon.isPending && <Loader aria-hidden className="size-5 animate-spin" />}
+        {payWith === "salon"
+          ? t("pay_salon_confirm")
+          : owed !== null
+            ? t("pay_now", {
+                v1: euros
+                  ? formatMoney(euros.total, "EUR", lang)
+                  : formatMoney(owed, currency, lang),
+              })
+            : t("pay_online")}
       </Button>
-      {kept ? <ChooseAgain slug={details.data?.businesses?.slug} /> : <SeeBooking id={booking} />}
+      {kept ? <ChooseAgain slug={it?.slug} /> : <SeeBooking id={booking} />}
     </Screen>
   );
 }
@@ -257,5 +316,5 @@ function Result({ bill }: { bill: string }) {
     );
   if (result.isPending || (result.data?.state === "open" && !waited))
     return <Screen title={t("pay_checking")} sub={t("pay_do_not_close")} />;
-  return <Pay booking={result.data?.bookingId} unpaid />;
+  return <Pay booking={result.data?.bookingId} back />;
 }

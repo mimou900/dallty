@@ -50,7 +50,7 @@ export function PaymentOptions({
 }) {
   const { t } = useTranslation("client");
   const { lang } = useLocale();
-  const { data: on = [] } = useOnlineMethods();
+  const { on, away } = useOnlineMethods();
   const euros = useCardPrice(on.includes("card") && !noPrice ? amount : null, currency);
 
   const option = (method: PayWith, IconFor: Icon, sub: string | null, off: ClientKey | null) => (
@@ -102,7 +102,13 @@ export function PaymentOptions({
               : also
                 ? t(also)
                 : null,
-            !on.includes(method) ? "pay_soon" : noPrice ? "price_on_request" : null,
+            away.includes(method)
+              ? "pay_away"
+              : !on.includes(method)
+                ? "pay_soon"
+                : noPrice
+                  ? "price_on_request"
+                  : null,
           ),
       )}
     </div>

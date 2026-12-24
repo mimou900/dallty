@@ -13,9 +13,10 @@ export const PAY_LABEL: Record<PayWith, NamespaceKeyMap["client"]> = {
 };
 
 export function useOnlineMethods() {
-  return useQuery({
+  const { data } = useQuery({
     queryKey: ["online-payment-methods"],
     queryFn: () => onlinePaymentMethods(),
     staleTime: 5 * 60_000,
   });
+  return { on: data?.on ?? [], away: data?.away ?? [] };
 }

@@ -3,6 +3,7 @@ import { Camera, Crop, Undo } from "@/components/icons";
 import { toast } from "sonner";
 
 import { useTranslation } from "@/lib/i18n/hooks";
+import { Star } from "@/components/shared/field-label";
 import { PhotoEditor, type PhotoShape } from "@/components/shared/photo-editor";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -13,6 +14,7 @@ import { cn } from "@/lib/utils";
  */
 export function ImageDrop({
   label,
+  required = false,
   file,
   onChange,
   currentUrl,
@@ -20,6 +22,7 @@ export function ImageDrop({
   className,
 }: {
   label: string;
+  required?: boolean;
   file: File | null;
   onChange: (file: File | null) => void;
   /** Already saved photo, shown until a new one is chosen. */
@@ -62,7 +65,10 @@ export function ImageDrop({
 
   return (
     <div>
-      <span className="mb-2 block text-lg font-semibold">{label}</span>
+      <span className="mb-2 block text-lg font-semibold">
+        {label}
+        {required && <Star />}
+      </span>
       <div className={cn(shape !== "wide" && "flex items-center gap-4")}>
         <div
           onDragOver={(e) => e.preventDefault()}

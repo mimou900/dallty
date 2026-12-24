@@ -29,7 +29,7 @@ export const updateBusinessSlug = createServerFn({ method: "POST" })
     if (isSuperAdminCaller) {
       await assertSuperAdmin(context);
     } else {
-      await assertCanManageBusiness(context, data.businessId);
+      await assertCanManageBusiness(context, data.businessId, { identity: true });
     }
 
     const format = validateSlugFormat(data.newSlug);

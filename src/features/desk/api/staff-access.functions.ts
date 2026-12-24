@@ -28,10 +28,12 @@ export const listStaffAccess = createServerFn({ method: "POST" })
     ]);
 
     const emails = new Map<string, string>();
-    for (const r of requests ?? []) {
-      const { data: u } = await supabaseAdmin.auth.admin.getUserById(r.user_id);
-      if (u?.user?.email) emails.set(r.user_id, u.user.email);
-    }
+    await Promise.all(
+      (requests ?? []).map(async (r) => {
+        const { data: u } = await supabaseAdmin.auth.admin.getUserById(r.user_id);
+        if (u?.user?.email) emails.set(r.user_id, u.user.email);
+      }),
+    );
 
     return {
       accounts: (staff ?? []).map((s) => ({
@@ -80,7 +82,7 @@ export const inviteStaffMember = createServerFn({ method: "POST" })
       .eq("id", data.staffId)
       .single();
     if (error) throw new Error(sanitizeDbError(error));
-    await assertManagesSalon(context, member.business_id);
+    await assertManagesSalon(context, member.business_id, { identity: true });
 
     const { data: business } = await supabaseAdmin
       .from("businesses")
@@ -149,7 +151,7 @@ export const sendStaffPasswordLink = createServerFn({ method: "POST" })
       .eq("id", data.staffId)
       .single();
     if (error) throw new Error(sanitizeDbError(error));
-    await assertManagesSalon(context, member.business_id);
+    await assertManagesSalon(context, member.business_id, { identity: true });
     if (!member.email) throw new Error("Add a login email for this team member first");
 
     const { data: business } = await supabaseAdmin

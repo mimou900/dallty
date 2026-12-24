@@ -110,8 +110,14 @@ export const Route = createFileRoute("/business/$businessSlug")({
       },
     });
   },
-  component: BusinessPage,
+  component: BusinessRoute,
 });
+
+/** A page of its own for every salon: what was chosen at one never follows to the next. */
+function BusinessRoute() {
+  const { businessSlug } = Route.useParams();
+  return <BusinessPage key={businessSlug} />;
+}
 
 function ShopError() {
   const router = useRouter();

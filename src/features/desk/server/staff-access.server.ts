@@ -62,16 +62,17 @@ export async function passwordLink(admin: Db, email: string, origin: string) {
 }
 
 /**
- * Throws unless the caller owns the business (or is a platform admin) and has completed
- * OTP step-up where required. Delegates to assertCanManageBusiness (business-crm.server.ts)
+ * Throws unless the caller owns the business (or is a platform admin), with the emailed code
+ * where `identity` asks for it. Delegates to assertCanManageBusiness (business-crm.server.ts)
  * instead of duplicating the same ownership + step-up check a second time — flagged as
  * duplication in the Project 00 audit, consolidated here in Project 02.
  */
 export async function assertManagesSalon(
   context: { supabase: Db; userId: string; claims: { session_id?: string } },
   businessId: string,
+  options?: { identity?: boolean },
 ) {
   const { assertCanManageBusiness } =
     await import("@/features/business/server/business-crm.server");
-  await assertCanManageBusiness(context, businessId);
+  await assertCanManageBusiness(context, businessId, options);
 }

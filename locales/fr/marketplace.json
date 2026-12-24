@@ -232,5 +232,15 @@
   "faq_cancel": "Puis-je annuler ?",
   "faq_cancel_a": "Oui, depuis « RDV ». Chaque salon indique jusqu'à quand vous pouvez annuler.",
   "faq_sure": "Comment savoir si c'est réservé ?",
-  "faq_sure_a": "Vous recevez un e-mail dès que votre rendez-vous est confirmé, et il s'affiche dans « RDV »."
+  "faq_sure_a": "Vous recevez un e-mail dès que votre rendez-vous est confirmé, et il s'affiche dans « RDV ».",
+  "back_word": "Retour",
+  "required": "obligatoire",
+  "geo_off_title": "Activez votre position",
+  "geo_off_ios": "Votre téléphone la bloque pour Dallty. Touchez l'icône à côté de l'adresse, en bas ou en haut de l'écran, puis « Réglages du site web », puis Position, et choisissez Autoriser.",
+  "geo_off_android": "Votre téléphone la bloque pour Dallty. Touchez l'icône à gauche de l'adresse, en haut de l'écran, puis Autorisations, et activez Position.",
+  "geo_off_computer": "Votre navigateur la bloque pour Dallty. Cliquez sur l'icône à gauche de l'adresse, en haut, et activez Position.",
+  "geo_lost_title": "Nous ne trouvons pas votre position",
+  "geo_lost_text": "Vérifiez que la localisation est activée sur votre téléphone, puis réessayez.",
+  "geo_again": "C'est fait, réessayer",
+  "geo_not_now": "Pas maintenant"
 }

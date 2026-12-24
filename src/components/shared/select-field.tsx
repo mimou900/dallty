@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 
 import { Check, ChevronDown, Search, X } from "@/components/icons";
+import { Star } from "@/components/shared/field-label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useBreakpoint } from "@/hooks/use-breakpoint";
 import { useTranslation } from "@/lib/i18n/hooks";
@@ -12,6 +13,8 @@ export type SelectOption = {
   label: string;
   /** Shorter text for the closed field, when the label is long. */
   short?: string;
+  /** Written at the end of the line: a price, a length. */
+  hint?: string;
 };
 
 const plain = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
@@ -26,6 +29,7 @@ const plain = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCa
 export function SelectField({
   label,
   hideLabel,
+  required = false,
   value,
   onChange,
   options,
@@ -41,6 +45,7 @@ export function SelectField({
   label: string;
   /** When the words around the field already say what it is. */
   hideLabel?: boolean;
+  required?: boolean;
   value: string;
   onChange: (value: string) => void;
   options: SelectOption[];
@@ -121,6 +126,7 @@ export function SelectField({
       {!hideLabel && (
         <span aria-hidden className="mb-1.5 block font-semibold">
           {label}
+          {required && <Star />}
         </span>
       )}
       {desktop ? (
@@ -311,6 +317,11 @@ function OptionList({
               <span dir={dir} className="min-w-0 flex-1 text-start">
                 {o.label}
               </span>
+              {o.hint && (
+                <span className="shrink-0 text-base font-normal text-muted-foreground">
+                  {o.hint}
+                </span>
+              )}
               {on && <Check weight="bold" className="size-5 shrink-0 text-primary" />}
             </button>
           );

@@ -27,6 +27,14 @@ import type { PayWith } from "@/features/payments/pay-with";
 import type { CouponLine } from "@/features/booking/use-coupon";
 import { couponProblemIn } from "@/features/coupons/coupon";
 
+/** A phone that loses its connection can wait forever for an answer. Trying again is safe. */
+function inTime<T>(request: Promise<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const id = setTimeout(() => reject(new Error("NETWORK_ERROR")), 25_000);
+    request.then(resolve, reject).finally(() => clearTimeout(id));
+  });
+}
+
 /**
  * Holding a time and confirming it: IDLE -> HOLDING -> HELD -> CONFIRMING -> SUCCESS, with
  * HOLD_EXPIRED / SLOT_UNAVAILABLE / ERROR side exits. The browser never decides availability,
@@ -114,8 +122,14 @@ export function useBookingHold({
     bookingPhaseRef.current = bookingPhase;
   }, [bookingPhase]);
 
+  /** Grows with every choice: an answer about a time that is no longer the chosen one is dropped. */
+  const attempt = useRef(0);
+  /** One request at a time, so an older one never takes the time a newer one asks for. */
+  const lastRequest = useRef<Promise<unknown>>(Promise.resolve());
+
   useEffect(() => {
     return () => {
+      attempt.current += 1;
       if (holdRef.current && bookingPhaseRef.current !== "success") releaseHold(holdRef.current);
     };
   }, []);
@@ -139,6 +153,7 @@ export function useBookingHold({
   }
 
   function resetHold() {
+    attempt.current += 1;
     releaseHold(hold);
     setHold(null);
     setBookingPhase("idle");
@@ -157,19 +172,26 @@ export function useBookingHold({
         startsAt: params.startsAt,
         look: deviceLook(),
       };
-      return await createBookingHold({ data: payload });
+      const mine = attempt.current;
+      const request = lastRequest.current.then(() =>
+        // Changed their mind while the one before was still being answered.
+        mine === attempt.current ? inTime(createBookingHold({ data: payload })) : null,
+      );
+      lastRequest.current = request.catch(() => {});
+      return await request;
     },
-    onMutate: () => {
-      setBookingPhase("holding");
-      setBookingErrorCode(null);
-    },
-    onSuccess: (result) => {
+    onMutate: () => ({ mine: attempt.current }),
+    onSuccess: (result, _, { mine }) => {
+      if (mine !== attempt.current) {
+        releaseHold(result as HoldState | null);
+        return;
+      }
       setHold(result as HoldState);
       idempotencyKeyRef.current = crypto.randomUUID();
       setBookingPhase("held");
-      setStep((now) => Math.max(now, INFO_STEP));
     },
-    onError: (error) => {
+    onError: (error, _, context) => {
+      if (context && context.mine !== attempt.current) return;
       const code = extractBookingErrorCode(error);
       setBookingErrorCode(code);
       setBookingPhase(
@@ -185,28 +207,31 @@ export function useBookingHold({
     },
   });
 
-  // A time picked while signed out is held as soon as the client is signed in, while they fill
-  // in what is missing.
+  // The page moves on as soon as a time is picked, and the time is held meanwhile. Picked while
+  // signed out, it is held once the client is signed in, while they fill in what is missing.
   useEffect(() => {
-    if (!user || !service || !slot || hold) return;
-    if (bookingPhase !== "idle" || createHold.isPending) return;
+    if (!user || !service || !branchId || !slot || hold || bookingPhase !== "idle") return;
+    setBookingPhase("holding");
+    setBookingErrorCode(null);
     createHold.mutate({ staffId, startsAt: slot });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, service, staffId, slot, hold, bookingPhase]);
+  }, [user, service, branchId, staffId, slot, hold, bookingPhase]);
 
   const confirmBooking = useMutation({
     mutationFn: async () => {
       if (!hold) throw new Error("BOOKING_NOT_FOUND");
       if (!idempotencyKeyRef.current) idempotencyKeyRef.current = crypto.randomUUID();
       const couponCode = promo ? coupon.trim() : undefined;
-      return await confirmBookingHold({
-        data: {
-          holdId: hold.holdId,
-          idempotencyKey: idempotencyKeyRef.current,
-          couponCode,
-          payOnline: payWith !== "salon",
-        },
-      });
+      return await inTime(
+        confirmBookingHold({
+          data: {
+            holdId: hold.holdId,
+            idempotencyKey: idempotencyKeyRef.current,
+            couponCode,
+            payOnline: payWith !== "salon",
+          },
+        }),
+      );
     },
     onMutate: () => {
       setBookingPhase("confirming");
@@ -281,7 +306,6 @@ export function useBookingHold({
     bookingResult,
     setBookingErrorCode,
     setBookingPhase,
-    createHold,
     holdSecondsLeft,
     bookingErrorCode,
     confirmBooking,

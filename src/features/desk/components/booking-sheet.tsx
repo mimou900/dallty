@@ -13,6 +13,7 @@ import {
 } from "@/components/icons";
 import { toast } from "sonner";
 import { Choices } from "@/features/desk/components/form-parts";
+import { ClientTags } from "@/features/desk/components/client-tags";
 import { FreeTimes } from "@/features/desk/components/free-times";
 import { PaymentForm } from "@/features/desk/components/payment-form";
 import { StatusPill } from "@/features/booking/components/booking-status";
@@ -215,8 +216,9 @@ function BookingActions({
             <bdi dir="ltr">{formatPhoneDisplay(item.phone)}</bdi>
           </p>
         )}
-        <div className="mt-2">
+        <div className="mt-2 flex flex-wrap items-center gap-1.5">
           <StatusPill status={item.status} forStaff />
+          <ClientTags tags={item.tags} paid={item.paid === "paid"} />
         </div>
         {item.note && <p className="mt-2 rounded-2xl bg-card p-3 text-foreground">{item.note}</p>}
       </div>

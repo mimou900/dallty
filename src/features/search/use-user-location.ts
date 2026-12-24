@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+
+import { useLocationHelp } from "@/hooks/use-location-help";
 
 export type GeoStatus = "idle" | "prompting" | "granted" | "denied" | "unsupported";
 export type Coords = { lat: number; lng: number };
@@ -34,8 +36,8 @@ async function isBlocked(): Promise<boolean> {
 
 /**
  * Location access is never requested on page load. The browser prompt only
- * appears when the visitor explicitly asks for a distance-based feature, and a
- * previous denial is remembered so we never nag them again.
+ * appears when the visitor explicitly asks for a distance-based feature. When it was refused,
+ * asking again says where to allow it: the browser will not show its window a second time.
  */
 export function useUserLocation() {
   const [coords, setCoords] = useState<Coords | null>(null);
@@ -58,7 +60,11 @@ export function useUserLocation() {
     };
   }, []);
 
-  const request = useCallback(async (): Promise<Coords | null> => {
+  const help = useLocationHelp();
+  const helpNow = useRef(help);
+  helpNow.current = help;
+
+  const request = useCallback(async (quiet = false): Promise<Coords | null> => {
     if (typeof window === "undefined" || !("geolocation" in navigator)) {
       setStatus("unsupported");
       return null;
@@ -69,13 +75,13 @@ export function useUserLocation() {
       setStatus("granted");
       return stored;
     }
-    if (await isBlocked()) {
+    if (quiet && (await isBlocked())) {
       setStatus("denied");
       return null;
     }
 
     setStatus("prompting");
-    return new Promise<Coords | null>((resolve) => {
+    const found = await new Promise<Coords | "refused" | "lost">((resolve) => {
       navigator.geolocation.getCurrentPosition(
         (pos) => {
           const next = { lat: pos.coords.latitude, lng: pos.coords.longitude };
@@ -92,11 +98,13 @@ export function useUserLocation() {
           } else {
             setStatus("idle");
           }
-          resolve(null);
+          resolve(err.code === err.PERMISSION_DENIED ? "refused" : "lost");
         },
         { enableHighAccuracy: false, timeout: 10000, maximumAge: 1000 * 60 * 10 },
       );
     });
+    if (typeof found !== "string") return found;
+    return !quiet && (await helpNow.current(found)) ? request() : null;
   }, []);
 
   const clear = useCallback(() => {

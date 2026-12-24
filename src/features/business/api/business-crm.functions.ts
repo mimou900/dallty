@@ -2,6 +2,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { clientBook, type Visit } from "@/features/desk/client-book";
+import type { Db } from "@/integrations/supabase/db";
 import { sanitizeDbError } from "@/lib/server/db-error.server";
 
 const businessInput = z.object({ businessId: z.string().uuid() });
@@ -20,78 +22,106 @@ export const listBusinessCustomers = createServerFn({ method: "POST" })
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-    const { data: bookings, error } = await supabaseAdmin
-      .from("bookings")
-      .select(
-        "id, customer_id, customer_name, customer_phone, service_id, staff_id, starts_at, status, total_price",
-      )
-      .eq("business_id", data.businessId)
-      .order("starts_at", { ascending: false })
-      .limit(2000);
-    if (error) throw new Error(sanitizeDbError(error));
-
-    const customerIds = [
-      ...new Set(
-        (bookings ?? []).map((b) => b.customer_id).filter((id): id is string => id !== null),
-      ),
-    ];
-    // Walk-ins have no account; their phone number is what makes them the same person.
-    const guestKey = (b: { customer_id: string | null; customer_phone: string | null }) =>
-      b.customer_id ? null : b.customer_phone;
-    const guestPhones = [
-      ...new Set((bookings ?? []).map(guestKey).filter((p): p is string => Boolean(p))),
-    ];
-
-    const [{ data: profiles }, { data: services }] = await Promise.all([
-      customerIds.length
-        ? supabaseAdmin
-            .from("profiles")
-            .select(
-              "id, full_name, phone, gender, birthday, skin_type, hair_type, allergies, beauty_notes",
-            )
-            .in("id", customerIds)
-        : Promise.resolve({ data: [] }),
+    const [bookings, { data: services }, { data: team }] = await Promise.all([
+      readVisits(supabaseAdmin, data.businessId),
       supabaseAdmin.from("services").select("id, name").eq("business_id", data.businessId),
+      supabaseAdmin.from("staff").select("id, full_name").eq("business_id", data.businessId),
     ]);
-
+    const book = clientBook(bookings);
+    const accounts = [...new Set(bookings.flatMap((b) => (b.customer_id ? [b.customer_id] : [])))];
+    const profiles = new Map(
+      (
+        await Promise.all(
+          Array.from({ length: Math.ceil(accounts.length / 100) }, async (_, i) => {
+            const { data: found, error } = await supabaseAdmin
+              .from("profiles")
+              .select("id, full_name, phone, birthday, allergies, beauty_notes")
+              .in("id", accounts.slice(i * 100, (i + 1) * 100));
+            if (error) throw new Error(sanitizeDbError(error));
+            return found ?? [];
+          }),
+        )
+      )
+        .flat()
+        .map((p) => [p.id, p]),
+    );
+    const known = new Set(accounts);
     const serviceName = new Map((services ?? []).map((s) => [s.id, s.name]));
-    const now = Date.now();
+    const staffName = new Map((team ?? []).map((s) => [s.id, s.full_name]));
 
-    const people = [
-      ...customerIds.map((id) => ({ id, isGuest: false })),
-      ...guestPhones.map((id) => ({ id, isGuest: true })),
-    ];
-    return people.map(({ id, isGuest }) => {
-      const mine = (bookings ?? []).filter((b) =>
-        isGuest ? guestKey(b) === id : b.customer_id === id,
-      );
-      const completed = mine.filter((b) => b.status === "completed");
-      const upcoming = mine
-        .filter((b) => new Date(b.starts_at).getTime() > now && b.status !== "cancelled")
-        .sort((a, b) => +new Date(a.starts_at) - +new Date(b.starts_at))[0];
-      const past = mine.filter((b) => new Date(b.starts_at).getTime() <= now)[0];
-      const counts = new Map<string, number>();
-      mine.forEach((b) => counts.set(b.service_id, (counts.get(b.service_id) ?? 0) + 1));
-      const favourite = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
-      const profile = profiles?.find((p) => p.id === id);
-
+    return [...book].map(([id, { serviceId, staffId, name, ...stats }]) => {
+      const profile = profiles.get(id);
+      const isGuest = !known.has(id);
       return {
         id,
         isGuest,
-        fullName: profile?.full_name || mine.find((b) => b.customer_name)?.customer_name || "",
+        fullName: profile?.full_name || name || "",
         phone: isGuest ? id : (profile?.phone ?? ""),
-        gender: profile?.gender ?? null,
         birthday: profile?.birthday ?? null,
-        skinType: profile?.skin_type ?? null,
-        hairType: profile?.hair_type ?? null,
         allergies: profile?.allergies ?? null,
         notes: profile?.beauty_notes ?? null,
-        bookings: mine.length,
-        cancelled: mine.filter((b) => b.status === "cancelled").length,
-        totalSpent: completed.reduce((sum, b) => sum + Number(b.total_price ?? 0), 0),
-        lastVisit: past?.starts_at ?? null,
-        nextVisit: upcoming?.starts_at ?? null,
-        favouriteService: favourite ? (serviceName.get(favourite) ?? null) : null,
+        ...stats,
+        favouriteService: serviceId ? (serviceName.get(serviceId) ?? null) : null,
+        usualStaff: staffId && (team ?? []).length > 1 ? (staffName.get(staffId) ?? null) : null,
       };
     });
+  });
+
+const PAGE = 1000;
+/** Far more than any salon has: only there so one request can never run away. */
+const MAX_VISITS = 20_000;
+
+/** Every appointment of the salon, newest first, a page at a time. */
+async function readVisits(db: Db, businessId: string) {
+  const rows: Visit[] = [];
+  for (let start = 0; start < MAX_VISITS; start += PAGE) {
+    const { data, error } = await db
+      .from("bookings")
+      .select(
+        "customer_id, customer_name, customer_phone, service_id, staff_id, starts_at, status, total_price",
+      )
+      .eq("business_id", businessId)
+      .order("starts_at", { ascending: false })
+      .order("id")
+      .range(start, start + PAGE - 1);
+    if (error) throw new Error(sanitizeDbError(error));
+    rows.push(...data);
+    if (data.length < PAGE) break;
+  }
+  return rows;
+}
+
+/** The last appointments of one client in this salon. */
+export const listClientVisits = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input: unknown) =>
+    z
+      .object({
+        businessId: z.string().uuid(),
+        /** An account, or the phone number of someone without one. */
+        client: z.union([
+          z.object({ id: z.string().uuid() }),
+          z.object({ phone: z.string().min(3).max(40) }),
+        ]),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const { assertCanManageBusiness } =
+      await import("@/features/business/server/business-crm.server");
+    await assertCanManageBusiness(context, data.businessId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const query = supabaseAdmin
+      .from("bookings")
+      .select("id, starts_at, status, total_price, payment_status, service_id, staff_id")
+      .eq("business_id", data.businessId);
+    const { data: rows, error } = await (
+      "id" in data.client
+        ? query.eq("customer_id", data.client.id)
+        : query.is("customer_id", null).eq("customer_phone", data.client.phone)
+    )
+      .order("starts_at", { ascending: false })
+      .limit(30);
+    if (error) throw new Error(sanitizeDbError(error));
+    return rows;
   });

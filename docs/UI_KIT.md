@@ -140,6 +140,12 @@ rules, not ours: do not recolour, reword or shrink them.
 - Hours: `HourIdeas` first (usual hours, usual days off), then day by day.
 - A photo that can change always has a "Change photo" button in words, beside "Adjust".
 
+- What must be filled has a red star (`Star`, or `required` on the field). A button is never just
+  grey: pressing it goes to the first missing field and says there what is missing (`useMissing`).
+- Hours are day tiles and a bar to slide (`hours-bar.tsx`), never a page of text fields.
+- Leaving a form with changes asks "Save?" (`useUnsaved`). A switch that changes something for
+  clients asks yes or no, then acts at once: it has no Save button.
+
 ## 6. Windows and pages
 
 - Clients: `ResponsiveSheet` is the only window: from the bottom on phones, centred on a computer.
@@ -186,6 +192,12 @@ rules, not ours: do not recolour, reword or shrink them.
   Each salon a professional works in has its own services and prices (`/admin/my-salons`).
 - Photos are the one exception: `PhotoViewer` (`features/business/components/photo-viewer.tsx`)
   opens them full screen, with swipe, pinch zoom and, on Android, the Back button to close.
+- Going back is `BackButton`: the arrow and the word, in every language. Never an arrow alone.
+- The plus in the salon's bar opens a list of what can be added (`add-menu.tsx`), not one form.
+- Small labels on a client (new, regular, paid) come from `client-book.ts`, from real visits only.
+- A refused location opens the help window every time someone asks for it (`useLocationHelp`).
+- Light only. There is no dark theme and no button for one.
+
 - Ask before deleting with `DeleteButton`, never the browser's pop-up.
 - Corners: 14 px fields, 24 px cards (`rounded-3xl`), 32 px windows (`rounded-4xl`).
 - Cards are white with a thin border. Glass only for the floating bar at the top.

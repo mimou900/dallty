@@ -24,45 +24,33 @@ export const registerBusiness = createServerFn({ method: "POST" })
 
     const ownerId = context.userId;
 
-    // Platform admins manage every business; they never own one themselves.
-    const { data: isPlatformAdmin } = await context.supabase.rpc("is_platform_admin", {
-      _user_id: ownerId,
-    });
-    if (isPlatformAdmin) {
-      throw new Error("Platform admin accounts manage businesses — they cannot own one.");
-    }
-
-    const { data: found, error: userError } = await supabaseAdmin.auth.admin.getUserById(ownerId);
-    if (userError || !found?.user) throw new Error("Account not found — sign up again.");
-
-    const { data: existing } = await supabaseAdmin
-      .from("businesses")
-      .select("id")
-      .eq("owner_id", ownerId)
-      .maybeSingle();
-    if (existing) throw new Error("This account already has a business.");
-
-    // Project 13: trial length now comes from the chosen plan's own configured
-    // trial_duration_days (Super-Admin-editable), not a hardcoded 14 days.
-    const { resolvePlanTrialEndsAt } =
+    const { resolvePlanTrialEndsAt, createSubscriptionForNewBusiness } =
       await import("@/features/subscriptions/server/subscription.server");
     const b = data.business;
-    const resolvedTrial = await resolvePlanTrialEndsAt(supabaseAdmin, b.plan);
+    // None of these needs another one's answer.
+    const [admin, account, existing, resolvedTrial, countries] = await Promise.all([
+      context.supabase.rpc("is_platform_admin", { _user_id: ownerId }),
+      supabaseAdmin.auth.admin.getUserById(ownerId),
+      supabaseAdmin.from("businesses").select("id").eq("owner_id", ownerId).limit(1),
+      // Project 13: trial length now comes from the chosen plan's own configured
+      // trial_duration_days (Super-Admin-editable), not a hardcoded 14 days.
+      resolvePlanTrialEndsAt(supabaseAdmin, b.plan),
+      supabaseAdmin
+        .from("countries")
+        .select("iso_code, currency_code, timezone")
+        .in("iso_code", [b.countryCode, "DZ"]),
+    ]);
+    // Platform admins manage every business; they never own one themselves.
+    if (admin.data)
+      throw new Error("Platform admin accounts manage businesses — they cannot own one.");
+    if (account.error || !account.data?.user) throw new Error("Account not found — sign up again.");
+    if (existing.error) throw new Error(sanitizeDbError(existing.error));
+    if (existing.data.length) throw new Error("This account already has a business.");
     const trialEnds = resolvedTrial.trialEndsAt;
-
-    const { data: countryRow } = await supabaseAdmin
-      .from("countries")
-      .select("iso_code, currency_code, timezone")
-      .eq("iso_code", b.countryCode)
-      .maybeSingle();
-    const { data: fallbackCountry } = countryRow
-      ? { data: countryRow }
-      : await supabaseAdmin
-          .from("countries")
-          .select("iso_code, currency_code, timezone")
-          .eq("iso_code", "DZ")
-          .single();
-    const resolvedCountry = countryRow ?? fallbackCountry!;
+    const resolvedCountry =
+      countries.data?.find((c) => c.iso_code === b.countryCode) ??
+      countries.data?.find((c) => c.iso_code === "DZ");
+    if (!resolvedCountry) throw new Error("Country not found.");
 
     const { value: rawSlug, usable } = slugify(b.name);
     const slugBase = usable
@@ -128,29 +116,27 @@ export const registerBusiness = createServerFn({ method: "POST" })
       .single();
     if (error) throw new Error(sanitizeDbError(error));
 
-    if (b.hours?.length) {
-      const { saveOpeningHours } = await import("@/features/business/server/branch.server");
+    const { saveOpeningHours } = await import("@/features/business/server/branch.server");
+    const [, role] = await Promise.all([
       // The salon exists by now: without its hours the owner can still set them in the settings.
-      await saveOpeningHours(supabaseAdmin, business.id, b.hours).catch((failure: unknown) =>
-        console.error("[businesses] opening hours not saved", business.id, failure),
-      );
-    }
-
-    // Signing up only ever gives the "client" role, so owning a salon is what
-    // opens the salon side.
-    const { error: roleError } = await supabaseAdmin
-      .from("user_roles")
-      .upsert({ user_id: ownerId, role: "business_owner" }, { onConflict: "user_id,role" });
-    if (roleError) throw new Error(sanitizeDbError(roleError));
-
-    const { createSubscriptionForNewBusiness } =
-      await import("@/features/subscriptions/server/subscription.server");
-    await createSubscriptionForNewBusiness(supabaseAdmin, {
-      businessId: business.id,
-      planKey: resolvedTrial.planKey,
-      trialDurationDays: resolvedTrial.trialDurationDays,
-      trialEndsAt: resolvedTrial.trialEndsAt,
-    });
+      b.hours?.length
+        ? saveOpeningHours(supabaseAdmin, business.id, b.hours).catch((failure: unknown) =>
+            console.error("[businesses] opening hours not saved", business.id, failure),
+          )
+        : null,
+      // Signing up only ever gives the "client" role, so owning a salon is what
+      // opens the salon side.
+      supabaseAdmin
+        .from("user_roles")
+        .upsert({ user_id: ownerId, role: "business_owner" }, { onConflict: "user_id,role" }),
+      createSubscriptionForNewBusiness(supabaseAdmin, {
+        businessId: business.id,
+        planKey: resolvedTrial.planKey,
+        trialDurationDays: resolvedTrial.trialDurationDays,
+        trialEndsAt: resolvedTrial.trialEndsAt,
+      }),
+    ]);
+    if (role.error) throw new Error(sanitizeDbError(role.error));
 
     if (b.services.length) {
       await supabaseAdmin.from("services").insert(
@@ -178,13 +164,16 @@ export const registerBusiness = createServerFn({ method: "POST" })
     const { notifyBusinessStatus } =
       await import("@/features/business/server/business-status-email.server");
     const { requestLang } = await import("@/features/notifications/email-templates/lang.server");
-    await notifyBusinessStatus({
-      to: b.businessEmail || found.user.email,
-      businessName: b.name,
-      lang: requestLang(),
-      status: "pending",
-      businessId: business.id,
-    });
+    const { later } = await import("@/lib/server/later.server");
+    await later(
+      notifyBusinessStatus({
+        to: b.businessEmail || account.data.user.email,
+        businessName: b.name,
+        lang: requestLang(),
+        status: "pending",
+        businessId: business.id,
+      }),
+    );
 
     return { businessId: business.id, trialEndsAt: trialEnds };
   });

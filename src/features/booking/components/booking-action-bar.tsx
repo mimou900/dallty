@@ -13,13 +13,13 @@ export function BookingActionBar({ flow }: { flow: BookingFlow }) {
 
   return (
     <div className="fixed inset-x-0 bottom-0 z-50 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-      <div className="mx-auto flex max-w-3xl items-center gap-3 rounded-3xl glass p-3">
+      <div className="mx-auto flex max-w-3xl items-center gap-3 rounded-3xl border bg-card p-3 shadow-float">
         {step > 0 && (
           <button
             type="button"
             onClick={back}
             disabled={confirmBooking.isPending}
-            className="min-h-12 shrink-0 rounded-2xl glass-soft px-5 text-sm font-semibold"
+            className="min-h-12 shrink-0 rounded-2xl bg-secondary px-5 font-semibold"
           >
             {tc("back")}
           </button>
@@ -40,7 +40,7 @@ export function BookingActionBar({ flow }: { flow: BookingFlow }) {
             onClick={() => confirmBooking.mutate()}
             className="press flex min-h-12 flex-1 items-center justify-center gap-2 rounded-2xl bg-lime text-base font-bold text-lime-foreground disabled:opacity-60"
           >
-            {confirmBooking.isPending ? (
+            {confirmBooking.isPending || bookingPhase === "holding" ? (
               <Loader className="size-5 animate-spin" />
             ) : (
               <Check className="size-5" />

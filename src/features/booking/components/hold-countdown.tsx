@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { Clock } from "@/components/icons";
+import { Clock, Loader } from "@/components/icons";
 import type { BookingFlow } from "@/features/booking/use-booking-flow";
 import { useTranslation } from "@/lib/i18n/hooks";
 import { cn } from "@/lib/utils";
@@ -19,6 +19,16 @@ export function HoldCountdown({ flow }: { flow: BookingFlow }) {
   // How long was given, for the bar: salons can choose more or less than ten minutes.
   const [given, setGiven] = useState(0);
   useEffect(() => setGiven((now) => (on ? Math.max(now, left) : 0)), [on, left]);
+  if (bookingPhase === "holding")
+    return (
+      <div
+        role="status"
+        className="mt-3 flex min-h-14 items-center gap-3 rounded-2xl border bg-card px-4 font-semibold"
+      >
+        <Loader aria-hidden className="size-5 animate-spin" />
+        {t("hold.taking")}
+      </div>
+    );
   if (!on) return null;
 
   const short = left <= SHORT;

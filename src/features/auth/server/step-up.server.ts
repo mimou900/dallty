@@ -32,7 +32,7 @@ function signedInWithCode(amr: unknown) {
   );
 }
 
-async function isAdminAccount(supabaseAdmin: Db, userId: string) {
+export async function isAdminAccount(supabaseAdmin: Db, userId: string) {
   const { data, error } = await supabaseAdmin
     .from("user_roles")
     .select("role")

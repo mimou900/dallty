@@ -1,20 +1,20 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, Copy, Plus, X } from "@/components/icons";
+import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { Check, Loader, X } from "@/components/icons";
 import { toast } from "sonner";
 
 import { ListSkeleton } from "@/components/shared/skeletons";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
 import { useAuth } from "@/features/auth/use-auth";
 import { supabase } from "@/integrations/supabase/client";
-import { dayFromKey, dayKey, HALF_HOURS, timeList, useDeskDate } from "@/features/desk/desk-date";
+import { dayFromKey, dayKey, useDeskDate } from "@/features/desk/desk-date";
 import { useTranslation } from "@/lib/i18n/hooks";
-import type { NamespaceKeyMap } from "@/lib/i18n/keys.gen";
 import { cn } from "@/lib/utils";
-import { FRIDAY, HourIdeas } from "@/features/desk/components/opening-hours-editor";
-import { asOptions, SelectField } from "@/components/shared/select-field";
+import { HoursBar } from "@/features/desk/components/hours-bar";
+import { Week, type Hours } from "@/features/desk/components/opening-hours-editor";
+import { saveProblem } from "@/features/desk/save-problem";
+import { saveWeek, toWeek, type SavedWeek } from "@/features/desk/week-hours";
 
 export const Route = createFileRoute("/_authenticated/admin/availability")({
   validateSearch: (search: Record<string, unknown>): { staff?: string } => ({
@@ -24,15 +24,10 @@ export const Route = createFileRoute("/_authenticated/admin/availability")({
   component: HoursPage,
 });
 
-type DeskKey = NamespaceKeyMap["desk"];
-
 const OPENING = { starts_at: "09:00", ends_at: "19:00" };
-const WEEK = [0, 1, 2, 3, 4, 5, 6];
-/** 1 February 2026 is a Sunday: a date to read each weekday's name from. */
-const weekdayDate = (weekday: number) => new Date(2026, 1, 1 + weekday);
 const hm = (v: string) => v.slice(0, 5);
 
-/** One week on one page: switch a day on, pick from and to. It saves by itself. */
+/** One week on one page: tap the days, slide the hours. It saves by itself. */
 function HoursPage() {
   const { staff: staffParam } = Route.useSearch();
   const { t } = useTranslation("desk");
@@ -93,42 +88,27 @@ function HoursPage() {
           ))}
         </div>
       )}
-      <Week key={staffId} staffId={staffId} />
+      <StaffWeek key={staffId} staffId={staffId} />
     </div>
   );
 }
 
-function TimeSelect({
-  label,
-  value,
-  onChange,
-  disabled,
-}: {
-  label: string;
-  value: string;
-  onChange: (v: string) => void;
-  disabled?: boolean;
-}) {
-  return (
-    <SelectField
-      label={label}
-      value={value}
-      disabled={disabled}
-      onChange={onChange}
-      options={asOptions(timeList(value))}
-      className="h-14 text-lg font-semibold tabular-nums"
-      wrapperClassName="flex-1"
-    />
-  );
+/** What hours change elsewhere: free times, the set-up steps, the calendar. */
+function refreshTimes(queryClient: QueryClient) {
+  for (const key of [
+    "slots",
+    "availability-summary",
+    "admin-staff-schedules",
+    "admin-staff-day-rules",
+  ])
+    void queryClient.invalidateQueries({ queryKey: [key] });
 }
 
-function Week({ staffId }: { staffId: string }) {
+function StaffWeek({ staffId }: { staffId: string }) {
   const { t } = useTranslation("desk");
   const show = useDeskDate();
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<{ weekday: number; key: DeskKey } | null>(null);
-  const [opened, setOpened] = useState<number | null>(null);
   const today = dayKey(new Date());
 
   const query = useQuery({
@@ -179,7 +159,6 @@ function Week({ staffId }: { staffId: string }) {
     },
   });
 
-  // What a change touches elsewhere: free times, the set-up steps, the calendar.
   async function save(change: () => Promise<{ error: unknown }[]>) {
     setBusy(true);
     try {
@@ -189,268 +168,68 @@ function Week({ staffId }: { staffId: string }) {
       toast.error(t("error"), { id: "hours" });
     } finally {
       await queryClient.invalidateQueries({ queryKey: ["staff-week", staffId] });
-      for (const key of [
-        "slots",
-        "availability-summary",
-        "admin-staff-schedules",
-        "admin-staff-day-rules",
-      ])
-        void queryClient.invalidateQueries({ queryKey: [key] });
+      refreshTimes(queryClient);
       setBusy(false);
     }
   }
 
   const data = query.data;
-  const byDay = useMemo(
-    () => WEEK.map((w) => (data?.shifts ?? []).filter((s) => s.weekday === w)),
-    [data],
-  );
+  // The page shows what is being chosen at once; it is saved when the finger rests.
+  const [chosen, setChosen] = useState<Hours[] | null>(null);
+  const [saving, setSaving] = useState(false);
+  const waiting = useRef<{ week: Hours[]; timer: ReturnType<typeof setTimeout> } | null>(null);
+  const last = useRef<Promise<void>>(Promise.resolve());
+
+  const write = useCallback(() => {
+    const next = waiting.current;
+    if (!next) return;
+    clearTimeout(next.timer);
+    waiting.current = null;
+    setSaving(true);
+    // One after the other, each on top of what the one before really saved.
+    last.current = last.current.then(async () => {
+      const key = ["staff-week", staffId, today];
+      try {
+        const saved = queryClient.getQueryData<SavedWeek>(key);
+        if (saved) await saveWeek(staffId, saved, next.week);
+        toast.success(t("saved"), { id: "hours" });
+      } catch (err) {
+        toast.error(t(saveProblem(err)), { id: "hours" });
+      }
+      await queryClient.refetchQueries({ queryKey: key });
+      refreshTimes(queryClient);
+      if (!waiting.current) {
+        setChosen(null);
+        setSaving(false);
+      }
+    });
+  }, [queryClient, staffId, t, today]);
+  // Leaving the page saves what was just chosen.
+  useEffect(() => write, [write]);
+
+  function choose(week: Hours[]) {
+    if (waiting.current) clearTimeout(waiting.current.timer);
+    waiting.current = { week, timer: setTimeout(write, 700) };
+    setChosen(week);
+  }
 
   if (query.isError) return <p className="py-8 text-center text-lg">{t("load_error")}</p>;
   if (!data) return <ListSkeleton />;
 
-  const newShift = (weekday: number, hours: { starts_at: string; ends_at: string }) => ({
-    staff_id: staffId,
-    branch_id: data.branchId,
-    weekday,
-    starts_at: hours.starts_at,
-    ends_at: hours.ends_at,
-  });
-
-  function setHours(id: string, weekday: number, starts_at: string, ends_at: string) {
-    if (starts_at >= ends_at) return setProblem({ weekday, key: "order_error" });
-    setProblem(null);
-    void save(async () => [
-      await supabase.from("staff_branch_schedules").update({ starts_at, ends_at }).eq("id", id),
-    ]);
-  }
-
-  function setBreak(weekday: number, id: string | null, starts_at: string, ends_at: string) {
-    if (starts_at >= ends_at) return setProblem({ weekday, key: "order_error" });
-    const inside = byDay[weekday].some(
-      (s) => hm(s.starts_at) <= starts_at && hm(s.ends_at) >= ends_at,
-    );
-    if (!inside) return setProblem({ weekday, key: "break_outside" });
-    setProblem(null);
-    void save(async () => [
-      id
-        ? await supabase.from("staff_breaks").update({ starts_at, ends_at }).eq("id", id)
-        : await supabase.from("staff_breaks").insert({
-            staff_id: staffId,
-            branch_id: data!.branchId,
-            weekday,
-            starts_at,
-            ends_at,
-            label: "Break",
-          }),
-    ]);
-  }
-
-  /** The middle hour of the day, so the first tap always gives a valid break. */
-  function addBreak(weekday: number) {
-    const shift = byDay[weekday][0];
-    const from = HALF_HOURS.indexOf(hm(shift.starts_at));
-    const to = HALF_HOURS.indexOf(hm(shift.ends_at));
-    const lunch = HALF_HOURS.indexOf("13:00");
-    const start =
-      from >= 0 && to >= 0 && (from > lunch || to < lunch + 2)
-        ? Math.floor((from + to) / 2)
-        : lunch;
-    setBreak(weekday, null, HALF_HOURS[start], HALF_HOURS[start + 2] ?? "23:30");
-  }
-
-  const openDays = WEEK.filter((w) => byDay[w].length);
-  const model = openDays.length ? byDay[openDays[0]][0] : null;
-
   return (
     <>
-      <HourIdeas
-        disabled={busy}
-        value={
-          model &&
-          openDays.every(
-            (w) =>
-              hm(byDay[w][0].starts_at) === hm(model.starts_at) &&
-              hm(byDay[w][0].ends_at) === hm(model.ends_at),
-          )
-            ? { from: hm(model.starts_at), to: hm(model.ends_at) }
-            : null
-        }
-        onPick={(starts_at, ends_at) =>
-          void save(async () => [
-            openDays.length
-              ? await supabase
-                  .from("staff_branch_schedules")
-                  .update({ starts_at, ends_at })
-                  .in(
-                    "id",
-                    openDays.map((w) => byDay[w][0].id),
-                  )
-              : await supabase
-                  .from("staff_branch_schedules")
-                  .insert(
-                    WEEK.filter((w) => w !== FRIDAY).map((w) =>
-                      newShift(w, { starts_at, ends_at }),
-                    ),
-                  ),
-          ])
-        }
-      />
-
-      <ul className="divide-y rounded-3xl border bg-card">
-        {WEEK.map((w) => {
-          const shifts = byDay[w];
-          const on = shifts.length > 0;
-          const name = show.weekday(weekdayDate(w));
-          return (
-            <li key={w} className="px-4 py-2">
-              <div className="flex min-h-14 items-center gap-3">
-                <button
-                  type="button"
-                  disabled={!on}
-                  aria-expanded={on ? opened === w : undefined}
-                  onClick={() => setOpened(opened === w ? null : w)}
-                  className="flex min-h-13 min-w-0 flex-1 items-center gap-2 text-start"
-                >
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-lg font-semibold first-letter:uppercase">
-                      {name}
-                    </span>
-                    {on ? (
-                      <bdi dir="ltr" className="tabular-nums">
-                        {shifts.map((s) => `${hm(s.starts_at)} – ${hm(s.ends_at)}`).join(", ")}
-                      </bdi>
-                    ) : (
-                      <span className="text-muted-foreground">{t("closed")}</span>
-                    )}
-                  </span>
-                  {on && (
-                    <ChevronDown
-                      aria-hidden
-                      className={cn("size-5 shrink-0", opened === w && "rotate-180")}
-                    />
-                  )}
-                </button>
-                <Switch
-                  checked={on}
-                  disabled={busy}
-                  aria-label={name}
-                  onCheckedChange={(next) => {
-                    setProblem(null);
-                    void save(async () => [
-                      next
-                        ? await supabase
-                            .from("staff_branch_schedules")
-                            .insert(newShift(w, model ?? OPENING))
-                        : await supabase
-                            .from("staff_branch_schedules")
-                            .delete()
-                            .in(
-                              "id",
-                              shifts.map((s) => s.id),
-                            ),
-                    ]);
-                  }}
-                />
-              </div>
-
-              {opened === w &&
-                shifts.map((s) => (
-                  <div key={s.id} className="mt-3 flex gap-3">
-                    <TimeSelect
-                      label={t("from")}
-                      value={hm(s.starts_at)}
-                      disabled={busy}
-                      onChange={(v) => setHours(s.id, w, v, hm(s.ends_at))}
-                    />
-                    <TimeSelect
-                      label={t("to")}
-                      value={hm(s.ends_at)}
-                      disabled={busy}
-                      onChange={(v) => setHours(s.id, w, hm(s.starts_at), v)}
-                    />
-                  </div>
-                ))}
-
-              {on &&
-                opened === w &&
-                data.breaks
-                  .filter((b) => b.weekday === w)
-                  .map((b) => (
-                    <div key={b.id} className="mt-3 rounded-2xl bg-muted p-3">
-                      <div className="mb-1 flex items-center justify-between">
-                        <span className="font-semibold">{t("break")}</span>
-                        <button
-                          type="button"
-                          aria-label={`${t("remove")} · ${t("break")}`}
-                          disabled={busy}
-                          onClick={() =>
-                            void save(async () => [
-                              await supabase.from("staff_breaks").delete().eq("id", b.id),
-                            ])
-                          }
-                          className="press grid size-11 place-items-center rounded-full"
-                        >
-                          <X className="size-5" />
-                        </button>
-                      </div>
-                      <div className="flex gap-3">
-                        <TimeSelect
-                          label={t("from")}
-                          value={hm(b.starts_at)}
-                          disabled={busy}
-                          onChange={(v) => setBreak(w, b.id, v, hm(b.ends_at))}
-                        />
-                        <TimeSelect
-                          label={t("to")}
-                          value={hm(b.ends_at)}
-                          disabled={busy}
-                          onChange={(v) => setBreak(w, b.id, hm(b.starts_at), v)}
-                        />
-                      </div>
-                    </div>
-                  ))}
-
-              <p role="alert" className="mt-2 font-semibold text-destructive empty:hidden">
-                {problem?.weekday === w && t(problem.key)}
-              </p>
-
-              {on && opened === w && !data.breaks.some((b) => b.weekday === w) && (
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => addBreak(w)}
-                  className="mb-2 mt-2 inline-flex min-h-11 items-center gap-2 font-semibold"
-                >
-                  <Plus className="size-5" /> {t("add_break")}
-                </button>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-
-      {model && openDays.length > 1 && (
-        <Button
-          variant="outline"
-          size="lg"
-          className="h-auto w-full whitespace-normal py-3"
-          disabled={busy}
-          onClick={() =>
-            void save(async () => [
-              await supabase
-                .from("staff_branch_schedules")
-                .update({ starts_at: model.starts_at, ends_at: model.ends_at })
-                .in(
-                  "id",
-                  openDays.map((w) => byDay[w][0].id),
-                ),
-            ])
-          }
-        >
-          <Copy /> {t("same_hours")} · {hm(model.starts_at)} – {hm(model.ends_at)}
-        </Button>
-      )}
+      <p role="status" className="flex items-center gap-2 text-muted-foreground">
+        {saving || chosen ? (
+          <>
+            <Loader className="size-5 animate-spin" /> {t("hours_saving")}
+          </>
+        ) : (
+          <>
+            <Check className="size-5" /> {t("hours_saved")}
+          </>
+        )}
+      </p>
+      <Week week={chosen ?? toWeek(data)} onChange={choose} breaks />
 
       <section className="rounded-3xl border bg-card p-4">
         <h2 className="text-h3">{t("days_off")}</h2>
@@ -529,8 +308,6 @@ function DifferentDay({
   const { t } = useTranslation("desk");
   const [day, setDay] = useState("");
   const [hours, setHours] = useState<typeof OPENING | null>(null);
-  const [wrong, setWrong] = useState(false);
-  useEffect(() => setWrong(false), [hours]);
 
   return (
     <div className="mt-3 space-y-3">
@@ -564,23 +341,12 @@ function DifferentDay({
             ))}
           </div>
           {hours && (
-            <div className="flex gap-3">
-              <TimeSelect
-                label={t("from")}
-                value={hours.starts_at}
-                onChange={(v) => setHours({ ...hours, starts_at: v })}
-              />
-              <TimeSelect
-                label={t("to")}
-                value={hours.ends_at}
-                onChange={(v) => setHours({ ...hours, ends_at: v })}
-              />
-            </div>
-          )}
-          {wrong && (
-            <p role="alert" className="font-semibold text-destructive">
-              {t("order_error")}
-            </p>
+            <HoursBar
+              name={t("special_day")}
+              value={{ from: hours.starts_at, to: hours.ends_at }}
+              fine
+              onChange={({ from, to }) => setHours({ starts_at: from, ends_at: to })}
+            />
           )}
           <Button
             variant="lime"
@@ -588,7 +354,6 @@ function DifferentDay({
             className="w-full"
             disabled={busy}
             onClick={() => {
-              if (hours && hours.starts_at >= hours.ends_at) return setWrong(true);
               void onSave(day, hours).then(() => {
                 setDay("");
                 setHours(null);

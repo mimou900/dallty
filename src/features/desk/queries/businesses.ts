@@ -51,48 +51,34 @@ export function useManagedBusinesses() {
         return data;
       }
 
-      const { data: owned, error } = await supabase
-        .from("businesses")
-        .select(columns)
-        .eq("owner_id", user!.id)
-        .order("name");
-      if (error) throw error;
-      if (owned && owned.length) return owned;
-
-      // Project 11: business_memberships (manager/receptionist/confirmation_member/custom
-      // role) — checked before the legacy staff-table fallback since a governance-role
-      // membership doesn't require a service-delivery staff row at all.
-      const { data: memberRows } = await supabase
-        .from("business_memberships")
-        .select("business_id")
-        .eq("user_id", user!.id)
-        .eq("status", "active")
-        .is("deleted_at", null);
-      const memberIds = [...new Set((memberRows ?? []).map((r) => r.business_id))];
-      if (memberIds.length) {
-        const { data: managed, error: managedError } = await supabase
+      // Asked together: a salon's own people would otherwise wait for one answer after the other.
+      const [owned, member, staff] = await Promise.all([
+        supabase.from("businesses").select(columns).eq("owner_id", user!.id).order("name"),
+        // Project 11: business_memberships (manager/receptionist/confirmation_member/custom
+        // role) come before the legacy staff-table fallback since a governance-role membership
+        // doesn't require a service-delivery staff row at all.
+        supabase
+          .from("business_memberships")
+          .select("business_id")
+          .eq("user_id", user!.id)
+          .eq("status", "active")
+          .is("deleted_at", null),
+        supabase.from("staff").select("business_id").eq("user_id", user!.id),
+      ]);
+      if (owned.error) throw owned.error;
+      if (owned.data.length) return owned.data;
+      for (const rows of [member.data, staff.data]) {
+        const ids = [...new Set((rows ?? []).map((r) => r.business_id))];
+        if (!ids.length) continue;
+        const { data, error } = await supabase
           .from("businesses")
           .select(columns)
-          .in("id", memberIds)
+          .in("id", ids)
           .order("name");
-        if (managedError) throw managedError;
-        if (managed && managed.length) return managed;
+        if (error) throw error;
+        if (data.length) return data;
       }
-
-      // Staff member: fall back to the businesses they are employed at.
-      const { data: staffRows } = await supabase
-        .from("staff")
-        .select("business_id")
-        .eq("user_id", user!.id);
-      const ids = [...new Set((staffRows ?? []).map((r) => r.business_id))];
-      if (!ids.length) return [];
-      const { data: employed, error: employedError } = await supabase
-        .from("businesses")
-        .select(columns)
-        .in("id", ids)
-        .order("name");
-      if (employedError) throw employedError;
-      return employed;
+      return [];
     },
   });
 }

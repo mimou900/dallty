@@ -7,7 +7,7 @@ import { Check, ChevronRight, Clock, Plus, Send } from "@/components/icons";
 
 import { Problem, SalonSelect, useRoles } from "@/features/desk/components/form-parts";
 import { ListingReadiness } from "@/features/desk/components/listing-readiness";
-import { PersonForm, type PersonDraft } from "@/features/desk/components/person-form";
+import { PersonForm, newPerson, type PersonDraft } from "@/features/desk/components/person-form";
 import { PropImage } from "@/components/shared/prop-image";
 import { Avatar } from "@/components/shared/tiles";
 import { ListSkeleton } from "@/components/shared/skeletons";
@@ -129,33 +129,13 @@ function TeamPage() {
       ));
 
   const openNew = () =>
-    setDraft({
-      businessId,
-      name: "",
-      title: people[0]?.title ?? "Barber",
-      avatarUrl: null,
-      isActive: true,
-      email: "",
-      phone: "",
-      hasLogin: false,
-      bio: "",
-      years: "",
-      languages: "",
-      certificates: "",
-      portfolio: [],
-      social: {},
-      // Most people in a small salon do everything: untick instead of ticking.
-      assignments: activeServices.map((s) => ({
-        serviceId: s.id,
-        customPrice: null,
-        customDuration: null,
-      })),
-    });
+    setDraft(newPerson(businessId, people[0]?.title ?? "Barber", activeServices));
 
   const openEdit = (p: (typeof people)[number]) => {
     const account = access.data?.accounts.find((a) => a.staffId === p.id);
     setDraft({
       id: p.id,
+      isNew: false,
       businessId: p.business_id,
       name: p.full_name,
       title: p.title,
@@ -298,7 +278,7 @@ function TeamPage() {
       <FullPage
         open={Boolean(draft)}
         onOpenChange={(open) => !open && setDraft(null)}
-        title={draft?.id ? draft.name : t("team_add")}
+        title={draft && !draft.isNew ? draft.name : t("team_add")}
       >
         {draft && (
           <PersonForm

@@ -18,6 +18,8 @@ import { AuthProvider, useAuth } from "@/features/auth/use-auth";
 import { ReferenceDataProvider } from "@/lib/reference-data";
 import { supabase } from "@/integrations/supabase/client";
 import { Toaster } from "@/components/ui/sonner";
+import { AskHost } from "@/components/shared/ask-host";
+import { IdentityCheck } from "@/features/auth/components/identity-check";
 import { ConnectionBanner } from "@/components/shared/connection-banner";
 import {
   LocaleProvider,
@@ -330,6 +332,8 @@ function RootComponent() {
               offset={{ top: 88 }}
             />
             <ConnectionBanner />
+            <AskHost />
+            <IdentityCheck />
             <RememberLanguage />
           </LocaleProvider>
         </AuthProvider>

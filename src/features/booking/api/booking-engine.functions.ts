@@ -70,18 +70,23 @@ export const createBookingHold = createServerFn({ method: "POST" })
     assertPerson();
     const origin = bookingOrigin(data.look);
     // Trying several times is normal; keeping times from others all day long is not.
-    try {
-      await assertRateLimit(supabaseAdmin, `create_hold:${context.userId}`, 12, 10);
-      await assertRateLimit(supabaseAdmin, `create_hold_day:${context.userId}`, 40, 60 * 24);
-      await assertRateLimit(supabaseAdmin, `create_hold_device:${origin.device}`, 12, 10);
-      await assertRateLimit(supabaseAdmin, `create_hold_ip:${origin.ip}`, 40, 10);
-    } catch {
-      throw new Error("BOOKING_LIMIT_REACHED");
-    }
-    await assertCustomerAccount(supabaseAdmin, context.userId);
-    await assertNotPaused(supabaseAdmin, context.userId, origin);
-    // Said before they fill anything in. The database checks again when the booking is made.
-    await assertWithinLimits(supabaseAdmin, context.userId, data.businessId, origin);
+    // All asked at once, because someone is waiting; the first "no" in this order is the answer.
+    const checks = await Promise.allSettled([
+      Promise.all([
+        assertRateLimit(supabaseAdmin, `create_hold:${context.userId}`, 12, 10),
+        assertRateLimit(supabaseAdmin, `create_hold_day:${context.userId}`, 40, 60 * 24),
+        assertRateLimit(supabaseAdmin, `create_hold_device:${origin.device}`, 12, 10),
+        assertRateLimit(supabaseAdmin, `create_hold_ip:${origin.ip}`, 40, 10),
+      ]).catch(() => {
+        throw new Error("BOOKING_LIMIT_REACHED");
+      }),
+      assertCustomerAccount(supabaseAdmin, context.userId),
+      assertNotPaused(supabaseAdmin, context.userId, origin),
+      // Said before they fill anything in. The database checks again when the booking is made.
+      assertWithinLimits(supabaseAdmin, context.userId, data.businessId, origin),
+    ]);
+    const no = checks.find((check) => check.status === "rejected");
+    if (no) throw no.reason;
 
     // One time kept per person: the one from before, or from another tab, goes back to everyone.
     await supabaseAdmin

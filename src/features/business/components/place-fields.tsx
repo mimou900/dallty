@@ -15,10 +15,12 @@ export type SalonPlace = { city: string; district: string; area: string; area_ar
 export function PlaceFields({
   countryCode,
   value,
+  required = false,
   onChange,
 }: {
   countryCode: string;
   value: { city?: string | null; district?: string | null; area?: string | null };
+  required?: boolean;
   onChange: (place: SalonPlace) => void;
 }) {
   const { t } = useTranslation("desk");
@@ -37,6 +39,7 @@ export function PlaceFields({
     return (
       <SelectField
         label={t("new_city")}
+        required={required}
         value={city}
         onChange={(next) => onChange({ city: next, district: "", area: next, area_ar: "" })}
         options={asOptions(citiesFor(countryCode).map((c) => c.en))}
@@ -50,6 +53,7 @@ export function PlaceFields({
     <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-3">
       <SelectField
         label={t("place_wilaya")}
+        required={required}
         value={wilaya}
         onChange={(next) => {
           const p = provinces.find((x) => x.en === next)!;
@@ -65,6 +69,7 @@ export function PlaceFields({
       />
       <SelectField
         label={t("place_commune")}
+        required={required}
         value={commune?.en ?? ""}
         disabled={!wilaya}
         onChange={(next) => {

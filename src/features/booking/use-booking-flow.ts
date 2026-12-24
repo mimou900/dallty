@@ -206,7 +206,6 @@ export function useBookingFlow(
     bookingResult,
     setBookingErrorCode,
     setBookingPhase,
-    createHold,
     holdSecondsLeft,
     bookingErrorCode,
     confirmBooking,
@@ -250,8 +249,7 @@ export function useBookingFlow(
     Boolean(serviceId),
     Boolean(staffId),
     Boolean(day) && dayBookable,
-    // A signed-in client's time is held first; see createHold.
-    Boolean(slot) && (!user || bookingPhase === "held"),
+    Boolean(slot) && (!user || bookingPhase === "held" || bookingPhase === "holding"),
     // This step has its own buttons.
     false,
     true,
@@ -356,7 +354,6 @@ export function useBookingFlow(
     setBookingErrorCode,
     setBookingPhase,
     slot,
-    createHold,
     businessTz,
     holdSecondsLeft,
     identityLoading,

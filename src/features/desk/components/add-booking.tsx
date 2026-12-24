@@ -2,14 +2,20 @@ import {
   createContext,
   useContext,
   useMemo,
+  useRef,
   useState,
   type FormEvent,
   type ReactNode,
 } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Loader } from "@/components/icons";
+import { Loader, X } from "@/components/icons";
 import { toast } from "sonner";
 
+import { FieldProblem, Star } from "@/components/shared/field-label";
+import { useMissing } from "@/hooks/use-missing";
+import { useAlive } from "@/hooks/use-alive";
+import { useUnsaved } from "@/hooks/use-unsaved";
+import { saveProblem } from "@/features/desk/save-problem";
 import { Choice, SalonSelect } from "@/features/desk/components/form-parts";
 import { PhoneField, type PhoneFieldValue } from "@/components/shared/phone-field";
 import { ActionBar } from "@/components/ui/action-bar";
@@ -24,7 +30,7 @@ import {
 import { useManagedStaff, useMyPlaces } from "@/features/desk/queries/staff";
 import { useManagedServices, useStaffServices } from "@/features/desk/queries/services";
 import { createWalkInBooking } from "@/features/booking/api/booking-engine.functions";
-import { listBusinessCustomers } from "@/features/business/api/business-crm.functions";
+import { salonClientsQuery } from "@/features/desk/queries/clients";
 import { dayKey, timeList, useDeskDate } from "@/features/desk/desk-date";
 import { useTranslation } from "@/lib/i18n/hooks";
 import type { NamespaceKeyMap } from "@/lib/i18n/keys.gen";
@@ -37,7 +43,12 @@ import { asOptions, SelectField } from "@/components/shared/select-field";
 type DeskKey = NamespaceKeyMap["desk"];
 
 /** What is already known when the form opens, e.g. the time tapped in the calendar. */
-export type AddStart = { start?: Date; staffId?: string; businessId?: string };
+export type AddStart = {
+  start?: Date;
+  staffId?: string;
+  businessId?: string;
+  client?: { id: string | null; name: string; phone: string };
+};
 
 const AddBookingContext = createContext<(from?: AddStart) => void>(() => {});
 
@@ -82,35 +93,47 @@ function AddBookingForm({ from, onDone }: { from: AddStart; onDone: () => void }
   const [serviceIds, setServiceIds] = useState<string[]>([]);
   const [staffId, setStaffId] = useState<string | null>(from.staffId ?? null);
   const [branchId, setBranchId] = useState("");
-  const [name, setName] = useState("");
-  const [phone, setPhone] = useState<PhoneFieldValue>(() => ({
-    countryCode: guessCountryCode(),
-    national: "",
-  }));
-  const [customerId, setCustomerId] = useState<string | null>(null);
+  const [name, setName] = useState(from.client?.name ?? "");
+  const [phone, setPhone] = useState<PhoneFieldValue>(() =>
+    from.client?.phone
+      ? splitE164(from.client.phone)
+      : { countryCode: guessCountryCode(), national: "" },
+  );
+  const [customerId, setCustomerId] = useState<string | null>(from.client?.id ?? null);
   const [now, setNow] = useState(!from.start);
   const [day, setDay] = useState(() => dayKey(from.start ?? new Date()));
   const [time, setTime] = useState(() => (from.start ? show.time(from.start) : ""));
   const [problem, setProblem] = useState<DeskKey | null>(null);
+  const missing = useMissing<DeskKey>();
+  const alive = useAlive();
+  const page = useRef<HTMLFormElement>(null);
+  const leaveFreely = useUnsaved(serviceIds.length > 0 || Boolean(name.trim()), () =>
+    page.current?.requestSubmit(),
+  );
 
   // Someone who already came: tap the name instead of typing the number again.
-  const known = useQuery({
-    queryKey: ["add-booking-clients", businessId, isStaffOnly],
-    enabled: Boolean(businessId),
-    queryFn: async () =>
-      isStaffOnly
-        ? await listMyClients({ data: { businessId: businessId! } })
-        : (await listBusinessCustomers({ data: { businessId: businessId! } })).map((c) => ({
-            id: c.id,
-            name: c.fullName,
-            isGuest: c.isGuest,
-            phone: c.phone || null,
-          })),
+  const salonClients = useQuery({
+    ...salonClientsQuery(businessId),
+    enabled: Boolean(businessId) && !isStaffOnly,
   });
+  const myClients = useQuery({
+    queryKey: ["add-booking-clients", businessId],
+    enabled: Boolean(businessId) && isStaffOnly,
+    staleTime: 60_000,
+    queryFn: () => listMyClients({ data: { businessId: businessId! } }),
+  });
+  const known = isStaffOnly
+    ? myClients.data
+    : salonClients.data?.map((c) => ({
+        id: c.id,
+        name: c.fullName,
+        isGuest: c.isGuest,
+        phone: c.phone || null,
+      }));
   const typed = name.trim().toLowerCase();
   const matches =
     typed.length >= 2 && !customerId
-      ? (known.data ?? [])
+      ? (known ?? [])
           .filter((c) => c.name.toLowerCase() !== typed && c.name.toLowerCase().includes(typed))
           .slice(0, 4)
       : [];
@@ -150,28 +173,28 @@ function AddBookingForm({ from, onDone }: { from: AddStart; onDone: () => void }
       toast.success(t("added"));
       for (const key of ["admin-bookings", "staff-desk", "admin-confirmations"])
         void queryClient.invalidateQueries({ queryKey: [key] });
-      onDone();
+      leaveFreely();
+      if (alive.current) onDone();
     },
     onError: (err) =>
       setProblem(
-        /UNAVAILABLE|NO_ELIGIBLE/.test(err instanceof Error ? err.message : "") ? "taken" : "error",
+        /UNAVAILABLE|NO_ELIGIBLE/.test(err instanceof Error ? err.message : "")
+          ? "taken"
+          : saveProblem(err),
       ),
   });
 
   function submit(e: FormEvent) {
     e.preventDefault();
     const dial = (getCountryByCode(phone.countryCode) ?? getDefaultCountry()).calling_code;
-    const missing: DeskKey | null = !serviceIds.length
-      ? "need_service"
-      : !name.trim()
-        ? "need_name"
-        : !customerId && !isValidNational(dial, phone.national)
-          ? "need_phone"
-          : !now && !(day && time)
-            ? "need_time"
-            : null;
-    setProblem(missing);
-    if (!missing) create.mutate();
+    setProblem(null);
+    const ready = missing.check([
+      ["service", !serviceIds.length && "need_service"],
+      ["name", !name.trim() && "need_name"],
+      ["phone", !customerId && !isValidNational(dial, phone.national) && "need_phone"],
+      ["time", !now && !(day && time) && "need_time"],
+    ]);
+    if (ready) create.mutate();
   }
 
   /** At this person's own price, when they have one. */
@@ -182,12 +205,11 @@ function AddBookingForm({ from, onDone }: { from: AddStart; onDone: () => void }
         (s.discount_price ?? s.price),
     );
   const loading = services.isLoading || links.isLoading;
-  const total = offered
-    .filter((s) => serviceIds.includes(s.id))
-    .reduce((sum, s) => sum + priceOf(s), 0);
+  const picked = offered.filter((s) => serviceIds.includes(s.id));
+  const total = picked.reduce((sum, s) => sum + priceOf(s), 0);
 
   return (
-    <form noValidate onSubmit={submit} className="flex flex-1 flex-col gap-7">
+    <form ref={page} noValidate onSubmit={submit} className="flex flex-1 flex-col gap-7">
       <SalonSelect
         salons={businesses}
         value={businessId}
@@ -200,33 +222,59 @@ function AddBookingForm({ from, onDone }: { from: AddStart; onDone: () => void }
           setCustomerId(null);
         }}
       />
-      <fieldset>
-        <legend className="mb-2 text-lg font-semibold">{t("which_service")}</legend>
+      <div data-field="service" className="scroll-mt-24">
+        <p className="mb-2 text-lg font-semibold">
+          {t("which_service")}
+          <Star />
+        </p>
         {loading ? (
-          <div className="h-28 animate-pulse rounded-2xl bg-muted" />
+          <div className="h-14 animate-pulse rounded-2xl bg-muted" />
         ) : offered.length ? (
-          <div className="grid gap-2">
-            {offered.map((s) => {
-              const on = serviceIds.includes(s.id);
-              return (
-                <Choice
-                  key={s.id}
-                  on={on}
-                  onClick={() =>
-                    setServiceIds(on ? serviceIds.filter((x) => x !== s.id) : [...serviceIds, s.id])
-                  }
+          <div className="space-y-2">
+            {picked.map((s) => (
+              <div
+                key={s.id}
+                className="flex min-h-14 items-center gap-3 rounded-2xl border border-primary bg-primary-surface ps-4 pe-1.5"
+              >
+                <span className="min-w-0 flex-1 font-semibold">{s.name}</span>
+                <span className="shrink-0">{money(priceOf(s), currency)}</span>
+                <button
+                  type="button"
+                  aria-label={`${t("remove")} · ${s.name}`}
+                  onClick={() => setServiceIds(serviceIds.filter((id) => id !== s.id))}
+                  className="press grid size-11 shrink-0 place-items-center rounded-full"
                 >
-                  <span className="min-w-0 flex-1">{s.name}</span>
-                  <span className="shrink-0 font-normal">{money(priceOf(s), currency)}</span>
-                  {on && <Check className="size-5 shrink-0" />}
-                </Choice>
-              );
-            })}
+                  <X className="size-5" />
+                </button>
+              </div>
+            ))}
+            {picked.length < offered.length && (
+              <SelectField
+                hideLabel
+                search={offered.length > 6}
+                label={t("which_service")}
+                placeholder={t(picked.length ? "add_another_service" : "choose_service")}
+                value=""
+                onChange={(id) => {
+                  setServiceIds([...serviceIds, id]);
+                  missing.clear("service");
+                }}
+                options={offered
+                  .filter((s) => !serviceIds.includes(s.id))
+                  .map((s) => ({
+                    value: s.id,
+                    label: s.name,
+                    hint: money(priceOf(s), currency),
+                  }))}
+                className="h-14 text-lg"
+              />
+            )}
           </div>
         ) : (
           <p>{t(isStaffOnly ? "no_services_pro" : "no_services")}</p>
         )}
-      </fieldset>
+        <FieldProblem>{missing.problem("service") && t("need_service")}</FieldProblem>
+      </div>
 
       {!isStaffOnly && team.length > 1 && (
         <fieldset>
@@ -259,9 +307,10 @@ function AddBookingForm({ from, onDone }: { from: AddStart; onDone: () => void }
       )}
 
       <div className="space-y-4">
-        <div>
+        <div data-field="name" className="scroll-mt-24">
           <label htmlFor="add-name" className="mb-2 block text-lg font-semibold">
             {t("who")}
+            <Star />
           </label>
           <input
             id="add-name"
@@ -271,9 +320,12 @@ function AddBookingForm({ from, onDone }: { from: AddStart; onDone: () => void }
             onChange={(e) => {
               setName(e.target.value);
               setCustomerId(null);
+              missing.clear("name");
             }}
+            aria-invalid={Boolean(missing.problem("name"))}
             className="field h-14 text-lg"
           />
+          <FieldProblem>{missing.problem("name") && t("need_name")}</FieldProblem>
           {matches.length > 0 && (
             <div className="mt-2 grid gap-2">
               {matches.map((c) => (
@@ -297,19 +349,29 @@ function AddBookingForm({ from, onDone }: { from: AddStart; onDone: () => void }
           )}
         </div>
         {!customerId && (
-          <PhoneField
-            id="add-phone"
-            large
-            value={phone}
-            onChange={setPhone}
-            label={t("phone")}
-            hint=""
-          />
+          <div data-field="phone" className="scroll-mt-24">
+            <PhoneField
+              id="add-phone"
+              large
+              value={phone}
+              onChange={(next) => {
+                setPhone(next);
+                missing.clear("phone");
+              }}
+              label={t("phone")}
+              required
+              hint=""
+            />
+            <FieldProblem>{missing.problem("phone") && t("need_phone")}</FieldProblem>
+          </div>
         )}
       </div>
 
-      <fieldset>
-        <legend className="mb-2 text-lg font-semibold">{t("when")}</legend>
+      <fieldset data-field="time" className="scroll-mt-24">
+        <legend className="mb-2 text-lg font-semibold">
+          {t("when")}
+          <Star />
+        </legend>
         <div className="grid grid-cols-2 gap-2">
           <Choice on={now} onClick={() => setNow(true)} className="justify-center">
             {t("now")}
@@ -319,6 +381,7 @@ function AddBookingForm({ from, onDone }: { from: AddStart; onDone: () => void }
           </Choice>
         </div>
         {!now && <DayTime day={day} time={time} onDay={setDay} onTime={setTime} className="mt-3" />}
+        <FieldProblem>{!now && missing.problem("time") && t("need_time")}</FieldProblem>
       </fieldset>
 
       <ActionBar>

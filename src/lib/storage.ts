@@ -32,11 +32,24 @@ export async function uploadTo(bucket: string, userId: string, file: File) {
   return path;
 }
 
+const sending = new WeakMap<File, Promise<string>>();
+
 /**
  * Uploads and returns a long-lived signed URL, so the resulting string can be
- * stored directly in a table column and rendered anywhere.
+ * stored directly in a table column and rendered anywhere. Called as soon as a photo is chosen,
+ * it is usually done by the time the form is saved: the same file is only ever sent once.
  */
-export async function uploadAndSign(bucket: string, userId: string, file: File) {
+export function uploadAndSign(bucket: string, userId: string, file: File) {
+  let sent = sending.get(file);
+  if (!sent) {
+    sent = sendAndSign(bucket, userId, file);
+    sending.set(file, sent);
+    sent.catch(() => sending.delete(file));
+  }
+  return sent;
+}
+
+async function sendAndSign(bucket: string, userId: string, file: File) {
   const path = await uploadTo(bucket, userId, file);
   const { data, error } = await supabase.storage
     .from(bucket)

@@ -515,5 +515,21 @@
   "coupon_person_busy": "This code is for {{v1}}, who is not free at this time.",
   "coupon_person_service": "This code is for {{v1}}, who does not do this service.",
   "coupon_see_times": "See {{v1}}'s free times",
-  "coupon_now_with": "Your appointment is now with {{v1}}."
+  "coupon_now_with": "Your appointment is now with {{v1}}.",
+  "pay_away": "Only from Algeria",
+  "pay_offline": "No connection",
+  "pay_salon_failed": "The booking did not go through",
+  "pay_salon_confirm": "Book and pay at the salon",
+  "unfinished_title": "Your payment is not finished",
+  "unfinished_sub": "{{v1}} keeps your time until {{v2}}.",
+  "unfinished_go": "Finish booking",
+  "identity_title": "Confirm it's you",
+  "identity_why": "This is an important change. To protect your account, we send a code to your email.",
+  "identity_send": "Receive a code by email",
+  "identity_sent": "Enter the 6 digits sent to {{v1}}",
+  "identity_again": "Send a new code",
+  "identity_again_in": "New code in {{v1}} s",
+  "identity_wrong": "This code is not right. Check the email and try again.",
+  "identity_late": "This code no longer works. Ask for a new one.",
+  "identity_not_sent": "The code could not be sent. Try again in a moment."
 }

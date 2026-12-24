@@ -78,6 +78,14 @@ export const saveBankAccount = createServerFn({ method: "POST" })
     const { sendEmail } = await import("@/features/notifications/email-templates/send-email");
 
     const salon = await assertOwner(supabaseAdmin, context.userId, data.businessId);
+    // Where the salon's money goes: the one change a stranger would make first.
+    const { assertStepUpComplete } = await import("@/features/auth/server/step-up.server");
+    await assertStepUpComplete(
+      supabaseAdmin,
+      context.userId,
+      context.claims.session_id,
+      context.claims.amr,
+    );
     await assertRateLimit(supabaseAdmin, `bank_account:${data.businessId}`, 5, 60);
     const { data: details } = await supabaseAdmin
       .from("businesses")

@@ -1,15 +1,15 @@
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { LogOut, Menu, Moon, Plus, Search, User } from "@/components/icons";
+import { LogOut, Menu, Search, User } from "@/components/icons";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/features/auth/use-auth";
 import { useActiveBusiness, useMyMembership } from "@/features/desk/queries/businesses";
 import { useMyPlaces } from "@/features/desk/queries/staff";
-import { AddBookingProvider, useAddBooking } from "@/features/desk/components/add-booking";
+import { AddBookingProvider } from "@/features/desk/components/add-booking";
+import { AddMenu } from "@/features/desk/components/add-menu";
 import { Button } from "@/components/ui/button";
 import { FullPage } from "@/components/ui/full-page";
-import { Switch } from "@/components/ui/switch";
 import { ROW, RowBody, RowGroup } from "@/components/shared/row-list";
 import { NotificationCenter } from "@/features/notifications/components/notification-center";
 import wordmarkUrl from "@/assets/dallty-wordmark.webp";
@@ -30,7 +30,6 @@ import {
   PLATFORM_NAV,
 } from "@/features/desk/navigation";
 import { GlobalCommand } from "@/features/desk/components/command-palette";
-import { useTheme } from "@/features/desk/use-theme";
 import { useDeskDate } from "@/features/desk/desk-date";
 import { getMySubscription } from "@/features/subscriptions/api/subscription.functions";
 import { daysLeft, planIsOver } from "@/features/subscriptions/plan-days";
@@ -54,7 +53,6 @@ export function AdminShell({
   /** A professional no salon has accepted yet: their side of Dallty, with nothing in it. */
   waiting?: boolean;
 }) {
-  const { theme, toggle: toggleTheme } = useTheme();
   const { lang: locale, setLang } = useLocale();
   const { user, hasRole } = useAuth();
   const isPlatformAdmin = hasRole("super_admin") || hasRole("admin");
@@ -121,8 +119,9 @@ export function AdminShell({
         .from("businesses")
         .select("id, name, marketplace_status")
         .eq("owner_id", user!.id)
-        .maybeSingle();
-      return data;
+        .order("name");
+      // With several salons, the one that still waits for something is the one to talk about.
+      return data?.find((b) => b.marketplace_status !== "approved") ?? data?.[0] ?? null;
     },
   });
 
@@ -163,6 +162,10 @@ export function AdminShell({
     [pathname],
   );
 
+  /** The page they are on, so the menu shows one row lit: this one. */
+  const isActive = (item: NavItem) =>
+    item.exact ? pathname === item.to : pathname === item.to || pathname.startsWith(`${item.to}/`);
+
   async function signOut() {
     await supabase.auth.signOut();
     navigate({ to: "/business/login", replace: true });
@@ -174,8 +177,10 @@ export function AdminShell({
         to={item.to}
         // The menu itself is a step in the history: take its place, so Back skips it.
         replace
-        aria-current={pathname === item.to ? "page" : undefined}
-        className={`${ROW} aria-[current]:bg-secondary`}
+        // The router lights every page whose address starts the same: "/admin" is all of them.
+        activeOptions={{ exact: item.exact }}
+        aria-current={isActive(item) ? "page" : undefined}
+        className={`${ROW} ${isActive(item) ? "bg-secondary" : ""}`}
       >
         <RowBody icon={item.icon} label={label(item)} about={item.about ? tDesk(item.about) : ""} />
       </Link>
@@ -183,9 +188,7 @@ export function AdminShell({
   );
 
   const renderLink = (item: NavItem) => {
-    const active = item.exact
-      ? pathname === item.to
-      : pathname === item.to || pathname.startsWith(`${item.to}/`);
+    const active = isActive(item);
     if (item.soon) {
       return (
         <span
@@ -205,6 +208,8 @@ export function AdminShell({
       <Link
         key={item.to}
         to={item.to}
+        activeOptions={{ exact: item.exact }}
+        aria-current={active ? "page" : undefined}
         className={`press flex min-h-12 items-center gap-3 rounded-2xl px-3 py-1 font-semibold transition-colors ${
           active ? "bg-primary text-primary-foreground" : "hover:bg-secondary"
         }`}
@@ -296,8 +301,9 @@ export function AdminShell({
         .map((to) => allowed.find((item) => item.to === to))
         .filter((item): item is NavItem => Boolean(item));
   const canAdd = !waiting && !isPlatformAdmin && reducedRoleKey !== "confirmation_member";
-  const isActive = (item: NavItem) =>
-    item.exact ? pathname === item.to : pathname.startsWith(item.to);
+  const adds = isStaffOnly ? "professional" : reducedRoleKey ? "desk" : "owner";
+  /** The logo stays on the salon side: it goes to the first page of the dashboard. */
+  const home = isPlatformAdmin ? "/admin/platform/overview" : today;
 
   const preferences = (
     <div className="space-y-3 border-t pt-4">
@@ -317,15 +323,6 @@ export function AdminShell({
           </button>
         ))}
       </div>
-      <label className="flex min-h-12 cursor-pointer items-center gap-3 px-3 font-semibold">
-        <Moon className="size-5" />
-        <span className="flex-1">{tDesk("dark")}</span>
-        <Switch
-          checked={theme === "dark"}
-          onCheckedChange={toggleTheme}
-          aria-label={tDesk("dark")}
-        />
-      </label>
       <Link
         to="/"
         className="flex min-h-12 w-full items-center gap-3 rounded-2xl px-3 font-semibold hover:bg-secondary"
@@ -355,14 +352,10 @@ export function AdminShell({
       <div className="min-h-dvh bg-background">
         {/* Desktop sidebar */}
         <aside className="fixed inset-y-0 start-0 z-40 hidden w-68 flex-col gap-4 overflow-y-auto border-e bg-card p-4 lg:flex">
-          <Link to="/" className="flex min-h-11 items-center px-3">
-            <img
-              src={wordmarkUrl}
-              alt="Dallty"
-              className="h-7 w-auto object-contain dark:brightness-0 dark:invert"
-            />
+          <Link to={home} className="flex min-h-11 items-center px-3">
+            <img src={wordmarkUrl} alt="Dallty" className="h-7 w-auto object-contain" />
           </Link>
-          {canAdd && <AddButton label={tDesk("add")} />}
+          {canAdd && <AddMenu who={adds} />}
           <div className="flex-1">{nav}</div>
           {preferences}
         </aside>
@@ -386,12 +379,8 @@ export function AdminShell({
 
         <div className="lg:ps-68">
           <header className="sticky top-0 z-30 flex items-center gap-2 border-b bg-background px-4 py-2 sm:px-6">
-            <Link to="/" className="flex min-h-11 items-center lg:hidden">
-              <img
-                src={wordmarkUrl}
-                alt="Dallty"
-                className="h-7 w-auto object-contain dark:brightness-0 dark:invert"
-              />
+            <Link to={home} className="flex min-h-11 items-center lg:hidden">
+              <img src={wordmarkUrl} alt="Dallty" className="h-7 w-auto object-contain" />
             </Link>
             {isPlatformAdmin && (
               <button
@@ -455,10 +444,11 @@ export function AdminShell({
               {tabs.map((item, i) => (
                 <Fragment key={item.to}>
                   {i === Math.floor((tabs.length + 1) / 2) && canAdd && (
-                    <AddButton label={tDesk("add_short")} round />
+                    <AddMenu who={adds} round />
                   )}
                   <Link
                     to={item.to}
+                    activeOptions={{ exact: item.exact }}
                     aria-current={isActive(item) ? "page" : undefined}
                     className={tabClass(isActive(item))}
                   >
@@ -513,25 +503,5 @@ function PlanBanner({ businessId }: { businessId: string }) {
         <Link to="/admin/billing">{t("plan_banner_go")}</Link>
       </Button>
     </div>
-  );
-}
-
-function AddButton({ label, round }: { label: string; round?: boolean }) {
-  const add = useAddBooking();
-  return round ? (
-    <button
-      type="button"
-      onClick={() => add()}
-      className="flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-bold"
-    >
-      <span className="grid size-10 place-items-center rounded-full bg-lime text-lime-foreground">
-        <Plus aria-hidden className="size-6" weight="bold" />
-      </span>
-      {label}
-    </button>
-  ) : (
-    <Button variant="lime" size="lg" onClick={() => add()}>
-      <Plus /> {label}
-    </Button>
   );
 }

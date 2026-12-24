@@ -515,5 +515,21 @@
   "coupon_person_busy": "Ce code est pour {{v1}}, qui n'est pas libre à cette heure.",
   "coupon_person_service": "Ce code est pour {{v1}}, qui ne fait pas ce service.",
   "coupon_see_times": "Voir les heures libres de {{v1}}",
-  "coupon_now_with": "Votre rendez-vous est maintenant avec {{v1}}."
+  "coupon_now_with": "Votre rendez-vous est maintenant avec {{v1}}.",
+  "pay_away": "Depuis l'Algérie seulement",
+  "pay_offline": "Pas de connexion",
+  "pay_salon_failed": "La réservation n'a pas abouti",
+  "pay_salon_confirm": "Réserver et payer au salon",
+  "unfinished_title": "Votre paiement n'est pas terminé",
+  "unfinished_sub": "{{v1}} garde votre créneau jusqu'à {{v2}}.",
+  "unfinished_go": "Terminer la réservation",
+  "identity_title": "Confirmez que c'est vous",
+  "identity_why": "C'est un changement important. Pour protéger votre compte, nous envoyons un code à votre adresse e-mail.",
+  "identity_send": "Recevoir un code par e-mail",
+  "identity_sent": "Saisissez les 6 chiffres envoyés à {{v1}}",
+  "identity_again": "Envoyer un nouveau code",
+  "identity_again_in": "Nouveau code dans {{v1}} s",
+  "identity_wrong": "Ce code n'est pas bon. Vérifiez l'e-mail et réessayez.",
+  "identity_late": "Ce code n'est plus valable. Demandez-en un nouveau.",
+  "identity_not_sent": "Le code n'a pas pu être envoyé. Réessayez dans un instant."
 }

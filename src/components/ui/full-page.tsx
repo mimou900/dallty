@@ -3,6 +3,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { useRouter } from "@tanstack/react-router";
 
 import { ArrowLeft } from "@/components/icons";
+import { PageId } from "@/hooks/use-unsaved";
 import { useTranslation } from "@/lib/i18n/hooks";
 import { cn } from "@/lib/utils";
 
@@ -28,7 +29,8 @@ export function FullPage({
   className?: string;
 }) {
   const { t } = useTranslation("marketplace");
-  useBackToClose(open, () => onOpenChange(false));
+  const page = useBackToClose(open, () => onOpenChange(false));
+  const close = page.leave;
 
   // Opened from state, not from a Radix trigger, so remember what had focus and hand it back.
   const opener = useRef<HTMLElement | null>(null);
@@ -37,7 +39,10 @@ export function FullPage({
   }, [open]);
 
   return (
-    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
+    <DialogPrimitive.Root
+      open={open}
+      onOpenChange={(next) => (next ? onOpenChange(true) : close())}
+    >
       <DialogPrimitive.Portal>
         <DialogPrimitive.Content
           aria-describedby={undefined}
@@ -49,14 +54,14 @@ export function FullPage({
           className="fixed inset-0 z-(--z-drawer) flex flex-col bg-background outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-bottom-4"
         >
           <header className="shrink-0 border-b pt-[env(safe-area-inset-top)]">
-            <div className="mx-auto flex min-h-16 max-w-2xl items-center gap-2 px-2">
+            <div className="mx-auto flex min-h-16 max-w-2xl items-center gap-3 px-4">
               <button
                 type="button"
-                aria-label={t("back_aria")}
-                onClick={onBack ?? (() => onOpenChange(false))}
-                className="press grid size-12 shrink-0 place-items-center rounded-full hover:bg-secondary"
+                onClick={onBack ?? close}
+                className="press flex min-h-12 shrink-0 items-center gap-1.5 rounded-full bg-secondary pe-4 ps-3 font-semibold"
               >
-                <ArrowLeft className="size-6 rtl:rotate-180" />
+                <ArrowLeft className="size-5 rtl:rotate-180" weight="bold" />
+                {t("back_word")}
               </button>
               <DialogPrimitive.Title className="min-w-0 flex-1 truncate text-h3">
                 {title}
@@ -70,7 +75,7 @@ export function FullPage({
                 className,
               )}
             >
-              {children}
+              <PageId.Provider value={page.id}>{children}</PageId.Provider>
             </div>
           </div>
         </DialogPrimitive.Content>
@@ -86,7 +91,10 @@ declare module "@tanstack/react-router" {
   }
 }
 
-/** Gives an open page its own step in the browser history, so Back closes it and nothing else. */
+/**
+ * Gives an open page its own step in the browser history, so Back closes it and nothing else.
+ * `leave` is that same step back, so the arrow and the phone ask about unsaved changes alike.
+ */
 function useBackToClose(open: boolean, close: () => void) {
   const id = useId();
   const router = useRouter();
@@ -119,4 +127,11 @@ function useBackToClose(open: boolean, close: () => void) {
       });
     };
   }, [open, id, router]);
+
+  function leave() {
+    const pages = router.history.location.state.pages ?? [];
+    if (pages.at(-1) === id) router.history.back();
+    else latest.current.close();
+  }
+  return { id, leave };
 }

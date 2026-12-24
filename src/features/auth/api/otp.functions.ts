@@ -108,7 +108,8 @@ export const verifyOtp = createServerFn({ method: "POST" })
   });
 
 /**
- * Does the signed-in user's role require an OTP step-up on login? Reads via
+ * Must this account enter a code right after signing in? Only the Dallty team: a salon owner is
+ * asked when an important action needs it (`assertCanManageBusiness`). Reads via
  * the service-role client since `auth_settings`/`auth_role_policies` are
  * Super-Admin-only under RLS — this narrow {required} boolean is the only
  * thing exposed to a non-super-admin caller.
@@ -117,7 +118,12 @@ export const checkLoginOtpRequired = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { isStepUpRequired } = await import("@/features/auth/server/step-up.server");
+    const { isAdminAccount, isStepUpRequired } =
+      await import("@/features/auth/server/step-up.server");
 
-    return { required: await isStepUpRequired(supabaseAdmin, context.userId) };
+    const [admin, required] = await Promise.all([
+      isAdminAccount(supabaseAdmin, context.userId),
+      isStepUpRequired(supabaseAdmin, context.userId),
+    ]);
+    return { required: admin && required };
   });

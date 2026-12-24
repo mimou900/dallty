@@ -1,10 +1,13 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Check, Loader } from "@/components/icons";
 
+import { FieldProblem, Star } from "@/components/shared/field-label";
 import { PropImage, type PropName } from "@/components/shared/prop-image";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "@/lib/i18n/hooks";
 import type { NamespaceKeyMap } from "@/lib/i18n/keys.gen";
+import { confirmed } from "@/lib/ask";
 import { cn } from "@/lib/utils";
 import { SelectField } from "@/components/shared/select-field";
 
@@ -38,21 +41,39 @@ export function Choice({
   );
 }
 
+type FieldState = {
+  /** Its name in `useMissing`, so the page can go to it. */
+  field?: string;
+  required?: boolean;
+  problem?: DeskKey | null;
+};
+
+function FieldProblemOf({ problem }: { problem?: DeskKey | null }) {
+  const { t } = useTranslation("desk");
+  return <FieldProblem>{problem && t(problem)}</FieldProblem>;
+}
+
 /** A question with several possible answers. */
 export function Choices<T extends string>({
   legend,
   options,
   value,
   onToggle,
+  field,
+  required,
+  problem,
 }: {
   legend: string;
   options: { value: T; label: string }[];
   value: readonly T[];
   onToggle: (value: T) => void;
-}) {
+} & FieldState) {
   return (
-    <fieldset>
-      <legend className="mb-2 text-lg font-semibold">{legend}</legend>
+    <fieldset data-field={field} className="scroll-mt-24">
+      <legend className="mb-2 text-lg font-semibold">
+        {legend}
+        {required && <Star />}
+      </legend>
       <div className="flex flex-wrap gap-2">
         {options.map((o) => (
           <Choice
@@ -66,6 +87,7 @@ export function Choices<T extends string>({
           </Choice>
         ))}
       </div>
+      <FieldProblemOf problem={problem} />
     </fieldset>
   );
 }
@@ -77,8 +99,11 @@ export function TextInput({
   suffix,
   multiline,
   className,
+  field,
+  required,
+  problem,
   ...rest
-}: {
+}: FieldState & {
   label: string;
   value: string;
   onChange: (value: string) => void;
@@ -93,27 +118,38 @@ export function TextInput({
   dir?: "ltr";
 }) {
   return (
-    <label className="block">
-      <span className="mb-2 block text-lg font-semibold">{label}</span>
+    <label className="block scroll-mt-24" data-field={field}>
+      <span className="mb-2 block text-lg font-semibold">
+        {label}
+        {required && <Star />}
+      </span>
       {multiline ? (
         <textarea
           rows={3}
           value={value}
+          aria-invalid={Boolean(problem)}
           onChange={(e) => onChange(e.target.value)}
-          className={cn("field text-lg", className)}
+          className={cn("field text-lg", problem && "border-destructive", className)}
         />
       ) : (
         <span className="relative block">
           <input
             autoComplete="off"
             {...rest}
+            aria-required={required}
+            aria-invalid={Boolean(problem)}
             value={value}
             onChange={(e) =>
               onChange(
                 rest.inputMode === "numeric" ? e.target.value.replace(/\D/g, "") : e.target.value,
               )
             }
-            className={cn("field h-14 text-lg", suffix && "pe-14", className)}
+            className={cn(
+              "field h-14 text-lg",
+              suffix && "pe-14",
+              problem && "border-destructive",
+              className,
+            )}
           />
           {suffix && (
             <span className="pointer-events-none absolute inset-y-0 end-4 flex items-center text-muted-foreground">
@@ -122,6 +158,7 @@ export function TextInput({
           )}
         </span>
       )}
+      <FieldProblemOf problem={problem} />
     </label>
   );
 }
@@ -129,11 +166,16 @@ export function TextInput({
 /** Yes or no, said in one line. The whole line is the button. */
 export function OnOff({
   label,
+  about,
   on,
+  busy = false,
   onChange,
 }: {
   label: string;
+  /** What it does, when the label alone does not say. */
+  about?: string;
   on: boolean;
+  busy?: boolean;
   onChange: (on: boolean) => void;
 }) {
   return (
@@ -141,10 +183,17 @@ export function OnOff({
       type="button"
       role="switch"
       aria-checked={on}
+      disabled={busy}
       onClick={() => onChange(!on)}
       className="press flex min-h-16 w-full items-center gap-4 rounded-2xl border bg-card px-4 py-3 text-start text-lg font-semibold"
     >
-      <span className="flex-1">{label}</span>
+      <span className="flex-1">
+        {label}
+        {about && (
+          <span className="block text-base font-normal text-muted-foreground">{about}</span>
+        )}
+      </span>
+      {busy && <Loader aria-hidden className="size-5 animate-spin" />}
       <span
         aria-hidden
         className={cn(
@@ -157,6 +206,60 @@ export function OnOff({
         </span>
       </span>
     </button>
+  );
+}
+
+/**
+ * A switch that works the moment it is pressed, without a Save button. With `ask`, it first asks
+ * "do you really want to do this?", saying what will happen.
+ */
+export function LiveSwitch({
+  label,
+  about,
+  on,
+  ask,
+  onChange,
+}: {
+  label: string;
+  about?: string;
+  on: boolean;
+  ask?: { on: DeskKey; off: DeskKey };
+  onChange: (on: boolean) => Promise<unknown>;
+}) {
+  const { t } = useTranslation("desk");
+  // Shown as asked for while it is being saved, and put back if that fails.
+  const [going, setGoing] = useState<boolean | null>(null);
+
+  async function change(next: boolean) {
+    if (
+      ask &&
+      !(await confirmed({
+        title: t("sure_title"),
+        text: t(next ? ask.on : ask.off),
+        yes: t(next ? "sure_on" : "sure_off"),
+        no: t("sure_no"),
+      }))
+    )
+      return;
+    setGoing(next);
+    try {
+      await onChange(next);
+      toast.success(t(next ? "now_on" : "now_off"));
+    } catch {
+      toast.error(t("error"));
+    } finally {
+      setGoing(null);
+    }
+  }
+
+  return (
+    <OnOff
+      label={label}
+      about={about}
+      on={going ?? on}
+      busy={going !== null}
+      onChange={(next) => void change(next)}
+    />
   );
 }
 

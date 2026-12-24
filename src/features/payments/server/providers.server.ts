@@ -23,6 +23,8 @@ export type StartPayment = {
   customer: { name: string; phone: string; email: string };
   /** Where the client comes back, paid or not. */
   returnUrl: string;
+  /** Where they come back after giving up, for a company that tells the two apart. */
+  cancelUrl?: string;
   /** Called by the provider when something changes. */
   notifyUrl: string;
 };
@@ -174,7 +176,7 @@ export function stripe(key: string): PaymentProvider {
             ]),
           ),
           success_url: p.returnUrl,
-          cancel_url: p.returnUrl,
+          cancel_url: p.cancelUrl ?? p.returnUrl,
           client_reference_id: p.intentId,
           expires_at: String(Math.floor(Date.now() / 1000) + 31 * 60),
           "payment_intent_data[statement_descriptor_suffix]": "DALLTY",

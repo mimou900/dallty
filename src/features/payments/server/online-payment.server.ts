@@ -10,7 +10,7 @@ import {
 } from "@/features/payments/online-methods";
 import { inEuros } from "@/features/payments/server/money-settings.server";
 import { isRealNumber } from "@/lib/phone";
-import { payingUntil } from "@/features/booking/server/booking-engine.server";
+import { confirmCore, payingUntil } from "@/features/booking/server/booking-engine.server";
 import { emitFinancialEvent } from "@/features/payments/server/financial-event.server";
 import {
   computeStaffEarning,
@@ -238,6 +238,90 @@ async function makeAppointment(
   await db.from("bookings").update({ status: "expired" }).eq("id", booking.id).eq("status", "held");
 }
 
+/** The bills of a booking that are not paid yet, each asked about again. */
+async function openBills(db: Db, bookingId: string) {
+  const { data: bills, error } = await db
+    .from("payment_intents")
+    .select("id, method_code, provider_reference, checkout_url, expected_amount, created_at")
+    .eq("booking_id", bookingId)
+    .eq("status", "created");
+  if (error) throw new Error(sanitizeDbError(error));
+  return Promise.all(bills.map(async (bill) => ({ bill, state: await settle(db, bill.id) })));
+}
+
+/**
+ * Where a booking stands with its payment, asked from the payment companies themselves: someone
+ * may have paid and then pressed Back, or lost their connection before coming back.
+ */
+export async function paymentOf(db: Db, bookingId: string, userId: string) {
+  const mine = () =>
+    db
+      .from("bookings")
+      .select(
+        "id, status, total_price, payment_status, hold_expires_at, businesses(currency, slug, name)",
+      )
+      .eq("id", bookingId)
+      .eq("customer_id", userId)
+      .maybeSingle();
+  const { data: before, error } = await mine();
+  if (error) throw new Error(sanitizeDbError(error));
+  if (!before) return null;
+  // A company that does not answer must not hide the ways to pay: `startPayment` asks it again.
+  const states = await openBills(db, bookingId).catch(() => []);
+  const booking = states.some(({ state }) => state === "paid") ? (await mine()).data! : before;
+  const over = booking.status === "held" && Date.parse(booking.hold_expires_at ?? "") <= Date.now();
+  return {
+    status: over ? ("expired" as const) : booking.status,
+    paid: booking.payment_status === "paid",
+    partly: booking.payment_status === "partially_paid",
+    total: Number(booking.total_price),
+    currency: booking.businesses?.currency ?? "DZD",
+    slug: booking.businesses?.slug ?? null,
+  };
+}
+
+/**
+ * The payment did not work out and the client pays at the salon after all: their kept time is
+ * booked as if they had chosen that from the start, with the same coupon.
+ */
+export async function payAtSalon(db: Db, bookingId: string, userId: string) {
+  const mine = async () => {
+    const { data, error } = await db
+      .from("bookings")
+      .select("status, promotions(code)")
+      .eq("id", bookingId)
+      .eq("customer_id", userId)
+      .maybeSingle();
+    if (error) throw new Error(sanitizeDbError(error));
+    if (!data) throw new Error("BOOKING_NOT_FOUND");
+    return data;
+  };
+  await mine();
+  const bills = await openBills(db, bookingId);
+  // Looked up after asking: it may have been paid a second ago.
+  const booking = await mine();
+  if (booking.status === "expired") throw new Error("HOLD_EXPIRED");
+  if (booking.status !== "held") return { status: booking.status };
+  const made = await confirmCore(db, {
+    holdId: bookingId,
+    couponCode: booking.promotions?.code ?? undefined,
+    actorUserId: userId,
+    ownerCheck: (hold) => hold.customer_id === userId,
+  });
+  // One that cannot be closed can still be paid: that money then counts for this appointment.
+  await Promise.all(
+    bills
+      .filter(({ state }) => state === "open")
+      .map(({ bill }) =>
+        provider(bill.method_code)
+          .close(bill.provider_reference!)
+          .then(() => endBill(db, bill.id, "cancelled"))
+          .catch(() => {}),
+      ),
+  );
+  return { status: made.status };
+}
+
 /** Makes the bill and returns the provider's page, or null when it turns out to be paid. */
 export async function startPayment(
   db: Db,
@@ -276,28 +360,22 @@ export async function startPayment(
 
   // Bills already made for this booking. A paid one ends here, and one still open is reopened
   // or closed, so the same appointment is never paid twice.
-  const { data: earlier, error: earlierError } = await db
-    .from("payment_intents")
-    .select("id, method_code, provider_reference, checkout_url, expected_amount, created_at")
-    .eq("booking_id", booking.id)
-    .eq("status", "created");
-  if (earlierError) throw new Error(sanitizeDbError(earlierError));
-  const states = await Promise.all((earlier ?? []).map((bill) => settle(db, bill.id)));
-  if (states.includes("paid")) return null;
+  const earlier = await openBills(db, booking.id);
+  if (earlier.some(({ state }) => state === "paid")) return null;
 
   const amount =
     Math.round((Number(booking.total_price) - (await alreadyPaid(db, booking.id))) * 100) / 100;
   if (amount <= 0) throw new Error("BOOKING_NOT_PAYABLE");
   const euros = p.method === "card" && currency === "DZD" ? await inEuros(db, amount) : null;
 
-  for (const [i, bill] of (earlier ?? []).entries()) {
+  for (const { bill, state } of earlier) {
     if (!bill.provider_reference) {
       // Being made right now by another tap, or left behind by a server that stopped.
       if (Date.now() - Date.parse(bill.created_at) < 60_000) throw new Error("PAYMENT_BUSY");
       await endBill(db, bill.id, "failed");
       continue;
     }
-    if (states[i] !== "open") continue;
+    if (state !== "open") continue;
     const fresh = Date.now() - Date.parse(bill.created_at) < REUSE_MINUTES * 60_000;
     const same = bill.method_code === p.method && Number(bill.expected_amount) === amount;
     if (fresh && same && bill.checkout_url) return bill.checkout_url;
@@ -348,6 +426,7 @@ export async function startPayment(
       email: p.email,
     },
     returnUrl: `${p.origin}/pay?bill=${intent.id}`,
+    cancelUrl: `${p.origin}/pay?booking=${booking.id}&back=true`,
     notifyUrl: `${p.origin}/auth/payment-update?bill=${intent.id}`,
   };
   const page = await company.start(bill).catch(async (failure: unknown) => {

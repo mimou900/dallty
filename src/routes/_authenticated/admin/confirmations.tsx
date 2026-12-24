@@ -5,6 +5,7 @@ import { addDays, startOfDay } from "date-fns";
 import { Check, Phone, PhoneMissed } from "@/components/icons";
 import { toast } from "sonner";
 
+import { ClientTags } from "@/features/desk/components/client-tags";
 import { BookingSheet } from "@/features/desk/components/booking-sheet";
 import { useBookingItem } from "@/features/desk/use-booking-item";
 import { ListState, Tabs } from "@/features/desk/components/form-parts";
@@ -95,6 +96,7 @@ function CallsPage() {
                   <span className="block">
                     {show.shortDay(x.startsAt)} · {show.time(x.startsAt)} · {x.service}
                   </span>
+                  <ClientTags tags={x.tags} paid={x.paid === "paid"} className="mt-1.5" />
                 </button>
                 {x.missed && (
                   <p className="mt-2 flex w-fit items-center gap-2 rounded-full bg-wait px-3 py-1 text-sm font-semibold text-wait-foreground">

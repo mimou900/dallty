@@ -1,9 +1,8 @@
-import { Suspense, useState, type FormEvent } from "react";
+import { Suspense, useRef, useState, type FormEvent } from "react";
 import { lazyMap } from "@/lib/lazy-map";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  ArrowLeft,
   Bell,
   CalendarCheck,
   Check,
@@ -23,16 +22,22 @@ import { toast } from "sonner";
 import {
   Choices,
   ListState,
-  OnOff,
+  LiveSwitch,
   Problem,
   SalonSelect,
   TextInput,
 } from "@/features/desk/components/form-parts";
+import { FieldProblem } from "@/components/shared/field-label";
 import { ImageDrop } from "@/components/shared/image-drop";
 import { ROW, RowBody, RowGroup } from "@/components/shared/row-list";
 import { ActionBar } from "@/components/ui/action-bar";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/features/auth/use-auth";
+import { BackButton } from "@/components/shared/back-button";
+import { saveProblem } from "@/features/desk/save-problem";
+import { useAlive } from "@/hooks/use-alive";
+import { useMissing } from "@/hooks/use-missing";
+import { useUnsaved } from "@/hooks/use-unsaved";
 import { useHere } from "@/hooks/use-here";
 import { useActiveBusiness } from "@/features/desk/queries/businesses";
 import { invalidateCatalogue } from "@/features/desk/queries/services";
@@ -131,13 +136,7 @@ function SettingsPage() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <Link
-        to="/admin/settings"
-        search={{}}
-        className="mb-4 inline-flex min-h-11 items-center gap-2 text-lg font-semibold"
-      >
-        <ArrowLeft className="size-5 rtl:rotate-180" /> {t("back")}
-      </Link>
+      <BackButton to="/admin/settings" className="mb-4" />
       <h2 className="mb-5 text-h2">{t(TABS.find((x) => x.key === tab)!.label)}</h2>
       {settings.data?.business && businessId ? (
         tab === "link" ? (
@@ -179,6 +178,9 @@ function weekFrom(saved: Saved): Hours[] {
   });
 }
 
+/** These save by themselves, one tap at a time. The others have a Save button. */
+const LIVE: readonly TabKey[] = ["booking", "money", "comfort", "pause"];
+
 const AMENITIES = [
   "wifi",
   "parking",
@@ -213,7 +215,45 @@ function SettingsForm({
   const [logo, setLogo] = useState<File | null>(null);
   const [cover, setCover] = useState<File | null>(null);
   const [problem, setProblem] = useState<DeskKey | null>(null);
-  const set = (values: BusinessSettingsPatch) => setPatch((p) => ({ ...p, ...values }));
+  const [weekChanged, setWeekChanged] = useState(false);
+  const missing = useMissing<DeskKey>();
+  const alive = useAlive();
+  const page = useRef<HTMLFormElement>(null);
+  const changed =
+    !LIVE.includes(tab) &&
+    (Object.keys(patch).length > 0 || weekChanged || Boolean(logo) || Boolean(cover));
+  const leaveFreely = useUnsaved(changed, () => page.current?.requestSubmit());
+  const set = (values: BusinessSettingsPatch) => {
+    setPatch((p) => ({ ...p, ...values }));
+    Object.keys(values).forEach(missing.clear);
+  };
+
+  /** Shows the new value everywhere at once, then lets the lists that use it catch up. */
+  function keep(values: BusinessSettingsPatch) {
+    queryClient.setQueryData<Saved>(
+      ["business-settings", businessId],
+      (old) => old && { ...old, business: { ...old.business, ...values } as Saved["business"] },
+    );
+    void queryClient.invalidateQueries({ queryKey: ["business-readiness"] });
+    invalidateCatalogue(queryClient);
+  }
+
+  /** Saves one thing the moment it is tapped, and puts it back if that fails. */
+  async function live(values: BusinessSettingsPatch) {
+    setPatch(values);
+    try {
+      await saveBusinessSettings({ data: { businessId, patch: values } });
+      keep(values);
+    } finally {
+      setPatch({});
+    }
+  }
+  const tapped = (values: BusinessSettingsPatch) => {
+    live(values).then(
+      () => toast.success(t("saved"), { id: "saved" }),
+      (err) => toast.error(t(saveProblem(err))),
+    );
+  };
   const v = { ...saved.business, ...patch };
   const { locating, lost, locate } = useHere(set);
 
@@ -246,7 +286,7 @@ function SettingsForm({
       | "notify_cancellation"
       | "notify_review"
       | "notify_daily_summary",
-  ) => ({ on: Boolean(v[key]), onChange: (on: boolean) => set({ [key]: on }) });
+  ) => ({ on: Boolean(v[key]), onChange: (on: boolean) => live({ [key]: on }) });
 
   /** One tap on a usual value; a different saved value stays visible. */
   const pick = (
@@ -268,7 +308,7 @@ function SettingsForm({
         legend={t(legend)}
         options={values.map((n) => ({ value: String(n), label: label(n) }))}
         value={[String(now)]}
-        onToggle={(n) => set({ [key]: Number(n) })}
+        onToggle={(n) => tapped({ [key]: Number(n) })}
       />
     );
   };
@@ -293,44 +333,66 @@ function SettingsForm({
       await saveBusinessSettings({
         data: { businessId, patch: send, hours: tab === "hours" ? week : undefined },
       });
+      return send;
     },
-    onSuccess: async () => {
+    onSuccess: (sent) => {
       toast.success(t("saved"));
-      void queryClient.invalidateQueries({ queryKey: ["business-readiness"] });
-      invalidateCatalogue(queryClient);
-      await queryClient.invalidateQueries({ queryKey: ["business-settings", businessId] });
+      keep(sent);
+      void queryClient.invalidateQueries({ queryKey: ["business-settings", businessId] });
+      leaveFreely();
+      // They moved on while it was being saved: leave them where they are.
+      if (!alive.current) return;
       // Back to the list, or to the page that asked for this.
       if (router.history.canGoBack()) router.history.back();
       else void router.navigate({ to: "/admin/settings", search: {} });
     },
-    onError: () => toast.error(t("error")),
+    onError: (err) => {
+      const why = saveProblem(err);
+      setProblem(why);
+      if (!alive.current) toast.error(t(why));
+    },
   });
 
   function submit(e: FormEvent) {
     e.preventDefault();
-    const bad: DeskKey | null =
-      tab === "salon" && (v.name ?? "").trim().length < 2
-        ? "new_need_name"
-        : tab === "salon" && !v.categories?.length
-          ? "new_need_type"
-          : tab === "salon" &&
-              v.business_email &&
-              !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.business_email.trim())
-            ? "new_need_email"
-            : tab === "place" && (v.city ?? "").trim().length < 2
-              ? "new_need_city"
-              : tab === "hours" && week.some((d) => !d.is_closed && d.opens_at >= d.closes_at)
-                ? "order_error"
-                : null;
-    setProblem(bad);
-    if (!bad) save.mutate();
+    setProblem(null);
+    const email = (address: string | null | undefined) =>
+      address?.trim() && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(address.trim()) && "new_need_email";
+    const right =
+      tab === "salon"
+        ? missing.check([
+            ["name", (v.name ?? "").trim().length < 2 && "new_need_name"],
+            ["categories", !v.categories?.length && "new_need_type"],
+            ["phone", !(v.phone ?? "").trim() && "need_phone"],
+            ["business_email", email(v.business_email)],
+          ])
+        : tab === "place"
+          ? missing.check([["city", (v.city ?? "").trim().length < 2 && "new_need_city"]])
+          : tab === "alerts"
+            ? missing.check([["notify_email_address", email(v.notify_email_address)]])
+            : tab === "hours"
+              ? missing.check([
+                  [
+                    "week",
+                    week.some((d) => !d.is_closed && d.opens_at >= d.closes_at) && "order_error",
+                  ],
+                ])
+              : true;
+    if (right) save.mutate();
   }
 
   return (
-    <form noValidate onSubmit={submit} className="space-y-6">
+    <form ref={page} noValidate onSubmit={submit} className="space-y-6">
       {tab === "salon" && (
         <>
-          <TextInput label={t("svc_name")} maxLength={120} {...text("name")} />
+          <TextInput
+            label={t("svc_name")}
+            maxLength={120}
+            field="name"
+            required
+            problem={missing.problem("name")}
+            {...text("name")}
+          />
           <Choices
             legend={t("new_who")}
             options={(["women", "men", "both"] as const).map((side) => ({
@@ -342,6 +404,9 @@ function SettingsForm({
           />
           <Choices
             legend={t("new_type")}
+            field="categories"
+            required
+            problem={missing.problem("categories")}
             options={(categories.data ?? []).map((c) => ({
               value: c.default_name,
               label: categoryName(c, lang),
@@ -353,12 +418,23 @@ function SettingsForm({
               set({ categories: next, business_type: businessTypeFor(next[0]) });
             }}
           />
-          <TextInput label={t("phone")} type="tel" dir="ltr" maxLength={40} {...text("phone")} />
+          <TextInput
+            label={t("phone")}
+            type="tel"
+            dir="ltr"
+            maxLength={40}
+            field="phone"
+            required
+            problem={missing.problem("phone")}
+            {...text("phone")}
+          />
           <TextInput
             label={t("team_email")}
             type="email"
             dir="ltr"
             maxLength={160}
+            field="business_email"
+            problem={missing.problem("business_email")}
             {...text("business_email")}
           />
           <TextInput label={t("team_bio")} multiline {...text("description")} />
@@ -431,7 +507,10 @@ function SettingsForm({
             </Button>
             <Problem message={lost ? "new_here_error" : null} />
           </div>
-          <PlaceFields countryCode={v.country_code ?? "DZ"} value={v} onChange={set} />
+          <div data-field="city" className="scroll-mt-24">
+            <PlaceFields required countryCode={v.country_code ?? "DZ"} value={v} onChange={set} />
+            <FieldProblem>{missing.problem("city") && t("new_need_city")}</FieldProblem>
+          </div>
           <label className="block">
             <span className="mb-2 block text-lg font-semibold">{t("new_address")}</span>
             <input
@@ -457,15 +536,28 @@ function SettingsForm({
         </>
       )}
 
-      {tab === "hours" && <Week week={week} onChange={setWeek} />}
+      {tab === "hours" && (
+        <div data-field="week">
+          <Week
+            week={week}
+            onChange={(next) => {
+              setWeek(next);
+              setWeekChanged(true);
+              missing.clear("week");
+            }}
+          />
+          <FieldProblem>{missing.problem("week") && t("order_error")}</FieldProblem>
+        </div>
+      )}
 
       {tab === "booking" && (
         <>
-          <OnOff
+          <LiveSwitch
             label={t("set_auto")}
+            ask={{ on: "ask_auto_on", off: "ask_auto_off" }}
             on={v.booking_confirmation === "automatic"}
             onChange={(on) =>
-              set({ booking_confirmation: on ? "automatic" : "manual", instant_booking: on })
+              live({ booking_confirmation: on ? "automatic" : "manual", instant_booking: on })
             }
           />
           {pick("set_notice", "min_notice_hours", [0, 1, 2, 24], hours)}
@@ -473,7 +565,11 @@ function SettingsForm({
           {pick("set_ahead", "max_booking_days", [7, 14, 30, 60, 90], (n) =>
             t("set_days", { v1: n }),
           )}
-          <OnOff label={t("set_waitlist")} {...yesNo("allow_waitlist")} />
+          <LiveSwitch
+            label={t("set_waitlist")}
+            ask={{ on: "ask_waitlist_on", off: "ask_waitlist_off" }}
+            {...yesNo("allow_waitlist")}
+          />
           {pick("set_pause_between", "buffer_minutes", [0, 5, 10, 15], (n) =>
             t("minutes", { v1: n }),
           )}
@@ -484,13 +580,22 @@ function SettingsForm({
       {tab === "money" && (
         <>
           <div className="space-y-2">
-            <OnOff label={t("set_cash")} {...yesNo("accept_cash")} />
-            <OnOff label={t("set_card")} {...yesNo("accept_card")} />
-            <OnOff
+            <LiveSwitch
+              label={t("set_cash")}
+              ask={{ on: "ask_cash_on", off: "ask_cash_off" }}
+              {...yesNo("accept_cash")}
+            />
+            <LiveSwitch
+              label={t("set_card")}
+              ask={{ on: "ask_card_on", off: "ask_card_off" }}
+              {...yesNo("accept_card")}
+            />
+            <LiveSwitch
               label={t("set_deposit")}
+              ask={{ on: "ask_deposit_on", off: "ask_deposit_off" }}
               on={Boolean(v.require_deposit)}
               onChange={(on) =>
-                set({
+                live({
                   require_deposit: on,
                   ...(on && !v.deposit_percent && { deposit_percent: 20 }),
                 })
@@ -511,7 +616,7 @@ function SettingsForm({
                   (v.no_show_charge_policy ?? "no_charge") as
                     "no_charge" | "retain_deposit" | "full_charge",
                 ]}
-                onToggle={(value) => set({ no_show_charge_policy: value })}
+                onToggle={(value) => tapped({ no_show_charge_policy: value })}
               />
             </>
           )}
@@ -525,7 +630,7 @@ function SettingsForm({
           value={(v.amenities ?? []) as (typeof AMENITIES)[number][]}
           onToggle={(a) => {
             const now = v.amenities ?? [];
-            set({ amenities: now.includes(a) ? now.filter((x) => x !== a) : [...now, a] });
+            tapped({ amenities: now.includes(a) ? now.filter((x) => x !== a) : [...now, a] });
           }}
         />
       )}
@@ -546,16 +651,18 @@ function SettingsForm({
       {tab === "alerts" && (
         <>
           <div className="space-y-2">
-            <OnOff label={t("set_alert_new")} {...yesNo("notify_new_booking")} />
-            <OnOff label={t("set_alert_cancel")} {...yesNo("notify_cancellation")} />
-            <OnOff label={t("set_alert_review")} {...yesNo("notify_review")} />
-            <OnOff label={t("set_alert_day")} {...yesNo("notify_daily_summary")} />
+            <LiveSwitch label={t("set_alert_new")} {...yesNo("notify_new_booking")} />
+            <LiveSwitch label={t("set_alert_cancel")} {...yesNo("notify_cancellation")} />
+            <LiveSwitch label={t("set_alert_review")} {...yesNo("notify_review")} />
+            <LiveSwitch label={t("set_alert_day")} {...yesNo("notify_daily_summary")} />
           </div>
           <TextInput
             label={t("set_alert_email")}
             type="email"
             dir="ltr"
             maxLength={160}
+            field="notify_email_address"
+            problem={missing.problem("notify_email_address")}
             {...text("notify_email_address")}
           />
         </>
@@ -563,22 +670,36 @@ function SettingsForm({
 
       {tab === "pause" && (
         <>
-          <OnOff
+          <LiveSwitch
             label={t("set_open")}
+            ask={{ on: "ask_open_on", off: "ask_open_off" }}
             on={v.is_active !== false}
-            onChange={(on) => set({ is_active: on })}
+            onChange={(on) => live({ is_active: on })}
           />
           {v.is_active === false && <p className="text-lg">{t("set_open_off")}</p>}
         </>
       )}
 
-      <ActionBar aboveTabs>
-        <Problem message={problem} />
-        <Button type="submit" variant="lime" size="lg" className="w-full" disabled={save.isPending}>
-          {save.isPending && <Loader className="animate-spin" />}
-          {t("save")}
-        </Button>
-      </ActionBar>
+      {changed && (
+        <ActionBar aboveTabs>
+          <Problem message={problem} />
+          {missing.count > 0 && (
+            <p className="font-semibold text-destructive">
+              {t("missing_n", { v1: missing.count })}
+            </p>
+          )}
+          <Button
+            type="submit"
+            variant="lime"
+            size="lg"
+            className="w-full"
+            disabled={save.isPending}
+          >
+            {save.isPending && <Loader className="animate-spin" />}
+            {t("save")}
+          </Button>
+        </ActionBar>
+      )}
     </form>
   );
 }

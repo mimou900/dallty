@@ -232,5 +232,15 @@
   "faq_cancel": "Can I cancel?",
   "faq_cancel_a": "Yes, from \"Bookings\". Each salon says how long before you can cancel.",
   "faq_sure": "How do I know I am booked?",
-  "faq_sure_a": "You get an email as soon as your booking is confirmed, and it shows in \"Bookings\"."
+  "faq_sure_a": "You get an email as soon as your booking is confirmed, and it shows in \"Bookings\".",
+  "back_word": "Back",
+  "required": "required",
+  "geo_off_title": "Turn on your location",
+  "geo_off_ios": "Your phone is blocking it for Dallty. Tap the icon next to the address at the bottom or top of the screen, then “Website Settings”, then Location, and choose Allow.",
+  "geo_off_android": "Your phone is blocking it for Dallty. Tap the icon to the left of the address at the top of the screen, then Permissions, and switch Location on.",
+  "geo_off_computer": "Your browser is blocking it for Dallty. Click the icon to the left of the address at the top, and switch Location on.",
+  "geo_lost_title": "We can't find where you are",
+  "geo_lost_text": "Check that location is switched on in your phone, then try again.",
+  "geo_again": "It's on, try again",
+  "geo_not_now": "Not now"
 }

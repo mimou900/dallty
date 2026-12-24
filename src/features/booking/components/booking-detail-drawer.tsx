@@ -47,7 +47,7 @@ export function BookingDetailDrawer({
   const { t: tc } = useTranslation("client");
   const formatDate = useDateFormat();
   const { t } = useTranslation("booking");
-  const online = useOnlineMethods();
+  const { on: online } = useOnlineMethods();
   return (
     <ResponsiveSheet
       open={open}
@@ -143,7 +143,7 @@ export function BookingDetailDrawer({
               </div>
             </div>
 
-            {canPayOnline(booking) && Boolean(online.data?.length) && (
+            {canPayOnline(booking) && online.length > 0 && (
               <Button asChild variant="lime" size="lg" className="w-full">
                 <Link to="/pay" search={{ booking: booking.id }}>
                   <CreditCard aria-hidden />

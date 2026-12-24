@@ -383,7 +383,7 @@ function SearchPage() {
       geo.status !== "prompting" &&
       geo.status !== "denied"
     ) {
-      void geo.request();
+      void geo.request(true);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params.sort]);
@@ -499,7 +499,7 @@ function SearchPage() {
         userLocation={geo.coords}
         selectedId={selectedId}
         onSelect={selectOnMap}
-        onLocate={geo.request}
+        onLocate={() => geo.request()}
         onSearchThisArea={setMapBounds}
       />
     </Suspense>

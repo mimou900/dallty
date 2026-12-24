@@ -7,6 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { Problem, TextInput } from "@/features/desk/components/form-parts";
 import { AccountGate, type AccountProfile } from "@/features/auth/components/account-gate";
+import { FieldProblem, Star } from "@/components/shared/field-label";
 import { ImageDrop } from "@/components/shared/image-drop";
 import { PhoneField } from "@/components/shared/phone-field";
 import { PropImage, propForCategory } from "@/components/shared/prop-image";
@@ -15,6 +16,8 @@ import { ActionBar } from "@/components/ui/action-bar";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/features/auth/use-auth";
 import { useHere } from "@/hooks/use-here";
+import { useMissing } from "@/hooks/use-missing";
+import { saveProblem } from "@/features/desk/save-problem";
 import { supabase } from "@/integrations/supabase/client";
 import { PlaceFields } from "@/features/business/components/place-fields";
 import { registerBusiness } from "@/features/business/api/business.functions";
@@ -124,6 +127,12 @@ function NewSalon({ user, profile }: { user: User; profile: AccountProfile }) {
   const asked = (Route.useSearch().step ?? 1) - 1;
   const [saved] = useState(() => readDraft(user.id));
   const [problem, setProblem] = useState<DeskKey | null>(null);
+  const missing = useMissing<DeskKey>();
+  /** The message under a field, once they tried to go on without it. */
+  const say = (field: string) => {
+    const wrong = missing.problem(field);
+    return <FieldProblem>{wrong && t(wrong)}</FieldProblem>;
+  };
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
 
@@ -171,30 +180,36 @@ function NewSalon({ user, profile }: { user: User; profile: AccountProfile }) {
 
   const dial = (getCountryByCode(phone.countryCode) ?? getDefaultCountry()).calling_code;
 
-  function missingIn(index: number): DeskKey | null {
+  /** What each question needs, in the order of the page. */
+  function rulesOf(index: number): Parameters<typeof missing.check>[0] {
     switch (STEPS[index]) {
       case "name":
-        return name.trim().length < 2 ? "new_need_name" : null;
+        return [["name", name.trim().length < 2 && "new_need_name"]];
       case "who":
-        return who ? null : "new_need_who";
+        return [["who", !who && "new_need_who"]];
       case "type":
-        return types.length ? null : "new_need_type";
+        return [["type", !types.length && "new_need_type"]];
       case "where":
-        if (place.city.trim().length < 2 || !place.area) return "new_need_city";
-        if (place.address.trim().length < 4) return "new_need_address";
-        if (!isValidNational(dial, phone.national)) return "need_phone";
-        return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim()) ? null : "new_need_email";
+        return [
+          ["city", (place.city.trim().length < 2 || !place.area) && "new_need_city"],
+          ["address", place.address.trim().length < 4 && "new_need_address"],
+          ["phone", !isValidNational(dial, phone.national) && "need_phone"],
+          ["email", !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim()) && "new_need_email"],
+        ];
       case "photo":
-        return logo ? null : "new_need_photo";
+        return [["logo", !logo && "new_need_photo"]];
       default:
-        if (!open.length) return "new_need_hours";
-        if (open.some((day) => day.opens_at >= day.closes_at)) return "order_error";
-        return terms ? null : "new_need_terms";
+        return [
+          ["week", !open.length && "new_need_hours"],
+          ["terms", !terms && "new_need_terms"],
+        ];
     }
   }
 
   // Never past a question that still needs an answer, whatever the address says.
-  const blocked = STEPS.findIndex((_, index) => index < asked && missingIn(index));
+  const blocked = STEPS.findIndex(
+    (_, index) => index < asked && rulesOf(index).some(([, wrong]) => wrong),
+  );
   const step = Math.min(blocked < 0 ? asked : blocked, STEPS.length - 1);
 
   useEffect(() => {
@@ -212,11 +227,15 @@ function NewSalon({ user, profile }: { user: User; profile: AccountProfile }) {
   /** Barbers usually do this from the shop: the phone knows the exact place. */
   const { locating, lost, locate } = useHere((at) => setPlace((p) => ({ ...p, ...at })));
 
+  /** Photos travel while the rest is being filled in: creating the salon then takes a moment. */
+  function sendNow(file: File | null) {
+    if (file) void uploadAndSign("business-media", user.id, file).catch(() => {});
+  }
+
   async function submit(e: FormEvent) {
     e.preventDefault();
-    const missing = missingIn(step);
-    setProblem(missing);
-    if (missing) return;
+    setProblem(null);
+    if (!missing.check(rulesOf(step))) return;
     if (step < STEPS.length - 1) {
       void navigate({ to: "/business/signup", search: { step: step + 2 } });
       return;
@@ -224,8 +243,13 @@ function NewSalon({ user, profile }: { user: User; profile: AccountProfile }) {
 
     setBusy(true);
     try {
-      const logoUrl = await uploadAndSign("business-media", user.id, logo!);
-      const coverUrl = cover ? await uploadAndSign("business-media", user.id, cover) : "";
+      // Usually sent already, while the hours were being chosen.
+      const [logoUrl, coverUrl] = await Promise.all([
+        uploadAndSign("business-media", user.id, logo!),
+        cover ? uploadAndSign("business-media", user.id, cover) : "",
+      ]).catch(() => {
+        throw new Error("PHOTO");
+      });
       const country = getCountryByCode(place.countryCode) ?? getDefaultCountry();
       await registerBusiness({
         data: {
@@ -255,7 +279,7 @@ function NewSalon({ user, profile }: { user: User; profile: AccountProfile }) {
         window.location.assign("/admin");
         return;
       }
-      setProblem("error");
+      setProblem(saveProblem(err));
     } finally {
       setBusy(false);
     }
@@ -295,7 +319,6 @@ function NewSalon({ user, profile }: { user: User; profile: AccountProfile }) {
           {step > 0 && (
             <button
               type="button"
-              aria-label={t("back")}
               disabled={busy}
               onClick={() =>
                 void navigate({
@@ -304,9 +327,10 @@ function NewSalon({ user, profile }: { user: User; profile: AccountProfile }) {
                   replace: true,
                 })
               }
-              className="press -ms-2 grid size-11 place-items-center rounded-full"
+              className="press inline-flex min-h-12 items-center gap-1.5 rounded-full bg-secondary pe-4 ps-3 font-semibold"
             >
-              <ArrowLeft className="size-6 rtl:rotate-180" />
+              <ArrowLeft className="size-5 rtl:rotate-180" weight="bold" />
+              {tm("back_word")}
             </button>
           )}
           <span className="flex flex-1 gap-1.5" aria-hidden>
@@ -321,24 +345,34 @@ function NewSalon({ user, profile }: { user: User; profile: AccountProfile }) {
             {t("new_step", { v1: step + 1, v2: STEPS.length })}
           </span>
         </div>
-        <h1 className="mt-5 text-balance text-h1">{t(title)}</h1>
+        <h1 className="mt-5 text-balance text-h1">
+          {t(title)}
+          {/* The questions with several fields say it on each of them. */}
+          {["name", "who", "type"].includes(current) && <Star />}
+        </h1>
         {current === "type" && <p className="mt-1 text-lg">{t("new_type_help")}</p>}
       </div>
 
       {current === "name" && (
-        <input
-          autoFocus
-          aria-label={t(title)}
-          autoComplete="organization"
-          maxLength={120}
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          className="field h-16 text-xl"
-        />
+        <div data-field="name">
+          <input
+            autoFocus
+            aria-label={t(title)}
+            autoComplete="organization"
+            maxLength={120}
+            value={name}
+            onChange={(e) => {
+              setName(e.target.value);
+              missing.clear("name");
+            }}
+            className="field h-16 text-xl"
+          />
+          {say("name")}
+        </div>
       )}
 
       {current === "who" && (
-        <div className="grid gap-3">
+        <div className="grid gap-3" data-field="who">
           {(["women", "men", "both"] as const).map((side) => (
             <button
               key={side}
@@ -346,6 +380,7 @@ function NewSalon({ user, profile }: { user: User; profile: AccountProfile }) {
               aria-pressed={who === side}
               onClick={() => {
                 setWho(side);
+                missing.clear("who");
                 setTypes(types.filter((type) => categorySuits(type, side)));
               }}
               className={cn(
@@ -365,11 +400,16 @@ function NewSalon({ user, profile }: { user: User; profile: AccountProfile }) {
               )}
             </button>
           ))}
+          {say("who")}
         </div>
       )}
 
       {current === "type" && (
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-3" data-field="type">
+          <div className="col-span-2 empty:hidden">{say("type")}</div>
+          {categories.isPending && (
+            <Loader aria-hidden className="col-span-2 mx-auto my-8 size-8 animate-spin" />
+          )}
           {(categories.data ?? [])
             .filter((c) => categorySuits(c.default_name, who ?? "both"))
             .map((c) => {
@@ -379,11 +419,12 @@ function NewSalon({ user, profile }: { user: User; profile: AccountProfile }) {
                   key={c.id}
                   type="button"
                   aria-pressed={on}
-                  onClick={() =>
+                  onClick={() => {
+                    missing.clear("type");
                     setTypes(
                       on ? types.filter((x) => x !== c.default_name) : [...types, c.default_name],
-                    )
-                  }
+                    );
+                  }}
                   className={cn(
                     "press relative flex flex-col items-center gap-1 rounded-3xl border-2 p-3 text-center font-semibold",
                     on ? "border-primary bg-primary-surface" : "bg-card",
@@ -424,20 +465,34 @@ function NewSalon({ user, profile }: { user: User; profile: AccountProfile }) {
             </Button>
             <Problem message={lost ? "new_here_error" : null} />
           </div>
-          <PlaceFields
-            countryCode={place.countryCode}
-            value={place}
-            onChange={(at) => setPlace((p) => ({ ...p, ...at }))}
-          />
-          <label className="block">
-            <span className="mb-2 block text-lg font-semibold">{t("new_address")}</span>
+          <div data-field="city" className="scroll-mt-24">
+            <PlaceFields
+              required
+              countryCode={place.countryCode}
+              value={place}
+              onChange={(at) => {
+                setPlace((p) => ({ ...p, ...at }));
+                missing.clear("city");
+              }}
+            />
+            {say("city")}
+          </div>
+          <label className="block scroll-mt-24" data-field="address">
+            <span className="mb-2 block text-lg font-semibold">
+              {t("new_address")}
+              <Star />
+            </span>
             <input
               className="field h-14 text-lg"
               autoComplete="street-address"
               maxLength={200}
               value={place.address}
-              onChange={(e) => setPlace((p) => ({ ...p, address: e.target.value }))}
+              onChange={(e) => {
+                setPlace((p) => ({ ...p, address: e.target.value }));
+                missing.clear("address");
+              }}
             />
+            {say("address")}
           </label>
           <Suspense fallback={<div className="h-80 rounded-3xl bg-secondary" />}>
             <MapPinPicker
@@ -451,22 +506,35 @@ function NewSalon({ user, profile }: { user: User; profile: AccountProfile }) {
               countryCode={place.countryCode}
             />
           </Suspense>
-          <PhoneField
-            id="salon-phone"
-            large
-            value={phone}
-            onChange={setPhone}
-            label={t("phone")}
-            hint=""
-          />
+          <div data-field="phone" className="scroll-mt-24">
+            <PhoneField
+              id="salon-phone"
+              large
+              required
+              value={phone}
+              onChange={(next) => {
+                setPhone(next);
+                missing.clear("phone");
+              }}
+              label={t("phone")}
+              hint=""
+            />
+            {say("phone")}
+          </div>
           {!user.email && (
             <TextInput
               label={t("team_email")}
               type="email"
               dir="ltr"
               autoComplete="email"
+              field="email"
+              required
+              problem={missing.problem("email")}
               value={email}
-              onChange={setEmail}
+              onChange={(next) => {
+                setEmail(next);
+                missing.clear("email");
+              }}
             />
           )}
         </>
@@ -474,28 +542,70 @@ function NewSalon({ user, profile }: { user: User; profile: AccountProfile }) {
 
       {current === "photo" && (
         <>
-          <ImageDrop label={t("new_logo")} file={logo} onChange={setLogo} />
-          <ImageDrop label={t("new_cover")} file={cover} onChange={setCover} shape="wide" />
+          <div data-field="logo" className="scroll-mt-24">
+            <ImageDrop
+              required
+              label={t("new_logo")}
+              file={logo}
+              onChange={(file) => {
+                setLogo(file);
+                sendNow(file);
+                missing.clear("logo");
+              }}
+            />
+            {say("logo")}
+          </div>
+          <ImageDrop
+            label={t("new_cover")}
+            file={cover}
+            onChange={(file) => {
+              setCover(file);
+              sendNow(file);
+            }}
+            shape="wide"
+          />
         </>
       )}
 
       {current === "hours" && (
         <>
-          <Week week={week} onChange={setWeek} />
-          <label className="flex min-h-13 items-center gap-3 text-lg">
-            <input
-              type="checkbox"
-              checked={terms}
-              onChange={(e) => setTerms(e.target.checked)}
-              className="size-7 shrink-0 accent-primary"
+          <div data-field="week" className="scroll-mt-24">
+            <Week
+              week={week}
+              onChange={(next) => {
+                setWeek(next);
+                missing.clear("week");
+              }}
             />
-            <span>
-              {t("new_terms")}{" "}
-              <Link to="/terms" target="_blank" className="font-semibold underline">
-                {t("new_terms_link")}
-              </Link>
-            </span>
-          </label>
+            {say("week")}
+          </div>
+          <div
+            data-field="terms"
+            className={cn(
+              "scroll-mt-24 rounded-2xl border p-4",
+              missing.problem("terms") && "border-destructive",
+            )}
+          >
+            <label className="flex min-h-13 items-center gap-3 text-lg">
+              <input
+                type="checkbox"
+                checked={terms}
+                onChange={(e) => {
+                  setTerms(e.target.checked);
+                  missing.clear("terms");
+                }}
+                className="size-7 shrink-0 accent-primary"
+              />
+              <span>
+                {t("new_terms")}{" "}
+                <Link to="/terms" target="_blank" className="font-semibold underline">
+                  {t("new_terms_link")}
+                </Link>
+                <Star />
+              </span>
+            </label>
+            {say("terms")}
+          </div>
         </>
       )}
 
@@ -503,7 +613,7 @@ function NewSalon({ user, profile }: { user: User; profile: AccountProfile }) {
         <Problem message={problem} />
         <Button type="submit" variant="lime" size="lg" className="w-full" disabled={busy}>
           {busy && <Loader className="animate-spin" />}
-          {t(step < STEPS.length - 1 ? "new_next" : "new_create")}
+          {t(busy ? "new_creating" : step < STEPS.length - 1 ? "new_next" : "new_create")}
         </Button>
       </ActionBar>
     </form>

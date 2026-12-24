@@ -1,6 +1,13 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
+import {
+  clientBook,
+  clientKey,
+  clientTags,
+  type ClientTag,
+  type Visit,
+} from "@/features/desk/client-book";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { sanitizeDbError } from "@/lib/server/db-error.server";
 
@@ -48,21 +55,25 @@ export const listBookingContacts = createServerFn({ method: "POST" })
       );
     const ownOnly = data.businessIds.filter((id) => !whole.includes(id));
 
-    async function read(scope: { businessIds: string[]; staffIds?: string[] }) {
-      const rows: {
-        id: string;
-        customer_id: string | null;
-        customer_name: string | null;
-        customer_phone: string | null;
-      }[] = [];
+    // How often each client came before: two years is plenty to know a regular.
+    const past = new Date(Date.now() - 2 * 365 * 86_400_000).toISOString();
+
+    async function read(
+      scope: { businessIds: string[]; staffIds?: string[] },
+      from = data.from,
+      to = data.to,
+    ) {
+      const rows: ({ id: string } & Visit)[] = [];
       if (!scope.businessIds.length || scope.staffIds?.length === 0) return rows;
       for (let start = 0; ; start += PAGE) {
         let query = supabaseAdmin
           .from("bookings")
-          .select("id, customer_id, customer_name, customer_phone")
+          .select(
+            "id, customer_id, customer_name, customer_phone, service_id, staff_id, starts_at, status, total_price",
+          )
           .in("business_id", scope.businessIds)
-          .gte("starts_at", data.from)
-          .lte("starts_at", data.to);
+          .gte("starts_at", from)
+          .lte("starts_at", to);
         if (scope.staffIds) query = query.in("staff_id", scope.staffIds);
         const { data: page, error } = await query.order("id").range(start, start + PAGE - 1);
         if (error) throw new Error(sanitizeDbError(error));
@@ -71,12 +82,16 @@ export const listBookingContacts = createServerFn({ method: "POST" })
       }
     }
 
-    const rows = (
-      await Promise.all([
-        read({ businessIds: whole }),
-        read({ businessIds: ownOnly, staffIds: myStaffIds }),
-      ])
-    ).flat();
+    const own = { businessIds: ownOnly, staffIds: myStaffIds };
+    const now = new Date().toISOString();
+    const [mine, theirs, history, ownHistory] = await Promise.all([
+      read({ businessIds: whole }),
+      read(own),
+      read({ businessIds: whole }, past, now),
+      read(own, past, now),
+    ]);
+    const rows = [...mine, ...theirs];
+    const book = clientBook([...history, ...ownHistory]);
 
     const ids = [...new Set(rows.flatMap((r) => (r.customer_id ? [r.customer_id] : [])))];
     const chunks = Array.from({ length: Math.ceil(ids.length / CHUNK) }, (_, i) =>
@@ -102,13 +117,19 @@ export const listBookingContacts = createServerFn({ method: "POST" })
     return Object.fromEntries(
       rows.map((r) => {
         const p = r.customer_id ? profiles.get(r.customer_id) : undefined;
+        const before = book.get(clientKey(r) ?? "");
         return [
           r.id,
           {
+            tags: clientTags(before ?? { visits: 0, noShows: 0, cancelled: 0 }),
+            visits: before?.visits ?? 0,
             name: p?.full_name || r.customer_name || null,
             phone: p?.phone || r.customer_phone || null,
           },
         ];
       }),
-    ) as Record<string, { name: string | null; phone: string | null }>;
+    ) as Record<
+      string,
+      { name: string | null; phone: string | null; tags: ClientTag[]; visits: number }
+    >;
   });

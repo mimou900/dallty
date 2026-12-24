@@ -4,6 +4,7 @@ import { addDays, startOfDay, subDays } from "date-fns";
 import { Search } from "@/components/icons";
 
 import { BookingSheet } from "@/features/desk/components/booking-sheet";
+import { ClientTags } from "@/features/desk/components/client-tags";
 import { useBookingItem } from "@/features/desk/use-booking-item";
 import { ListState, SalonSelect, Tabs } from "@/features/desk/components/form-parts";
 import { StatusPill, useBookingStatusLabel } from "@/features/booking/components/booking-status";
@@ -131,6 +132,7 @@ function AppointmentsPage() {
                     <span className="block">
                       {[x.service, x.staff].filter(Boolean).join(" · ")}
                     </span>
+                    <ClientTags tags={x.tags} paid={x.paid === "paid"} className="mt-1.5" />
                     {q && (
                       <span className="mt-2 block">
                         <StatusPill status={x.status} forStaff />

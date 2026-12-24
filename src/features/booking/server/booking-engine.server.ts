@@ -279,15 +279,18 @@ type HoldParams = {
  */
 export async function holdCore(supabaseAdmin: Db, params: HoldParams) {
   const { logSecurityEvent } = await import("@/lib/server/security-event.server");
-  await supabaseAdmin.rpc("sweep_expired_holds");
-
-  const { data: business, error: bizErr } = await supabaseAdmin
-    .from("businesses")
-    .select(
-      "id, timezone, currency, min_notice_hours, max_booking_days, booking_confirmation, hold_minutes, country_code, owner_id, name, is_active, status, marketplace_status, deleted_at",
-    )
-    .eq("id", params.businessId)
-    .maybeSingle();
+  const branch = resolveBranchId(supabaseAdmin, params.businessId, params.branchId);
+  branch.catch(() => {}); // Its problem is told further down, after the salon's own.
+  const [{ data: business, error: bizErr }] = await Promise.all([
+    supabaseAdmin
+      .from("businesses")
+      .select(
+        "id, timezone, currency, min_notice_hours, max_booking_days, booking_confirmation, hold_minutes, country_code, owner_id, name, is_active, status, marketplace_status, deleted_at",
+      )
+      .eq("id", params.businessId)
+      .maybeSingle(),
+    supabaseAdmin.rpc("sweep_expired_holds"),
+  ]);
   if (bizErr) throw new Error(sanitizeDbError(bizErr));
   // An owner may try their own page before the team has approved it. Nobody else books it.
   if (
@@ -315,7 +318,7 @@ export async function holdCore(supabaseAdmin: Db, params: HoldParams) {
     if (country?.default_hold_minutes != null) holdMinutes = country.default_hold_minutes;
   }
 
-  const branchId = await resolveBranchId(supabaseAdmin, params.businessId, params.branchId);
+  const branchId = await branch;
 
   const startsAt = new Date(params.startsAt);
   const minNoticeMs = (business.min_notice_hours ?? 0) * 3600_000;
@@ -409,35 +412,36 @@ export async function holdCore(supabaseAdmin: Db, params: HoldParams) {
       .single();
 
     if (!insertErr) {
-      await supabaseAdmin.from("booking_items").insert(
-        lines.map((l, i) => ({
-          booking_id: inserted.id,
-          service_id: l.serviceId,
-          service_name: l.name,
-          service_name_ar: l.nameAr,
-          duration_minutes: l.durationMinutes,
-          price: l.price,
-          currency: business.currency,
-          staff_id: staffId,
-          business_id: params.businessId,
-          sort_order: i,
-        })) as never,
-      );
-      if (params.actorUserId) {
-        await supabaseAdmin.from("admin_audit_log").insert({
-          actor_id: params.actorUserId,
-          action: "booking.held",
-          target_type: "booking",
-          target_id: inserted.id,
-          business_id: params.businessId,
-          details: {
-            staffId,
-            branchId,
-            serviceIds: params.serviceIds,
-            startsAt: params.startsAt,
-          } as never,
-        } as never);
-      }
+      await Promise.all([
+        supabaseAdmin.from("booking_items").insert(
+          lines.map((l, i) => ({
+            booking_id: inserted.id,
+            service_id: l.serviceId,
+            service_name: l.name,
+            service_name_ar: l.nameAr,
+            duration_minutes: l.durationMinutes,
+            price: l.price,
+            currency: business.currency,
+            staff_id: staffId,
+            business_id: params.businessId,
+            sort_order: i,
+          })) as never,
+        ),
+        params.actorUserId &&
+          supabaseAdmin.from("admin_audit_log").insert({
+            actor_id: params.actorUserId,
+            action: "booking.held",
+            target_type: "booking",
+            target_id: inserted.id,
+            business_id: params.businessId,
+            details: {
+              staffId,
+              branchId,
+              serviceIds: params.serviceIds,
+              startsAt: params.startsAt,
+            } as never,
+          } as never),
+      ]);
 
       return {
         holdId: inserted.id as string,

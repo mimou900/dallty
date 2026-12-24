@@ -247,7 +247,7 @@ function PayPlan({
   const { lang } = useLocale();
   const show = useDeskDate();
   const queryClient = useQueryClient();
-  const { data: on = [] } = useOnlineMethods();
+  const { on, away } = useOnlineMethods();
   const choice = { businessId, planKey, interval };
   const quote = useQuery({
     queryKey: ["plan-quote", choice],
@@ -340,6 +340,9 @@ function PayPlan({
             ? tc("pay_euro", { v1: formatMoney(euros.total, "EUR", lang) })
             : null,
         ),
+      )}
+      {WAYS.filter(({ method }) => away.includes(method)).map(({ method, icon }) =>
+        way(method, icon, tc(PAY_LABEL[method]), tc("pay_away"), true),
       )}
       <Button variant="ghost" size="lg" className="w-full" onClick={onBack}>
         {t("back")}

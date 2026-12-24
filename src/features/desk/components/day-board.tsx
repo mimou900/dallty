@@ -1,3 +1,4 @@
+import { ClientTags } from "@/features/desk/components/client-tags";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { addDays, endOfDay, isSameDay, startOfDay } from "date-fns";
@@ -122,6 +123,7 @@ export function DayBoard({ children }: { children?: ReactNode }) {
                     <span className="block">
                       {[x.service, x.staff].filter(Boolean).join(" · ")}
                     </span>
+                    <ClientTags tags={x.tags} paid={x.paid === "paid"} className="mt-1" />
                     <span className="block font-semibold">
                       {show.shortDay(x.startsAt)} · {show.time(x.startsAt)}
                     </span>
@@ -214,6 +216,7 @@ export function DayBoard({ children }: { children?: ReactNode }) {
                         <span className="block">
                           {[x.service, x.staff].filter(Boolean).join(" · ")}
                         </span>
+                        <ClientTags tags={x.tags} paid={x.paid === "paid"} className="mt-1" />
                       </span>
                     </button>
                     {active && call && (

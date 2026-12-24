@@ -5,22 +5,25 @@ import { toast } from "sonner";
 import {
   Choices,
   DeleteButton,
+  LiveSwitch,
   OnOff,
   Problem,
   TextInput,
   useRoles,
 } from "@/features/desk/components/form-parts";
+import { FieldProblem } from "@/components/shared/field-label";
 import { ImageDrop } from "@/components/shared/image-drop";
 import { PhoneField } from "@/components/shared/phone-field";
 import { ActionBar } from "@/components/ui/action-bar";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/features/auth/use-auth";
 import { money } from "@/features/desk/queries/businesses";
-import { useDeleteStaff, useSaveStaff } from "@/features/desk/queries/staff";
-import {
-  useSaveStaffServices,
-  type StaffServiceAssignment,
-} from "@/features/desk/queries/services";
+import { useDeleteStaff, useSavePerson } from "@/features/desk/queries/staff";
+import { useSetBookable, type StaffServiceAssignment } from "@/features/desk/queries/services";
+import { saveProblem } from "@/features/desk/save-problem";
+import { useAlive } from "@/hooks/use-alive";
+import { useMissing } from "@/hooks/use-missing";
+import { useUnsaved } from "@/hooks/use-unsaved";
 import { useTranslation } from "@/lib/i18n/hooks";
 import type { NamespaceKeyMap } from "@/lib/i18n/keys.gen";
 import { guessCountryCode, isValidNational, splitE164, toE164 } from "@/lib/phone";
@@ -31,7 +34,8 @@ import { uploadAndSign } from "@/lib/storage";
 type DeskKey = NamespaceKeyMap["desk"];
 
 export type PersonDraft = {
-  id?: string;
+  id: string;
+  isNew: boolean;
   businessId: string;
   name: string;
   title: string;
@@ -49,6 +53,37 @@ export type PersonDraft = {
   social: Record<string, string>;
   assignments: StaffServiceAssignment[];
 };
+
+export const newPerson = (
+  businessId: string,
+  title: string,
+  services: { id: string }[],
+): PersonDraft => ({
+  id: crypto.randomUUID(),
+  isNew: true,
+  businessId,
+  name: "",
+  title,
+  avatarUrl: null,
+  isActive: true,
+  email: "",
+  phone: "",
+  hasLogin: false,
+  bio: "",
+  years: "",
+  languages: "",
+  certificates: "",
+  portfolio: [],
+  social: {},
+  // Most people in a small salon do everything: untick instead of ticking.
+  assignments: services.map((s) => ({
+    serviceId: s.id,
+    customPrice: null,
+    customDuration: null,
+  })),
+});
+
+const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 const toList = (text: string) =>
   text
@@ -69,20 +104,23 @@ export function PersonForm({
   currency: string;
   /** Called with the person's id once saved, or null when deleted. */
   onDone: (savedId: string | null, isNew: boolean) => void;
-  onSendLogin: (staffId: string, email: string) => Promise<void>;
-  onResetPassword: (staffId: string) => Promise<void>;
+  /** Left out for someone new: there is no account to send anything to yet. */
+  onSendLogin?: (staffId: string, email: string) => Promise<void>;
+  onResetPassword?: (staffId: string) => Promise<void>;
 }) {
   const { t } = useTranslation("desk");
   const { user } = useAuth();
   const roles = useRoles();
-  const saveStaff = useSaveStaff();
-  const saveServices = useSaveStaffServices();
+  const save = useSavePerson();
+  const bookable = useSetBookable();
   const remove = useDeleteStaff();
   const morePhotos = useRef<HTMLInputElement>(null);
   const otherPhoto = useRef<HTMLInputElement>(null);
   const [replacing, setReplacing] = useState<string | null>(null);
 
   const [form, setForm] = useState(start);
+  // What is saved: the switch below saves by itself.
+  const [saved, setSaved] = useState(start);
   const [phone, setPhone] = useState(() =>
     start.phone ? splitE164(start.phone) : { countryCode: guessCountryCode(), national: "" },
   );
@@ -91,10 +129,16 @@ export function PersonForm({
   const [busy, setBusy] = useState(false);
   const [asking, setAsking] = useState(false);
   const [problem, setProblem] = useState<DeskKey | null>(null);
-  const isNew = !start.id;
-  // If the services fail to save, a second tap must not add the person twice.
-  const savedId = useRef(start.id);
-  const set = (patch: Partial<PersonDraft>) => setForm((f) => ({ ...f, ...patch }));
+  const isNew = start.isNew;
+  const missing = useMissing<DeskKey>();
+  const alive = useAlive();
+  const page = useRef<HTMLFormElement>(null);
+  const changed = Boolean(photo) || phoneTouched || JSON.stringify(form) !== JSON.stringify(saved);
+  const leaveFreely = useUnsaved(changed, () => page.current?.requestSubmit());
+  const set = (patch: Partial<PersonDraft>) => {
+    setForm((f) => ({ ...f, ...patch }));
+    Object.keys(patch).forEach(missing.clear);
+  };
 
   const roleOptions =
     form.title && !roles.options.some((r) => r.value === start.title)
@@ -136,43 +180,56 @@ export function PersonForm({
   async function submit(e: FormEvent) {
     e.preventDefault();
     const dial = (getCountryByCode(phone.countryCode) ?? getDefaultCountry()).calling_code;
-    const missing: DeskKey | null = !form.name.trim()
-      ? "team_need_name"
-      : phoneTouched && phone.national && !isValidNational(dial, phone.national)
-        ? "need_phone"
-        : services.length > 0 && !form.assignments.length
-          ? "team_need_service"
-          : null;
-    setProblem(missing);
-    if (missing) return;
+    setProblem(null);
+    if (
+      !missing.check([
+        ["name", !form.name.trim() && "team_need_name"],
+        ["title", !form.title && "team_need_role"],
+        ["assignments", services.length > 0 && !form.assignments.length && "team_need_service"],
+        [
+          "phone",
+          phoneTouched && phone.national && !isValidNational(dial, phone.national) && "need_phone",
+        ],
+        ["email", form.email?.trim() && !EMAIL.test(form.email.trim()) && "new_need_email"],
+      ])
+    )
+      return;
     setBusy(true);
     try {
       const avatar =
-        photo && user ? await uploadAndSign("business-media", user.id, photo) : start.avatarUrl;
-      const id = await saveStaff.mutateAsync({
-        id: savedId.current,
-        business_id: start.businessId,
-        full_name: form.name.trim(),
-        title: form.title,
-        avatar_url: avatar,
-        is_active: form.isActive,
-        email: form.email === undefined ? undefined : form.email.trim() || null,
-        phone: phoneTouched ? (phone.national ? toE164(dial, phone.national) : null) : undefined,
-        bio: form.bio.trim() || null,
-        experience_years: form.years ? Number(form.years) : null,
-        languages: toList(form.languages),
-        certificates: toList(form.certificates),
-        portfolio: form.portfolio,
-        social_links: Object.fromEntries(
-          Object.entries(form.social).filter(([, value]) => value.trim()),
-        ),
+        photo && user
+          ? await uploadAndSign("business-media", user.id, photo).catch(() => {
+              throw new Error("PHOTO");
+            })
+          : start.avatarUrl;
+      await save.mutateAsync({
+        businessId: start.businessId,
+        id: start.id,
+        person: {
+          full_name: form.name.trim(),
+          title: form.title,
+          avatar_url: avatar,
+          is_active: form.isActive,
+          email: form.email === undefined ? undefined : form.email.trim() || null,
+          phone: phoneTouched ? (phone.national ? toE164(dial, phone.national) : null) : undefined,
+          bio: form.bio.trim() || null,
+          experience_years: form.years ? Number(form.years) : null,
+          languages: toList(form.languages),
+          certificates: toList(form.certificates),
+          portfolio: form.portfolio,
+          social_links: Object.fromEntries(
+            Object.entries(form.social).filter(([, value]) => value.trim()),
+          ),
+        },
+        services: form.assignments,
       });
-      savedId.current = id;
-      await saveServices.mutateAsync({ staffId: id, assignments: form.assignments });
       toast.success(t("saved"));
-      onDone(id, isNew);
-    } catch {
-      setProblem("error");
+      leaveFreely();
+      if (alive.current) onDone(start.id, isNew);
+    } catch (err) {
+      const why = saveProblem(err);
+      setProblem(why);
+      if (!alive.current) toast.error(t(why));
     } finally {
       setBusy(false);
     }
@@ -181,8 +238,9 @@ export function PersonForm({
   async function erase() {
     setBusy(true);
     try {
-      await remove.mutateAsync(start.id!);
-      onDone(null, false);
+      await remove.mutateAsync(start.id);
+      leaveFreely();
+      if (alive.current) onDone(null, false);
     } catch (err) {
       setProblem((err as { code?: string })?.code === "23503" ? "team_delete_blocked" : "error");
       setAsking(false);
@@ -199,12 +257,16 @@ export function PersonForm({
   const email = form.email?.trim() ?? "";
 
   return (
-    <form noValidate onSubmit={submit} className="flex flex-1 flex-col gap-6">
+    <form ref={page} noValidate onSubmit={submit} className="flex flex-1 flex-col gap-6">
       <div className="grid grid-cols-[auto_minmax(0,1fr)] items-end gap-3">
         <ImageDrop
           label={t("svc_photo")}
           file={photo}
-          onChange={setPhoto}
+          onChange={(file) => {
+            setPhoto(file);
+            // Sent while the rest is being filled in, so saving does not wait for it.
+            if (file && user) void uploadAndSign("business-media", user.id, file).catch(() => {});
+          }}
           currentUrl={start.avatarUrl}
           shape="round"
           className="size-28"
@@ -212,6 +274,9 @@ export function PersonForm({
         <TextInput
           id="person-name"
           label={t("team_name")}
+          field="name"
+          required
+          problem={missing.problem("name")}
           value={form.name}
           maxLength={120}
           onChange={(name) => set({ name })}
@@ -219,6 +284,9 @@ export function PersonForm({
       </div>
       <Choices
         legend={t("team_role")}
+        field="title"
+        required
+        problem={missing.problem("title")}
         options={roleOptions}
         value={[form.title]}
         onToggle={(title) => set({ title })}
@@ -226,22 +294,29 @@ export function PersonForm({
       {services.length > 0 && (
         <Choices
           legend={t("team_does")}
+          field="assignments"
+          required
+          problem={missing.problem("assignments")}
           options={services.map((s) => ({ value: s.id, label: s.name }))}
           value={form.assignments.map((a) => a.serviceId)}
           onToggle={toggleService}
         />
       )}
-      <PhoneField
-        id="person-phone"
-        large
-        value={phone}
-        onChange={(next) => {
-          setPhone(next);
-          setPhoneTouched(true);
-        }}
-        label={t("phone")}
-        hint=""
-      />
+      <div data-field="phone" className="scroll-mt-24">
+        <PhoneField
+          id="person-phone"
+          large
+          value={phone}
+          onChange={(next) => {
+            setPhone(next);
+            setPhoneTouched(true);
+            missing.clear("phone");
+          }}
+          label={t("phone")}
+          hint=""
+        />
+        <FieldProblem>{missing.problem("phone") && t("need_phone")}</FieldProblem>
+      </div>
       <TextInput
         label={t("team_bio")}
         value={form.bio}
@@ -370,31 +445,33 @@ export function PersonForm({
         <div className="space-y-2">
           <TextInput
             label={t("team_email")}
+            field="email"
+            problem={missing.problem("email")}
             type="email"
             dir="ltr"
             value={form.email}
             onChange={(value) => set({ email: value })}
           />
-          {start.id && email && (
+          {!isNew && email && onSendLogin && (
             <Button
               type="button"
               variant="outline"
               size="lg"
               className="w-full"
               disabled={busy}
-              onClick={() => void send(() => onSendLogin(start.id!, email))}
+              onClick={() => void send(() => onSendLogin(start.id, email))}
             >
               {t("team_send_login")}
             </Button>
           )}
-          {start.id && start.hasLogin && start.email && (
+          {!isNew && onResetPassword && start.hasLogin && start.email && (
             <Button
               type="button"
               variant="ghost"
               size="lg"
               className="w-full"
               disabled={busy}
-              onClick={() => void send(() => onResetPassword(start.id!))}
+              onClick={() => void send(() => onResetPassword(start.id))}
             >
               {t("team_reset")}
             </Button>
@@ -402,17 +479,38 @@ export function PersonForm({
         </div>
       )}
 
-      <OnOff
-        label={t("team_active")}
-        on={form.isActive}
-        onChange={(isActive) => set({ isActive })}
-      />
+      {isNew ? (
+        <OnOff
+          label={t("team_active")}
+          on={form.isActive}
+          onChange={(isActive) => set({ isActive })}
+        />
+      ) : (
+        <LiveSwitch
+          label={t("team_active")}
+          on={form.isActive}
+          ask={{ on: "ask_person_on", off: "ask_person_off" }}
+          onChange={async (on) => {
+            await bookable.mutateAsync({
+              businessId: start.businessId,
+              what: "staff",
+              id: start.id,
+              on,
+            });
+            setSaved((s) => ({ ...s, isActive: on }));
+            set({ isActive: on });
+          }}
+        />
+      )}
 
       {!isNew && (
         <DeleteButton asking={asking} busy={busy} onAsk={setAsking} onDelete={() => void erase()} />
       )}
       <ActionBar>
         <Problem message={problem} />
+        {missing.count > 0 && (
+          <p className="font-semibold text-destructive">{t("missing_n", { v1: missing.count })}</p>
+        )}
         <Button type="submit" variant="lime" size="lg" className="w-full" disabled={busy}>
           {busy && <Loader className="animate-spin" />}
           {t("save")}

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { X } from "@/components/icons";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { catchUpPayments } from "@/features/payments/api/online-payment.functions";
+import { UnfinishedPayment } from "@/features/payments/components/unfinished-payment";
 import { useAuth } from "@/features/auth/use-auth";
 import { landingForRoles } from "@/features/auth/post-login";
 import { claimGuestBookingsForCurrentUser } from "@/features/account/api/account.functions";
@@ -131,16 +131,6 @@ function BookingsPage() {
               : tc("linked_previous_bookings_to_your_account", { v1: claimed }),
           );
         }
-      })
-      .catch(() => {});
-  }, [user, queryClient]);
-
-  // A payment page closed before coming back here may well have been paid.
-  useEffect(() => {
-    if (!user) return;
-    catchUpPayments()
-      .then(({ paid }) => {
-        if (paid) void queryClient.invalidateQueries({ queryKey: ["my-bookings"] });
       })
       .catch(() => {});
   }, [user, queryClient]);
@@ -324,6 +314,7 @@ function BookingsPage() {
       surface="cream"
     >
       <div>
+        <UnfinishedPayment />
         <StatusTabs active={statusFilter} onChange={setStatusFilter} />
 
         {bookingsQuery.isLoading ? (

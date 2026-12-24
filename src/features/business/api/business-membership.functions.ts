@@ -129,7 +129,7 @@ export const createCustomRole = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { assertCanManageBusiness } =
       await import("@/features/business/server/business-crm.server");
-    await assertCanManageBusiness(context, data.businessId);
+    await assertCanManageBusiness(context, data.businessId, { identity: true });
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     const key = data.key.toLowerCase().replace(/[^a-z0-9_]+/g, "_");
@@ -170,7 +170,7 @@ export const setCustomRolePermissions = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { assertCanManageBusiness } =
       await import("@/features/business/server/business-crm.server");
-    await assertCanManageBusiness(context, data.businessId);
+    await assertCanManageBusiness(context, data.businessId, { identity: true });
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     const { data: role, error: roleError } = await supabaseAdmin
@@ -239,7 +239,7 @@ export const inviteBusinessMember = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { assertCanManageBusiness } =
       await import("@/features/business/server/business-crm.server");
-    await assertCanManageBusiness(context, data.businessId);
+    await assertCanManageBusiness(context, data.businessId, { identity: true });
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { ensureStaffAuthUser, passwordLink, safeOrigin } =
       await import("@/features/desk/server/staff-access.server");
@@ -325,7 +325,7 @@ export const updateBusinessMemberRole = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { assertCanManageBusiness } =
       await import("@/features/business/server/business-crm.server");
-    await assertCanManageBusiness(context, data.businessId);
+    await assertCanManageBusiness(context, data.businessId, { identity: true });
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     const { data: membership, error } = await supabaseAdmin
@@ -356,7 +356,7 @@ export const removeBusinessMember = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { assertCanManageBusiness } =
       await import("@/features/business/server/business-crm.server");
-    await assertCanManageBusiness(context, data.businessId);
+    await assertCanManageBusiness(context, data.businessId, { identity: true });
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     const { data: membership, error } = await supabaseAdmin

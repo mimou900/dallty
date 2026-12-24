@@ -34,10 +34,8 @@ export function TimeStep({ flow }: { flow: BookingFlow }) {
     setBookingErrorCode,
     setBookingPhase,
     slot,
-    createHold,
     resetHold,
     setSlot,
-    staffId,
     setStep,
     businessTz,
   } = flow;
@@ -157,33 +155,26 @@ export function TimeStep({ flow }: { flow: BookingFlow }) {
           )}
           {slots.map((s) => {
             const active = slot === s.slot;
-            const pickingThis = active && createHold.isPending;
             return (
               <button
                 key={s.slot}
                 type="button"
-                disabled={!s.available || createHold.isPending}
+                disabled={!s.available}
                 onClick={() => {
                   resetHold();
                   setSlot(s.slot);
-                  // Signed out: sign in first, and the time is held right after.
-                  if (user) {
-                    createHold.mutate({ staffId, startsAt: s.slot });
-                  } else {
-                    setStep(INFO_STEP);
-                  }
+                  // Held meanwhile, or after signing in; see useBookingHold.
+                  setStep(INFO_STEP);
                 }}
                 aria-pressed={active}
-                aria-busy={pickingThis}
                 className={`flex min-h-12 items-center justify-center gap-1.5 rounded-2xl text-sm font-bold transition-colors ${
                   active
                     ? "bg-primary text-primary-foreground"
                     : s.available
                       ? "glass"
                       : "bg-muted text-muted-foreground line-through"
-                } ${createHold.isPending && !pickingThis ? "opacity-50" : ""}`}
+                }`}
               >
-                {pickingThis && <Loader className="size-3.5 animate-spin" />}
                 {formatInTimezone(
                   s.slot,
                   businessTz,

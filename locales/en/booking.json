@@ -110,7 +110,8 @@
     "error_limit_hour": "Two bookings an hour at most. Try again a little later.",
     "error_limit_day": "Five bookings a day at most. Try again tomorrow.",
     "error_phone_required": "Add a real phone number to your profile first.",
-    "error_paused": "You can't book online for a few days. You can still call the salon."
+    "error_paused": "You can't book online for a few days. You can still call the salon.",
+    "taking": "Keeping this time for you"
   },
   "customer_status": {
     "confirmed": "Confirmed",

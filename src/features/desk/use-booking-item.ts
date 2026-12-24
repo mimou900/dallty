@@ -1,3 +1,4 @@
+import type { ClientTag } from "@/features/desk/client-book";
 import { useManagedStaff, useMyPlaces } from "@/features/desk/queries/staff";
 import { useManagedServices } from "@/features/desk/queries/services";
 import { useBookingContacts, useManagedBookings } from "@/features/desk/queries/bookings";
@@ -18,6 +19,8 @@ export type BookingItem = {
   note: string | null;
   client: string;
   phone: string | null;
+  /** New, regular, often absent. Empty until the clients are known. */
+  tags: ClientTag[];
   service: string;
   serviceId: string;
   category: string | null;
@@ -44,6 +47,7 @@ export function useBookingItem(businessIds: string[]) {
     note: b.notes,
     client: contacts?.[b.id]?.name || t("client"),
     phone: contacts?.[b.id]?.phone ?? null,
+    tags: contacts?.[b.id]?.tags ?? [],
     service: services?.find((s) => s.id === b.service_id)?.name ?? "",
     serviceId: b.service_id,
     category: services?.find((s) => s.id === b.service_id)?.category ?? null,

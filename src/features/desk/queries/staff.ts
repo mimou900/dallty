@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/features/auth/use-auth";
+import { savePerson, type PersonToSave } from "@/features/desk/api/catalog.functions";
 import { invalidateCatalogue } from "@/features/desk/queries/services";
 
 /**
@@ -134,54 +135,10 @@ export function useManagedStaff(businessIds: string[]) {
   });
 }
 
-export type StaffInput = {
-  id?: string;
-  business_id: string;
-  full_name: string;
-  title: string;
-  avatar_url: string | null;
-  is_active: boolean;
-  /** Contact columns are write-only for owners; reads go through a server fn. */
-  email?: string | null;
-  phone?: string | null;
-  bio?: string | null;
-  experience_years?: number | null;
-  languages?: string[];
-  certificates?: string[];
-  portfolio?: string[];
-  social_links?: Record<string, string>;
-};
-
-export function useSaveStaff() {
+export function useSavePerson() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (input: StaffInput) => {
-      // Explicit field map, not a spread of `input` — see the matching note in
-      // useSaveService above (Project 03 security audit).
-      const fields = {
-        business_id: input.business_id,
-        full_name: input.full_name,
-        title: input.title,
-        avatar_url: input.avatar_url,
-        is_active: input.is_active,
-        email: input.email,
-        phone: input.phone,
-        bio: input.bio,
-        experience_years: input.experience_years,
-        languages: input.languages,
-        certificates: input.certificates,
-        portfolio: input.portfolio,
-        social_links: input.social_links,
-      };
-      if (input.id) {
-        const { error } = await supabase.from("staff").update(fields).eq("id", input.id);
-        if (error) throw error;
-        return input.id;
-      }
-      const { data, error } = await supabase.from("staff").insert(fields).select("id").single();
-      if (error) throw error;
-      return data.id as string;
-    },
+    mutationFn: (input: PersonToSave) => savePerson({ data: input }),
     onSuccess: () => invalidateCatalogue(queryClient),
   });
 }
@@ -194,46 +151,5 @@ export function useDeleteStaff() {
       if (error) throw error;
     },
     onSuccess: () => invalidateCatalogue(queryClient),
-  });
-}
-
-/**
- * A salon that has not added its team still takes bookings: they go to one calendar in the
- * salon's own name (`isSalonCalendar`). It is open around the clock, so the salon's opening
- * hours alone decide the times.
- */
-export function useCreateSalonCalendar() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (business: { id: string; name: string }) => {
-      const { data: branch, error: branchError } = await supabase
-        .from("business_branches")
-        .select("id")
-        .eq("business_id", business.id)
-        .eq("is_main", true)
-        .single();
-      if (branchError) throw branchError;
-      const { data: staff, error } = await supabase
-        .from("staff")
-        .insert({ business_id: business.id, full_name: business.name, title: "", is_active: true })
-        .select("id")
-        .single();
-      if (error) throw error;
-      const { error: hoursError } = await supabase.from("staff_branch_schedules").insert(
-        [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({
-          staff_id: staff.id,
-          branch_id: branch.id,
-          weekday,
-          starts_at: "00:00",
-          ends_at: "23:59",
-        })),
-      );
-      if (hoursError) throw hoursError;
-      return staff.id;
-    },
-    onSuccess: () => {
-      invalidateCatalogue(queryClient);
-      void queryClient.invalidateQueries({ queryKey: ["admin-staff-schedules"] });
-    },
   });
 }
