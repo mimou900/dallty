@@ -101,6 +101,9 @@ export default defineConfig(({ command }) => ({
             preset: "vercel",
             // Early morning in Algeria. The free Vercel plan allows once a day.
             vercel: {
+              // Dublin, beside the database. From Vercel's default, Washington, each question to
+              // the database crosses the Atlantic, and one save asks many.
+              functions: { regions: ["dub1"] },
               config: { version: 3, crons: [{ path: "/auth/daily", schedule: "0 6 * * *" }] },
             },
             // Files in public/ keep their names, so not "immutable" except fonts; a month
