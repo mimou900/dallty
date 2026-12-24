@@ -37,7 +37,9 @@ export function HoldCountdown({ flow }: { flow: BookingFlow }) {
           <span role="status" className="block font-semibold">
             {t(short ? "hold.almost_over" : "hold.keeping")}
           </span>
-          <span className="block text-sm text-muted-foreground">{t("hold.keeping_sub")}</span>
+          <span className="block text-sm text-muted-foreground max-sm:sr-only">
+            {t("hold.keeping_sub")}
+          </span>
         </p>
         <span
           role="timer"
