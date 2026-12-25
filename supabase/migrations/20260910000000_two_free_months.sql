@@ -77,18 +77,22 @@ DROP TRIGGER IF EXISTS bookings_mark_online ON public.bookings;
 CREATE TRIGGER bookings_mark_online BEFORE INSERT ON public.bookings
 FOR EACH ROW WHEN (NEW.status = 'held') EXECUTE FUNCTION public.mark_online_booking();
 
--- A confirmed booking that the salon cancels still counts, so cancelling cannot make room.
+-- Once confirmed, a booking counts whatever the salon does with it next, so cancelling it or
+-- sending it back cannot make room. Only its own client gives the place back, by cancelling.
 CREATE OR REPLACE FUNCTION public.keep_online_place() RETURNS trigger
 LANGUAGE plpgsql SET search_path = public AS $$
 BEGIN
-  NEW.keeps_place := OLD.keeps_place OR auth.uid() IS DISTINCT FROM NEW.customer_id;
+  NEW.keeps_place := OLD.keeps_place OR 'confirmed' IN (OLD.status::text, NEW.status::text);
+  IF NEW.status = 'cancelled' AND auth.uid() = NEW.customer_id THEN
+    NEW.keeps_place := false;
+  END IF;
   RETURN NEW;
 END;
 $$;
 REVOKE ALL ON FUNCTION public.keep_online_place() FROM PUBLIC, anon, authenticated;
 DROP TRIGGER IF EXISTS bookings_keep_place ON public.bookings;
 CREATE TRIGGER bookings_keep_place BEFORE UPDATE OF status ON public.bookings
-FOR EACH ROW WHEN (OLD.is_online AND OLD.status = 'confirmed' AND NEW.status = 'cancelled')
+FOR EACH ROW WHEN (OLD.is_online AND OLD.status IS DISTINCT FROM NEW.status)
 EXECUTE FUNCTION public.keep_online_place();
 CREATE INDEX IF NOT EXISTS bookings_online_idx ON public.bookings (business_id, created_at) WHERE is_online;
 

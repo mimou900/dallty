@@ -451,7 +451,7 @@ once an owner has paid into it.
 once the free months end. Until its first payment a salon takes 100 online bookings a month.
 **Affected:** `subscription_plans` (+ `trial_booking_limit`; new trial, intro and booking values),
 `bookings` (+ `is_online`, set by a trigger on held times: what the salon adds itself is not
-counted; + `keeps_place`, set when the salon cancels a confirmed one, which still counts),
+counted; + `keeps_place`, set once confirmed, cleared only when the client cancels),
 `business_subscriptions` and `businesses.trial_ends_at` of salons that never paid. New:
 `salon_online_bookings()` (service role only), `start_free_months()` (a listed salon that gets its
 owner starts its free months that day).
