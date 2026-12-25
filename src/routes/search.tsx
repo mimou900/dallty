@@ -33,7 +33,10 @@ import { SiteHeader } from "@/components/shared/site-nav";
 import { Button } from "@/components/ui/button";
 import { useBusinessFilterExtras } from "@/features/search/use-business-filter-extras";
 import { categorySuits, receives } from "@/features/business/audience";
-import { useBusinessGalleries } from "@/features/business/use-business-galleries";
+import {
+  fetchBusinessGalleries,
+  useBusinessGalleries,
+} from "@/features/business/use-business-galleries";
 import { useBreakpoint } from "@/hooks/use-breakpoint";
 import { useSearchResults } from "@/features/search/use-search-results";
 import { haversineKm } from "@/features/search/distance";
@@ -112,7 +115,7 @@ export const Route = createFileRoute("/search")({
   loader: async ({ deps }) => {
     if (typeof window !== "undefined" || deps.mode !== "establishments") return null;
     try {
-      return await searchBusinesses({
+      const first = await searchBusinesses({
         data: {
           countryCode: getDefaultCountry().iso_code,
           query: deps.service || undefined,
@@ -122,6 +125,11 @@ export const Route = createFileRoute("/search")({
           limit: 16,
         },
       });
+      // Their photos come with the page, so a slow phone does not wait for the code to ask them.
+      const photos = await fetchBusinessGalleries(first.results.map((b) => b.id)).catch(
+        () => undefined,
+      );
+      return { first, photos };
     } catch {
       return null; // the page fetches again and shows its own error
     }
@@ -256,6 +264,7 @@ function SearchPage() {
   // The one date filter the data can honestly answer across salons: open now.
   const wantsOpenNow = params.date === todayISO() && params.period === "";
 
+  const loaded = Route.useLoaderData();
   const results = useSearchResults({
     countryCode: country,
     query: params.service || undefined,
@@ -264,7 +273,7 @@ function SearchPage() {
     sort: SORT_TO_RPC[params.sort],
     who: params.gender,
     pageSize: 16,
-    firstPage: Route.useLoaderData(),
+    firstPage: loaded?.first ?? null,
   });
 
   const professionalsQuery = useQuery({
@@ -312,7 +321,13 @@ function SearchPage() {
   ]);
 
   const visibleIds = useMemo(() => filteredBusinesses.map((b) => b.id), [filteredBusinesses]);
-  const galleries = useBusinessGalleries(visibleIds);
+  const galleries = useBusinessGalleries(
+    visibleIds,
+    // Only when it covers the salons on screen: they change with the search.
+    visibleIds.every((id) => loaded?.first.results.some((b) => b.id === id))
+      ? loaded?.photos
+      : undefined,
+  );
   const extras = useBusinessFilterExtras(visibleIds);
 
   const finalBusinesses = useMemo(() => {
