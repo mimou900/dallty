@@ -47,7 +47,32 @@ type SceneProp =
   | "purse" // no payments yet
   | "reviews";
 
-export type PropName = CategoryProp | SceneProp;
+/** The monument of a wilaya. */
+type WilayaProp =
+  | "w-alger"
+  | "w-annaba"
+  | "w-bejaia"
+  | "w-constantine"
+  | "w-ghardaia"
+  | "w-oran"
+  | "w-setif"
+  | "w-tizi-ouzou"
+  | "w-tlemcen";
+
+export type PropName = CategoryProp | SceneProp | WilayaProp;
+
+/** By official number. The others have none yet. */
+export const WILAYA_PROPS: Partial<Record<number, PropName>> = {
+  16: "w-alger",
+  31: "w-oran",
+  25: "w-constantine",
+  23: "w-annaba",
+  19: "w-setif",
+  13: "w-tlemcen",
+  6: "w-bejaia",
+  15: "w-tizi-ouzou",
+  47: "w-ghardaia",
+};
 
 export function PropImage({
   name,

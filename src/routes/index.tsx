@@ -1,62 +1,53 @@
-import { useState } from "react";
+import type { ReactNode } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 
 import { BottomNav } from "@/components/shared/bottom-nav";
-import { CalendarDays, Check, CreditCard, Loader, MapPin } from "@/components/icons";
+import { Loader } from "@/components/icons";
 import { BusinessCard, BusinessCardSkeleton } from "@/features/business/components/business-card";
 import { Footer } from "@/components/shared/footer/footer";
-import { PropImage, type PropName } from "@/components/shared/prop-image";
+import { PropImage, WILAYA_PROPS, type PropName } from "@/components/shared/prop-image";
 import { EMPTY_SELECTION, SearchBar } from "@/features/search/components/search-bar";
 import { Questions } from "@/components/shared/questions";
 import { SectionHeader } from "@/components/shared/section-header";
 import { ThreeSteps } from "@/components/shared/three-steps";
 import { SiteHeader } from "@/components/shared/site-nav";
 import { Button } from "@/components/ui/button";
-import {
-  mapSearchRowToLiveBusiness,
-  useLiveBusinesses,
-  type SearchRow,
-} from "@/features/business/use-live-businesses";
+import { mapSearchRowToLiveBusiness } from "@/features/business/use-live-businesses";
 import {
   fetchBusinessGalleries,
   useBusinessGalleries,
   type GalleryImage,
 } from "@/features/business/use-business-galleries";
-import { busiestAreas } from "@/features/search/busiest-areas";
-import { haversineKm, useUserLocation } from "@/features/search/use-user-location";
+import { PlaceBar } from "@/features/search/components/place-bar";
+import { placeName } from "@/features/search/components/location-picker-sheet";
+import { useHomeSalons, type HomeSalons } from "@/features/search/use-home-salons";
+import { useUserLocation } from "@/features/search/use-user-location";
+import { wilayaOf } from "@/features/search/wilaya-places";
+import { cn } from "@/lib/utils";
 import { dirFor, useLocale } from "@/lib/i18n";
 import { useTranslation } from "@/lib/i18n/hooks";
 import type { NamespaceKeyMap } from "@/lib/i18n/keys.gen";
-import { searchBusinesses } from "@/features/search/api/marketplace-search.functions";
-import { getDefaultCountry } from "@/lib/reference-data";
+import { homeSalons } from "@/features/search/api/marketplace-search.functions";
 import { DEFAULT_SEARCH, locationPatch, servicePatch } from "@/features/search/search-params";
 
-/** Salons on the homepage. */
-const SHOWN = 8;
-/** Fetched, so that the nearest ones can be picked from all of them. */
-const FETCHED = 40;
-
 export const Route = createFileRoute("/")({
-  // Matches useLiveBusinesses' staleTime, so a same-session revisit is instant.
+  // A same-session revisit is instant.
   staleTime: 2 * 60 * 1000,
-  // Fetched during SSR so the first response already carries real cards. A
-  // failure falls back to the client fetch and its own error state.
+  // Fetched while the page is made, for the place this visitor is known by. A failure falls back
+  // to the client fetch and its own error state.
   loader: async (): Promise<{
-    recommended: SearchRow[] | null;
+    first: HomeSalons | null;
     galleries?: Record<string, GalleryImage[]>;
   }> => {
     try {
-      const { results } = await searchBusinesses({
-        data: { countryCode: getDefaultCountry().iso_code, limit: FETCHED },
-      });
-      // Mapped in the page, not here: loaders ship in the first script everyone downloads.
+      const first = await homeSalons({ data: {} });
       // Without the photos the page still shows, and asks for them itself.
-      const galleries = await fetchBusinessGalleries(
-        results.slice(0, SHOWN).map((b) => b.id),
-      ).catch(() => undefined);
-      return { recommended: results, galleries };
+      const galleries = await fetchBusinessGalleries(first.salons.map((b) => b.id)).catch(
+        () => undefined,
+      );
+      return { first, galleries };
     } catch {
-      return { recommended: null };
+      return { first: null };
     }
   },
   head: () => ({
@@ -95,48 +86,35 @@ function Index() {
   const { t } = useTranslation(["marketplace", "common"]);
   const navigate = useNavigate();
   const geo = useUserLocation();
-  const { recommended: seed, galleries: seedPhotos } = Route.useLoaderData();
-  const {
-    data: businesses,
-    isLoading,
-    isError,
-    refetch,
-  } = useLiveBusinesses(
-    getDefaultCountry().iso_code,
-    FETCHED,
-    seed?.map(mapSearchRowToLiveBusiness),
-  );
-  // Once the visitor has shared their position: the nearest first, with the distance.
-  const near = geo.coords;
-  const [asked, setAsked] = useState(false);
-  const salons = (businesses ?? []).map((b) => ({
-    ...b,
-    km:
-      near && b.lat != null && b.lng != null ? haversineKm(near, { lat: b.lat, lng: b.lng }) : null,
+  const { first, galleries: seedPhotos } = Route.useLoaderData();
+  const { data, isLoading, isError, refetch, choose } = useHomeSalons(geo, first);
+
+  const salons = (data?.salons ?? []).map((row) => ({
+    ...mapSearchRowToLiveBusiness(row),
+    km: row.distance_km,
   }));
-  if (near) salons.sort((a, b) => (a.km ?? Infinity) - (b.km ?? Infinity));
-  // Only the kinds that some salon here offers, so a choice is never empty.
-  const kinds = CATEGORIES.filter((c) => salons.some((b) => b.businessType === c.category));
-  const [kind, setKind] = useState<string | null>(null);
-  const recommended = salons.filter((b) => !kind || b.businessType === kind).slice(0, SHOWN);
-  const areas = busiestAreas(salons);
-  // Like shelves: who is open at this moment, then the areas with the most salons.
-  const open = salons.filter((b) => b.open);
-  const rows = [
-    { title: t("open_now_title"), salons: open.slice(0, 10), search: undefined },
-    ...areas.slice(0, 2).map((area) => ({
-      title: t("in_area", { v1: lang === "ar" ? area.nameAr : area.name }),
-      salons: salons.filter((b) => b.en.area === area.name).slice(0, 10),
-      search: { ...DEFAULT_SEARCH, state: area.state, city: area.name },
-    })),
-  ].filter((row) => row.salons.length > 2);
   const galleries = useBusinessGalleries(
-    recommended.map((b) => b.id),
-    // Only when it covers the salons on screen: the list may have been refreshed since.
-    recommended.every((b) => seed?.slice(0, SHOWN).some((s) => s.id === b.id))
-      ? seedPhotos
-      : undefined,
+    salons.map((b) => b.id),
+    // Only when it covers the salons on screen: they change with the place.
+    salons.every((b) => first?.salons.some((s) => s.id === b.id)) ? seedPhotos : undefined,
   );
+
+  const nameOf = (n: number) => placeName(wilayaOf(n), lang);
+  const around = data?.place.source === "position";
+  const sure = around || data?.place.source === "chosen";
+  const here = data && data.place.source !== "unknown" ? nameOf(data.place.wilaya) : undefined;
+  const stateOf = (n: number) => ({ ...DEFAULT_SEARCH, state: wilayaOf(n).en });
+  const seeAll = around && data?.here ? DEFAULT_SEARCH : data && stateOf(data.from);
+
+  // Those with salons first, then the big ones that are coming.
+  const busy = data?.wilayas ?? [];
+  const wilayas = [
+    ...busy.slice(0, 8),
+    ...Object.keys(WILAYA_PROPS)
+      .map(Number)
+      .filter((n) => !busy.some((w) => w.wilaya === n))
+      .map((n) => ({ wilaya: n, salons: 0 })),
+  ];
 
   return (
     <div dir={dirFor(lang)} className="min-h-dvh overflow-x-clip bg-background">
@@ -171,15 +149,16 @@ function Index() {
             />
           </picture>
 
-          <div className="mx-auto flex max-w-7xl flex-col px-4 pb-60 pt-32 sm:px-6 sm:pb-72 xl:min-h-[39rem] 2xl:min-h-[44rem] xl:justify-center xl:pb-16 xl:pt-28">
-            <h1 className="text-display max-w-[11ch] text-balance rtl:max-w-[14ch]">
-              {t("hero_title")}
+          <div className="mx-auto flex max-w-7xl flex-col px-4 pb-52 pt-28 sm:px-6 sm:pb-72 xl:min-h-[39rem] 2xl:min-h-[44rem] xl:justify-center xl:pb-16 xl:pt-28">
+            <h1 className="text-display max-w-[14ch] text-balance">
+              {sure && !around && here ? t("home_title", { v1: here }) : t("hero_title")}
             </h1>
             <p className="mt-4 max-w-md text-pretty text-lg text-white/85">{t("hero_sub")}</p>
             <div className="mt-7 max-w-2xl xl:mt-10 xl:max-w-[38rem]">
               <SearchBar
                 value={EMPTY_SELECTION}
                 geo={geo}
+                here={around ? t("place_around") : here}
                 onSearch={(selection) =>
                   void navigate({
                     to: "/search",
@@ -197,7 +176,20 @@ function Index() {
         </section>
 
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
-          <nav aria-label={t("explore_title")} className="pt-6 sm:pt-10">
+          {data && (
+            <div className="pt-6 sm:pt-10">
+              <PlaceBar
+                wilaya={data.place.wilaya}
+                sure={sure}
+                known={data.place.source !== "unknown"}
+                around={around}
+                geo={geo}
+                onChoose={choose}
+              />
+            </div>
+          )}
+
+          <nav aria-label={t("explore_title")} className="pt-5 sm:pt-8">
             <ul className="grid grid-cols-4 gap-x-1 gap-y-3 md:grid-cols-8">
               {CATEGORIES.map((c) => (
                 <li key={c.key}>
@@ -220,75 +212,47 @@ function Index() {
             </ul>
           </nav>
 
-          <ul className="mt-6 grid gap-x-6 gap-y-2 rounded-3xl bg-secondary px-5 py-4 sm:grid-cols-3">
-            {(
-              [
-                [Check, "trust_free"],
-                [CalendarDays, "trust_time"],
-                [CreditCard, "trust_pay"],
-              ] as const
-            ).map(([Icon, line]) => (
-              <li key={line} className="flex items-center gap-3 font-semibold sm:justify-center">
-                <Icon aria-hidden className="size-6 shrink-0 text-primary" />
-                {t(line)}
-              </li>
-            ))}
-          </ul>
-
-          {(isLoading || isError || recommended.length > 0) && (
-            <section className="pt-12 sm:pt-16">
-              <SectionHeader
-                title={t(near ? "nearby_title" : "recommended_title")}
-                seeAllLabel={recommended.length > 0 ? t("see_all") : undefined}
+          <section className="pt-10 sm:pt-14" aria-busy={isLoading}>
+            {data?.tooMany ? (
+              <Notice
+                prop="lock"
+                title={t("too_many_title")}
+                text={t("too_many_sub")}
+                action={
+                  first && (
+                    <Button onClick={() => choose(first.place.wilaya)}>{t("too_many_back")}</Button>
+                  )
+                }
               />
-              {!near && recommended.length > 0 && geo.status !== "unsupported" && (
-                <Button
-                  variant="outline"
-                  className="mt-3 rounded-full"
-                  disabled={geo.status === "prompting"}
-                  onClick={() => {
-                    setAsked(true);
-                    void geo.request();
-                  }}
-                >
-                  {geo.status === "prompting" ? <Loader className="animate-spin" /> : <MapPin />}
-                  {t("near_me_btn")}
+            ) : isError && !salons.length ? (
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2" role="status">
+                <p className="text-muted-foreground">{t("recommended_unavailable")}</p>
+                <Button variant="outline" onClick={() => void refetch()}>
+                  {t("try_again")}
                 </Button>
-              )}
-              {asked && geo.status === "denied" && (
-                <p role="status" className="mt-2 text-sm text-muted-foreground">
-                  {t("location_blocked")}
-                </p>
-              )}
-              {kinds.length > 1 && (
-                <div
-                  role="group"
-                  aria-label={t("explore_title")}
-                  className="scrollbar-hide -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0"
-                >
-                  {[null, ...kinds].map((c) => (
-                    <button
-                      key={c?.key ?? "all"}
-                      type="button"
-                      aria-pressed={kind === (c?.category ?? null)}
-                      onClick={() => setKind(c?.category ?? null)}
-                      className="min-h-11 shrink-0 rounded-full border px-4 font-semibold aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground"
-                    >
-                      {c
-                        ? t(`categories.${c.key}` as NamespaceKeyMap["marketplace"])
-                        : t("kind_all")}
-                    </button>
-                  ))}
-                </div>
-              )}
-              {isError && recommended.length === 0 ? (
-                <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2" role="status">
-                  <p className="text-muted-foreground">{t("recommended_unavailable")}</p>
-                  <Button variant="outline" onClick={() => void refetch()}>
-                    {t("try_again")}
-                  </Button>
-                </div>
-              ) : (
+              </div>
+            ) : (
+              <>
+                {data && !data.here && data.place.source !== "unknown" && (
+                  <div className="mb-8">
+                    <Notice
+                      prop="opening"
+                      title={around ? t("near_none") : t("place_none", { v1: here ?? "" })}
+                      text={t("place_none_sub", { v1: nameOf(data.from) })}
+                    />
+                  </div>
+                )}
+                <SectionHeader
+                  title={
+                    around && data.here
+                      ? t("nearby_title")
+                      : data
+                        ? t("salons_in", { v1: nameOf(data.from) })
+                        : t("recommended_title")
+                  }
+                  seeAllLabel={salons.length ? t("see_all") : undefined}
+                  search={seeAll}
+                />
                 <div className="scrollbar-hide -mx-4 mt-5 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-x-5 sm:gap-y-9 sm:overflow-visible sm:px-0 lg:grid-cols-4">
                   {isLoading
                     ? Array.from({ length: 4 }, (_, i) => (
@@ -296,78 +260,73 @@ function Index() {
                           <BusinessCardSkeleton />
                         </div>
                       ))
-                    : recommended.map((b, i) => (
+                    : salons.map((b, i) => (
                         <div key={b.id} className="w-[78%] shrink-0 snap-start sm:w-auto">
                           <BusinessCard
                             business={b}
                             lang={lang}
                             images={galleries.imagesOf(b.id)}
-                            nearest={i === 0 && b.km != null}
-                            travel={{ km: b.km, drivingMinutes: null, walkingMinutes: null }}
+                            nearest={around && i === 0}
+                            travel={
+                              around
+                                ? { km: b.km, drivingMinutes: null, walkingMinutes: null }
+                                : undefined
+                            }
                           />
                         </div>
                       ))}
                 </div>
-              )}
-            </section>
-          )}
+              </>
+            )}
+          </section>
 
-          {rows.map((row) => (
-            <section key={row.title} className="pt-12 sm:pt-16">
-              <SectionHeader
-                title={row.title}
-                seeAllLabel={row.search && t("see_all")}
-                search={row.search}
-              />
-              <div className="scrollbar-hide -mx-4 mt-5 flex snap-x scroll-px-4 gap-4 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:scroll-px-6 sm:px-6">
-                {row.salons.map((b) => (
-                  <div key={b.id} className="w-[62%] shrink-0 snap-start sm:w-64">
-                    <BusinessCard
-                      business={b}
-                      lang={lang}
-                      images={undefined}
-                      travel={{ km: b.km, drivingMinutes: null, walkingMinutes: null }}
+          <section className="pt-14 sm:pt-20">
+            <h2 className="text-h1 text-balance">{t("wilayas_title")}</h2>
+            <ul className="scrollbar-hide -mx-4 mt-5 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-0 lg:grid-cols-5">
+              {wilayas.map(({ wilaya, salons: count }, i) => {
+                const inside = (
+                  <>
+                    <PropImage
+                      name={WILAYA_PROPS[wilaya] ?? "map"}
+                      className="mx-auto size-28 transition-transform duration-200 group-hover:-translate-y-1 sm:size-40"
                     />
-                  </div>
-                ))}
-              </div>
-            </section>
-          ))}
-
-          {areas.length > 2 && (
-            <section className="pt-12 sm:pt-16">
-              <h2 className="text-h2 text-balance">{t("areas_title")}</h2>
-              <ul className="scrollbar-hide -mx-4 mt-5 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-0 lg:grid-cols-6">
-                {areas.map((area) => (
-                  <li key={area.name} className="w-40 shrink-0 snap-start sm:w-auto">
-                    <Link
-                      to="/search"
-                      search={{ ...DEFAULT_SEARCH, state: area.state, city: area.name }}
-                      className="group relative flex aspect-[4/5] flex-col justify-end overflow-hidden rounded-3xl bg-(--hero) p-4 text-white"
-                    >
-                      <img
-                        src={area.image}
-                        alt=""
-                        loading="lazy"
-                        decoding="async"
-                        className="absolute inset-0 size-full object-cover transition-transform duration-300 group-hover:scale-105"
-                      />
-                      <span
-                        aria-hidden
-                        className="absolute inset-0 bg-linear-to-t from-black/80 via-black/20 to-transparent"
-                      />
-                      <span className="relative text-lg font-semibold leading-tight">
-                        {lang === "ar" ? area.nameAr : area.name}
-                      </span>
-                      <span className="relative text-sm text-white/90">
-                        {area.count === 1 ? t("areas_one") : t("areas_many", { v1: area.count })}
-                      </span>
-                    </Link>
+                    <span className="mt-3 block text-lg font-semibold leading-tight">
+                      {nameOf(wilaya)}
+                    </span>
+                    <span className="block text-muted-foreground">
+                      {count === 0
+                        ? t("wilayas_soon")
+                        : count === 1
+                          ? t("areas_one")
+                          : t("areas_many", { v1: count })}
+                    </span>
+                  </>
+                );
+                return (
+                  <li
+                    key={wilaya}
+                    // Ten places in two rows of five: the first one is wide.
+                    className={cn(
+                      "w-40 shrink-0 snap-start sm:w-auto",
+                      i === 0 && wilayas.length === 9 && "lg:col-span-2",
+                    )}
+                  >
+                    {count ? (
+                      <Link
+                        to="/search"
+                        search={stateOf(wilaya)}
+                        className="group block h-full rounded-4xl bg-pink-soft p-4 text-foreground"
+                      >
+                        {inside}
+                      </Link>
+                    ) : (
+                      <div className="h-full rounded-4xl bg-secondary p-4">{inside}</div>
+                    )}
                   </li>
-                ))}
-              </ul>
-            </section>
-          )}
+                );
+              })}
+            </ul>
+          </section>
 
           <div className="pt-14 sm:pt-20">
             <ThreeSteps
@@ -386,13 +345,27 @@ function Index() {
                 name="map"
                 className="absolute -top-2 end-2 size-36 sm:size-48 lg:end-8 lg:top-6 lg:size-64"
               />
-              <h2 className="text-h2 max-w-[14ch] text-balance">{t("map_panel_title")}</h2>
-              <p className="mt-2 max-w-xs text-pretty text-foreground/80">{t("map_panel_sub")}</p>
-              <Button asChild size="lg" className="mt-5">
-                <Link to="/search" search={{ ...DEFAULT_SEARCH, map: true }}>
-                  {t("map_panel_cta")}
-                </Link>
-              </Button>
+              <h2 className="text-h2 max-w-[14ch] text-balance">{t("around_title")}</h2>
+              <p className="mt-2 max-w-xs text-pretty text-foreground/80">
+                {t(around ? "around_sub" : "around_ask")}
+              </p>
+              {around ? (
+                <Button asChild size="lg" className="mt-5">
+                  <Link to="/search" search={{ ...DEFAULT_SEARCH, map: true }}>
+                    {t("map_panel_cta")}
+                  </Link>
+                </Button>
+              ) : (
+                <Button
+                  size="lg"
+                  className="mt-5"
+                  disabled={geo.status === "prompting"}
+                  onClick={() => void geo.request()}
+                >
+                  {geo.status === "prompting" && <Loader className="animate-spin" />}
+                  {t("place_mine")}
+                </Button>
+              )}
             </section>
             <section className="relative flex flex-col items-start justify-end overflow-hidden rounded-4xl bg-primary p-6 text-primary-foreground pt-40 sm:p-8 sm:pt-48 md:col-span-2">
               <PropImage
@@ -429,6 +402,30 @@ function Index() {
           t("nav.profile"),
         ]}
       />
+    </div>
+  );
+}
+
+/** Something to know before the salons, with its object. */
+function Notice({
+  prop,
+  title,
+  text,
+  action,
+}: {
+  prop: PropName;
+  title: string;
+  text: string;
+  action?: ReactNode;
+}) {
+  return (
+    <div className="flex items-center gap-4 rounded-4xl bg-secondary p-4 sm:gap-7 sm:p-6">
+      <PropImage name={prop} className="size-24 sm:size-32" />
+      <div>
+        <h2 className="text-h2 text-balance">{title}</h2>
+        <p className="mt-1 text-pretty text-muted-foreground sm:text-lg">{text}</p>
+        {action && <div className="mt-3">{action}</div>}
+      </div>
     </div>
   );
 }

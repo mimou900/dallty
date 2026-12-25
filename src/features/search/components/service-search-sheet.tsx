@@ -1,9 +1,12 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { History, Search } from "@/components/icons";
 
 import { categoryName, useCategories } from "@/lib/reference-data";
 import { useBusinessGalleries } from "@/features/business/use-business-galleries";
-import { useLiveBusinesses } from "@/features/business/use-live-businesses";
+import { mapSearchRowToLiveBusiness } from "@/features/business/use-live-businesses";
+import { searchBusinesses } from "@/features/search/api/marketplace-search.functions";
 import { useLocale } from "@/lib/i18n";
 import { useTranslation } from "@/lib/i18n/hooks";
 import { PropImage, propForCategory } from "@/components/shared/prop-image";
@@ -35,8 +38,24 @@ export function ServiceSearchPanel({
   const { lang } = useLocale();
   const { t } = useTranslation("marketplace");
   const categories = useCategories();
-  const { data: liveBusinesses } = useLiveBusinesses();
   const term = query.trim();
+  // Asked once they stop typing, not at every letter.
+  const [settled, setSettled] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(term), 350);
+    return () => clearTimeout(timer);
+  }, [term]);
+  const search = useServerFn(searchBusinesses);
+  const { data: named } = useQuery({
+    queryKey: ["salons-named", settled],
+    enabled: settled.length > 1,
+    staleTime: 2 * 60 * 1000,
+    placeholderData: keepPreviousData,
+    queryFn: async () => {
+      const { results } = await search({ data: { countryCode: "DZ", query: settled, limit: 12 } });
+      return results.map(mapSearchRowToLiveBusiness);
+    },
+  });
 
   const matchingCategories = useMemo(() => {
     const all = categories.data ?? [];
@@ -52,10 +71,10 @@ export function ServiceSearchPanel({
   const matchingBusinesses = useMemo(() => {
     const q = foldText(term);
     if (!q) return [];
-    return (liveBusinesses ?? [])
+    return (named ?? [])
       .filter((b) => foldText(b.en.name).includes(q) || foldText(b.ar.name).includes(q))
       .slice(0, 6);
-  }, [liveBusinesses, term]);
+  }, [named, term]);
 
   const galleries = useBusinessGalleries(matchingBusinesses.map((b) => b.id));
 

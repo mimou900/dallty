@@ -48,7 +48,7 @@ block: time, client, service. Waiting = dashed edge and hourglass. Finished = fa
 | Next to text, any size under 48 px | One large picture at the top of a page |
 
 Props never go in the calendar, in forms, in filters, in settings or next to section titles.
-One prop per screen, except the service categories.
+One prop per screen, except the service categories, the wilayas and the steps and panels of the home page.
 
 ### Icons
 
@@ -93,6 +93,10 @@ so **a changed picture needs a new file name**.
 | `calls`                                                                            | No calls to make                                    |
 | `paid`, `purse`                                                                    | Everyone has paid, no payments yet                  |
 | `reviews`                                                                          | No reviews yet                                      |
+| `w-alger` `w-oran` … (`WILAYA_PROPS`)                                              | That wilaya, by its monument                        |
+
+**The two big scenes** (`public/hero`): `tools-*` is the client home, `salon-*` is the page for salons.
+Each has its backdrop colour in `styles.css` (`--hero`, `--hero-salon`).
 
 **A salon without a photo** shows the object of its service on pink (`coverFor` in
 `lib/stock-photo.ts`). Never a stock photo: people would take it for the real place.

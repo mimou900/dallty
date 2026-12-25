@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { haversineKm, useUserLocation, type Coords } from "@/features/search/use-user-location";
+import { haversineKm } from "@/features/search/distance";
+import { useUserLocation, type Coords } from "@/features/search/use-user-location";
 import { Clock, Globe, Images, MapPin } from "@/components/icons";
 
 import { FacebookLogo, InstagramLogo, TikTokLogo } from "@/components/shared/brand-icons";

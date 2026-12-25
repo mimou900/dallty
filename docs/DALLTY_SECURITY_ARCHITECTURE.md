@@ -191,6 +191,19 @@ middleware entirely (TanStack's own RPC layer serializes thrown errors to the cl
 — see `sanitizeDbError()` above and the threat model doc's "Information disclosure" section
 for what was fixed vs. explicitly left as a documented follow-up.
 
+## Who sees which salons
+
+Nobody gets the whole list. The server (`features/search/server/visitor-place.server.ts`) decides
+the place of every search: 40 km around their position when they agreed to give it, else the wilaya
+they chose, else the one of their internet connection. That last one is a guess, often the wilaya
+next door, so the home page asks "Are you in …?" with the neighbours one tap away.
+
+- The map needs a position and stops at 40 km.
+- Four wilayas a day per device (signed cookie `dallty_seen`), plus 60 new ones an hour per
+  connection. The fifth shows a plain message and logs `security.many_wilayas`.
+- Limit of this: clearing cookies starts over, and the public database key can still read listed
+  salons directly. Closing that needs a migration.
+
 ## Search & pagination bounds
 
 Every list/search endpoint reviewed. Fixed: `/search` and the homepage's businesses query

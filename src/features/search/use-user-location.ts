@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import type { Coords } from "@/features/search/distance";
+import { closestWilayas, inAlgeria, rememberWilaya } from "@/features/search/wilaya-places";
 import { useLocationHelp } from "@/hooks/use-location-help";
 
 export type GeoStatus = "idle" | "prompting" | "granted" | "denied" | "unsupported";
-export type Coords = { lat: number; lng: number };
+export type { Coords };
 
 const POS_KEY = "dallty.geo.position";
 const DENIED_KEY = "dallty.geo.denied";
@@ -25,23 +27,23 @@ function readStored(): Coords | null {
  * Said no before? The browser knows best: once the visitor allows it again in its settings, the
  * old answer no longer counts. Ours is only for browsers that cannot tell.
  */
-async function isBlocked(): Promise<boolean> {
+async function permission(): Promise<PermissionState> {
   try {
-    const { state } = await navigator.permissions.query({ name: "geolocation" });
-    return state === "denied";
+    return (await navigator.permissions.query({ name: "geolocation" })).state;
   } catch {
-    return window.localStorage.getItem(DENIED_KEY) === "1";
+    return window.localStorage.getItem(DENIED_KEY) === "1" ? "denied" : "prompt";
   }
 }
 
 /**
- * Location access is never requested on page load. The browser prompt only
- * appears when the visitor explicitly asks for a distance-based feature. When it was refused,
+ * The browser's question never comes by itself on page load, only after a tap: most people refuse
+ * a question they did not expect, and a refusal is final. When it was refused,
  * asking again says where to allow it: the browser will not show its window a second time.
  */
 export function useUserLocation() {
   const [coords, setCoords] = useState<Coords | null>(null);
   const [status, setStatus] = useState<GeoStatus>("idle");
+  const requestNow = useRef<(quiet?: boolean) => Promise<Coords | null>>(async () => null);
 
   useEffect(() => {
     const stored = readStored();
@@ -51,9 +53,12 @@ export function useUserLocation() {
       return;
     }
     let current = true;
-    void isBlocked().then((blocked) => {
+    void permission().then((state) => {
+      if (!current) return;
+      // They already said yes another day: nothing to ask, so their page is ready by itself.
+      if (state === "granted") void requestNow.current(true);
       // Not over an answer given in the meantime.
-      if (current && blocked) setStatus((now) => (now === "idle" ? "denied" : now));
+      if (state === "denied") setStatus((now) => (now === "idle" ? "denied" : now));
     });
     return () => {
       current = false;
@@ -75,7 +80,7 @@ export function useUserLocation() {
       setStatus("granted");
       return stored;
     }
-    if (quiet && (await isBlocked())) {
+    if (quiet && (await permission()) === "denied") {
       setStatus("denied");
       return null;
     }
@@ -87,6 +92,8 @@ export function useUserLocation() {
           const next = { lat: pos.coords.latitude, lng: pos.coords.longitude };
           window.localStorage.removeItem(DENIED_KEY);
           window.localStorage.setItem(POS_KEY, JSON.stringify({ ...next, at: Date.now() }));
+          // Only the wilaya is kept for next time, never the exact place.
+          if (inAlgeria(next)) rememberWilaya(closestWilayas(next)[0]);
           setCoords(next);
           setStatus("granted");
           resolve(next);
@@ -106,6 +113,7 @@ export function useUserLocation() {
     if (typeof found !== "string") return found;
     return !quiet && (await helpNow.current(found)) ? request() : null;
   }, []);
+  requestNow.current = request;
 
   const clear = useCallback(() => {
     if (typeof window !== "undefined") window.localStorage.removeItem(POS_KEY);
@@ -114,15 +122,4 @@ export function useUserLocation() {
   }, []);
 
   return { coords, status, request, clear, enabled: Boolean(coords) };
-}
-
-/** Great-circle distance in km — instant, no network call. */
-export function haversineKm(a: Coords, b: Coords) {
-  const R = 6371;
-  const dLat = ((b.lat - a.lat) * Math.PI) / 180;
-  const dLng = ((b.lng - a.lng) * Math.PI) / 180;
-  const lat1 = (a.lat * Math.PI) / 180;
-  const lat2 = (b.lat * Math.PI) / 180;
-  const h = Math.sin(dLat / 2) ** 2 + Math.sin(dLng / 2) ** 2 * Math.cos(lat1) * Math.cos(lat2);
-  return 2 * R * Math.asin(Math.sqrt(h));
 }

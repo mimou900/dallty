@@ -36,7 +36,10 @@ import { categorySuits, receives } from "@/features/business/audience";
 import { useBusinessGalleries } from "@/features/business/use-business-galleries";
 import { useBreakpoint } from "@/hooks/use-breakpoint";
 import { useSearchResults } from "@/features/search/use-search-results";
-import { haversineKm, useUserLocation } from "@/features/search/use-user-location";
+import { haversineKm } from "@/features/search/distance";
+import { placeName } from "@/features/search/components/location-picker-sheet";
+import { inAlgeria, wilayaNumber, wilayaOf } from "@/features/search/wilaya-places";
+import { useUserLocation } from "@/features/search/use-user-location";
 import { inCommune, provinceOfCity, provincesFor } from "@/features/search/arab-cities";
 import { getTravelTimes } from "@/features/search/api/geo.functions";
 import { dirFor, useLocale } from "@/lib/i18n";
@@ -114,6 +117,7 @@ export const Route = createFileRoute("/search")({
           countryCode: getDefaultCountry().iso_code,
           query: deps.service || undefined,
           category: deps.category || undefined,
+          wilaya: wilayaNumber(deps.state || deps.city) ?? undefined,
           sort: SORT_TO_RPC[deps.sort],
           limit: 16,
         },
@@ -241,6 +245,14 @@ function SearchPage() {
     setFilterOpen(false);
   }
 
+  // Where: the place they chose, else around them, else the wilaya the server knows them by.
+  const me = geo.coords && inAlgeria(geo.coords) ? geo.coords : null;
+  // Never a map without their own position, and never beyond 40 km around it.
+  const isMapView = params.mode === "establishments" && params.map && me !== null;
+  const chosen = wilayaNumber(params.state || params.city) ?? undefined;
+  const near = me && (isMapView || params.sort === "nearest" || !chosen) ? me : undefined;
+  const where = { near, wilaya: near ? undefined : chosen };
+
   // The one date filter the data can honestly answer across salons: open now.
   const wantsOpenNow = params.date === todayISO() && params.period === "";
 
@@ -248,8 +260,7 @@ function SearchPage() {
     countryCode: country,
     query: params.service || undefined,
     category: params.category || undefined,
-    lat: geo.coords?.lat,
-    lng: geo.coords?.lng,
+    ...where,
     sort: SORT_TO_RPC[params.sort],
     who: params.gender,
     pageSize: 16,
@@ -257,13 +268,14 @@ function SearchPage() {
   });
 
   const professionalsQuery = useQuery({
-    queryKey: ["professionals-search", country, params.service, params.sort],
+    queryKey: ["professionals-search", country, params.service, params.sort, where],
     enabled: params.mode === "professionals",
     queryFn: () =>
       searchProfessionalsFn({
         data: {
           countryCode: country,
           query: params.service || undefined,
+          ...where,
           sort: SORT_TO_RPC[params.sort],
           limit: 30,
         },
@@ -277,12 +289,8 @@ function SearchPage() {
   // redesign for type/instant/open.
   const filteredBusinesses = useMemo(() => {
     let list = results.businesses.filter((b) => receives(b.audience, params.gender));
-    if (params.city)
+    if (params.city && !near)
       list = list.filter((b) => inCommune({ area: b.en.area, city: b.city }, params.city));
-    else if (params.state) {
-      const wilaya = provinceOfCity("DZ", params.state) || params.state;
-      list = list.filter((b) => b.state === wilaya);
-    }
     if (params.type) {
       const kw = params.type.toLowerCase();
       list = list.filter((b) => b.businessType.toLowerCase().includes(kw));
@@ -297,7 +305,7 @@ function SearchPage() {
     results.businesses,
     params.gender,
     params.city,
-    params.state,
+    near,
     params.type,
     params.price,
     wantsOpenNow,
@@ -401,7 +409,7 @@ function SearchPage() {
 
   // The map has no end to scroll to, and a town is filtered here, page by page: both need the
   // rest of the salons straight away, up to a sensible number.
-  const wantsAll = params.map || Boolean(params.city || params.state);
+  const wantsAll = isMapView || Boolean(params.city);
   useEffect(() => {
     if (!wantsAll || params.mode !== "establishments") return;
     if (!results.hasNextPage || results.isFetchingNextPage || results.isError) return;
@@ -460,7 +468,6 @@ function SearchPage() {
   }, [params.category, categoriesReady]);
 
   const locating = params.sort === "nearest" && geo.status === "prompting";
-  const isMapView = params.mode === "establishments" && params.map;
   const places = params.mode === "establishments";
   // Nothing left of this page after the filters, but more to come: still looking, not empty.
   const loading = places
@@ -470,9 +477,22 @@ function SearchPage() {
     ? results.isError && finalBusinesses.length === 0
     : professionalsQuery.isError;
   const professionals = (professionalsQuery.data?.results ?? []).filter(
-    (p) => receives(p.audience, params.gender) && (!params.city || inCommune(p, params.city)),
+    (p) =>
+      receives(p.audience, params.gender) && (!params.city || near || inCommune(p, params.city)),
   );
   const isEmpty = !loading && !failed && (places ? finalBusinesses : professionals).length === 0;
+
+  /** Nothing chosen but the place: then there really is no salon there. */
+  const bare = !activeFilterCount && !params.service && !params.category && !params.city;
+  const placeLabel = near
+    ? t("place_around")
+    : results.place && placeName(wilayaOf(results.place.wilaya), lang);
+
+  /** The map is only ever around them, so it opens once we know where that is. */
+  async function toggleMap() {
+    if (isMapView) return update({ map: false });
+    if (me || (await geo.request())) update({ map: true });
+  }
 
   function selectOnMap(id: string | null) {
     setSelectedId(id);
@@ -483,7 +503,7 @@ function SearchPage() {
     }
   }
 
-  const map = (
+  const map = me && (
     <Suspense
       fallback={
         <div className="grid size-full place-items-center bg-primary-surface lg:rounded-4xl">
@@ -494,16 +514,12 @@ function SearchPage() {
       <ResultsMap
         businesses={mapPins}
         lang={lang}
-        userLocation={geo.coords}
+        userLocation={me}
         selectedId={selectedId}
         onSelect={selectOnMap}
         onLocate={() => geo.request()}
-        askLocation={!geo.coords && geo.status !== "unsupported"}
         locating={geo.status === "prompting"}
-        context={{
-          key: [params.state, params.city, params.service, params.category].join("|"),
-          place: Boolean(params.state || params.city),
-        }}
+        searchKey={[params.service, params.category].join("|")}
       />
     </Suspense>
   );
@@ -522,11 +538,24 @@ function SearchPage() {
         </Button>
       }
     />
+  ) : places && results.tooMany ? (
+    <EmptyState
+      prop="lock"
+      title={t("too_many_title")}
+      subtitle={t("too_many_sub")}
+      action={<Button onClick={() => update({ state: "", city: "" })}>{t("too_many_back")}</Button>}
+    />
   ) : isEmpty ? (
     <EmptyState
       prop="no-results"
-      title={t("no_shops_match")}
-      subtitle={t("try_different_filters")}
+      title={
+        near
+          ? t("near_none")
+          : bare && placeLabel
+            ? t("place_none", { v1: placeLabel })
+            : t("no_shops_match")
+      }
+      subtitle={bare ? undefined : t("try_different_filters")}
       action={
         <Button
           variant="lime"
@@ -580,7 +609,13 @@ function SearchPage() {
       <SiteHeader>
         <div className="flex items-center gap-1.5">
           <div className="min-w-0 flex-1">
-            <SearchBar variant="compact" value={selection} geo={geo} onSearch={applySearch} />
+            <SearchBar
+              variant="compact"
+              value={selection}
+              geo={geo}
+              here={placeLabel}
+              onSearch={applySearch}
+            />
           </div>
           <button
             type="button"
@@ -682,11 +717,11 @@ function SearchPage() {
           {places && (
             <Button
               variant="outline"
-              onClick={() => update({ map: !params.map })}
+              onClick={() => void toggleMap()}
               className="ms-auto hidden rounded-full lg:inline-flex"
             >
-              {params.map ? <List /> : <MapIcon />}
-              {params.map ? t("list_short") : t("map_short")}
+              {isMapView ? <List /> : <MapIcon />}
+              {isMapView ? t("list_short") : t("map_short")}
             </Button>
           )}
         </div>
@@ -767,7 +802,7 @@ function SearchPage() {
       {places && (
         <button
           type="button"
-          onClick={() => update({ map: !params.map })}
+          onClick={() => void toggleMap()}
           className={`fixed z-20 flex min-h-12 items-center gap-2 rounded-full bg-primary px-5 font-semibold text-primary-foreground shadow-elevation-medium lg:hidden ${
             phoneMap
               ? // Same place as the button that opened the map; the row of salons sits under it.
@@ -775,8 +810,8 @@ function SearchPage() {
               : "above-nav bottom-[calc(5.75rem+env(safe-area-inset-bottom))] left-1/2 [--above-nav-x:-50%]"
           }`}
         >
-          {params.map ? <List className="size-5" /> : <MapIcon className="size-5" />}
-          {params.map ? t("list_short") : t("map_short")}
+          {isMapView ? <List className="size-5" /> : <MapIcon className="size-5" />}
+          {isMapView ? t("list_short") : t("map_short")}
         </button>
       )}
 

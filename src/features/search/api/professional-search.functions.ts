@@ -1,6 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { audienceOf } from "@/features/business/audience";
+import { haversineKm } from "@/features/search/distance";
+import { centreOf, isWilaya, NEAR_KM, wilayaNumber } from "@/features/search/wilaya-places";
 import { isSalonCalendar } from "@/features/booking/any-specialist";
 
 /**
@@ -27,10 +29,12 @@ const SORTS = ["relevance", "distance", "rating"] as const;
 const searchInput = z.object({
   countryCode: z.string().length(2),
   query: z.string().trim().max(120).optional(),
-  regionState: z.string().trim().max(120).optional(),
   city: z.string().trim().max(120).optional(),
-  lat: z.number().min(-90).max(90).optional(),
-  lng: z.number().min(-180).max(180).optional(),
+  /** Where, as in `searchBusinesses`: neither is the visitor's own place. */
+  near: z
+    .object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) })
+    .optional(),
+  wilaya: z.number().int().refine(isWilaya).optional(),
   sort: z.enum(SORTS).default("relevance"),
   limit: z.number().int().min(1).max(50).optional(),
 });
@@ -62,6 +66,14 @@ export const searchProfessionals = createServerFn({ method: "POST" })
       .maybeSingle();
     if (!marketRow) return { results: [] };
 
+    const { boxAround, mayOpenWilaya, reachOf, visitorPlace } =
+      await import("@/features/search/server/visitor-place.server");
+    const place = visitorPlace(data);
+    const guessed = place.source === "guess" || place.source === "unknown";
+    if (!guessed && !(await mayOpenWilaya(supabaseAdmin, place.wilaya))) return { results: [] };
+    const at = data.near ?? centreOf(place.wilaya);
+    const box = boxAround(at, data.near ? NEAR_KM : reachOf(place.wilaya));
+
     const [rateLimitOutcome, staffOutcome] = await Promise.allSettled([
       assertRateLimit(supabaseAdmin, `marketplace_professionals:${ip}`, 60, 10),
       (() => {
@@ -77,9 +89,12 @@ export const searchProfessionals = createServerFn({ method: "POST" })
           .eq("businesses.is_listed", true)
           .eq("businesses.is_active", true)
           .eq("businesses.country_code", countryCode)
+          .gte("businesses.latitude", box._min_lat)
+          .lte("businesses.latitude", box._max_lat)
+          .gte("businesses.longitude", box._min_lng)
+          .lte("businesses.longitude", box._max_lng)
           .limit(eff_limit);
         if (data.city) q = q.eq("businesses.city", data.city);
-        if (data.regionState) q = q.eq("businesses.district", data.regionState);
         if (data.query) q = q.ilike("full_name", `%${data.query}%`);
         return q;
       })(),
@@ -117,7 +132,12 @@ export const searchProfessionals = createServerFn({ method: "POST" })
           amenities: string[] | null;
         };
       }>
-    ).filter((s) => !isSalonCalendar(s, s.businesses.name));
+    ).filter(({ businesses: b, ...s }) => {
+      if (isSalonCalendar(s, b.name)) return false;
+      return data.near
+        ? haversineKm(at, { lat: Number(b.latitude), lng: Number(b.longitude) }) <= NEAR_KM
+        : wilayaNumber(b.district || b.city) === place.wilaya;
+    });
 
     const staffIds = staffRows.map((s) => s.id);
     const topServicesByStaff = new Map<

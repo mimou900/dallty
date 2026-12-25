@@ -188,30 +188,6 @@ function Clients() {
 
 const SCREENS = { new: NewBooking, today: Day, money: Money, clients: Clients };
 
-/** The day on a phone, with a booking coming in. Decoration only, with made-up first names. */
-export function DayOnPhone({ className }: { className?: string }) {
-  const { t } = useTranslation("landing");
-  return (
-    <div aria-hidden className={cn("relative", className)}>
-      <Phone>
-        <Day />
-      </Phone>
-      <div
-        className="absolute -start-10 top-24 flex w-60 animate-fade-up items-center gap-3 rounded-3xl bg-white p-3 text-start text-foreground shadow-elevation-high"
-        style={{ animationDelay: "900ms" }}
-      >
-        <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-primary text-primary-foreground">
-          <Bell className="size-6" />
-        </span>
-        <span>
-          <span className="block font-semibold leading-tight">{t("demo_new")}</span>
-          <span className="text-sm text-muted-foreground">{t("demo_new_sub")}</span>
-        </span>
-      </div>
-    </div>
-  );
-}
-
 /** What an owner gets, shown on the phone they will hold: tap a line, see its screen. */
 export function SalonPreview() {
   const { t } = useTranslation("landing");

@@ -430,6 +430,7 @@
 :root {
   --radius: 14px;
   --hero: #164d3c; /* the backdrop colour of public/hero, so the photo has no seam */
+  --hero-salon: #043d2a; /* the same for the scene of the salon page */
 
   /*
    * DALLTY PALETTE. Keep the balance: no screen should be all one colour.

@@ -76,11 +76,14 @@ export function SearchBar({
   value,
   geo,
   onSearch,
+  here,
   variant = "hero",
 }: {
   value: SearchSelection;
   geo: ReturnType<typeof useUserLocation>;
   onSearch: (selection: SearchSelection) => void;
+  /** Where we search when they do not say: never the whole country. */
+  here?: string;
   variant?: "hero" | "compact";
 }) {
   const { t } = useTranslation("marketplace");
@@ -115,7 +118,7 @@ export function SearchBar({
   };
   const placeholders: Record<Step, string> = {
     what: t("search_any_service"),
-    where: t("search_anywhere"),
+    where: here ?? t("search_where"),
   };
 
   function submit(selection: SearchSelection) {
@@ -191,7 +194,7 @@ export function SearchBar({
             {committed.what ?? t("search_prompt")}
           </span>
           <span className="block truncate text-sm text-muted-foreground">
-            {committed.where ?? t("search_anywhere")}
+            {committed.where ?? placeholders.where}
           </span>
         </span>
         {hero && (

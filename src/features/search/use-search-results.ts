@@ -1,12 +1,12 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 
+import type { Coords } from "@/features/search/distance";
 import { sureFirst, type Who } from "@/features/business/audience";
 import { searchBusinesses } from "@/features/search/api/marketplace-search.functions";
 import {
   mapSearchRowToLiveBusiness,
   type LiveBusiness,
-  type SearchRow,
 } from "@/features/business/use-live-businesses";
 
 export type ServerSort = "relevance" | "distance" | "rating";
@@ -16,8 +16,9 @@ export type SearchResultsParams = {
   query?: string;
   category?: string;
   city?: string;
-  lat?: number;
-  lng?: number;
+  /** Around the visitor, or one wilaya. Neither: the place the server knows them by. */
+  near?: Coords;
+  wilaya?: number;
   instantOnly?: boolean;
   verifiedOnly?: boolean;
   sort: ServerSort;
@@ -25,7 +26,7 @@ export type SearchResultsParams = {
   who?: Who;
   pageSize?: number;
   /** The first page, when the server already fetched it for exactly these params. */
-  firstPage?: { results: SearchRow[]; nextCursor: Cursor } | null;
+  firstPage?: Awaited<ReturnType<typeof searchBusinesses>> | null;
 };
 
 type Cursor = { score: number; id: string } | null;
@@ -35,17 +36,6 @@ type Cursor = { score: number; id: string } | null;
  * `searchBusinesses`'s cursor logic (already correct, just never wired to a
  * UI before this). `useInfiniteQuery` is already available (React Query is a
  * dependency) but unused anywhere else in the app until now.
- *
- * Deliberately does NOT accept a `regionId` param — `businesses.region_id`
- * is confirmed always `null` in production (verified directly against the
- * live table), and `search_businesses_page()` filters with
- * `b.region_id = _region_id`, so passing one would silently zero out every
- * result rather than no-op. State/wilaya filtering stays client-side against
- * the same derived `state` field `/search` already uses today
- * (`mapSearchRowToLiveBusiness`'s `provinceOfCity` fallback) — see
- * `search.tsx`'s own filtering layer for where that's applied. `city` is
- * safe to pass through: it's a real, populated free-text column the RPC
- * matches with a real `ILIKE`.
  */
 export function useSearchResults(params: SearchResultsParams) {
   const search = useServerFn(searchBusinesses);
@@ -58,8 +48,8 @@ export function useSearchResults(params: SearchResultsParams) {
       params.query ?? "",
       params.category ?? "",
       params.city ?? "",
-      params.lat?.toFixed(3) ?? "",
-      params.lng?.toFixed(3) ?? "",
+      params.near ? `${params.near.lat.toFixed(3)},${params.near.lng.toFixed(3)}` : "",
+      params.wilaya ?? "",
       Boolean(params.instantOnly),
       Boolean(params.verifiedOnly),
       params.sort,
@@ -67,14 +57,14 @@ export function useSearchResults(params: SearchResultsParams) {
     ],
     initialPageParam: null as Cursor,
     queryFn: async ({ pageParam }: { pageParam: Cursor }) => {
-      const { results, nextCursor } = await search({
+      const { results, ...page } = await search({
         data: {
           countryCode: params.countryCode,
           query: params.query || undefined,
           category: params.category || undefined,
           city: params.city || undefined,
-          lat: params.lat,
-          lng: params.lng,
+          near: params.near,
+          wilaya: params.wilaya,
           instantOnly: params.instantOnly,
           verifiedOnly: params.verifiedOnly,
           sort: params.sort,
@@ -83,17 +73,17 @@ export function useSearchResults(params: SearchResultsParams) {
           limit: pageSize,
         },
       });
-      return { results: results.map(mapSearchRowToLiveBusiness), nextCursor };
+      return { ...page, results: results.map(mapSearchRowToLiveBusiness) };
     },
     getNextPageParam: (lastPage) => lastPage.nextCursor,
     staleTime: 2 * 60 * 1000,
-    ...(params.firstPage && params.lat === undefined
+    ...(params.firstPage && !params.near
       ? {
           initialData: {
             pages: [
               {
+                ...params.firstPage,
                 results: params.firstPage.results.map(mapSearchRowToLiveBusiness),
-                nextCursor: params.firstPage.nextCursor,
               },
             ],
             pageParams: [null],
@@ -106,5 +96,6 @@ export function useSearchResults(params: SearchResultsParams) {
     infinite.data?.pages.flatMap((p) =>
       params.sort === "relevance" ? sureFirst(p.results, params.who ?? "all") : p.results,
     ) ?? [];
-  return { ...infinite, businesses };
+  const { place, tooMany } = infinite.data?.pages[0] ?? {};
+  return { ...infinite, businesses, place, tooMany: Boolean(tooMany) };
 }

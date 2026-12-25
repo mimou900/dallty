@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import mapboxgl from "mapbox-gl";
 import { Link } from "@tanstack/react-router";
-import { Loader, Locate, MapPin as Pin, Minus, Plus } from "@/components/icons";
+import { Loader, Locate, Minus, Plus } from "@/components/icons";
 
 import type { Lang } from "@/lib/dallty-content";
 import { Rating } from "@/features/business/components/business-card";
 import { EmptyState } from "@/components/shared/empty-state";
 import { FavoriteButton } from "@/features/business/components/favorite-button";
-import { haversineKm, type Coords } from "@/features/search/use-user-location";
+import { haversineKm, type Coords } from "@/features/search/distance";
+import { NEAR_KM } from "@/features/search/wilaya-places";
 import { canShowMaps, createMap, photoPin } from "@/lib/dallty-map";
 import { useTranslation } from "@/lib/i18n/hooks";
 
@@ -58,34 +59,48 @@ function pinButton(name: string, className: string, face: HTMLElement) {
   return el;
 }
 
-/** Further than this is another town: not what "near me" means. */
-const NEAR_KM = 40;
-
-/**
- * What the map shows first. Around the visitor when we know where they are: them in the middle and
- * their closest salons, all whole on the screen. Else every salon found.
- */
-function firstView(pins: Located[], me: Coords | null) {
+/** What the map shows first: them in the middle and their closest salons, all whole on screen. */
+function firstView(pins: Located[], me: Coords) {
   const bounds = new mapboxgl.LngLatBounds();
-  if (!me) {
-    pins.forEach((p) => bounds.extend([p.lng, p.lat]));
-    return bounds;
-  }
-  const near = pins
-    .map((p) => ({ p, km: haversineKm(me, p) }))
-    .filter((x) => x.km <= NEAR_KM)
-    .sort((a, b) => a.km - b.km)
-    .slice(0, 8);
-  // Nobody close: about the size of a wilaya, to see where they are.
-  if (!near.length) {
-    bounds.extend([me.lng - 0.5, me.lat - 0.4]);
-    bounds.extend([me.lng + 0.5, me.lat + 0.4]);
-  }
-  for (const { p } of near) {
+  const near = pins.slice(0, 8);
+  // Nobody close: the whole circle, to see where they are.
+  if (!near.length) return circleBox(me, NEAR_KM);
+  for (const p of near) {
     bounds.extend([p.lng, p.lat]);
     bounds.extend([2 * me.lng - p.lng, 2 * me.lat - p.lat]);
   }
   return bounds;
+}
+
+/** `km` east of a point, in degrees; north is the same everywhere. */
+const east = (at: Coords, km: number) => km / (111.32 * Math.cos((at.lat * Math.PI) / 180));
+const north = (km: number) => km / 110.57;
+
+function circleBox(at: Coords, km: number) {
+  return new mapboxgl.LngLatBounds(
+    [at.lng - east(at, km), at.lat - north(km)],
+    [at.lng + east(at, km), at.lat + north(km)],
+  );
+}
+
+/** Everything but the circle around them, to be covered. */
+function beyond(at: Coords) {
+  const ring = Array.from({ length: 97 }, (_, i) => {
+    const a = (i / 96) * 2 * Math.PI;
+    return [at.lng + east(at, NEAR_KM) * Math.cos(a), at.lat + north(NEAR_KM) * Math.sin(a)];
+  });
+  const world = [
+    [-180, -85],
+    [180, -85],
+    [180, 85],
+    [-180, 85],
+    [-180, -85],
+  ];
+  return {
+    type: "Feature" as const,
+    properties: {},
+    geometry: { type: "Polygon" as const, coordinates: [world, ring.reverse()] },
+  };
 }
 
 /**
@@ -101,22 +116,20 @@ export function ResultsMap({
   selectedId,
   onSelect,
   onLocate,
-  askLocation,
   locating,
-  context,
+  searchKey,
 }: {
   businesses: MapPin[];
   lang: Lang;
-  userLocation: Coords | null;
+  /** Always known: there is no map without it. */
+  userLocation: Coords;
   selectedId: string | null;
   onSelect: (id: string | null) => void;
   /** Asks for the visitor's position; only ever called from a tap. */
   onLocate: () => Promise<Coords | null>;
-  /** We do not know where they are: offer to turn it on. */
-  askLocation: boolean;
   locating: boolean;
-  /** What was searched. A place of its own is shown whole, wherever the visitor is. */
-  context: { key: string; place: boolean };
+  /** What was searched: something else shows the first view again. */
+  searchKey: string;
 }) {
   const { t } = useTranslation("marketplace");
   const containerRef = useRef<HTMLDivElement>(null);
@@ -135,10 +148,10 @@ export function ResultsMap({
     businesses.map((b) => [b.id, b.lat, b.lng, b.image, b.rating, b.distanceKm, b.open]),
   );
   const located = useMemo(() => {
-    const pins = businesses.filter((b): b is Located => b.lat != null && b.lng != null);
-    return userLocation
-      ? pins.sort((a, b) => haversineKm(userLocation, a) - haversineKm(userLocation, b))
-      : pins;
+    return businesses
+      .filter((b): b is Located => b.lat != null && b.lng != null)
+      .filter((b) => haversineKm(userLocation, b) <= NEAR_KM)
+      .sort((a, b) => haversineKm(userLocation, a) - haversineKm(userLocation, b));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pinsKey, userLocation]);
   const locatedNow = useRef(located);
@@ -154,7 +167,9 @@ export function ResultsMap({
       setFailed(true);
       return;
     }
-    const m = createMap(containerRef.current, lang);
+    const m = createMap(containerRef.current, lang, {
+      center: [userLocation.lng, userLocation.lat],
+    });
     // Not "load", which waits for every last tile: on a slow phone the salons would come late.
     m.once("style.load", () => setMap(m));
     m.on("error", (e) => {
@@ -239,9 +254,8 @@ export function ResultsMap({
   }, [map, located, selectedId, nameOf, t]);
 
   const frame = useCallback(
-    (pins: Located[], me: Coords | null, slow: boolean) => {
-      const bounds = firstView(pins, me);
-      if (!map || bounds.isEmpty()) return;
+    (bounds: mapboxgl.LngLatBounds, slow: boolean) => {
+      if (!map) return;
       const phone = window.matchMedia("(max-width: 1023px)").matches;
       const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       map.fitBounds(
@@ -264,14 +278,29 @@ export function ResultsMap({
   const shownFor = useRef<string | null>(null);
   useEffect(() => {
     if (!map) return;
-    if (shownFor.current !== context.key) theirs.current = false;
+    if (shownFor.current !== searchKey) theirs.current = false;
     if (theirs.current) return;
-    frame(located, context.place ? null : userLocation, shownFor.current !== null);
-    if (located.length || userLocation) shownFor.current = context.key;
-  }, [map, frame, located, userLocation, context.key, context.place]);
+    frame(firstView(located, userLocation), shownFor.current !== null);
+    shownFor.current = searchKey;
+  }, [map, frame, located, userLocation, searchKey]);
 
   useEffect(() => {
-    if (!map || !userLocation) return;
+    if (!map) return;
+    // They can move and zoom out to the circle, and no further.
+    map.setMaxBounds(circleBox(userLocation, NEAR_KM * 2.2));
+    map.addSource("beyond", { type: "geojson", data: beyond(userLocation) });
+    map.addLayer({
+      id: "beyond",
+      type: "fill",
+      source: "beyond",
+      paint: { "fill-color": "#f7f4ec", "fill-opacity": 0.88 },
+    });
+    map.addLayer({
+      id: "beyond-edge",
+      type: "line",
+      source: "beyond",
+      paint: { "line-color": "#0f5b43", "line-width": 2 },
+    });
     const el = document.createElement("div");
     el.className = "map-me";
     el.setAttribute("role", "img");
@@ -281,6 +310,11 @@ export function ResultsMap({
       .addTo(map);
     return () => {
       marker.remove();
+      // The map may already be gone, with everything on it.
+      if (!map.getStyle()) return;
+      map.removeLayer("beyond-edge");
+      map.removeLayer("beyond");
+      map.removeSource("beyond");
     };
   }, [map, userLocation, t]);
 
@@ -307,7 +341,7 @@ export function ResultsMap({
     const me = await onLocate();
     if (!me) return;
     theirs.current = false;
-    frame(located, me, true);
+    frame(firstView(located, me), true);
   }
 
   // Swiping the strip selects the card that comes to rest in the middle.
@@ -360,24 +394,7 @@ export function ResultsMap({
 
       {map && (
         <div className="pointer-events-none absolute inset-x-3 top-[calc(8.75rem+env(safe-area-inset-top))] flex justify-center lg:top-4">
-          {askLocation ? (
-            <button
-              type="button"
-              disabled={locating}
-              onClick={() => void locate()}
-              className="pointer-events-auto flex min-h-13 items-center gap-3 rounded-full bg-card py-1.5 pe-1.5 ps-5 text-start font-semibold leading-tight shadow-elevation-medium"
-            >
-              {t("map_ask_title")}
-              <span className="flex min-h-10 shrink-0 items-center gap-1.5 rounded-full bg-primary px-4 text-primary-foreground">
-                {locating ? (
-                  <Loader aria-hidden className="size-5 animate-spin" />
-                ) : (
-                  <Pin aria-hidden className="size-5" />
-                )}
-                {t("map_ask_btn")}
-              </span>
-            </button>
-          ) : inView && !shown.length && located.length ? (
+          {inView && !shown.length && located.length ? (
             <button
               type="button"
               onClick={() => {
@@ -385,7 +402,9 @@ export function ResultsMap({
                 const closest = [...located]
                   .sort((a, b) => haversineKm(at, a) - haversineKm(at, b))
                   .slice(0, 3);
-                frame(closest, null, true);
+                const box = new mapboxgl.LngLatBounds();
+                closest.forEach((p) => box.extend([p.lng, p.lat]));
+                frame(box, true);
               }}
               className="pointer-events-auto flex min-h-13 items-center gap-3 rounded-full bg-card py-1.5 pe-1.5 ps-5 font-semibold leading-tight shadow-elevation-medium"
             >

@@ -9,7 +9,7 @@ import { Questions } from "@/components/shared/questions";
 import { ThreeSteps } from "@/components/shared/three-steps";
 import { Button } from "@/components/ui/button";
 import { FirstMonths } from "@/features/business/components/first-months";
-import { DayOnPhone, SalonPreview } from "@/features/business/components/salon-preview";
+import { SalonPreview } from "@/features/business/components/salon-preview";
 import {
   IntervalSwitch,
   PlanCards,
@@ -74,36 +74,33 @@ function ForSalons() {
 
   return (
     <div dir={dirFor(lang)} className="min-h-dvh overflow-x-clip bg-background">
-      <section className="relative isolate flex min-h-[min(44rem,100svh)] flex-col overflow-hidden bg-(--hero) text-white">
+      <section className="relative isolate flex flex-col overflow-hidden bg-(--hero-salon) text-white lg:min-h-[44rem]">
+        {/* Phones: the objects under the words. Desktop: the full scene, words on the empty side. */}
         <picture>
           <source
-            media="(min-width: 640px)"
-            width={1600}
-            height={1104}
+            media="(min-width: 1024px)"
+            width={1960}
+            height={874}
             type="image/avif"
-            srcSet="/landing/salon.avif"
+            srcSet="/hero/salon-wide.avif"
           />
           <source
-            media="(min-width: 640px)"
-            width={1600}
-            height={1104}
+            media="(min-width: 1024px)"
+            width={1960}
+            height={874}
             type="image/webp"
-            srcSet="/landing/salon.webp"
+            srcSet="/hero/salon-wide.webp"
           />
-          <source type="image/avif" srcSet="/landing/salon-phone.avif" />
+          <source type="image/avif" srcSet="/hero/salon-tight.avif" />
           <img
-            src="/landing/salon-phone.webp"
+            src="/hero/salon-tight.webp"
             alt=""
-            width={830}
-            height={1104}
+            width={840}
+            height={774}
             fetchPriority="high"
-            className="absolute inset-0 -z-20 size-full object-cover"
+            className="absolute bottom-0 end-0 -z-10 h-auto w-full max-w-xl [mask-image:linear-gradient(to_bottom,transparent,black_18%)] lg:inset-0 lg:size-full lg:max-w-none lg:object-cover lg:object-[right_55%] lg:[mask-image:none] rtl:-scale-x-100"
           />
         </picture>
-        <div
-          aria-hidden
-          className="absolute inset-0 -z-10 bg-linear-to-t from-[#06291f] from-15% via-[#06291f]/75 to-[#06291f]/30 lg:bg-linear-to-r lg:rtl:bg-linear-to-l"
-        />
 
         <header className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-4 pt-4 sm:px-6">
           <Link to="/" className="flex min-h-11 items-center rounded-2xl bg-white px-3">
@@ -119,10 +116,10 @@ function ForSalons() {
           </div>
         </header>
 
-        <div className="mx-auto grid w-full max-w-7xl flex-1 items-end gap-10 px-4 pb-10 pt-24 sm:px-6 lg:grid-cols-[1.2fr_1fr] lg:items-center lg:py-16">
+        <div className="mx-auto flex w-full max-w-7xl flex-1 items-center px-4 pb-[84vw] pt-10 sm:px-6 sm:pb-[30rem] lg:py-16">
           <div>
-            <h1 className="text-display max-w-[13ch] text-balance">{t("title")}</h1>
-            <p className="mt-4 max-w-lg text-pretty text-lg text-white/90 sm:text-xl">{t("sub")}</p>
+            <h1 className="text-display max-w-[13ch] text-balance lg:max-w-[11ch]">{t("title")}</h1>
+            <p className="mt-4 max-w-md text-pretty text-lg text-white/90 sm:text-xl">{t("sub")}</p>
             {small && (
               <p className="mt-6 inline-block rounded-2xl bg-pink-soft px-4 py-2.5 text-lg font-semibold text-foreground sm:text-xl">
                 {t("save_line", {
@@ -134,7 +131,6 @@ function ForSalons() {
             )}
             <Start trial={trial} proLabel={t("cta_pro")} label={t("cta")} />
           </div>
-          <DayOnPhone className="hidden justify-self-center lg:block" />
         </div>
       </section>
 

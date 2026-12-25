@@ -1,12 +1,15 @@
 import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { ArrowLeft, ChevronRight, Loader, Navigation, Search } from "@/components/icons";
 
 import { provincesFor, type City, type Province } from "@/features/search/arab-cities";
 import type { useUserLocation } from "@/features/search/use-user-location";
 import { useLocale, type Lang } from "@/lib/i18n";
 import { useTranslation } from "@/lib/i18n/hooks";
-import { busiestAreas } from "@/features/search/busiest-areas";
-import { useLiveBusinesses } from "@/features/business/use-live-businesses";
+import { PropImage, WILAYA_PROPS } from "@/components/shared/prop-image";
+import { wilayasWithSalons } from "@/features/search/api/marketplace-search.functions";
+import { wilayaOf } from "@/features/search/wilaya-places";
 import { foldText } from "@/features/search/fold-text";
 
 export type LocationSelection =
@@ -56,8 +59,12 @@ export function LocationPickerPanel({
   const [wilaya, setWilaya] = useState<Province | null>(null);
   const [requesting, setRequesting] = useState(false);
 
-  const { data: salons } = useLiveBusinesses();
-  const areas = useMemo(() => busiestAreas(salons ?? []), [salons]);
+  const load = useServerFn(wilayasWithSalons);
+  const { data: busy } = useQuery({
+    queryKey: ["wilayas-with-salons"],
+    queryFn: () => load(),
+    staleTime: 10 * 60 * 1000,
+  });
 
   const name = (x: { en: string; ar: string }) => placeName(x, lang);
 
@@ -163,37 +170,22 @@ export function LocationPickerPanel({
         </>
       )}
 
-      {!q && areas.length > 1 && (
+      {!q && busy && busy.length > 0 && (
         <>
           <h3 className="px-2 pb-2 pt-4 font-semibold">{t("where_salons")}</h3>
           <ul className="grid grid-cols-2 gap-2 pb-3">
-            {areas.map((area) => (
-              <li key={area.name}>
+            {busy.slice(0, 6).map(({ wilaya: n, salons }) => (
+              <li key={n}>
                 <button
                   type="button"
-                  onClick={() =>
-                    onSelect({
-                      kind: "place",
-                      wilaya: area.state,
-                      wilayaAr: wilayas.find((w) => w.en === area.state)?.ar ?? area.state,
-                      commune: area.name,
-                      communeAr: area.nameAr,
-                    })
-                  }
-                  className="flex size-full items-center gap-3 rounded-2xl border p-2 text-start hover:bg-secondary"
+                  onClick={() => onSelect(place(wilayaOf(n)))}
+                  className="flex size-full items-center gap-2 rounded-2xl border p-2 text-start hover:bg-secondary"
                 >
-                  <img
-                    src={area.image}
-                    alt=""
-                    loading="lazy"
-                    className="size-12 shrink-0 rounded-xl object-cover"
-                  />
+                  <PropImage name={WILAYA_PROPS[n] ?? "map"} className="size-14" />
                   <span className="min-w-0">
-                    <span className="block font-semibold leading-tight">
-                      {lang === "ar" ? area.nameAr : area.name}
-                    </span>
+                    <span className="block font-semibold leading-tight">{name(wilayaOf(n))}</span>
                     <span className="block text-sm text-muted-foreground">
-                      {area.count === 1 ? t("areas_one") : t("areas_many", { v1: area.count })}
+                      {salons === 1 ? t("areas_one") : t("areas_many", { v1: salons })}
                     </span>
                   </span>
                 </button>
