@@ -441,6 +441,6 @@ adding a person from the browser, and the services inside a booking. Run after `
 `settle_plan_bill()`, `booking_pause()`, `salon_money()`; `subscription_plans` (`intro_price`,
 `intro_months`), `plan_bills` (`credit_used`, `intro`), `payment_intents` (`is_deposit`),
 `money_settings` (how many changes and absences, and the deposit), `ledger_account_type`.
-**Data migration:** First prices of the offer, and the Arabic names of the plans.
+**Data migration:** The offer (150 DA a month for three months, every plan), and the Arabic names of the plans.
 **Rollback considerations:** The site works without all of it (`notThereYet`). Keep `balance_topups`
 once an owner has paid into it.

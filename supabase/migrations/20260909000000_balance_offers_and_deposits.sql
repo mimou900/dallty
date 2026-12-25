@@ -97,8 +97,7 @@ ALTER TABLE public.subscription_plans ADD COLUMN IF NOT EXISTS intro_price numer
 ALTER TABLE public.subscription_plans ADD COLUMN IF NOT EXISTS intro_months integer CHECK (intro_months BETWEEN 1 AND 12);
 ALTER TABLE public.plan_bills ADD COLUMN IF NOT EXISTS intro boolean NOT NULL DEFAULT false;
 -- Only the first time: a price the team changes later is kept.
-UPDATE public.subscription_plans SET intro_months = 3,
-  intro_price = CASE plan_key WHEN 'starter' THEN 100 ELSE 200 END
+UPDATE public.subscription_plans SET intro_months = 3, intro_price = 150
 WHERE plan_key IN ('starter', 'professional', 'enterprise') AND intro_months IS NULL AND intro_price IS NULL;
 UPDATE public.subscription_plans SET
   name_ar = CASE plan_key WHEN 'starter' THEN 'البداية' WHEN 'professional' THEN 'المحترف' ELSE 'الكبير' END
