@@ -63,7 +63,8 @@ EXECUTE FUNCTION public.start_free_months();
 -- 2. The limit
 -- ============================================================
 -- Every booking made on the site starts as a held time. What the salon adds itself does not.
-ALTER TABLE public.bookings ADD COLUMN IF NOT EXISTS is_online boolean NOT NULL DEFAULT false;
+ALTER TABLE public.bookings ADD COLUMN IF NOT EXISTS is_online boolean NOT NULL DEFAULT false,
+  ADD COLUMN IF NOT EXISTS keeps_place boolean NOT NULL DEFAULT false;
 CREATE OR REPLACE FUNCTION public.mark_online_booking() RETURNS trigger
 LANGUAGE plpgsql SET search_path = public AS $$
 BEGIN
@@ -75,17 +76,31 @@ REVOKE ALL ON FUNCTION public.mark_online_booking() FROM PUBLIC, anon, authentic
 DROP TRIGGER IF EXISTS bookings_mark_online ON public.bookings;
 CREATE TRIGGER bookings_mark_online BEFORE INSERT ON public.bookings
 FOR EACH ROW WHEN (NEW.status = 'held') EXECUTE FUNCTION public.mark_online_booking();
+
+-- A confirmed booking that the salon cancels still counts, so cancelling cannot make room.
+CREATE OR REPLACE FUNCTION public.keep_online_place() RETURNS trigger
+LANGUAGE plpgsql SET search_path = public AS $$
+BEGIN
+  NEW.keeps_place := OLD.keeps_place OR auth.uid() IS DISTINCT FROM NEW.customer_id;
+  RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.keep_online_place() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS bookings_keep_place ON public.bookings;
+CREATE TRIGGER bookings_keep_place BEFORE UPDATE OF status ON public.bookings
+FOR EACH ROW WHEN (OLD.is_online AND OLD.status = 'confirmed' AND NEW.status = 'cancelled')
+EXECUTE FUNCTION public.keep_online_place();
 CREATE INDEX IF NOT EXISTS bookings_online_idx ON public.bookings (business_id, created_at) WHERE is_online;
 
 -- How many bookings the site brought this month, and how many it may bring: null is no limit.
--- Months are those of Algeria. A cancelled one gives its place back.
+-- Months are those of Algeria. One the client cancels, or the salon refuses, gives its place back.
 CREATE OR REPLACE FUNCTION public.salon_online_bookings(_business_id uuid)
 RETURNS TABLE (used integer, allowed integer)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public AS $$
   SELECT
     (SELECT count(*)::integer FROM bookings b
       WHERE b.business_id = _business_id AND b.is_online
-        AND b.status IN ('pending', 'confirmed', 'completed', 'no_show')
+        AND (b.status IN ('pending', 'confirmed', 'completed', 'no_show') OR b.keeps_place)
         AND b.created_at >= date_trunc('month', now() AT TIME ZONE 'Africa/Algiers') AT TIME ZONE 'Africa/Algiers'),
     CASE WHEN EXISTS (SELECT 1 FROM subscription_payments p WHERE p.business_id = _business_id)
       THEN plan.monthly_booking_limit ELSE plan.trial_booking_limit END

@@ -5,14 +5,14 @@ import type { Lang } from "@/lib/dallty-content";
 import { LANGUAGES, localizedPath } from "@/lib/i18n";
 import { SITE_URL } from "@/lib/page-head";
 
-const PAGES = ["/", "/search", "/business", "/privacy", "/terms"];
+const PAGES = ["/", "/business", "/privacy", "/terms"];
 
 const LANGS = LANGUAGES.map((l) => l.code);
 
 const link = (path: string, lang: Lang) =>
   (SITE_URL + localizedPath(path, lang)).replace(/&/g, "&amp;");
 
-/** The pages Google should know, each in its three languages. Salons appear once approved. */
+/** The pages Google should know, each in its three languages. Salons that visitors can find, never a test one. */
 export const Route = createFileRoute("/sitemap.xml")({
   server: {
     handlers: {
@@ -20,7 +20,9 @@ export const Route = createFileRoute("/sitemap.xml")({
         const { data, error } = await supabase
           .from("businesses")
           .select("slug")
-          .eq("status", "approved")
+          .eq("marketplace_status", "approved")
+          .eq("is_test", false)
+          .is("deleted_at", null)
           .eq("is_active", true)
           .order("slug")
           .limit(5000);
