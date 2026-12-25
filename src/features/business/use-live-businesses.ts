@@ -3,6 +3,7 @@ import { provinceOfCity } from "@/features/search/arab-cities";
 import type { Business } from "@/lib/dallty-content";
 import { coverFor } from "@/features/business/stock-photo";
 import type { searchBusinesses } from "@/features/search/api/marketplace-search.functions";
+import { picture } from "@/lib/pictures";
 
 export type LiveBusiness = Business & {
   countryCode: string;
@@ -29,7 +30,7 @@ export function mapSearchRowToLiveBusiness(b: SearchRow): LiveBusiness {
   return {
     id: b.id,
     slug: b.slug,
-    image: b.image_url ?? coverFor(b.business_type),
+    image: b.image_url ? picture(b.image_url) : coverFor(b.business_type),
     en: { name: b.name, area: b.area ?? "", tags: `${b.area ?? ""} · ${b.city ?? ""}` },
     ar: {
       name: b.name_ar ?? b.name,
@@ -48,7 +49,7 @@ export function mapSearchRowToLiveBusiness(b: SearchRow): LiveBusiness {
     state: provinceOfCity((b.country_code ?? "").toUpperCase(), b.district || b.city || ""),
     city: b.city ?? "",
     businessType: b.business_type ?? "",
-    cover: b.image_url,
+    cover: b.image_url && picture(b.image_url),
     audience: b.audience,
     lat: b.latitude === null || b.latitude === undefined ? null : Number(b.latitude),
     lng: b.longitude === null || b.longitude === undefined ? null : Number(b.longitude),

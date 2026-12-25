@@ -18,6 +18,7 @@ import { useTranslation } from "@/lib/i18n/hooks";
 import { proParam } from "@/features/business/public-profile";
 import { Star } from "@/components/icons";
 import { DEFAULT_SEARCH } from "@/features/search/search-params";
+import { picture } from "@/lib/pictures";
 
 // Intentionally NOT nested under `_authenticated` — a signed-out visitor
 // sees this page's own logged-out state instead of being redirected
@@ -219,7 +220,9 @@ function FavoritesPage() {
                   <img
                     src={galleries.photoOf(
                       business.id,
-                      business.image_url ?? coverFor(business.business_type),
+                      business.image_url
+                        ? picture(business.image_url)
+                        : coverFor(business.business_type),
                     )}
                     alt={business.name}
                     loading="lazy"
@@ -341,7 +344,9 @@ function FavoritesPage() {
                   <img
                     src={galleries.photoOf(
                       business.id,
-                      business.image_url ?? coverFor(business.business_type),
+                      business.image_url
+                        ? picture(business.image_url)
+                        : coverFor(business.business_type),
                     )}
                     alt={business.name}
                     loading="lazy"

@@ -114,6 +114,7 @@ function average(reviews: { rating: number }[]) {
 }
 
 import { coverFor } from "@/features/business/stock-photo";
+import { picture } from "@/lib/pictures";
 
 export const Route = createFileRoute("/pro/$proId")({
   staleTime: 60_000,
@@ -230,7 +231,7 @@ function ProPage() {
   const title = (ar && pro.title_ar) || pro.title;
   const salonName = (ar && salon.name_ar) || salon.name;
   const area = (ar && salon.area_ar) || salon.area;
-  const cover = salon.cover_url ?? salon.image_url ?? coverFor(salon.business_type);
+  const cover = picture(salon.cover_url ?? salon.image_url ?? coverFor(salon.business_type));
   const path = `/pro/${proParam(pro.full_name, pro.id)}`;
   const photos = useMemo(
     () =>

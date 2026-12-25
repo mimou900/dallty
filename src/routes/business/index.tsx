@@ -22,6 +22,7 @@ import { formatMoney } from "@/lib/countries";
 import { dirFor, useLocale } from "@/lib/i18n";
 import { useTranslation } from "@/lib/i18n/hooks";
 import { cn } from "@/lib/utils";
+import { picture } from "@/lib/pictures";
 
 const TITLE = "Dallty for salons: online bookings, calendar and team";
 const DESCRIPTION =
@@ -82,18 +83,18 @@ function ForSalons() {
             width={1960}
             height={874}
             type="image/avif"
-            srcSet="/hero/salon-wide.avif"
+            srcSet={picture("/hero/salon-wide.avif")}
           />
           <source
             media="(min-width: 1024px)"
             width={1960}
             height={874}
             type="image/webp"
-            srcSet="/hero/salon-wide.webp"
+            srcSet={picture("/hero/salon-wide.webp")}
           />
-          <source type="image/avif" srcSet="/hero/salon-tight.avif" />
+          <source type="image/avif" srcSet={picture("/hero/salon-tight.avif")} />
           <img
-            src="/hero/salon-tight.webp"
+            src={picture("/hero/salon-tight.webp")}
             alt=""
             width={840}
             height={774}

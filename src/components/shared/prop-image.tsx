@@ -1,3 +1,5 @@
+import { picture } from "@/lib/pictures";
+
 /**
  * Dallty's own objects (public/props). Purely decorative: the words next to one always carry
  * the meaning. One object, one meaning, one place: see docs/UI_KIT.md before using one.
@@ -85,7 +87,7 @@ export function PropImage({
 }) {
   return (
     <img
-      src={`/props/${name}.webp`}
+      src={picture(`/props/${name}.webp`)}
       alt=""
       aria-hidden
       width={480}

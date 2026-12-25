@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { supabase } from "@/integrations/supabase/client";
+import { picture } from "@/lib/pictures";
 
 export type GalleryImage = { id: string; url: string; category: string };
 
@@ -18,7 +19,7 @@ export async function fetchBusinessGalleries(ids: string[]) {
   for (const row of data ?? []) {
     const list = (galleries[row.business_id] ??= []);
     if (list.length < MAX_PER_CARD) {
-      list.push({ id: row.id, url: row.url, category: row.category });
+      list.push({ id: row.id, url: picture(row.url), category: row.category });
     }
   }
   return galleries;

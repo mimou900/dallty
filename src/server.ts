@@ -2,6 +2,8 @@ import "./lib/error-capture";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
+import { PICTURES_ORIGIN } from "./lib/pictures";
+import { STORE_ORIGIN } from "./lib/server/picture-store.server";
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -83,8 +85,8 @@ const CSP = [
   `script-src 'self' 'unsafe-inline' https://appleid.cdn-apple.com`,
   `style-src 'self' 'unsafe-inline'`,
   `font-src 'self'`,
-  `img-src 'self' data: blob: ${SUPABASE_ORIGIN}`,
-  `connect-src 'self' ${SUPABASE_ORIGIN} ${SUPABASE_ORIGIN.replace("https:", "wss:")} https://api.mapbox.com https://events.mapbox.com`,
+  `img-src 'self' data: blob: ${SUPABASE_ORIGIN} ${PICTURES_ORIGIN}`,
+  `connect-src 'self' ${STORE_ORIGIN} ${SUPABASE_ORIGIN} ${SUPABASE_ORIGIN.replace("https:", "wss:")} https://api.mapbox.com https://events.mapbox.com`,
   // Google draws its sign-in button in a frame of its own.
   // A library in this app spins up a blob: Web Worker (confirmed by testing — the browser
   // reported a blocked `Creating a worker from 'blob:...'` without worker-src set,

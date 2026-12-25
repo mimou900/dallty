@@ -167,3 +167,20 @@ RLS, server-side authorization, rate limiting, anti-bot/anti-scraping, and booki
 protections are all implemented at the application/database layer (Projects 01–08) and are
 untouched by this task — this was infrastructure/deployment work only, no application logic
 was modified, per the brief's own §26 instruction.
+
+## Pictures (Cloudflare R2)
+
+Bucket `dallty-pictures`, read at `https://img.dallty.com` (its own name in the Cloudflare zone of
+dallty.com), written only with `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` (Vercel, Production). The
+key needs "Object Read & Write" on this bucket and nothing else.
+
+- **Pictures of the site** (`public/props`, `hero`, `salons`, `landing`): every build copies the
+  missing ones (`src/lib/server/send-pictures.server.ts`) and the pages then show them from the bucket
+  (`picture()` in `src/lib/pictures.ts`). A failed copy stops the build, so the old site stays.
+- **Pictures of salons** (logo, cover, services, team): the phone sends them straight to the bucket
+  with a signed address that is good for one file, one size and five minutes
+  (`src/lib/picture-upload.functions.ts`). At most 5 MB each and 120 an hour per person.
+- **Private photos** (reviews, client profiles) stay in Supabase: the bucket is open to anyone who
+  has the address.
+- Without the two values everything works as before: the site serves its own files and Supabase
+  keeps the uploads. Files are cached for a year, so a changed picture needs a new name.

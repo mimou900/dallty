@@ -29,6 +29,7 @@ import { useTranslation } from "@/lib/i18n/hooks";
 import type { NamespaceKeyMap } from "@/lib/i18n/keys.gen";
 import { homeSalons } from "@/features/search/api/marketplace-search.functions";
 import { DEFAULT_SEARCH, locationPatch, servicePatch } from "@/features/search/search-params";
+import { picture } from "@/lib/pictures";
 
 export const Route = createFileRoute("/")({
   // A same-session revisit is instant.
@@ -129,18 +130,18 @@ function Index() {
               width={1720}
               height={720}
               type="image/avif"
-              srcSet="/hero/tools-wide.avif"
+              srcSet={picture("/hero/tools-wide.avif")}
             />
             <source
               media="(min-width: 420px)"
               width={1720}
               height={720}
               type="image/webp"
-              srcSet="/hero/tools-wide.webp"
+              srcSet={picture("/hero/tools-wide.webp")}
             />
-            <source type="image/avif" srcSet="/hero/tools-tight.avif" />
+            <source type="image/avif" srcSet={picture("/hero/tools-tight.avif")} />
             <img
-              src="/hero/tools-tight.webp"
+              src={picture("/hero/tools-tight.webp")}
               alt=""
               width={840}
               height={600}

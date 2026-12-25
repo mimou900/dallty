@@ -33,6 +33,7 @@ import { useTranslation } from "@/lib/i18n/hooks";
 import type { NamespaceKeyMap } from "@/lib/i18n/keys.gen";
 import { AUDIENCE_AMENITIES } from "@/features/business/audience";
 import { safeUrl } from "@/features/business/public-profile";
+import { picture } from "@/lib/pictures";
 
 const BusinessLocationMap = lazyMap(
   () => import("@/features/business/components/business-location-map"),
@@ -137,7 +138,10 @@ export function BusinessInfo({
                 lat={branchLat}
                 lng={branchLng}
                 name={business.name}
-                image={business.logo_url ?? business.cover_url ?? business.image_url}
+                image={
+                  picture(business.logo_url ?? business.cover_url ?? business.image_url ?? "") ||
+                  null
+                }
               />
             </Suspense>
           )}

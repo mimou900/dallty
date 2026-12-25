@@ -12,6 +12,7 @@ import {
 import { createIsomorphicFn } from "@tanstack/react-start";
 import { useEffect, type ReactNode } from "react";
 
+import { PICTURES_ORIGIN, stored } from "@/lib/pictures";
 import appCss from "../styles.css?url";
 import { reportClientError } from "../lib/client-error-reporting";
 import { AuthProvider, useAuth } from "@/features/auth/use-auth";
@@ -201,6 +202,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:card", content: "summary_large_image" },
     ],
     links: [
+      ...(stored ? [{ rel: "preconnect", href: PICTURES_ORIGIN }] : []),
       {
         rel: "stylesheet",
         href: appCss,

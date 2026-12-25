@@ -12,6 +12,7 @@ import { formatMoney } from "@/lib/countries";
 import { useLocale } from "@/lib/i18n";
 import { useTranslation } from "@/lib/i18n/hooks";
 import { cn } from "@/lib/utils";
+import { picture } from "@/lib/pictures";
 
 /** Building blocks shared by the salon page and the professional page, so both
  *  read the same way: identity, services, photos, reviews. */
@@ -321,7 +322,7 @@ export function ProfileAvatar({
 }) {
   const shape = cn("shrink-0", person ? "rounded-full" : "rounded-3xl", className);
   return src ? (
-    <img src={src} alt="" className={cn("bg-card object-cover", shape)} />
+    <img src={picture(src)} alt="" className={cn("bg-card object-cover", shape)} />
   ) : (
     <span
       aria-hidden
