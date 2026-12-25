@@ -47,6 +47,21 @@ export function introOf(plan: {
   return price > 0 && months > 0 ? { price, months } : null;
 }
 
+/** "−94 %": never rounded up, so it never says more than what is saved. */
+export const lessBy = (now: number, usual: number) => Math.floor((1 - now / usual) * 100);
+
+/** The offer said once for every plan: the smallest price, and whether it is the same for all. */
+export function offerOf(
+  plans: Parameters<typeof introOf>[0][],
+): (Intro & { same: boolean }) | null {
+  const all = plans.map(introOf);
+  const offers = all.filter((one) => one !== null).sort((a, b) => a.price - b.price);
+  if (!offers.length) return null;
+  const [best] = offers;
+  const same = all.every((one) => one?.price === best.price && one.months === best.months);
+  return { ...best, same };
+}
+
 export type PlanQuote = {
   amount: number;
   credit: number;

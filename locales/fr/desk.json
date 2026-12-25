@@ -622,5 +622,8 @@
   "tm_no_history": "Rien donné pour l'instant",
   "tm_give_q": "Avez-vous donné {{v1}} à {{v2}} ?",
   "tm_give_text": "Ce sera noté dans l'argent déjà donné.",
-  "tm_example": "Pour une prestation à {{v1}} : {{v2}} pour lui, {{v3}} pour le salon"
+  "tm_example": "Pour une prestation à {{v1}} : {{v2}} pour lui, {{v3}} pour le salon",
+  "plan_offer_same": "Vos {{v1}} premiers mois à {{v2}} par mois",
+  "plan_once": "{{v1}} pour les {{v2}} mois, payés en une fois",
+  "hours_usual": "Semaine habituelle : 09:00 – 19:00, fermé le vendredi"
 }

@@ -27,7 +27,7 @@ import {
   type PlanRow,
 } from "@/features/subscriptions/components/plan-cards";
 import { AllIncluded, WorthIt } from "@/features/subscriptions/components/plan-extras";
-import { daysLeft, introOf } from "@/features/subscriptions/plan-days";
+import { daysLeft, introOf, offerOf } from "@/features/subscriptions/plan-days";
 import { supabase } from "@/integrations/supabase/client";
 import { confirmed } from "@/lib/ask";
 import { useLocale } from "@/lib/i18n";
@@ -116,8 +116,7 @@ function PlanPage() {
   const paid = plans.data.filter((p) => Number(p.monthly_price) > 0);
   const fits = (p: PlanRow) => p.staff_limit === null || usage.staffCount <= p.staff_limit;
   const best = paid.find(fits) ?? null;
-  const offers = firstTime ? paid.flatMap((p) => introOf(p) ?? []) : [];
-  const offer = offers.length ? offers.reduce((a, b) => (b.price < a.price ? b : a)) : null;
+  const offer = firstTime ? offerOf(paid) : null;
   const prices = (services ?? [])
     .map((s) => Number(s.discount_price ?? s.price))
     .filter((price) => price > 0);
@@ -188,7 +187,10 @@ function PlanPage() {
         <div className="text-center">
           <h2 className="text-h1 text-balance">
             {offer
-              ? t("plan_offer_title", { v1: offer.months, v2: money(offer.price, "DZD") })
+              ? t(offer.same ? "plan_offer_same" : "plan_offer_title", {
+                  v1: offer.months,
+                  v2: money(offer.price, "DZD"),
+                })
               : t("plan_title")}
           </h2>
           <p className="mx-auto mt-2 max-w-xl text-pretty text-lg text-muted-foreground">

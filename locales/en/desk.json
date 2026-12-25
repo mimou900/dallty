@@ -622,5 +622,8 @@
   "tm_no_history": "Nothing given yet",
   "tm_give_q": "Did you give {{v1}} to {{v2}}?",
   "tm_give_text": "It will be kept in the list of money given.",
-  "tm_example": "For a service at {{v1}}: {{v2}} for them, {{v3}} for the salon"
+  "tm_example": "For a service at {{v1}}: {{v2}} for them, {{v3}} for the salon",
+  "plan_offer_same": "Your first {{v1}} months at {{v2}} a month",
+  "plan_once": "{{v1}} for the {{v2}} months, paid once",
+  "hours_usual": "Usual week: 09:00 – 19:00, closed on Friday"
 }

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import { User } from "@/components/icons";
-import { introOf } from "@/features/subscriptions/plan-days";
+import { introOf, lessBy } from "@/features/subscriptions/plan-days";
 import { formatMoney } from "@/lib/countries";
 import { useLocale } from "@/lib/i18n";
 import { useTranslation } from "@/lib/i18n/hooks";
@@ -146,11 +146,11 @@ export function PlanCards({
                   <span
                     dir="ltr"
                     className={cn(
-                      "rounded-full px-2.5 py-0.5 font-semibold",
-                      dark ? "bg-white/20" : "bg-pink-soft text-pink-foreground",
+                      "rounded-full px-3.5 py-1 text-xl font-bold",
+                      dark ? "bg-pink-soft text-foreground" : "bg-pink-soft text-pink-foreground",
                     )}
                   >
-                    −{Math.floor((1 - now / monthly) * 100)} %
+                    −{lessBy(now, monthly)} %
                   </span>
                 </p>
               )}
@@ -165,6 +165,11 @@ export function PlanCards({
                     ? t("plan_year_total", { v1: say(yearly, plan) })
                     : t("plan_per_day", { v1: say(Math.ceil(monthly / 30), plan) })}
               </p>
+              {offer && (
+                <p className={quiet}>
+                  {t("plan_once", { v1: say(offer.price * offer.months, plan), v2: offer.months })}
+                </p>
+              )}
             </div>
 
             <div

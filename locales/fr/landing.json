@@ -62,5 +62,10 @@
   "show_clients_sub": "Nouveau, fidèle, souvent absent : vous le savez avant son arrivée.",
   "show_cash": "Espèces",
   "show_online": "En ligne",
-  "plan_try": "Essayer {{v1}} jours gratuits"
+  "plan_try": "Essayer {{v1}} jours gratuits",
+  "save_title": "Économisez {{v1}} % pendant {{v2}} mois",
+  "save_line": "Économisez {{v1}} % : {{v2}} par mois au lieu de {{v3}}",
+  "save_free": "D'abord {{v1}} jours gratuits, sans carte",
+  "save_after": "Ensuite {{v1}} par mois, seulement si vous décidez de continuer",
+  "save_kept": "{{v1}} restent dans votre poche"
 }

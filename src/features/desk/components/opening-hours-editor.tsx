@@ -1,14 +1,9 @@
 import { useState } from "react";
 
 import { Check } from "@/components/icons";
+import { Button } from "@/components/ui/button";
 import { OnOff } from "@/features/desk/components/form-parts";
-import {
-  HoursBar,
-  showSpan,
-  toMinutes,
-  toTime,
-  type Span,
-} from "@/features/desk/components/hours-bar";
+import { HoursPick, toMinutes, toTime, type Span } from "@/features/desk/components/hours-pick";
 import { useDeskDate } from "@/features/desk/desk-date";
 import { useTranslation } from "@/lib/i18n/hooks";
 import { cn } from "@/lib/utils";
@@ -23,14 +18,6 @@ export type Hours = {
 };
 
 export const FRIDAY = 5;
-
-/** What most salons choose: one tap, then slide if it is a little different. */
-const IDEAS = [
-  ["09:00", "18:00"],
-  ["09:00", "19:00"],
-  ["10:00", "20:00"],
-  ["14:00", "22:00"],
-] as const;
 
 export function newWeek(): Hours[] {
   return Array.from({ length: 7 }, (_, weekday) => ({
@@ -60,8 +47,8 @@ const inside = (pause: Span | null | undefined, hours: Span) =>
     : null;
 
 /**
- * Tap the open days, slide the hours. One bar for the whole week, or one for each day when they
- * are not all the same.
+ * Tap the open days, choose the start and the end. Once for the whole week, or for each day when they are not
+ * all the same.
  */
 export function Week({
   week,
@@ -101,11 +88,10 @@ export function Week({
           onChange={(on) => set({ pause: on ? middle(span(day)) : null })}
         />
         {day.pause && (
-          <HoursBar
+          <HoursPick
             name={`${label}, ${t("break")}`}
             value={day.pause}
             within={span(day)}
-            fine
             onChange={(pause) => set({ pause })}
           />
         )}
@@ -149,6 +135,17 @@ export function Week({
             </button>
           ))}
         </div>
+        {open.length === 0 && (
+          <Button
+            type="button"
+            variant="outline"
+            size="lg"
+            className="mt-3 h-auto min-h-14 w-full whitespace-normal py-3"
+            onClick={() => onChange(newWeek())}
+          >
+            {t("hours_usual")}
+          </Button>
+        )}
       </fieldset>
 
       {open.length > 0 && (
@@ -172,30 +169,9 @@ export function Week({
 
           {!apart || open.length === 1 ? (
             <div className="mt-3 rounded-3xl border bg-card p-4">
-              <div className="mb-3 flex flex-wrap gap-2" dir="ltr">
-                {IDEAS.map(([from, to]) => {
-                  const on = model.opens_at === from && model.closes_at === to;
-                  return (
-                    <button
-                      key={from + to}
-                      type="button"
-                      aria-pressed={on}
-                      onClick={() => everyDay(hoursOf(model, { from, to }))}
-                      className={cn(
-                        "press min-h-11 rounded-full border px-4 font-semibold tabular-nums",
-                        on && "border-primary bg-primary text-primary-foreground",
-                      )}
-                    >
-                      {from} – {to}
-                    </button>
-                  );
-                })}
-              </div>
-              <HoursBar
+              <HoursPick
                 name={t("hours_which_hours")}
                 value={span(model)}
-                pause={model.pause}
-                fine
                 onChange={(next) => everyDay(hoursOf(model, next))}
               />
               {pauseOf(model, everyDay, t("hours_all_same"))}
@@ -204,18 +180,12 @@ export function Week({
             <ul className="mt-3 space-y-3">
               {open.map((d) => (
                 <li key={d.weekday} className="rounded-3xl border bg-card p-4">
-                  <div className="flex items-baseline justify-between gap-3">
-                    <span className="text-lg font-semibold first-letter:uppercase">
-                      {name(d.weekday)}
-                    </span>
-                    <bdi dir="ltr" className="font-semibold tabular-nums">
-                      {showSpan(span(d))}
-                    </bdi>
-                  </div>
-                  <HoursBar
+                  <p className="mb-3 text-lg font-semibold first-letter:uppercase">
+                    {name(d.weekday)}
+                  </p>
+                  <HoursPick
                     name={name(d.weekday)}
                     value={span(d)}
-                    pause={d.pause}
                     onChange={(next) => change(d.weekday, hoursOf(d, next))}
                   />
                   {pauseOf(d, (values) => change(d.weekday, values), name(d.weekday))}

@@ -137,12 +137,12 @@ rules, not ours: do not recolour, reword or shrink them.
 
 - Sign-in pages fit on one phone screen: the choice, the field, and "Continue" at the bottom
   (`QuickSignIn page`). Do not add a block there without taking one away.
-- Hours: `HourIdeas` first (usual hours, usual days off), then day by day.
 - A photo that can change always has a "Change photo" button in words, beside "Adjust".
 
 - What must be filled has a red star (`Star`, or `required` on the field). A button is never just
   grey: pressing it goes to the first missing field and says there what is missing (`useMissing`).
-- Hours are day tiles and a bar to slide (`hours-bar.tsx`), never a page of text fields.
+- Hours are day tiles, then a start and an end (`hours-pick.tsx`) chosen from `SelectField`, every half
+  hour. Always 24 hours, never AM and PM: so not the phone's own time field. No slider, no grid. The same for every day unless the owner says otherwise.
 - Leaving a form with changes asks "Save?" (`useUnsaved`). A switch that changes something for
   clients asks yes or no, then acts at once: it has no Save button.
 
@@ -215,6 +215,8 @@ rules, not ours: do not recolour, reword or shrink them.
 
 - **Plans** are drawn by `PlanCards` everywhere (salon page, `/admin/billing`): what differs is the
   number of people. Prices and offers only come from the database.
+- **The first-months offer** is packaged as a reduction: usual price crossed out, "−94 %" (`lessBy`,
+  never rounded up), small price. What is paid at once and the price after are always next to it.
 - **The map** opens around the visitor: them in the middle, their closest salons whole on the
   screen. A place they chose is shown instead. Once they move the map, it is theirs.
 - **Search on a phone**: two cards, What and Where. The open one is large, the other one line.

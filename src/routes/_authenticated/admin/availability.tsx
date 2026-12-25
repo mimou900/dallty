@@ -11,7 +11,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { dayFromKey, dayKey, useDeskDate } from "@/features/desk/desk-date";
 import { useTranslation } from "@/lib/i18n/hooks";
 import { cn } from "@/lib/utils";
-import { HoursBar } from "@/features/desk/components/hours-bar";
+import { HoursPick } from "@/features/desk/components/hours-pick";
 import { Week, type Hours } from "@/features/desk/components/opening-hours-editor";
 import { saveProblem } from "@/features/desk/save-problem";
 import { saveWeek, toWeek, type SavedWeek } from "@/features/desk/week-hours";
@@ -27,7 +27,7 @@ export const Route = createFileRoute("/_authenticated/admin/availability")({
 const OPENING = { starts_at: "09:00", ends_at: "19:00" };
 const hm = (v: string) => v.slice(0, 5);
 
-/** One week on one page: tap the days, slide the hours. It saves by itself. */
+/** One week on one page: tap the days, tap the hours. It saves by itself. */
 function HoursPage() {
   const { staff: staffParam } = Route.useSearch();
   const { t } = useTranslation("desk");
@@ -341,10 +341,9 @@ function DifferentDay({
             ))}
           </div>
           {hours && (
-            <HoursBar
+            <HoursPick
               name={t("special_day")}
               value={{ from: hours.starts_at, to: hours.ends_at }}
-              fine
               onChange={({ from, to }) => setHours({ starts_at: from, ends_at: to })}
             />
           )}

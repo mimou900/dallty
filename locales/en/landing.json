@@ -62,5 +62,10 @@
   "show_clients_sub": "Who is new, who is loyal, who often misses: you know before they arrive.",
   "show_cash": "Cash",
   "show_online": "Online",
-  "plan_try": "Try it free for {{v1}} days"
+  "plan_try": "Try it free for {{v1}} days",
+  "save_title": "Save {{v1}}% for {{v2}} months",
+  "save_line": "Save {{v1}}%: {{v2}} a month instead of {{v3}}",
+  "save_free": "First, {{v1}} days free, no card needed",
+  "save_after": "Then {{v1}} a month, only if you decide to go on",
+  "save_kept": "{{v1}} stay in your pocket"
 }

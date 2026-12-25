@@ -8,6 +8,7 @@ import { PropImage, type PropName } from "@/components/shared/prop-image";
 import { Questions } from "@/components/shared/questions";
 import { ThreeSteps } from "@/components/shared/three-steps";
 import { Button } from "@/components/ui/button";
+import { FirstMonths } from "@/features/business/components/first-months";
 import { DayOnPhone, SalonPreview } from "@/features/business/components/salon-preview";
 import {
   IntervalSwitch,
@@ -15,7 +16,9 @@ import {
   type Interval,
 } from "@/features/subscriptions/components/plan-cards";
 import { AllIncluded } from "@/features/subscriptions/components/plan-extras";
+import { introOf, lessBy } from "@/features/subscriptions/plan-days";
 import { supabase } from "@/integrations/supabase/client";
+import { formatMoney } from "@/lib/countries";
 import { dirFor, useLocale } from "@/lib/i18n";
 import { useTranslation } from "@/lib/i18n/hooks";
 import { cn } from "@/lib/utils";
@@ -54,6 +57,8 @@ const FEATURES: { key: "team" | "money" | "clients" | "page"; prop: PropName; lo
   { key: "page", prop: "opening", look: "bg-lime-subtle md:col-span-2" },
 ];
 
+const BEST = "professional";
+
 /** For salons and professionals: what Dallty does for them, what it costs, how to start. */
 function ForSalons() {
   const { lang } = useLocale();
@@ -62,7 +67,10 @@ function ForSalons() {
   const { plans } = Route.useLoaderData();
   const freeDays = Math.max(0, ...plans.map((p) => p.trial_duration_days));
   const [interval, setInterval] = useState<Interval>("monthly");
-  const trial = freeDays > 0 && t("trial", { v1: freeDays });
+  const deal = plans.find((p) => p.plan_key === BEST) ?? plans[0];
+  const small = deal && introOf(deal);
+  const trial =
+    freeDays > 0 && (small ? t("save_free", { v1: freeDays }) : t("trial", { v1: freeDays }));
 
   return (
     <div dir={dirFor(lang)} className="min-h-dvh overflow-x-clip bg-background">
@@ -115,6 +123,15 @@ function ForSalons() {
           <div>
             <h1 className="text-display max-w-[13ch] text-balance">{t("title")}</h1>
             <p className="mt-4 max-w-lg text-pretty text-lg text-white/90 sm:text-xl">{t("sub")}</p>
+            {small && (
+              <p className="mt-6 inline-block rounded-2xl bg-pink-soft px-4 py-2.5 text-lg font-semibold text-foreground sm:text-xl">
+                {t("save_line", {
+                  v1: lessBy(small.price, deal.monthly_price),
+                  v2: formatMoney(small.price, deal.currency, lang),
+                  v3: formatMoney(deal.monthly_price, deal.currency, lang),
+                })}
+              </p>
+            )}
             <Start trial={trial} proLabel={t("cta_pro")} label={t("cta")} />
           </div>
           <DayOnPhone className="hidden justify-self-center lg:block" />
@@ -122,6 +139,14 @@ function ForSalons() {
       </section>
 
       <main className="mx-auto max-w-7xl space-y-20 px-4 py-14 sm:px-6 sm:py-20 lg:space-y-28">
+        {small && (
+          <FirstMonths plan={deal} intro={small} freeDays={freeDays}>
+            <Button variant="lime" size="lg" className="w-full" asChild>
+              <Link to="/business/signup">{t("cta")}</Link>
+            </Button>
+          </FirstMonths>
+        )}
+
         <SalonPreview />
 
         <section>
@@ -170,7 +195,7 @@ function ForSalons() {
                 plans={plans}
                 interval={interval}
                 intro
-                best="professional"
+                best={BEST}
                 bestLabel={td("plan_best_new")}
               >
                 {(_, isBest) => (
@@ -228,7 +253,7 @@ function Start({ label, proLabel, trial }: { label: string; proLabel?: string; t
           </Button>
         )}
       </div>
-      {trial && <p className="mt-3 font-semibold text-white/90">{trial}</p>}
+      {trial && <p className="mt-4 text-balance text-lg font-semibold">{trial}</p>}
     </div>
   );
 }
