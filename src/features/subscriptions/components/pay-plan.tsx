@@ -88,7 +88,7 @@ export function PayPlan({
           </p>
           {price.intro && (
             <p className="mt-2 text-lg">
-              {t("plan_intro_line", {
+              {t(price.intro.months === 1 ? "plan_intro_one" : "plan_intro_line", {
                 v1: price.intro.months,
                 v2: say(price.intro.price),
                 v3: say(Number(plan.monthly_price)),

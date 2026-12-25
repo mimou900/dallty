@@ -51,6 +51,7 @@ import { searchBusinesses } from "@/features/search/api/marketplace-search.funct
 import { searchProfessionals } from "@/features/search/api/professional-search.functions";
 import { categoryName, getDefaultCountry, useCategories } from "@/lib/reference-data";
 import { DEFAULT_SEARCH, locationPatch, servicePatch } from "@/features/search/search-params";
+import { pageHead } from "@/lib/page-head";
 
 const ResultsMap = lazyMap(() => import("@/features/search/components/results-map"));
 
@@ -134,16 +135,7 @@ export const Route = createFileRoute("/search")({
       return null; // the page fetches again and shows its own error
     }
   },
-  head: () => ({
-    meta: [
-      { title: "Find a salon near you | Dallty" },
-      {
-        name: "description",
-        content:
-          "Browse salons, barbers, nail studios and spas in Algeria by service and wilaya, on a list or a map.",
-      },
-    ],
-  }),
+  head: ({ match }) => pageHead(match, "search"),
   component: SearchPage,
 });
 

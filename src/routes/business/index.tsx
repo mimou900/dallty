@@ -16,17 +16,14 @@ import {
   type Interval,
 } from "@/features/subscriptions/components/plan-cards";
 import { AllIncluded } from "@/features/subscriptions/components/plan-extras";
-import { introOf, lessBy } from "@/features/subscriptions/plan-days";
+import { freeMonthsOf, introOf } from "@/features/subscriptions/plan-days";
 import { supabase } from "@/integrations/supabase/client";
 import { formatMoney } from "@/lib/countries";
 import { dirFor, useLocale } from "@/lib/i18n";
 import { useTranslation } from "@/lib/i18n/hooks";
 import { cn } from "@/lib/utils";
 import { picture } from "@/lib/pictures";
-
-const TITLE = "Dallty for salons: online bookings, calendar and team";
-const DESCRIPTION =
-  "Take bookings day and night, keep your calendar, team and payments on your phone. For salons, barbers and spas in Algeria.";
+import { pageHead } from "@/lib/page-head";
 
 export const Route = createFileRoute("/business/")({
   staleTime: 5 * 60 * 1000,
@@ -39,15 +36,7 @@ export const Route = createFileRoute("/business/")({
       .order("sort_order");
     return { plans: (data ?? []).filter((plan) => plan.monthly_price > 0) };
   },
-  head: () => ({
-    meta: [
-      { title: TITLE },
-      { name: "description", content: DESCRIPTION },
-      { property: "og:title", content: TITLE },
-      { property: "og:description", content: DESCRIPTION },
-      { property: "og:image", content: "https://www.dallty.com/landing/salon.webp" },
-    ],
-  }),
+  head: ({ match }) => pageHead(match, "business"),
   component: ForSalons,
 });
 
@@ -70,8 +59,10 @@ function ForSalons() {
   const [interval, setInterval] = useState<Interval>("monthly");
   const deal = plans.find((p) => p.plan_key === BEST) ?? plans[0];
   const small = deal && introOf(deal);
+  const twoMonths = freeMonthsOf(freeDays) === 2;
   const trial =
-    freeDays > 0 && (small ? t("save_free", { v1: freeDays }) : t("trial", { v1: freeDays }));
+    freeDays > 0 &&
+    (twoMonths ? t("trial_two") : t(small ? "save_free" : "trial", { v1: freeDays }));
 
   return (
     <div dir={dirFor(lang)} className="min-h-dvh overflow-x-clip bg-background">
@@ -123,10 +114,9 @@ function ForSalons() {
             <p className="mt-4 max-w-md text-pretty text-lg text-white/90 sm:text-xl">{t("sub")}</p>
             {small && (
               <p className="mt-6 inline-block rounded-2xl bg-pink-soft px-4 py-2.5 text-lg font-semibold text-foreground sm:text-xl">
-                {t("save_line", {
-                  v1: lessBy(small.price, deal.monthly_price),
+                {t(twoMonths ? "deal_line_two" : "deal_line", {
+                  v1: freeDays,
                   v2: formatMoney(small.price, deal.currency, lang),
-                  v3: formatMoney(deal.monthly_price, deal.currency, lang),
                 })}
               </p>
             )}
@@ -198,7 +188,11 @@ function ForSalons() {
                 {(_, isBest) => (
                   <Button variant={isBest ? "lime" : "outline"} size="lg" asChild>
                     <Link to="/business/signup">
-                      {freeDays > 0 ? t("plan_try", { v1: freeDays }) : t("cta")}
+                      {twoMonths
+                        ? t("plan_try_two")
+                        : freeDays > 0
+                          ? t("plan_try", { v1: freeDays })
+                          : t("cta")}
                     </Link>
                   </Button>
                 )}

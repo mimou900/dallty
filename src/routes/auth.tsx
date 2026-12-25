@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { SimplePage } from "@/components/shared/simple-page";
 import { SignInFlow } from "@/features/auth/components/sign-in-flow";
 import { useTranslation } from "@/lib/i18n/hooks";
+import { pageHead } from "@/lib/page-head";
 
 type AuthSearch = {
   next?: string;
@@ -18,20 +19,7 @@ export const Route = createFileRoute("/auth")({
     mode: s.mode === "signin" || s.mode === "signup" ? s.mode : undefined,
     email: typeof s.email === "string" ? s.email.trim().slice(0, 255) : undefined,
   }),
-  head: () => ({
-    meta: [
-      { title: "Sign in to Dallty" },
-      {
-        name: "description",
-        content:
-          "Continue with your phone, email, Google or Apple account to book with Dallty in seconds.",
-      },
-      { property: "og:title", content: "Sign in to Dallty" },
-      { property: "og:description", content: "Book salons, barbers, nails and spa in seconds." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  head: ({ match }) => pageHead(match, "auth"),
   component: AuthPage,
 });
 

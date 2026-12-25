@@ -32,7 +32,7 @@ import {
 import { GlobalCommand } from "@/features/desk/components/command-palette";
 import { useDeskDate } from "@/features/desk/desk-date";
 import { getMySubscription } from "@/features/subscriptions/api/subscription.functions";
-import { daysLeft, planIsOver } from "@/features/subscriptions/plan-days";
+import { daysLeft, planIsOver, roomOf } from "@/features/subscriptions/plan-days";
 
 const MENU_TITLES: Record<string, NamespaceKeyMap["desk"]> = {
   section_today: "menu_day",
@@ -482,6 +482,16 @@ function PlanBanner({ businessId }: { businessId: string }) {
     retry: false,
   });
   const sub = data?.subscription;
+  const room = data?.online ? roomOf(data.online) : null;
+  if (room === "near" || room === "full")
+    return (
+      <Notice
+        text={t(room === "full" ? "online_full" : "online_near", {
+          v1: data!.online!.used,
+          v2: data!.online!.allowed ?? 0,
+        })}
+      />
+    );
   if (!sub?.current_period_end) return null;
   const state = { ...sub, plan: sub.subscription_plans };
   const left = daysLeft(sub);
@@ -491,14 +501,23 @@ function PlanBanner({ businessId }: { businessId: string }) {
     Date.parse(sub.current_period_end) + (state.plan?.grace_period_days ?? 0) * 86_400_000,
   );
   return (
-    <div className="mx-auto mb-6 max-w-2xl rounded-2xl bg-wait p-4 text-wait-foreground">
-      <p className="font-semibold">
-        {over
+    <Notice
+      text={
+        over
           ? t("plan_banner_over")
           : left > 0
             ? t("plan_banner_left", { v1: show.day(sub.current_period_end) })
-            : t("plan_banner_late", { v1: show.day(lastDay) })}
-      </p>
+            : t("plan_banner_late", { v1: show.day(lastDay) })
+      }
+    />
+  );
+}
+
+function Notice({ text }: { text: string }) {
+  const { t } = useTranslation("desk");
+  return (
+    <div className="mx-auto mb-6 max-w-2xl rounded-2xl bg-wait p-4 text-wait-foreground">
+      <p className="font-semibold">{text}</p>
       <Button asChild variant="lime" size="lg" className="mt-3 w-full">
         <Link to="/admin/billing">{t("plan_banner_go")}</Link>
       </Button>

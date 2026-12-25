@@ -7,6 +7,10 @@ import { weeklyRun } from "@/features/payments/server/payout-runs.server";
 import { emailTeam, teamLink } from "@/features/platform/server/team.server";
 import { daysLeft } from "@/features/subscriptions/plan-days";
 import { settleTopup } from "@/features/subscriptions/server/balance.server";
+import {
+  readOnlineBookings,
+  tellAboutLimit,
+} from "@/features/subscriptions/server/online-limit.server";
 import { settlePlanBill } from "@/features/subscriptions/server/plan-bills.server";
 
 /** The email about the weekly payment, again every day until it is paid. */
@@ -45,7 +49,7 @@ async function topups(db: Db) {
   }
 }
 
-/** Three days before a plan ends, and on the day. */
+/** A week and three days before a plan ends, and on the day. */
 async function planReminders(db: Db) {
   const day = 86_400_000;
   const { data, error } = await db
@@ -57,12 +61,12 @@ async function planReminders(db: Db) {
     .in("status", ["trialing", "active", "past_due", "expired"])
     .eq("cancel_at_period_end", false)
     .gte("current_period_end", new Date(Date.now() - day).toISOString())
-    .lte("current_period_end", new Date(Date.now() + 4 * day).toISOString());
+    .lte("current_period_end", new Date(Date.now() + 8 * day).toISOString());
   if (error) throw new Error(error.message);
   for (const sub of data) {
     const left = daysLeft(sub);
     const salon = sub.businesses;
-    if ((left !== 3 && left !== 0) || !sub.current_period_end) continue;
+    if ((left !== 7 && left !== 3 && left !== 0) || !sub.current_period_end) continue;
     if (!salon?.business_email || !salon.owner_id) continue;
     if (!Number(sub.subscription_plans?.monthly_price)) continue;
     const lang = await userLang(db, salon.owner_id);
@@ -73,6 +77,7 @@ async function planReminders(db: Db) {
         lang,
         vars: {
           business: salon.name,
+          left: left ?? 0,
           day: formatInTimezone(
             sub.current_period_end,
             salon.timezone,
@@ -87,6 +92,20 @@ async function planReminders(db: Db) {
   }
 }
 
+/** Salons in their free months that used most of this month's online bookings. */
+async function onlineLimits(db: Db) {
+  const { data, error } = await db
+    .from("business_subscriptions")
+    .select("business_id")
+    .eq("status", "trialing")
+    .gte("current_period_end", new Date().toISOString());
+  if (error) throw new Error(error.message);
+  for (const { business_id: id } of data) {
+    const online = await readOnlineBookings(db, id);
+    if (online) await tellAboutLimit(db, id, online);
+  }
+}
+
 async function forgetPauses(db: Db) {
   const before = new Date(Date.now() - 60 * 86_400_000).toISOString();
   await db.from("booking_pauses").delete().lt("created_at", before);
@@ -98,6 +117,7 @@ export async function runDailyJobs(db: Db) {
     topups,
     payouts,
     planReminders,
+    onlineLimits,
     forgetPauses,
     emails: processNotificationOutbox,
   };

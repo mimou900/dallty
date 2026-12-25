@@ -213,7 +213,7 @@
   },
   "plan_ending": {
     "subject": "Votre abonnement Dallty se termine {{day}}",
-    "heading": "Plus que 3 jours",
+    "heading": "Plus que {{left}} jours",
     "body": "L'abonnement de {{business}} se termine {{day}}. En payant maintenant, vous gardez les jours restants.",
     "cta": "Choisir mon abonnement"
   },
@@ -235,5 +235,17 @@
     "body": "L'argent de {{business}} va maintenant sur le compte {{detail}}.",
     "cta": "Voir mon argent",
     "note": "Ce n'était pas vous ? Ouvrez votre compte et changez votre mot de passe maintenant."
+  },
+  "plan_limit_near": {
+    "subject": "{{business}} : {{used}} réservations en ligne sur {{allowed}}",
+    "heading": "Les clients vous réservent",
+    "body": "{{business}} a utilisé {{used}} de ses {{allowed}} réservations en ligne gratuites du mois. Payez un abonnement maintenant et il n'y a plus de limite. Vos jours gratuits restent à vous.",
+    "cta": "Choisir mon abonnement"
+  },
+  "plan_limit_full": {
+    "subject": "{{business}} ne prend plus de réservations en ligne ce mois-ci",
+    "heading": "Vos {{allowed}} réservations en ligne sont utilisées",
+    "body": "Les clients ne peuvent plus réserver {{business}} en ligne ce mois-ci. Payez un abonnement et ils le pourront tout de suite, sans limite. Vos jours gratuits restent à vous.",
+    "cta": "Choisir mon abonnement"
   }
 }

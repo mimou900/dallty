@@ -113,7 +113,8 @@
     "error_paused": "Vous ne pouvez pas réserver en ligne pendant quelques jours. Vous pouvez toujours appeler le salon.",
     "taking": "Nous gardons ce créneau pour vous",
     "error_deposit": "Un acompte est demandé pour réserver ce mois-ci.",
-    "error_moves": "Vous avez déjà changé vos rendez-vous plusieurs fois. Vous pourrez en déplacer un plus tard, ou l'annuler."
+    "error_moves": "Vous avez déjà changé vos rendez-vous plusieurs fois. Vous pourrez en déplacer un plus tard, ou l'annuler.",
+    "error_business_full": "Ce salon ne prend plus de réservations en ligne ce mois-ci. Appelez-le ou choisissez-en un autre."
   },
   "customer_status": {
     "confirmed": "Confirmé",

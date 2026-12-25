@@ -19,28 +19,13 @@ import { proParam } from "@/features/business/public-profile";
 import { Star } from "@/components/icons";
 import { DEFAULT_SEARCH } from "@/features/search/search-params";
 import { picture } from "@/lib/pictures";
+import { pageHead } from "@/lib/page-head";
 
 // Intentionally NOT nested under `_authenticated` — a signed-out visitor
 // sees this page's own logged-out state instead of being redirected
 // straight to `/auth` (see LoggedOutCard's doc comment).
 export const Route = createFileRoute("/favorites")({
-  head: () => ({
-    meta: [
-      { title: "Saved salons | Dallty" },
-      {
-        name: "description",
-        content:
-          "All the salons, specialists and services you've saved on Dallty, plus the places you viewed recently.",
-      },
-      { property: "og:title", content: "Saved salons | Dallty" },
-      {
-        property: "og:description",
-        content: "Your saved salons, specialists and services on Dallty.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  head: ({ match }) => pageHead(match, "favorites", { hidden: true }),
   component: FavoritesPage,
 });
 

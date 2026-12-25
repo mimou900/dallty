@@ -12,6 +12,7 @@ import { ActionBar } from "@/components/ui/action-bar";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useTranslation } from "@/lib/i18n/hooks";
+import { pageHead } from "@/lib/page-head";
 
 export const Route = createFileRoute("/staff/signup")({
   ssr: false,
@@ -19,16 +20,7 @@ export const Route = createFileRoute("/staff/signup")({
   validateSearch: (s: Record<string, unknown>): { salon?: string } => ({
     salon: typeof s.salon === "string" && /^[0-9a-f-]{36}$/i.test(s.salon) ? s.salon : undefined,
   }),
-  head: () => ({
-    meta: [
-      { title: "Join your salon — Dallty" },
-      { name: "description", content: "See your appointments and your hours on Dallty." },
-      { property: "og:title", content: "Join your salon — Dallty" },
-      { property: "og:description", content: "See your appointments and your hours on Dallty." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-    ],
-  }),
+  head: ({ match }) => pageHead(match, "staff_signup"),
   component: JoinPage,
 });
 

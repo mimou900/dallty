@@ -444,3 +444,16 @@ adding a person from the browser, and the services inside a booking. Run after `
 **Data migration:** The offer (150 DA a month for three months, every plan), and the Arabic names of the plans.
 **Rollback considerations:** The site works without all of it (`notThereYet`). Keep `balance_topups`
 once an owner has paid into it.
+
+### `20260910000000_two_free_months.sql`
+
+**Purpose:** The offer for new salons becomes two free months, then one month at 450 DA, paid only
+once the free months end. Until its first payment a salon takes 100 online bookings a month.
+**Affected:** `subscription_plans` (+ `trial_booking_limit`; new trial, intro and booking values),
+`bookings` (+ `is_online`, set by a trigger on held times: what the salon adds itself is not
+counted), `business_subscriptions` and `businesses.trial_ends_at` of salons that never paid. New:
+`salon_online_bookings()` (service role only), `start_free_months()` (a listed salon that gets its
+owner starts its free months that day).
+**Data migration:** Salons that never paid get 60 days counted from the day they joined. Runs once,
+only while the earlier 150 DA × 3 offer is still set, so values changed later are kept.
+**Rollback considerations:** Setting `trial_booking_limit` to null lifts the limit at once.

@@ -1,0 +1,54 @@
+{
+  "home": {
+    "title": "Dallty: book salons, barbers and spas in Algeria",
+    "text": "Find a salon, barber, nail studio or spa near you, see the free times and book online."
+  },
+  "business": {
+    "title": "Dallty for salons: online bookings, calendar and team",
+    "text": "Take bookings day and night, keep your calendar, team and payments on your phone. For salons, barbers and spas in Algeria."
+  },
+  "search": {
+    "title": "Find a salon near you",
+    "text": "Browse salons, barbers, nail studios and spas in Algeria by service and wilaya, on a list or a map."
+  },
+  "favorites": {
+    "title": "Saved salons",
+    "text": "The salons and services you saved on Dallty, and the ones you looked at recently."
+  },
+  "bookings": {
+    "title": "Your bookings",
+    "text": "Your next appointments on Dallty: see them, move them or cancel them."
+  },
+  "auth": {
+    "title": "Sign in",
+    "text": "Sign in to book with Dallty in seconds."
+  },
+  "business_login": {
+    "title": "Sign in for salons",
+    "text": "For salon owners and the people who work in a salon."
+  },
+  "business_signup": {
+    "title": "Open your salon on Dallty",
+    "text": "Your salon, your services and your bookings on Dallty."
+  },
+  "staff_signup": {
+    "title": "Join your salon",
+    "text": "See your appointments and your hours on Dallty."
+  },
+  "reset": {
+    "title": "Set a new password",
+    "text": "Choose a new password for your Dallty account."
+  },
+  "verify": {
+    "title": "Enter your code",
+    "text": "Enter the code you received to continue."
+  },
+  "privacy": {
+    "title": "Privacy policy",
+    "text": "How Dallty collects, uses and protects your personal information."
+  },
+  "terms": {
+    "title": "Terms of use",
+    "text": "The terms that apply when you use Dallty."
+  }
+}

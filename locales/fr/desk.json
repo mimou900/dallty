@@ -582,7 +582,7 @@
   "plan_worth_sub": "Calculé avec vos propres prix, {{v1}} en moyenne. Tous les autres sont pour vous.",
   "plan_q": "Bon à savoir",
   "plan_q1": "L'argent est-il pris tout seul ?",
-  "plan_q1_a": "Non. Vous payez quand vous le décidez. Nous vous écrivons 3 jours avant la fin.",
+  "plan_q1_a": "Non. Vous payez quand vous le décidez. Nous vous écrivons 7 jours et 3 jours avant la fin.",
   "plan_q2": "Que deviennent mes jours gratuits ?",
   "plan_q2_a": "Vous les gardez. Ce que vous payez aujourd'hui commence quand ils finissent.",
   "plan_q3": "Puis-je changer plus tard ?",
@@ -625,5 +625,12 @@
   "tm_example": "Pour une prestation à {{v1}} : {{v2}} pour lui, {{v3}} pour le salon",
   "plan_offer_same": "Vos {{v1}} premiers mois à {{v2}} par mois",
   "plan_once": "{{v1}} pour les {{v2}} mois, payés en une fois",
-  "hours_usual": "Semaine habituelle : 09:00 – 19:00, fermé le vendredi"
+  "hours_usual": "Semaine habituelle : 09:00 – 19:00, fermé le vendredi",
+  "plan_offer_one": "Un mois à {{v2}} après vos jours gratuits",
+  "plan_then_one": "pendant un mois, puis {{v2}} par mois",
+  "plan_intro_one": "Un mois à {{v2}}. Ensuite {{v3}} par mois, seulement si vous décidez de payer.",
+  "online_used": "{{v1}} réservations en ligne sur {{v2}} ce mois-ci",
+  "online_sub": "Celles que vous ajoutez vous-même ne comptent pas. Plus de limite dès que vous payez, et vos jours gratuits restent.",
+  "online_near": "{{v1}} de vos {{v2}} réservations en ligne du mois sont utilisées. Payez un abonnement pour ne plus avoir de limite. Vos jours gratuits restent.",
+  "online_full": "Vous avez atteint vos {{v2}} réservations en ligne du mois. Les clients pourront réserver le mois prochain, ou dès que vous payez un abonnement."
 }

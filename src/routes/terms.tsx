@@ -1,16 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { pageHead } from "@/lib/page-head";
 
 export const Route = createFileRoute("/terms")({
-  head: () => ({
-    meta: [
-      { title: "Terms of Use — Dallty" },
-      {
-        name: "description",
-        content: "The terms that govern your use of Dallty's booking platform.",
-      },
-      { name: "robots", content: "index, follow" },
-    ],
-  }),
+  head: ({ match }) => pageHead(match, "terms"),
   component: TermsPage,
 });
 

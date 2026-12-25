@@ -20,7 +20,7 @@ export const NAMESPACES = {
   platform: { status: "active" },
 
   emails: { status: "active" },
-  metadata: { status: "reserved", plannedFor: "International SEO" },
+  metadata: { status: "active" },
 } as const satisfies Record<string, { status: "active" | "reserved"; plannedFor?: string }>;
 
 export type NamespaceName = keyof typeof NAMESPACES;

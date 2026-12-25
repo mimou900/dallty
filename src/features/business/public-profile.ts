@@ -1,6 +1,5 @@
 import type { Lang } from "@/lib/dallty-content";
-
-const SITE_URL = "https://dallty.com";
+import { SITE_URL } from "@/lib/page-head";
 
 /** Readable part of a professional's link. Arabic-only names have no safe
  *  Latin spelling, so those links just start with "pro". */

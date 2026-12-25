@@ -582,7 +582,7 @@
   "plan_worth_sub": "Counted with your own prices, {{v1}} on average. All the others are for you.",
   "plan_q": "Good to know",
   "plan_q1": "Is money taken by itself?",
-  "plan_q1_a": "No. You pay when you decide. We write to you 3 days before the end.",
+  "plan_q1_a": "No. You pay when you decide. We write to you 7 days and 3 days before the end.",
   "plan_q2": "What happens to my free days?",
   "plan_q2_a": "You keep them. What you pay today starts when they end.",
   "plan_q3": "Can I change later?",
@@ -625,5 +625,12 @@
   "tm_example": "For a service at {{v1}}: {{v2}} for them, {{v3}} for the salon",
   "plan_offer_same": "Your first {{v1}} months at {{v2}} a month",
   "plan_once": "{{v1}} for the {{v2}} months, paid once",
-  "hours_usual": "Usual week: 09:00 – 19:00, closed on Friday"
+  "hours_usual": "Usual week: 09:00 – 19:00, closed on Friday",
+  "plan_offer_one": "One month at {{v2}} after your free days",
+  "plan_then_one": "for one month, then {{v2}} per month",
+  "plan_intro_one": "One month at {{v2}}. Then {{v3}} per month, only if you decide to pay again.",
+  "online_used": "{{v1}} of {{v2}} online bookings this month",
+  "online_sub": "The ones you add yourself are not counted. No limit once you pay a plan, and your free days stay.",
+  "online_near": "{{v1}} of your {{v2}} online bookings this month are used. Pay a plan to have no limit. Your free days stay.",
+  "online_full": "You reached your {{v2}} online bookings this month. Clients can book online again next month, or as soon as you pay a plan."
 }

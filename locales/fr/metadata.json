@@ -1,0 +1,54 @@
+{
+  "home": {
+    "title": "Dallty : réservez salons, barbiers et spas en Algérie",
+    "text": "Trouvez un salon, un barbier, une onglerie ou un spa près de vous, voyez les heures libres et réservez en ligne."
+  },
+  "business": {
+    "title": "Dallty pour les salons : réservations en ligne, calendrier et équipe",
+    "text": "Recevez des réservations jour et nuit, gardez votre calendrier, votre équipe et vos paiements sur votre téléphone. Pour les salons, barbiers et spas en Algérie."
+  },
+  "search": {
+    "title": "Trouvez un salon près de vous",
+    "text": "Parcourez les salons, barbiers, ongleries et spas d'Algérie par prestation et par wilaya, en liste ou sur une carte."
+  },
+  "favorites": {
+    "title": "Salons enregistrés",
+    "text": "Les salons et prestations que vous avez enregistrés sur Dallty, et ceux que vous avez vus récemment."
+  },
+  "bookings": {
+    "title": "Vos rendez-vous",
+    "text": "Vos prochains rendez-vous sur Dallty : consultez-les, déplacez-les ou annulez-les."
+  },
+  "auth": {
+    "title": "Se connecter",
+    "text": "Connectez-vous pour réserver avec Dallty en quelques secondes."
+  },
+  "business_login": {
+    "title": "Connexion des salons",
+    "text": "Pour les propriétaires de salon et les personnes qui y travaillent."
+  },
+  "business_signup": {
+    "title": "Ouvrez votre salon sur Dallty",
+    "text": "Votre salon, vos prestations et vos réservations sur Dallty."
+  },
+  "staff_signup": {
+    "title": "Rejoignez votre salon",
+    "text": "Voyez vos rendez-vous et vos horaires sur Dallty."
+  },
+  "reset": {
+    "title": "Nouveau mot de passe",
+    "text": "Choisissez un nouveau mot de passe pour votre compte Dallty."
+  },
+  "verify": {
+    "title": "Entrez votre code",
+    "text": "Entrez le code reçu pour continuer."
+  },
+  "privacy": {
+    "title": "Politique de confidentialité",
+    "text": "Comment Dallty recueille, utilise et protège vos informations personnelles."
+  },
+  "terms": {
+    "title": "Conditions d'utilisation",
+    "text": "Les conditions qui s'appliquent quand vous utilisez Dallty."
+  }
+}

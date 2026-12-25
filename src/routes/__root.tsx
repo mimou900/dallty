@@ -41,6 +41,7 @@ import { ACTIVE_NAMESPACES } from "@/lib/i18n/namespaces";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "@/lib/i18n/hooks";
+import { SITE_URL } from "@/lib/page-head";
 
 /** Per-language snapshot of already-fetched namespace data, carried from SSR's
  *  `beforeLoad` down to the client via route context — see the comment on
@@ -195,8 +196,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { title: "Dallty: book salons, barbers and spas" },
       {
         name: "description",
-        content:
-          "Book salons, barbers, nails and spa across the Arab world in under a minute with Dallty.",
+        content: "Book salons, barbers, nails and spa in Algeria in under a minute with Dallty.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -225,8 +225,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   notFoundComponent: NotFoundComponent,
   errorComponent: ErrorComponent,
 });
-
-const SITE_URL = "https://dallty.com";
 
 function RootShell({ children }: { children: ReactNode }) {
   const { pathname, searchStr } = useRouterState({

@@ -17,6 +17,8 @@ export type PlanRow = {
   staff_limit: number | null;
   intro_price?: number | null;
   intro_months?: number | null;
+  /** Online bookings a month until the first payment. */
+  trial_booking_limit?: number | null;
 };
 
 export type Interval = "monthly" | "yearly";
@@ -160,12 +162,15 @@ export function PlanCards({
               </p>
               <p className={cn("mt-1", quiet)}>
                 {offer
-                  ? t("plan_then", { v1: offer.months, v2: say(monthly, plan) })
+                  ? t(offer.months === 1 ? "plan_then_one" : "plan_then", {
+                      v1: offer.months,
+                      v2: say(monthly, plan),
+                    })
                   : interval === "yearly"
                     ? t("plan_year_total", { v1: say(yearly, plan) })
                     : t("plan_per_day", { v1: say(Math.ceil(monthly / 30), plan) })}
               </p>
-              {offer && (
+              {offer && offer.months > 1 && (
                 <p className={quiet}>
                   {t("plan_once", { v1: say(offer.price * offer.months, plan), v2: offer.months })}
                 </p>

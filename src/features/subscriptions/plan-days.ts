@@ -47,6 +47,18 @@ export function introOf(plan: {
   return price > 0 && months > 0 ? { price, months } : null;
 }
 
+/** Free days said in months when they are whole months. */
+export const freeMonthsOf = (days: number) => (days > 0 && days % 30 === 0 ? days / 30 : null);
+
+export type OnlineBookings = { used: number; allowed: number | null };
+
+/** How much of its online bookings a salon has left this month. Null when there is no limit. */
+export function roomOf({ used, allowed }: OnlineBookings): "free" | "near" | "full" | null {
+  if (allowed === null) return null;
+  if (used >= allowed) return "full";
+  return used >= allowed * 0.8 ? "near" : "free";
+}
+
 /** "−94 %": never rounded up, so it never says more than what is saved. */
 export const lessBy = (now: number, usual: number) => Math.floor((1 - now / usual) * 100);
 

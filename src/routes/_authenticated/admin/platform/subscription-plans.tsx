@@ -39,6 +39,9 @@ type PlanRow = {
   staff_limit: number | null;
   branch_limit: number | null;
   monthly_booking_limit: number | null;
+  trial_booking_limit?: number | null;
+  intro_price?: number | null;
+  intro_months?: number | null;
   customer_limit: number | null;
   advertising_eligible: boolean;
   is_active: boolean;
@@ -69,6 +72,10 @@ function PlanEditor({ plan, onSaved }: { plan: PlanRow; onSaved: () => void }) {
           staffLimit: form.staff_limit,
           branchLimit: form.branch_limit,
           monthlyBookingLimit: form.monthly_booking_limit,
+          // Unknown until the database has them: then they are left alone.
+          trialBookingLimit: form.trial_booking_limit,
+          introPrice: form.intro_price,
+          introMonths: form.intro_months,
           customerLimit: form.customer_limit,
           advertisingEligible: form.advertising_eligible,
           isActive: form.is_active,
@@ -194,7 +201,7 @@ function PlanEditor({ plan, onSaved }: { plan: PlanRow; onSaved: () => void }) {
           />
         </label>
         <label className="text-xs font-bold">
-          Monthly booking limit
+          Online bookings a month once paid (blank = unlimited)
           <input
             className={field}
             type="number"
@@ -203,6 +210,24 @@ function PlanEditor({ plan, onSaved }: { plan: PlanRow; onSaved: () => void }) {
             onChange={(e) => setForm({ ...form, monthly_booking_limit: numOrNull(e.target.value) })}
           />
         </label>
+        {(
+          [
+            ["trial_booking_limit", "Online bookings a month before the first payment"],
+            ["intro_price", "First price per month (blank = none)"],
+            ["intro_months", "Months at the first price"],
+          ] as const
+        ).map(([key, label]) => (
+          <label key={key} className="text-xs font-bold">
+            {label}
+            <input
+              className={field}
+              type="number"
+              min={1}
+              value={form[key] ?? ""}
+              onChange={(e) => setForm({ ...form, [key]: numOrNull(e.target.value) })}
+            />
+          </label>
+        ))}
         <label className="text-xs font-bold">
           Customer limit
           <input

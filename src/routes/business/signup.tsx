@@ -36,6 +36,7 @@ import {
 } from "@/lib/reference-data";
 import { uploadAndSign } from "@/lib/storage";
 import { cn } from "@/lib/utils";
+import { pageHead } from "@/lib/page-head";
 
 const MapPinPicker = lazyMap(() => import("@/features/desk/components/map-pin-picker"));
 
@@ -44,19 +45,7 @@ export const Route = createFileRoute("/business/signup")({
   validateSearch: (s: Record<string, unknown>): { step?: number } => ({
     step: Number.isInteger(s.step) && Number(s.step) > 1 ? Number(s.step) : undefined,
   }),
-  head: () => ({
-    meta: [
-      { title: "Open your salon on Dallty" },
-      { name: "description", content: "Your salon, your services and your bookings on Dallty." },
-      { property: "og:title", content: "Open your salon on Dallty" },
-      {
-        property: "og:description",
-        content: "Your salon, your services and your bookings on Dallty.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-    ],
-  }),
+  head: ({ match }) => pageHead(match, "business_signup"),
   component: NewSalonPage,
 });
 

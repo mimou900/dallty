@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Bell, CalendarDays, ChartBar, Check, Users } from "@/components/icons";
 import { formatMoney } from "@/lib/countries";
@@ -19,7 +19,6 @@ const TOPICS = [
   { key: "money", icon: ChartBar },
   { key: "clients", icon: Users },
 ] as const;
-type Topic = (typeof TOPICS)[number]["key"];
 
 function Phone({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
@@ -188,56 +187,118 @@ function Clients() {
 
 const SCREENS = { new: NewBooking, today: Day, money: Money, clients: Clients };
 
-/** What an owner gets, shown on the phone they will hold: tap a line, see its screen. */
+/**
+ * What an owner gets, shown on the phone they will hold. The card stays in place while the page
+ * scrolls past it, and each stretch of scrolling shows the next screen: nobody has to tap. A tap
+ * scrolls to that stretch, so the page and the phone always agree.
+ */
 export function SalonPreview() {
   const { t } = useTranslation("landing");
-  const [topic, setTopic] = useState<Topic>("new");
-  const Screen = SCREENS[topic];
+  const [step, setStep] = useState(0);
+  const stretches = useRef<HTMLDivElement>(null);
+  const Screen = SCREENS[TOPICS[step].key];
+
+  useEffect(() => {
+    const parts = [...(stretches.current?.children ?? [])];
+    // The one crossing the middle of the screen.
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const here = entries.find((entry) => entry.isIntersecting);
+        if (here) setStep(parts.indexOf(here.target));
+      },
+      { rootMargin: "-50% 0px -50% 0px" },
+    );
+    parts.forEach((part) => observer.observe(part));
+    return () => observer.disconnect();
+  }, []);
+
+  const go = (i: number) =>
+    stretches.current?.children[i].scrollIntoView({
+      block: "center",
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+    });
+
   return (
-    <section className="grid items-center gap-8 overflow-hidden rounded-4xl bg-primary px-4 pt-8 text-primary-foreground sm:px-10 lg:grid-cols-[1.2fr_1fr] lg:pt-10">
-      <div className="lg:pb-10">
-        <h2 className="text-h1 max-w-[16ch] text-balance px-2 sm:px-0">{t("show_title")}</h2>
-        <ul className="mt-5 space-y-2">
-          {TOPICS.map(({ key, icon: Icon }) => {
-            const on = topic === key;
-            return (
-              <li key={key}>
-                <button
-                  type="button"
-                  aria-expanded={on}
-                  onClick={() => setTopic(key)}
-                  className={cn(
-                    "flex min-h-16 w-full items-center gap-4 rounded-3xl p-3 text-start transition-colors",
-                    on ? "bg-white text-foreground" : "hover:bg-white/10",
-                  )}
-                >
-                  <span
+    <section className="relative h-[280svh] lg:h-[300svh]">
+      <div
+        ref={stretches}
+        aria-hidden
+        className="absolute inset-x-0 inset-y-[50svh] grid grid-rows-4"
+      >
+        {TOPICS.map(({ key }) => (
+          <div key={key} />
+        ))}
+      </div>
+
+      <div className="sticky top-[max(0.75rem,calc(50svh-22rem))] flex h-[min(calc(100svh-1.5rem),44rem)] flex-col gap-5 overflow-hidden rounded-4xl bg-primary px-4 pt-6 text-primary-foreground sm:px-10 lg:grid lg:grid-cols-[1.2fr_1fr] lg:gap-8 lg:pt-0">
+        <div className="lg:self-center">
+          <h2 className="text-h1 max-w-[16ch] text-balance px-2 sm:px-0">{t("show_title")}</h2>
+          <ul className="mt-4 grid lg:mt-5 lg:gap-2">
+            {TOPICS.map(({ key, icon: Icon }, i) => {
+              const on = step === i;
+              return (
+                // On a phone the lines share one place, as high as the longest: nothing below moves.
+                <li key={key} className={cn("max-lg:[grid-area:1/1]", !on && "max-lg:invisible")}>
+                  <button
+                    type="button"
+                    aria-current={on ? "step" : undefined}
+                    onClick={() => go(i)}
                     className={cn(
-                      "grid size-12 shrink-0 place-items-center rounded-2xl",
-                      on ? "bg-primary text-primary-foreground" : "bg-white/15",
+                      "flex w-full items-center gap-4 rounded-3xl p-3 text-start transition-colors duration-300",
+                      on ? "bg-white text-foreground" : "hover:bg-white/10",
                     )}
                   >
-                    <Icon aria-hidden className="size-6" />
-                  </span>
-                  <span>
-                    <span className="block text-lg font-semibold leading-tight">
-                      {t(`show_${key}`)}
+                    <span
+                      className={cn(
+                        "grid size-12 shrink-0 place-items-center rounded-2xl transition-colors duration-300",
+                        on ? "bg-primary text-primary-foreground" : "bg-white/15",
+                      )}
+                    >
+                      <Icon aria-hidden className="size-6" />
                     </span>
-                    {on && <span className="mt-1 block text-pretty">{t(`show_${key}_sub`)}</span>}
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
-      <div className="relative -mb-10 justify-self-center lg:-mb-16">
-        <Phone key={topic}>
-          <Screen />
-        </Phone>
-        <span className="absolute -end-3 -top-3 rounded-full bg-white px-3 py-1 text-sm font-semibold text-foreground shadow-soft">
-          {t("show_example")}
-        </span>
+                    <span>
+                      <span className="block text-lg font-semibold leading-tight">
+                        {t(`show_${key}`)}
+                      </span>
+                      <span className="mt-1 block text-pretty">{t(`show_${key}_sub`)}</span>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          {/* On a phone only one line is shown: these say how many there are. */}
+          <div className="mt-3 flex gap-2 px-2 lg:hidden">
+            {TOPICS.map(({ key }, i) => (
+              <button
+                key={key}
+                type="button"
+                aria-label={t(`show_${key}`)}
+                aria-current={step === i ? "step" : undefined}
+                onClick={() => go(i)}
+                className="flex min-h-11 flex-1 items-center"
+              >
+                <span
+                  className={cn(
+                    "h-1.5 w-full rounded-full transition-colors duration-300",
+                    i <= step ? "bg-lime" : "bg-white/25",
+                  )}
+                />
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="relative min-h-0 flex-1 self-center lg:flex-none lg:self-end lg:justify-self-center">
+          <Phone>
+            <div key={step}>
+              <Screen />
+            </div>
+          </Phone>
+          <span className="absolute -end-3 -top-3 rounded-full bg-white px-3 py-1 text-sm font-semibold text-foreground shadow-soft">
+            {t("show_example")}
+          </span>
+        </div>
       </div>
     </section>
   );

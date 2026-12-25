@@ -27,7 +27,13 @@ import {
   type PlanRow,
 } from "@/features/subscriptions/components/plan-cards";
 import { AllIncluded, WorthIt } from "@/features/subscriptions/components/plan-extras";
-import { daysLeft, introOf, offerOf } from "@/features/subscriptions/plan-days";
+import {
+  daysLeft,
+  introOf,
+  offerOf,
+  roomOf,
+  type OnlineBookings,
+} from "@/features/subscriptions/plan-days";
 import { supabase } from "@/integrations/supabase/client";
 import { confirmed } from "@/lib/ask";
 import { useLocale } from "@/lib/i18n";
@@ -110,7 +116,7 @@ function PlanPage() {
       />
     );
 
-  const { subscription: sub, usage, firstTime, balance } = mine.data;
+  const { subscription: sub, usage, firstTime, balance, online } = mine.data;
   const running = sub && sub.status !== "canceled" && sub.status !== "expired";
   const myPlan = plans.data.find((p) => p.plan_key === sub?.plan_key);
   const paid = plans.data.filter((p) => Number(p.monthly_price) > 0);
@@ -150,6 +156,7 @@ function PlanPage() {
               {sub.current_period_end &&
                 ` · ${t(sub.cancel_at_period_end ? "plan_stops" : "plan_until", { v1: show.day(sub.current_period_end) })}`}
             </p>
+            {online && <OnlineRoom online={online} />}
             {sub.cancel_at_period_end && (
               <Button
                 size="lg"
@@ -187,10 +194,17 @@ function PlanPage() {
         <div className="text-center">
           <h2 className="text-h1 text-balance">
             {offer
-              ? t(offer.same ? "plan_offer_same" : "plan_offer_title", {
-                  v1: offer.months,
-                  v2: money(offer.price, "DZD"),
-                })
+              ? t(
+                  offer.months === 1
+                    ? "plan_offer_one"
+                    : offer.same
+                      ? "plan_offer_same"
+                      : "plan_offer_title",
+                  {
+                    v1: offer.months,
+                    v2: money(offer.price, "DZD"),
+                  },
+                )
               : t("plan_title")}
           </h2>
           <p className="mx-auto mt-2 max-w-xl text-pretty text-lg text-muted-foreground">
@@ -273,6 +287,26 @@ function PlanPage() {
       <FullPage open={adding} onOpenChange={setAdding} title={t("bal_add")}>
         <AddMoney businessId={businessId!} onDone={() => setAdding(false)} />
       </FullPage>
+    </div>
+  );
+}
+
+/** How many of this month's online bookings are used, while there is a limit. */
+function OnlineRoom({ online }: { online: OnlineBookings }) {
+  const { t } = useTranslation("desk");
+  const room = roomOf(online);
+  if (!room || !online.allowed) return null;
+  const part = Math.min(1, online.used / online.allowed);
+  return (
+    <div className="mt-4">
+      <p className="font-semibold">{t("online_used", { v1: online.used, v2: online.allowed })}</p>
+      <div aria-hidden className="mt-1.5 h-3 overflow-hidden rounded-full bg-card">
+        <div
+          className={cn("h-full rounded-full", room === "free" ? "bg-primary" : "bg-wait-strong")}
+          style={{ width: `${Math.max(2, part * 100)}%` }}
+        />
+      </div>
+      <p className="mt-2">{t("online_sub")}</p>
     </div>
   );
 }

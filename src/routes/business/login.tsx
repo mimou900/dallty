@@ -4,6 +4,7 @@ import { SimplePage } from "@/components/shared/simple-page";
 import { Button } from "@/components/ui/button";
 import { SignInFlow } from "@/features/auth/components/sign-in-flow";
 import { useTranslation } from "@/lib/i18n/hooks";
+import { pageHead } from "@/lib/page-head";
 
 type LoginSearch = {
   next?: string;
@@ -18,19 +19,7 @@ export const Route = createFileRoute("/business/login")({
     email: typeof s.email === "string" ? s.email.trim().slice(0, 255) : undefined,
     password: s.password === true ? true : undefined,
   }),
-  head: () => ({
-    meta: [
-      { title: "Dallty Business: sign in" },
-      { name: "description", content: "For salon owners and the people who work in a salon." },
-      { property: "og:title", content: "Dallty Business: sign in" },
-      {
-        property: "og:description",
-        content: "For salon owners and the people who work in a salon.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-    ],
-  }),
+  head: ({ match }) => pageHead(match, "business_login"),
   component: BusinessLoginPage,
 });
 

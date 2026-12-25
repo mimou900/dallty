@@ -30,6 +30,7 @@ import type { NamespaceKeyMap } from "@/lib/i18n/keys.gen";
 import { homeSalons } from "@/features/search/api/marketplace-search.functions";
 import { DEFAULT_SEARCH, locationPatch, servicePatch } from "@/features/search/search-params";
 import { picture } from "@/lib/pictures";
+import { pageHead } from "@/lib/page-head";
 
 export const Route = createFileRoute("/")({
   // A same-session revisit is instant.
@@ -51,21 +52,7 @@ export const Route = createFileRoute("/")({
       return { first: null };
     }
   },
-  head: () => ({
-    meta: [
-      { title: "Dallty: book salons, barbers and spas in Algeria" },
-      {
-        name: "description",
-        content:
-          "Find salons, barbers, nail studios and spas near you in Algeria, see free times and book online.",
-      },
-      { property: "og:title", content: "Dallty: book salons, barbers and spas in Algeria" },
-      {
-        property: "og:description",
-        content: "Find a salon near you, see free times and book online.",
-      },
-    ],
-  }),
+  head: ({ match }) => pageHead(match, "home"),
   component: Index,
 });
 

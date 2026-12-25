@@ -13,22 +13,11 @@ import { changeMyPassword } from "@/features/account/api/account.functions";
 import { policyForRoles } from "@/features/auth/password-policy";
 import { resolveLandingForSession } from "@/features/auth/post-login";
 import { useTranslation } from "@/lib/i18n/hooks";
+import { pageHead } from "@/lib/page-head";
 
 export const Route = createFileRoute("/reset-password")({
   ssr: false,
-  head: () => ({
-    meta: [
-      { title: "Set a new password — Dallty" },
-      {
-        name: "description",
-        content: "Choose a new password for your Dallty account and get back to your bookings.",
-      },
-      { property: "og:title", content: "Set a new password — Dallty" },
-      { property: "og:description", content: "Securely reset your Dallty password." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-    ],
-  }),
+  head: ({ match }) => pageHead(match, "reset", { hidden: true }),
   component: ResetPasswordPage,
 });
 

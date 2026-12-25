@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { daysLeft, planIsOver, quotePlan, type PlanState } from "./plan-days";
+import { daysLeft, freeMonthsOf, planIsOver, quotePlan, roomOf, type PlanState } from "./plan-days";
 
 const now = new Date("2027-01-10T12:00:00Z");
 const day = (n: number) => new Date(now.getTime() + n * 86_400_000).toISOString();
@@ -82,6 +82,28 @@ describe("quotePlan", () => {
     const at = new Date("2027-01-31T10:00:00Z");
     const quote = quotePlan(sub({ current_period_end: null }), starter, "monthly", null, at);
     expect(quote?.end).toBe("2027-02-28T10:00:00.000Z");
+  });
+});
+
+describe("the offer for new salons", () => {
+  it("is two free months, then one month at the small price", () => {
+    const trial = sub({ status: "trialing", current_period_end: day(60) });
+    const offer = { price: 450, months: 1 };
+    expect(quotePlan(trial, starter, "monthly", null, now, offer)).toMatchObject({
+      amount: 450,
+      start: day(60),
+      end: "2027-04-11T12:00:00.000Z",
+    });
+    expect(freeMonthsOf(60)).toBe(2);
+    expect(freeMonthsOf(14)).toBeNull();
+    expect(freeMonthsOf(0)).toBeNull();
+  });
+
+  it("has room for bookings until the limit, and always once paid", () => {
+    expect(roomOf({ used: 79, allowed: 100 })).toBe("free");
+    expect(roomOf({ used: 80, allowed: 100 })).toBe("near");
+    expect(roomOf({ used: 100, allowed: 100 })).toBe("full");
+    expect(roomOf({ used: 900, allowed: null })).toBeNull();
   });
 });
 

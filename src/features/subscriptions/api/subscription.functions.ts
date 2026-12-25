@@ -52,6 +52,8 @@ export const getMySubscription = createServerFn({ method: "POST" })
     const supabaseAdmin = await adminClient();
     const { hasPermission } = await import("@/lib/server/permissions.server");
     const { readBalance } = await import("@/features/subscriptions/server/balance.server");
+    const { readOnlineBookings } =
+      await import("@/features/subscriptions/server/online-limit.server");
 
     const [owns, permitted] = await Promise.all([
       isLiteralOwner(supabaseAdmin, context.userId, data.businessId),
@@ -66,6 +68,7 @@ export const getMySubscription = createServerFn({ method: "POST" })
       { count: branchCount },
       { count: paidBefore, error: paidError },
       balance,
+      online,
     ] = await Promise.all([
       supabaseAdmin
         .from("business_subscriptions")
@@ -90,6 +93,7 @@ export const getMySubscription = createServerFn({ method: "POST" })
         .select("id", { count: "exact", head: true })
         .eq("business_id", data.businessId),
       readBalance(supabaseAdmin, data.businessId),
+      readOnlineBookings(supabaseAdmin, data.businessId),
     ]);
     if (error ?? paidError) throw new Error(sanitizeDbError((error ?? paidError)!));
 
@@ -99,6 +103,8 @@ export const getMySubscription = createServerFn({ method: "POST" })
       firstTime: paidBefore === 0,
       /** What a plan can be paid with, and whether money can be added. */
       balance: balance && { amount: balance.credit + balance.ready, canAdd: balance.canAdd },
+      /** Bookings the site brought this month, and how many it may bring. */
+      online,
       entitlements,
       usage: { staffCount: staffCount ?? 0, branchCount: branchCount ?? 0 },
     };
@@ -470,6 +476,9 @@ const planFieldsInput = z.object({
   staffLimit: z.number().int().positive().nullable().optional(),
   branchLimit: z.number().int().positive().nullable().optional(),
   monthlyBookingLimit: z.number().int().positive().nullable().optional(),
+  trialBookingLimit: z.number().int().positive().nullable().optional(),
+  introPrice: z.number().positive().nullable().optional(),
+  introMonths: z.number().int().min(1).max(12).nullable().optional(),
   customerLimit: z.number().int().positive().nullable().optional(),
   featureEntitlements: z.record(z.string(), z.unknown()).optional(),
   advertisingEligible: z.boolean().optional(),
@@ -527,6 +536,9 @@ export const upsertSubscriptionPlan = createServerFn({ method: "POST" })
     if (data.branchLimit !== undefined) row.branch_limit = data.branchLimit;
     if (data.monthlyBookingLimit !== undefined)
       row.monthly_booking_limit = data.monthlyBookingLimit;
+    if (data.trialBookingLimit !== undefined) row.trial_booking_limit = data.trialBookingLimit;
+    if (data.introPrice !== undefined) row.intro_price = data.introPrice;
+    if (data.introMonths !== undefined) row.intro_months = data.introMonths;
     if (data.customerLimit !== undefined) row.customer_limit = data.customerLimit;
     if (data.featureEntitlements !== undefined) row.feature_entitlements = data.featureEntitlements;
     if (data.advertisingEligible !== undefined) row.advertising_eligible = data.advertisingEligible;

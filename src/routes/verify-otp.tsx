@@ -15,6 +15,7 @@ import { useTranslation } from "@/lib/i18n/hooks";
 type VerifySearch = { next?: string; expiryMinutes?: number; cooldownSeconds?: number };
 
 import { isSafePath } from "@/features/auth/next-path";
+import { pageHead } from "@/lib/page-head";
 
 export const Route = createFileRoute("/verify-otp")({
   ssr: false,
@@ -23,9 +24,7 @@ export const Route = createFileRoute("/verify-otp")({
     expiryMinutes: typeof s.expiryMinutes === "number" ? s.expiryMinutes : undefined,
     cooldownSeconds: typeof s.cooldownSeconds === "number" ? s.cooldownSeconds : undefined,
   }),
-  head: () => ({
-    meta: [{ title: "Verify it's you — Dallty" }],
-  }),
+  head: ({ match }) => pageHead(match, "verify", { hidden: true }),
   beforeLoad: async ({ location, search }) => {
     let { data } = await supabase.auth.getSession();
     if (!data.session) {

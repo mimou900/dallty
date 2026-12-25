@@ -213,7 +213,7 @@
   },
   "plan_ending": {
     "subject": "Your Dallty plan ends on {{day}}",
-    "heading": "3 days left",
+    "heading": "{{left}} days left",
     "body": "The plan of {{business}} ends on {{day}}. Pay now and you keep the days you have left.",
     "cta": "Choose my plan"
   },
@@ -235,5 +235,17 @@
     "body": "The money of {{business}} now goes to the account {{detail}}.",
     "cta": "See my money",
     "note": "Was it not you? Open your account and change your password now."
+  },
+  "plan_limit_near": {
+    "subject": "{{business}}: {{used}} of {{allowed}} online bookings used",
+    "heading": "Clients are booking you",
+    "body": "{{business}} used {{used}} of its {{allowed}} free online bookings this month. Pay a plan now and there is no limit any more. The free days you have left stay yours.",
+    "cta": "Choose my plan"
+  },
+  "plan_limit_full": {
+    "subject": "{{business}} takes no more online bookings this month",
+    "heading": "Your {{allowed}} online bookings are used",
+    "body": "Clients can no longer book {{business}} online this month. Pay a plan and they can again right away, without limit. The free days you have left stay yours.",
+    "cta": "Choose my plan"
   }
 }

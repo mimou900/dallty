@@ -379,6 +379,19 @@ export async function processNotificationOutbox(supabaseAdmin: Db, batchSize = 2
 
     const starts = (outbox.payload as { startsAt?: string } | null)?.startsAt;
     const missed = eventType.includes("reminder") && starts && Date.parse(starts) < Date.now();
+    // Booked for the same day: the confirmation just said it, and the hour before is still to come.
+    const lateNotice =
+      eventType === "booking_reminder_24h" &&
+      starts &&
+      Date.parse(starts) - Date.parse(outbox.created_at) < 20 * 3_600_000;
+    if (lateNotice) {
+      await supabaseAdmin.rpc("resolve_notification_outbox_event", {
+        _id: outbox.id,
+        _outcome: "cancelled",
+      });
+      summary.processed += 1;
+      continue;
+    }
     if (missed || Date.now() - Date.parse(outbox.created_at) > TOO_OLD_MS) {
       await supabaseAdmin.rpc("resolve_notification_outbox_event", {
         _id: outbox.id,

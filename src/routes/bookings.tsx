@@ -38,6 +38,7 @@ import { reportCancelled } from "@/features/booking/api/booking-engine.functions
 import { RulesNote } from "@/features/booking/components/rules-note";
 import { BookingDetailDrawer } from "@/features/booking/components/booking-detail-drawer";
 import { Section } from "@/features/booking/components/booking-section";
+import { pageHead } from "@/lib/page-head";
 
 export const Route = createFileRoute("/bookings")({
   // The person's own bookings as a client, for everyone: owners and professionals manage their
@@ -59,18 +60,7 @@ export const Route = createFileRoute("/bookings")({
       ? (search.status as StatusFilter)
       : undefined,
   }),
-  head: () => ({
-    meta: [
-      { title: "Your bookings — Dallty" },
-      {
-        name: "description",
-        content:
-          "Track upcoming salon appointments, manage your calendar and cancel or confirm in one tap.",
-      },
-      { property: "og:title", content: "Your bookings — Dallty" },
-      { property: "og:description", content: "Your Dallty appointment calendar in one place." },
-    ],
-  }),
+  head: ({ match }) => pageHead(match, "bookings", { hidden: true }),
   component: BookingsPage,
 });
 

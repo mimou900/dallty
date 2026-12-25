@@ -113,7 +113,8 @@
     "error_paused": "You can't book online for a few days. You can still call the salon.",
     "taking": "Keeping this time for you",
     "error_deposit": "A deposit is needed to book this month.",
-    "error_moves": "You have already changed appointments many times. You can move one again later, or cancel it."
+    "error_moves": "You have already changed appointments many times. You can move one again later, or cancel it.",
+    "error_business_full": "This salon takes no more online bookings this month. Call it, or choose another one."
   },
   "customer_status": {
     "confirmed": "Confirmed",

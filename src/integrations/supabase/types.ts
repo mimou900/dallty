@@ -4592,6 +4592,7 @@ export type Database = {
         Row: {
           intro_months: number | null;
           intro_price: number | null;
+          trial_booking_limit: number | null;
           advertising_eligible: boolean;
           branch_limit: number | null;
           created_at: string;
@@ -4617,6 +4618,7 @@ export type Database = {
         Insert: {
           intro_months?: number | null;
           intro_price?: number | null;
+          trial_booking_limit?: number | null;
           advertising_eligible?: boolean;
           branch_limit?: number | null;
           created_at?: string;
@@ -4642,6 +4644,7 @@ export type Database = {
         Update: {
           intro_months?: number | null;
           intro_price?: number | null;
+          trial_booking_limit?: number | null;
           advertising_eligible?: boolean;
           branch_limit?: number | null;
           created_at?: string;
@@ -5199,6 +5202,10 @@ export type Database = {
           percent: number;
           minimum: number;
         }[];
+      };
+      salon_online_bookings: {
+        Args: { _business_id: string };
+        Returns: { used: number; allowed: number | null }[];
       };
       salon_credit: { Args: { _business_id: string }; Returns: number };
       settle_balance_topup: { Args: { _topup_id: string }; Returns: string };

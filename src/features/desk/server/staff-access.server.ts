@@ -6,7 +6,7 @@ const ALLOWED_HOSTS = ["dallty.com", "www.dallty.com", "localhost", "127.0.0.1"]
 
 /** Only allow password links pointing back at our own origins. */
 export function safeOrigin(origin: string | null | undefined): string {
-  const fallback = "https://dallty.com";
+  const fallback = "https://www.dallty.com";
   if (!origin) return fallback;
   try {
     const url = new URL(origin);

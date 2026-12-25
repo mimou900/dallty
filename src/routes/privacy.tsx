@@ -1,16 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { pageHead } from "@/lib/page-head";
 
 export const Route = createFileRoute("/privacy")({
-  head: () => ({
-    meta: [
-      { title: "Privacy Policy — Dallty" },
-      {
-        name: "description",
-        content: "How Dallty collects, uses, and protects your personal information.",
-      },
-      { name: "robots", content: "index, follow" },
-    ],
-  }),
+  head: ({ match }) => pageHead(match, "privacy"),
   component: PrivacyPage,
 });
 

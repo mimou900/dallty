@@ -59,6 +59,8 @@ export function bookingErrorMessage(
       return tb("hold.error_no_eligible_specialist");
     case "BUSINESS_CLOSED":
       return tb("hold.error_business_closed");
+    case "BUSINESS_FULL":
+      return tb("hold.error_business_full");
     case "BOOKING_HORIZON_EXCEEDED":
       return tb("hold.error_horizon_exceeded");
     case "MINIMUM_NOTICE_REQUIRED":
